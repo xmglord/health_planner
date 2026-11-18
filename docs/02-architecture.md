@@ -1,0 +1,202 @@
+# Architecture
+
+**Status:** accepted 2026-11-18, after review of the open points (section 6). Covers Phase 2 decisions 5 (domain model and schema),
+6 (MCP tool surface) and 7 (target estimation) for **increment 1: diet over MCP**. Decisions 1–4
+are ADRs 0002–0005; this document builds on them and does not repeat them.
+
+Inputs: the provisional model and defect catalogue (`docs/01-research.md`, task 6), the target
+rules (task 8), and the current workflow (task 3).
+
+---
+
+## 1. Shape of the system
+
+```
+Claude client (web, mobile, Claude Code)
+        │  MCP over HTTPS, OAuth (ADR 0005)
+        ▼
+┌──────────────────────── one Python process (ADR 0002) ────────────────────────┐
+│  MCP tools  ──►  application services  ──►  domain (pure functions)           │
+│                         │                     totals, inventory, targets      │
+│                         ▼                                                     │
+│                 repositories (SQLAlchemy Core)  ──►  SQLite file (ADR 0003)   │
+└───────────────────────────────────────────────────────────────────────────────┘
+        Litestream ──► R2 (off-site, continuous)
+```
+
+- The **domain layer has no I/O**: it takes values and returns values. Every number the user sees
+  comes from it, so it is where the test vectors of ADR 0002 apply.
+- **Tools are thin.** A tool validates its input, calls one application service and returns the
+  service's result. A tool never computes a number itself.
+- The **import** (task 6) is a separate command that writes through the same services, so the
+  invariants hold for imported rows as well.
+
+---
+
+## 2. Invariants
+
+These are the rules increment 1 is tested against. Each one closes a defect class from task 6 or a
+failure seen in the current workflow.
+
+| # | Invariant | Closes |
+|---|---|---|
+| I1 | No stored total. Day, meal and plan totals, stock on hand and target adherence are computed on read | D8, LLM arithmetic |
+| I2 | Every tool that writes returns the recomputed state it changed, such as the day's totals and what remains, so the model never sums anything | 550 writes in 66 days with sums done by the LLM |
+| I3 | Every quantity has a unit from a closed set (`g`, `ml`, `piece`); conversion only goes through fields stored on the product | D11, D14 |
+| I4 | Unknown is `NULL`, never 0. Totals report how much of the day they cover for each nutrient | D4, D12 |
+| I5 | Every intake entry has a provenance: `weighed`, `label_portion`, `estimated_photo` or `estimated_description` | rule 1, ADR 0001 |
+| I6 | A number transcribed by the model, such as a nutrition label, does not reach the catalog until the user confirms it | label transcription errors |
+| I7 | Stock is the sum of inventory movements; consuming a catalog product writes a movement | D10 |
+| I8 | Rows are never edited in place. A correction supersedes the old row and keeps it for audit | auditability, rule 1 |
+| I9 | Write tools are idempotent through a client-supplied key, so a retried call does not log twice | about six HTTP requests per tool use (task 4) |
+| I10 | Targets come only from the estimator and the bounds (section 5). A target outside the bounds cannot be saved | rule 4, D5 |
+| I11 | A diet day is a local calendar date in a configured time zone; an entry names its day explicitly | food eaten after midnight (task 6) |
+
+---
+
+## 3. Domain model and schema
+
+Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003). Every table has
+`id INTEGER PRIMARY KEY` and `created_at`. Superseded rows carry `superseded_by` (I8).
+
+### Catalog
+
+**`product`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `name`, `brand` | TEXT | brand nullable; normalized at import (D15) |
+| `category` | TEXT | `staple`, `occasional`, `one_off`, `candidate` |
+| `unit` | TEXT | `g`, `ml`, `piece`: how quantities of this product are logged |
+| `basis_quantity`, `basis_unit` | REAL, TEXT | e.g. 100 g, 100 ml, 1 piece |
+| `basis_state` | TEXT | `as_sold`, `thawed`, `prepared` (D11) |
+| `kcal`, `protein_g`, `fat_g`, `carbs_g` | REAL | per basis; **nullable** (I4); fat is new (task 8) |
+| `source` | TEXT | `label`, `generic`, `third_party_db`, `estimated` |
+| `source_detail` | TEXT | free text, e.g. the database name |
+| `package_quantity`, `package_unit` | REAL, TEXT | nullable |
+| `yield_ratio` | REAL | as sold to `basis_state`, e.g. thaw yield 0.94 (D14) |
+| `density_g_per_ml` | REAL | nullable; e.g. milk |
+| `piece_weight_g` | REAL | nullable; slices, eggs |
+| `status` | TEXT | `proposed` or `confirmed` (I6) |
+
+### Inventory
+
+**`inventory_movement`**: `product_id`, `kind` (`opening_balance`, `purchase`, `consumption`,
+`adjustment`, `waste`), `quantity` (signed, in the product's unit), `occurred_at`,
+`intake_entry_id` (nullable, set on consumption), `note`. Stock on hand is
+`SUM(quantity) GROUP BY product_id` (I7). A recount writes an `adjustment` equal to the difference.
+
+### Plan
+
+**`plan_item`**: `day` (date), `meal` (`breakfast`, `lunch`, `dinner`, `snack`), `planned_time`,
+`product_id` (nullable), `quantity`, `placeholder_text` (nullable, for "eating out, log the real
+thing"; it carries no numbers), `note`. The planned day type lives on **`day`**.
+
+### Log
+
+**`day`**: `date` (unique), `planned_type`, `actual_type` (`strength`, `cardio`, `rest`,
+`strength_cardio`, extensible), `flags` (`fast`, `travel`, `atypical`; D4, D7), `note`.
+
+**`intake_entry`**: `day`, `meal`, `logged_at`, `product_id` (nullable), `quantity`, `unit`,
+`provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
+`free_kcal`, `free_protein_g`, `free_fat_g`, `free_carbs_g` (nullable). The `free_*` columns are
+used only when no product fits an estimate. `plan_item_id` (nullable) links an entry to the plan
+line it confirms. `idempotency_key` is unique (I9).
+
+**`legacy_daily_summary`** (import only): `day`, `kcal`, `protein_g`, `provenance` =
+`legacy_llm_total` (D9).
+
+### Body and targets
+
+**`body_measurement`**: `measured_at`, `weight_kg`, `fat_pct`, `muscle_pct`, `visceral_fat`,
+`condition`, `counts_for_day` (one per day; D18).
+
+**`target_set`**: `effective_from` (date), per day type `kcal`, `protein_g`, `fat_g_min`,
+`method` (`imported`, `estimated`), the estimator inputs it was computed from (window, trend slope,
+mean intake, energy density), `accepted_at`. A day's target is the latest set with
+`effective_from <= day` (D5).
+
+### What a day's total is
+
+For each entry, convert the quantity to the product's `basis_state` with `yield_ratio`,
+`density_g_per_ml` or `piece_weight_g`, then scale the nutrients by quantity over basis. Free
+estimated items add their `free_*` values. The result reports, per nutrient, the total plus
+**coverage**: the share of the day's logged mass whose value for that nutrient is known (I4). It
+also splits the totals into weighed and estimated. This function is the first entry in the shared
+test vectors.
+
+---
+
+## 4. MCP tool surface
+
+Grouped by the loop the user runs today: plan, confirm, log the unexpected, keep the catalog and
+the pantry, review. Every tool result is JSON with the recomputed state (I2).
+
+| Tool | Writes | Purpose |
+|---|---|---|
+| `get_day(day)` | no | Targets, plan, logged entries, totals with coverage, remaining to target |
+| `search_products(query, limit)` | no | Catalog matches for the model to pick from. The model chooses an id; it never invents values |
+| `get_inventory()` | no | Stock per product, from movements |
+| `get_trends(days)` | no | Weight trend, mean intake, current expenditure estimate with its window, target history |
+| `propose_plan(day, items)` | no | Checks a candidate plan against stock and targets and returns totals and gaps. Planning stays conversational; the arithmetic does not |
+| `save_plan(day, items, key)` | yes | Stores the plan, replacing that day's plan |
+| `confirm_planned(day, meal, adjustments, key)` | yes | The common case: "eaten as planned, except these weights". Writes intake entries and consumption movements |
+| `log_intake(day, meal, items, key)` | yes | Unplanned food. Each item is either a product with a quantity, or an estimate: preferably a product with an estimated quantity, and only as a last resort a free item with estimated nutrients. Always with provenance and confidence |
+| `propose_product(fields)` | yes | A label transcription becomes a `proposed` product, and the tool returns it for the user to check (I6) |
+| `confirm_product(product_id, key)` | yes | The user confirms it and the product can be used |
+| `record_purchase(product_id, quantity, key)` | yes | A purchase movement |
+| `recount(product_id, counted_quantity, key)` | yes | An adjustment to the counted stock; the import cutover uses it |
+| `log_body_measurement(fields, key)` | yes | Morning weigh-in; returns the updated trend |
+| `set_day_type(day, actual_type, flags, key)` | yes | What actually happened that day |
+| `propose_targets()` | no | Runs the estimator (section 5) and returns new targets, checked against the bounds and the cadence |
+| `accept_targets(key)` | yes | Stores the proposed set (I10) |
+| `correct_entry(entry_id, fields, key)` | yes | Supersedes an entry (I8) |
+
+**Increment 1 ships eleven of them:** `get_day`, `search_products`, `get_inventory`,
+`propose_plan`, `save_plan`, `confirm_planned`, `log_intake`, `propose_product`, `confirm_product`,
+`record_purchase` and `log_body_measurement`. The rest come in as the loop needs them. The opening
+recount at cutover runs through the import command, and imported target sets cover the first
+14 days, until `propose_targets` is due. How reliably the model picks the right tool is measured
+in the agent evaluation, and that measurement decides whether tools merge or split.
+
+**Photos:** the model looks at the photo and calls `log_intake` with an `estimated_photo` item.
+Whenever a catalog or generic product fits, the estimate is a quantity of that product, so the
+nutrients still come from the catalog. This narrows what the model estimates to a portion size.
+
+---
+
+## 5. Target estimation
+
+Decision 7. Implements the rules of task 8, all as pure functions:
+
+1. **Trend weight:** exponential smoothing at 10% over the weights that count for each day; days
+   without a measurement carry the trend forward.
+2. **Expenditure:** mean intake over the window, plus the trend's least-squares slope times the
+   energy density, over a **28-day** window. Intake comes from entries, or from legacy summaries
+   for imported days. Windows that contain flagged days are reported as flagged. With fewer than
+   28 days, the prior is used: Mifflin-St Jeor times an activity factor.
+3. **Energy density: 7,700 kcal/kg.** It overestimates the energy of weight lost for leaner people
+   (Hall, 2008), so it inflates expenditure and therefore the targets. The error falls on the side
+   of eating more and losing more slowly, which is the safe side for rule 4. It is a named
+   constant, recorded with every target set, so it can be revisited with data.
+4. **Weekly target** = expenditure minus the deficit for the chosen rate, with the rate clamped to
+   **0.5–1% of body weight per week**. It is spread across day types with the user's configured
+   offsets, and then each day type's target must stay at or above **1,500 kcal**.
+5. **Protein** between 1.6 and 2.2 g/kg of trend weight, at the user's chosen value. **Fat** has
+   a floor of 20% of the energy target, checked once the catalog carries fat. Carbohydrates fill
+   the rest; they are not targeted.
+6. **Cadence:** at most one new target set every 14 days, and at most a 150 kcal/day change in the
+   weekly average per set. These are design choices: they keep noise from steering the targets.
+
+The user chooses the rate and the day-type offsets; the code computes everything else.
+
+---
+
+## 6. Review outcome (2026-11-18)
+
+1. **I6 stays:** the user confirms every label transcription before the product is used.
+2. **7,700 kcal/kg stays** as the energy density for now, recorded with every target set.
+3. **Start with eleven tools and measure** (section 4), rather than all seventeen or merging up front.
+4. **Day-type offsets** default to today's targets (strength +450, cardio +350 over rest) until the
+   user sets others.
+5. **Training tables** are out of scope; increment 2 adds them next to `day` without changing it.

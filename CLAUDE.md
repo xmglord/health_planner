@@ -59,12 +59,13 @@ estructurado por serie.
 - **Autorización (ADR 0005, 2026-11-18):** servidor OAuth dentro del proceso; clientes por CIMD con
   lista blanca de los de Claude y DCR apagado (pendiente de un spike); login con Google para una
   sola cuenta.
+- **Arquitectura del incremento 1 (2026-11-18):** invariantes, esquema, herramientas MCP y
+  estimación de metas en `docs/02-architecture.md`.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
 ## Decisiones NO tomadas — no asumir
 
-- Esquema de la base de datos → **Fase 2**
 - Reglas de progresión de entrenamiento → **antes del incremento 2**
 - Lectura de datos del reloj desde Android → **antes del incremento 3**, sin verificar
 
