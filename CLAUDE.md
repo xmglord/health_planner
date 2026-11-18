@@ -50,12 +50,15 @@ estructurado por serie.
 - **Backend (ADR 0002, 2026-11-18):** Python 3.13 sobre el SDK oficial `mcp` 2.x, con su servidor
   de autorización. Las cuentas que Android tenga que hacer offline se especifican una vez como
   vectores de prueba compartidos.
+- **Base de datos (ADR 0003, 2026-11-18):** SQLite en volumen, con Litestream a R2 y la restauración
+  probada en CI; SQL portable (SQLAlchemy Core + Alembic) para poder migrar a Postgres si algún día
+  hay multiusuario.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
 ## Decisiones NO tomadas — no asumir
 
-- Base de datos y esquema → **Fase 2**
+- Esquema de la base de datos → **Fase 2**
 - Hosting y autenticación del MCP remoto → **Fase 2** (evidencia en `docs/01-research.md`, tareas 4 y 5)
 - Reglas de progresión de entrenamiento → **antes del incremento 2**
 - Lectura de datos del reloj desde Android → **antes del incremento 3**, sin verificar
