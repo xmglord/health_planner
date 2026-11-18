@@ -15,7 +15,9 @@ workflow (two Claude chat agents writing to Google Sheets) show a different prob
 - **The bookkeeper today is the LLM, with a spreadsheet as its database.** Over 66 days the diet chat
   issued more than 550 spreadsheet writes. The LLM does the arithmetic, decrements inventory and
   maintains formulas. Measured consequences: durations stored in the wrong unit, text in numeric
-  columns, a missing day stored as zero, notes shifted to the wrong rows.
+  columns, a real zero indistinguishable from a missing value, notes shifted to the wrong rows.
+  (Wording corrected 2026-11-18 from "a missing day stored as zero"; see `docs/01-research.md`,
+  task 6, defect D4. The decision is unaffected.)
 - **Training results never reach structured storage.** "Done as prescribed" lives only in the chat,
   so the strength log keeps highlights, not sets, and progression cannot be computed.
 - **State lives in conversations.** Chats hit the platform's per-chat image limit and have to be
