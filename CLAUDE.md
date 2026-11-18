@@ -53,13 +53,15 @@ estructurado por serie.
 - **Base de datos (ADR 0003, 2026-11-18):** SQLite en volumen, con Litestream a R2 y la restauración
   probada en CI; SQL portable (SQLAlchemy Core + Alembic) para poder migrar a Postgres si algún día
   hay multiusuario.
+- **Hosting (ADR 0004, 2026-11-18):** Fly.io, una máquina de 512 MB siempre encendida y un volumen,
+  detrás de un subdominio propio; ~4.70 USD/mes. El plan de salida es Render.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
 ## Decisiones NO tomadas — no asumir
 
 - Esquema de la base de datos → **Fase 2**
-- Hosting y autenticación del MCP remoto → **Fase 2** (evidencia en `docs/01-research.md`, tareas 4 y 5)
+- Autenticación del MCP remoto → **Fase 2** (evidencia en `docs/01-research.md`, tarea 4)
 - Reglas de progresión de entrenamiento → **antes del incremento 2**
 - Lectura de datos del reloj desde Android → **antes del incremento 3**, sin verificar
 
