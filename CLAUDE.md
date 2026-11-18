@@ -47,12 +47,14 @@ estructurado por serie.
 - **Dominio (2026-11-18):** uno personal y reutilizable entre proyectos, a comprar antes del primer
   deploy; el MCP vive en un subdominio. La URL del conector es el `resource` de OAuth: no debe
   depender del proveedor de hosting.
+- **Backend (ADR 0002, 2026-11-18):** Python 3.13 sobre el SDK oficial `mcp` 2.x, con su servidor
+  de autorización. Las cuentas que Android tenga que hacer offline se especifican una vez como
+  vectores de prueba compartidos.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
 ## Decisiones NO tomadas — no asumir
 
-- Lenguaje y framework del backend → **Fase 2**
 - Base de datos y esquema → **Fase 2**
 - Hosting y autenticación del MCP remoto → **Fase 2** (evidencia en `docs/01-research.md`, tareas 4 y 5)
 - Reglas de progresión de entrenamiento → **antes del incremento 2**
