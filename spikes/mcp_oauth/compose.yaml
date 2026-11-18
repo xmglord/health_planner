@@ -1,0 +1,44 @@
+# Phase 1, task 4 — remote MCP connector spike.
+#
+# Disposable by design: this checks that the Claude apps can reach an MCP server
+# through OAuth served by the same process. It is NOT the production compose
+# file; nothing here is assumed to survive Phase 2. See README.md.
+
+name: health-planner-spike-mcp-oauth
+
+services:
+  app:
+    build: .
+    container_name: hp-spike-mcp
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      STATE_DIR: /data
+    ports:
+      # Loopback only: the public path is the tunnel.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - mcp_state:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  tunnel:
+    # Pinned by digest. Reported version: ngrok 3.39.13.
+    image: ngrok/ngrok@sha256:ff3b5c3674432d14a786349908b7bdf28ee56c25662637afcbe7180d471993ef
+    container_name: hp-spike-ngrok
+    restart: unless-stopped
+    env_file: .env
+    command: ["http", "app:8000", "--url", "${PUBLIC_URL}"]
+    ports:
+      # Request inspector, to see exactly what Anthropic's infrastructure sends.
+      - "127.0.0.1:4040:4040"
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  # Holds registered clients, tokens and events.jsonl, the spike's evidence.
+  mcp_state:
