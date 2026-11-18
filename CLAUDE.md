@@ -41,6 +41,12 @@ estructurado por serie.
 - **Infraestructura:** su primera versión vive en este repo (el MCP remoto necesita hosting desde
   el incremento 1); se extrae a un repo template después. Se instancia y diverge; nunca es
   dependencia compartida.
+- **Costo de operación (2026-11-18):** idealmente **< 10 USD/mes** en total; es una meta, no un
+  tope duro: se puede pasar con razón explícita. Toda decisión con costo recurrente lo declara en
+  USD/mes, junto con el riesgo de que suba.
+- **Dominio (2026-11-18):** uno personal y reutilizable entre proyectos, a comprar antes del primer
+  deploy; el MCP vive en un subdominio. La URL del conector es el `resource` de OAuth: no debe
+  depender del proveedor de hosting.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
@@ -48,14 +54,14 @@ estructurado por serie.
 
 - Lenguaje y framework del backend → **Fase 2**
 - Base de datos y esquema → **Fase 2**
-- Hosting y autenticación del MCP remoto → investigación en **Fase 1**, decisión en **Fase 2**
+- Hosting y autenticación del MCP remoto → **Fase 2** (evidencia en `docs/01-research.md`, tareas 4 y 5)
 - Reglas de progresión de entrenamiento → **antes del incremento 2**
 - Lectura de datos del reloj desde Android → **antes del incremento 3**, sin verificar
 
 ## Proceso
 
-Fases con puerta explícita: 0 marco ✅ → **1 investigación (re-acotada 2026-11-17)** → 2 arquitectura
-+ ADRs → 3 requerimientos → 4 implementación por incrementos verticales → 5 validación. Estado y
+Fases con puerta explícita: 0 marco ✅ → 1 investigación ✅ (2026-11-18) → **2 arquitectura
++ ADRs** → 3 requerimientos → 4 implementación por incrementos verticales → 5 validación. Estado y
 tareas: `docs/00-phase-plan.md`.
 
 **No avanzar de fase sin aprobación explícita del usuario.** Al cerrar cada fase: resumen de lo
