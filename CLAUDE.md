@@ -1,8 +1,10 @@
 # health_planner
 
-App Android de rutina de ejercicio y dieta, de un solo usuario, planteada como producto escalable.
-Reemplaza un flujo manual con dos agentes de Claude en web. **El problema que resuelve no es la
-falta de app: es la falta de histórico estructurado y consultable.**
+Sistema de un solo usuario para dieta y entrenamiento, planteado como producto escalable. Reemplaza
+un flujo con dos agentes de Claude en web que usan Google Sheets como base de datos. **El problema
+no es la falta de app ni de parser: es que hoy el LLM lleva las cuentas.** Los cálculos, el
+inventario y el histórico tienen que vivir en código, y el registro de entrenamiento tiene que ser
+estructurado por serie.
 
 ## Language
 
@@ -13,41 +15,48 @@ falta de app: es la falta de histórico estructurado y consultable.**
 
 ## Reglas no negociables
 
-1. **El LLM nunca produce números.** Una base de datos de alimentos es la fuente de verdad. El LLM
-   solo mapea texto libre → entradas de esa base, y expone su confianza. Totales, calorías y macros
-   son aritmética en código, reproducible y auditable. Aplica igual con modelo local que con API.
-2. **Offline-first.** El backend vive fuera del dispositivo; la app debe funcionar sin él. Sin
-   backend se sigue registrando y consultando totales; solo se degradan el parseo de texto libre y
-   las sugerencias.
+1. **El LLM nunca produce números.** El catálogo de productos (datos de etiqueta) y, como respaldo,
+   una base de alimentos externa son la fuente de verdad. El LLM solo mapea texto o fotos a
+   entradas y expone su confianza. Totales, calorías, macros, inventario y **progresión de
+   entrenamiento** son aritmética o reglas en código, reproducibles y auditables. Las estimaciones
+   desde foto se guardan marcadas como estimadas, nunca mezcladas en silencio con lo pesado.
+2. **Offline-first en el cliente Android.** Sin conexión se sigue registrando y consultando. El
+   camino por chat requiere conexión por naturaleza.
 3. **Portabilidad al primer día.** Todo en contenedores, configuración por variables de entorno,
-   cero rutas absolutas, base de datos en volumen con backup/restore probado. Migrar del host de
-   desarrollo a una VM en la nube debe ser: subir imagen, restaurar dump, apuntar DNS.
-4. **Sin consejo médico.** Los cálculos usan fórmulas estándar documentadas y con límites sanos.
-   Nada de déficits agresivos ni objetivos fuera de rango razonable.
+   cero rutas absolutas, base de datos en volumen con backup/restore probado. Migrar de host debe
+   ser: subir imagen, restaurar dump, apuntar DNS.
+4. **Sin consejo médico.** Fórmulas estándar documentadas y con límites sanos. Nada de déficits
+   agresivos ni objetivos fuera de rango razonable. Ayunos, medicamentos y temas clínicos quedan
+   fuera del producto.
 
-## Decisiones cerradas (Fase 0)
+## Decisiones cerradas
 
-- **Cliente:** Android nativo.
-- **Inferencia:** Ollama en desarrollo, API de Anthropic (Haiku 4.5) en producción, **ambas detrás de
-  una interfaz `InferenceProvider` intercambiable**. La decisión definitiva se toma con datos del
-  spike de Fase 1, no por preferencia.
+- **Rumbo (ADR 0001, 2026-11-17):** backend de dominio expuesto primero como **servidor MCP** al
+  cliente de Claude del usuario; **dieta es el primer incremento**, entrenamiento el segundo, y
+  después un **cliente Android nativo** para registrar sesiones offline. Se importan las hojas
+  actuales para conservar el histórico.
 - **Báscula:** entrada manual. No automatizar.
 - **Rigor:** Docker, CI con pruebas, pre-commit y documentación **acompañan al primer incremento
   vertical, no lo preceden**. El pipeline nace ejercitado por código real.
-- **Infraestructura:** se extrae a un repo template aparte entre las Fases 2 y 3, una vez decidido
-  el stack. Se instancia y diverge; nunca es dependencia compartida.
+- **Infraestructura:** su primera versión vive en este repo (el MCP remoto necesita hosting desde
+  el incremento 1); se extrae a un repo template después. Se instancia y diverge; nunca es
+  dependencia compartida.
+- **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
+  cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
 ## Decisiones NO tomadas — no asumir
 
 - Lenguaje y framework del backend → **Fase 2**
-- Base de datos de alimentos concreta → **Fase 1**
-- Modelo local concreto y su cuantización → **Fase 1** (límite duro: 6 GB de VRAM)
-- Esquema de datos → **Fase 2**
+- Base de datos y esquema → **Fase 2**
+- Hosting y autenticación del MCP remoto → investigación en **Fase 1**, decisión en **Fase 2**
+- Reglas de progresión de entrenamiento → **antes del incremento 2**
+- Lectura de datos del reloj desde Android → **antes del incremento 3**, sin verificar
 
 ## Proceso
 
-Fases con puerta explícita: 0 marco ✅ → **1 investigación** → 2 arquitectura + ADRs → 3
-requerimientos → 4 implementación por incrementos verticales → 5 validación.
+Fases con puerta explícita: 0 marco ✅ → **1 investigación (re-acotada 2026-11-17)** → 2 arquitectura
++ ADRs → 3 requerimientos → 4 implementación por incrementos verticales → 5 validación. Estado y
+tareas: `docs/00-phase-plan.md`.
 
 **No avanzar de fase sin aprobación explícita del usuario.** Al cerrar cada fase: resumen de lo
 decidido, supuestos abiertos, y qué se necesita del usuario para seguir.
@@ -59,9 +68,13 @@ La Fase 4 avanza por **incrementos verticales que funcionan**, nunca por capas.
 ```
 docs/           documentación por fase (01-research.md, 02-architecture.md, ...)
 docs/adr/       decisiones arquitectónicas, una por archivo
+spikes/         experimentos medidos (fuera de la ruta crítica)
 ```
+
+Datos reales del usuario (exportación de chats, copias de las hojas): **fuera del repo**. Nunca se
+commitean.
 
 ## Entorno
 
-Hardware objetivo de desarrollo: GPU con **6 GB de VRAM**. Es el techo duro para cualquier modelo
-que se ejecute localmente en lugar de detrás de una API.
+GPU de desarrollo con 6 GB de VRAM (~4.6 GiB útiles, medido); solo importa si la inferencia local
+vuelve a la ruta crítica.
