@@ -42,7 +42,7 @@ failure seen in the current workflow.
 |---|---|---|
 | I1 | No stored total. Day, meal and plan totals, stock on hand and target adherence are computed on read | D8, LLM arithmetic |
 | I2 | Every tool that writes returns the recomputed state it changed, such as the day's totals and what remains, so the model never sums anything | 550 writes in 66 days with sums done by the LLM |
-| I3 | Every quantity has a unit from a closed set (`g`, `ml`, `piece`, and the household measures `tbsp`, `tsp`, `cup` at 15, 5 and 240 ml); conversion only goes through fixed factors and fields stored on the product | D11, D14 |
+| I3 | Every quantity has a unit from a closed set (`g`, `ml`, `piece`, `package`, and the household measures `tbsp`, `tsp`, `cup` at 15, 5 and 240 ml); conversion only goes through fixed factors and fields stored on the product | D11, D14 |
 | I4 | Unknown is `NULL`, never 0. Totals report how much of the day they cover for each nutrient | D4, D12 |
 | I5 | Every intake entry has a provenance: `weighed`, `label_portion`, `estimated_photo` or `estimated_description` | rule 1, ADR 0001 |
 | I6 | A number transcribed by the model, such as a nutrition label, does not reach the catalog until the user confirms it | label transcription errors |
@@ -74,7 +74,7 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 | `source` | TEXT | `label`, `generic`, `third_party_db`, `estimated` |
 | `source_detail` | TEXT | free text, e.g. the database name |
 | `package_quantity`, `package_unit` | REAL, TEXT | nullable |
-| `yield_ratio` | REAL | as sold to `basis_state`, e.g. thaw yield 0.94 (D14) |
+| `yield_ratio` | REAL | as sold to `basis_state`, e.g. thaw yield 0.94 (D14), or the edible portion of a product bought with the bone |
 | `density_g_per_ml` | REAL | nullable; e.g. milk |
 | `piece_weight_g` | REAL | nullable; slices, eggs |
 | `status` | TEXT | `proposed` or `confirmed` (I6) |

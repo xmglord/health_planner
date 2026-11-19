@@ -14,7 +14,7 @@ identifier (`R1.3`) that tests and later documents can cite.
 ### Where the scenarios come from
 
 Five real days from the current diet chat (exported 2026-11-17), chosen by the user as
-representative. The repository holds only their **shape** and a **synthetic catalog**. The
+representative and reviewed with the user step by step on 2026-11-19. The repository holds only their **shape** and a **synthetic catalog**. The
 products resemble the user's, but every nutrition value and quantity here is invented, so the
 scenarios can run in CI. The real days stay in the private data repository, and they become the
 agent evaluation set of task 6.
@@ -108,8 +108,8 @@ weighed in a different state than it is bought, and an ingredient measured in sp
 ### S5 — Night out across midnight
 
 Modelled on 2026-11-14 and 15. It covers a purchase and a bite at the same moment, food and
-drinks logged after midnight, an estimate corrected later, and a prepared product bought by
-weight.
+drinks logged after midnight, an estimate corrected later, a prepared product bought by weight,
+and a meal confirmed the next morning.
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
@@ -118,7 +118,8 @@ weight.
 | 3 | "How much do I have left for lunch and the party?" | `get_day` | The remaining kcal and protein, computed |
 | 4 | At 03:30 on the 15th: photos of half a pizza and a sangria, two 355 ml beers, "2 L of paloma" | `log_intake` with `day` = the 14th | Every entry belongs to the 14th (I11). Before the correction the day is **3,014.7 kcal**, 1,920 of it estimated |
 | 5 | "The 2 L was mostly ice, the soda was a small bottle" | `correct_entry` | The paloma entry is superseded, not edited (I8). The day becomes **2,634.7 kcal**, **635 over** the rest target, and the old row stays for audit |
-| 6 | Next day: rotisserie chicken bought prepared, 223 g eaten, "185 g left" later eaten; half a bag of popcorn | `record_purchase` (408 g, `prepared`), `log_intake` | The chicken is a prepared product in grams. Half a bag is estimated from the package size (80 g, so 40 g) |
+| 6 | Next day: rotisserie chicken bought prepared, 223 g eaten, "185 g left" later eaten; half a bag of popcorn | `record_purchase` (408 g, `prepared`), `log_intake` | The chicken is a prepared product weighed boneless, its basis state; skin on or off is a different product, and the model picks the one the user names. Weighed with the bone, the quantity converts through the product's edible yield, as thawing does for shrimp. Half a bag is 0.5 `package`, which code converts with the package size (80 g, so 40 g), marked estimated |
+| 7 | Next morning: "I forgot to confirm last night's dinner" | `confirm_planned` with `day` = the 14th | Past the cutoff, so the model names the day. The closed day accepts it, says it had been closed, and returns its new totals; the dinner had been listed as unconfirmed when the day closed (R1.12) |
 
 ### Requirements from the scenarios
 
@@ -163,7 +164,7 @@ weight.
 
 - **R1.10** A diet day ends at a configured cutoff, 04:00 by default, not at midnight. A write
   before the cutoff belongs to the previous day, and any write can name its day explicitly, as
-  when logging late after an outage (I11). Verified by S1 step 7, S3 step 2 and S5 step 4. The
+  when logging late after an outage (I11). Verified by S1 step 7, S3 step 2 and S5 steps 4 and 7. The
   cutoff fits the chat: the user sent 31 messages between 00:00 and 03:59 and none between 04:00
   and 04:59.
 - **R1.11** A retried write with the same idempotency key changes nothing and returns the same
@@ -183,14 +184,16 @@ weight.
 
 - **R1.15** A quantity can be given in any unit the product can convert: grams, pieces through
   `piece_weight_g`, millilitres through `density_g_per_ml`, and household measures (`tbsp` 15 ml,
-  `tsp` 5 ml, `cup` 240 ml) through millilitres. The model records the measure; code converts it.
+  `tsp` 5 ml, `cup` 240 ml) through millilitres, and `package` through `package_quantity`, so
+  "half a bag" is 0.5 `package`. The model records the measure; code converts it.
   A product without a density converts at 1 g/ml, and the result says so. Stock reports grams
   and, where a piece weight exists, pieces. Verified by S1 step 4 (egg: −6.03 pieces) and S4
   step 4 (1 tbsp: 13.8 g).
 - **R1.16** An entry records the state its quantity was measured in, defaulting to the product's
   basis state, so the user names it only when it differs. Nutrients use the basis state, and
-  stock leaves as sold through `yield_ratio`. Verified by S4 step 3 (225 g thawed gives
-  191.2 kcal and −264.7 g of stock).
+  stock leaves as sold through `yield_ratio`, which covers both thawing and the edible portion of
+  a product bought with the bone. Verified by S4 step 3 (225 g thawed gives 191.2 kcal and
+  −264.7 g of stock) and S5 step 6.
 - **R1.17** A product without a label gets its values from a reference table, not from the model,
   and goes through confirmation like any other (R1.8). A `one_off` product keeps its stock and
   history but stays out of default search results. Verified by S4 step 2.
