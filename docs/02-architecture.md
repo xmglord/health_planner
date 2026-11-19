@@ -116,7 +116,8 @@ line it confirms. `idempotency_key` is unique (I9).
 **`body_measurement`**: `measured_at`, `weight_kg`, `fat_pct`, `muscle_pct`, `visceral_fat`,
 `condition`, `counts_for_day` (one per day; D18).
 
-**`target_set`**: `effective_from` (date), per day type `kcal`, `protein_g`, `fat_g_min`,
+**`target_set`**: `effective_from` (date), per day type `kcal`, `protein_g`, `fat_g_min`, and
+`protein_g_max`, the user's protein ceiling (added 2026-11-19; at or above `protein_g`),
 `method` (`imported`, `estimated`), the estimator inputs it was computed from (window, trend slope,
 mean intake, energy density), `accepted_at`. A day's target is the latest set with
 `effective_from <= day` (D5).

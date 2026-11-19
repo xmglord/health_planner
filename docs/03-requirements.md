@@ -246,10 +246,10 @@ R1.1):
 |---|---|
 | `day`, `closed` | The diet day, and whether it has been closed (R1.14) |
 | `day_type` | `{planned, actual, effective}`. The target follows `effective` |
-| `target` | `{kcal, protein_g, fat_g_min}` for the effective type |
+| `target` | `{kcal, protein_g, protein_g_max, fat_g_min}` for the effective type |
 | `totals` | Per nutrient: `{value, coverage_pct}` (I4) |
 | `energy_split` | kcal `{measured, estimated}` |
-| `remaining` | `{kcal, protein_g}` against the target, negative when over |
+| `remaining` | `{kcal, protein_g, protein_g_to_max}` against the target and the protein ceiling, negative when over |
 | `unconfirmed_plan` | Planned items neither confirmed nor replaced (R1.12) |
 | `assumptions` | Every default the computation used, e.g. "free item 'Sangria' counted at 1 g/ml" (R1.15) |
 
@@ -267,7 +267,8 @@ the tool result is an MCP error (`isError: true`) whose structured content is
 | `out_of_range` | error | A value outside the sane bounds below (rule 4) |
 | `idempotency_conflict` | error | A key already used with a different payload |
 | `day_closed` | warning | A write to a closed day (R1.14) |
-| `negative_stock` | warning | A movement leaves stock below zero: a purchase was probably not logged |
+| `negative_stock` | warning | A movement leaves stock below zero: a purchase was not logged, or the package yielded more than its label. A recount settles it |
+| `over_protein_max` | warning | `propose_plan` or a write leaves the day above the protein ceiling |
 | `recount_difference` | warning | A recount differs by more than 1 piece or 10% (R1.5) |
 | `stated_total_mismatch` | warning | A total the user stated does not match the computed stock |
 | `multiple_weigh_ins` | warning | The day already has a weigh-in (R1.13) |
@@ -408,3 +409,8 @@ condition?, key)`**
   ever adds a measurement.
 - **R2.5** A consumption movement is reversed, never edited, when its entry is corrected or
   removed.
+- **R2.6** Protein has a target and a ceiling. The ceiling is the user's choice, at or above the
+  target, and every `DayState` reports the room left under it. The user had agreed a ceiling with
+  the diet agent, above the target, and the agent enforced it by hand. Its sane upper bound needs a source, which task 5 provides (rule 4).
+- **R2.7** Stock may go negative. Blocking would stop the user from logging what was eaten because
+  a purchase is missing; the warning and a recount settle it instead.
