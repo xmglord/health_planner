@@ -74,7 +74,7 @@ recount.
 | 5 | "I can't buy that cut again, take it out of the pantry" | `record_stock_out(ribeye, all, other_use)` | Stock goes to zero; the product stays in the catalog, marked `one_off` |
 | 6 | "Give me the shopping list for the next 3 days" | `get_shopping_list` | Egg: 720 g needed, 300 g on hand, short 420 g, so **1 package**. Cheese: short 30 g, so **1 package**. Bread and buns: nothing to buy |
 | 7 | Typing a new product from its label at the store, then what was bought | `propose_product`, `confirm_product`, `record_purchase` | One purchase movement per product |
-| 8 | Recount at night: "8 new buns and 5 left from before" | `recount(bun, 13 piece)` | Stock was 4 + 8 = 12 pieces, so an **adjustment of +1 piece (+62 g)** |
+| 8 | Recount at night: "8 new buns and 5 left from before" | `recount(bun, 13 piece)` | Stock was 4 + 8 = 12 pieces, so an **adjustment of +1 piece (+62 g)**. Within the warning threshold, so no warning |
 | 9 | Dinner, "the yogurt left can't be weighed" | `confirm_planned`, `get_inventory` | Remaining yogurt comes from movements; nobody needs to weigh it |
 | 10 | Close as strength | `update_day(strength, close)` | Day total **2,178.1 kcal and 157.1 g protein**. Protein coverage **99.1%**: the gum and the pie lack it. 2,129 kcal measured, 49 estimated. Remaining: **272 kcal and 12.9 g protein** |
 
@@ -139,6 +139,10 @@ weight.
   stock. Verified by S2 step 6.
 - **R1.4** Stock is never typed. Purchases, consumption, stock-outs and recounts are movements,
   and a recount writes the difference (I7). Verified by S1 step 4, S2 steps 5 and 8, S5 steps 1–2.
+- **R1.14** A recount whose difference exceeds 1 piece, for products counted in pieces, or 10% of
+  the computed stock otherwise, still writes the adjustment and returns a warning with both
+  figures, so a missed log or a miscount surfaces in the conversation. Verified by S2 step 8 (no
+  warning at +1 piece) and a test at +2 pieces.
 
 **Estimates are visible and replaceable (rules 1 and I5)**
 
