@@ -71,9 +71,9 @@ estructurado por serie.
 
 ## Proceso
 
-Fases con puerta explícita: 0 marco ✅ → 1 investigación ✅ (2026-11-18) → **2 arquitectura
-+ ADRs** → 3 requerimientos → 4 implementación por incrementos verticales → 5 validación. Estado y
-tareas: `docs/00-phase-plan.md`.
+Fases con puerta explícita: 0 marco ✅ → 1 investigación ✅ (2026-11-18) → 2 arquitectura
++ ADRs ✅ (2026-11-19) → **3 requerimientos** → 4 implementación por incrementos verticales → 5
+validación. Estado y tareas: `docs/00-phase-plan.md`.
 
 **No avanzar de fase sin aprobación explícita del usuario.** Al cerrar cada fase: resumen de lo
 decidido, supuestos abiertos, y qué se necesita del usuario para seguir.
