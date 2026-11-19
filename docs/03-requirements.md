@@ -30,7 +30,7 @@ How often each part of the loop happens, counted by keyword over the 66 active d
 | Action | Days | Tool |
 |---|---|---|
 | Morning weigh-in | 65 | `log_body_measurement` |
-| Close the day ("cerramos") | 51 | `set_day_type` |
+| Close the day ("cerramos") | 51 | `update_day` |
 | A photo (food, label, menu) | 35 | `log_intake`, `propose_product` |
 | Confirm a meal with weights | ≥32 | `confirm_planned` |
 | Ask for the next meal | 21 | `get_day` |
@@ -45,16 +45,17 @@ How often each part of the loop happens, counted by keyword over the 66 active d
 ### S1 — Rest day at home
 
 Modelled on 2026-11-16. It covers a weigh-in, a plan changed mid-meal, confirmation with weights,
-stock used for someone else, and closing the day.
+stock used for someone else, closing the day, and eating after midnight once it is closed.
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
 | 1 | Morning weight and body fat | `log_body_measurement` | Stored; returns the updated trend weight |
-| 2 | "Drop the bread from breakfast; how many eggs and grams of boneless then?" | `get_day`, then `propose_plan` with candidate quantities | The planned breakfast is 755 kcal. The candidate (egg 240 g, boneless 110 g) returns 596 kcal and the gap to the target, so the model adjusts quantities without doing any arithmetic |
+| 2 | "Drop the bread from breakfast; how many eggs and grams of boneless then?" | `propose_plan` with the bread removed, the eggs fixed at 4 and the boneless marked to solve for energy | The planned breakfast is 755.2 kcal and 52.9 g protein. **The tool returns the quantity**: boneless 179.1 g, rounded to **180 g**, so the meal is 757.2 kcal and 57.2 g protein. Solving both eggs and boneless for energy *and* protein gives 2 eggs and 260 g instead (769.6 kcal), which is why the user's constraints matter. The model neither guesses quantities nor iterates |
 | 3 | "4 eggs 242 g, boneless 106 g" | `confirm_planned` with adjustments; the bread line is dropped | Two weighed entries, two consumption movements; returns the day's totals |
 | 4 | "Take 2 more eggs out of the pantry; they were for someone else" | `record_stock_out(egg, 2 piece, other_use)` | One movement of −120 g; no intake entry, and the day's totals do not change |
 | 5 | Lunch weights: burger 238 g, cheese 31 g, bun 125 g | `confirm_planned` | Three weighed entries |
-| 6 | "Only the shake for dinner. Rest day, close it" | `confirm_planned`, `set_day_type(rest)` | Day total **1,666.8 kcal and 126.0 g protein**. Remaining against rest: **333 kcal and 44.0 g protein**. Coverage 100%; all of it measured |
+| 6 | "Only the shake for dinner. Rest day, close it" | `confirm_planned`, `update_day(rest, close)` | Day total **1,666.8 kcal and 126.0 g protein**. Remaining against rest: **333 kcal and 44.0 g protein**. Coverage 100%; all of it measured |
+| 7 | At 00:40, after closing: "I had a yogurt after all" | `log_intake` with no explicit day | Before the 04:00 cutoff, so it lands on the closed day. The result says the day had been closed and returns its new totals |
 
 Stock check: egg stock falls by 362 g, which is 6.03 pieces at 60 g per piece.
 
@@ -75,7 +76,7 @@ recount.
 | 7 | Typing a new product from its label at the store, then what was bought | `propose_product`, `confirm_product`, `record_purchase` | One purchase movement per product |
 | 8 | Recount at night: "8 new buns and 5 left from before" | `recount(bun, 13 piece)` | Stock was 4 + 8 = 12 pieces, so an **adjustment of +1 piece (+62 g)** |
 | 9 | Dinner, "the yogurt left can't be weighed" | `confirm_planned`, `get_inventory` | Remaining yogurt comes from movements; nobody needs to weigh it |
-| 10 | Close as strength | `set_day_type(strength)` | Day total **2,178.1 kcal and 157.1 g protein**. Protein coverage **99.1%**: the gum and the pie lack it. 2,129 kcal measured, 49 estimated. Remaining: **272 kcal and 12.9 g protein** |
+| 10 | Close as strength | `update_day(strength, close)` | Day total **2,178.1 kcal and 157.1 g protein**. Protein coverage **99.1%**: the gum and the pie lack it. 2,129 kcal measured, 49 estimated. Remaining: **272 kcal and 12.9 g protein** |
 
 ### S3 — Eating out
 
@@ -89,7 +90,7 @@ menu photo against what is left, a large beer, and logging late after an outage.
 | 3 | A photo of two snacks: "a 3 × 1 cm piece of one, and 4–5 pieces of the other" | `log_intake` | Two items of a catalog product with estimated quantities (5 g and 20 g, `estimated_photo`) |
 | 4 | "I'm eating out; which of these suits me?" with a menu photo | `propose_plan` with each option as an estimated free item | Before the restaurant, 1,568 kcal and 101.8 g protein remain. Philly: 668 kcal and 56.8 g left after it. Crispy chicken: 818 kcal and 66.8 g. **The tool computes the comparison**; the model only estimates each dish |
 | 5 | "I ordered the crispy chicken and a 1 L dark beer", then a photo of a stuffed chile | `log_intake` | Sandwich and chile as `estimated_photo` free items; beer as 1,000 ml of a generic product |
-| 6 | "Dinner confirmed, close it" | `confirm_planned`, `set_day_type(strength)` | Day total **2,641.6 kcal and 151.2 g protein**, **192 kcal over** the target. 1,467 kcal measured, **1,175 estimated** |
+| 6 | "Dinner confirmed, close it" | `confirm_planned`, `update_day(strength, close)` | Day total **2,641.6 kcal and 151.2 g protein**, **192 kcal over** the target. 1,467 kcal measured, **1,175 estimated** |
 
 ### S4 — Cooking at home
 
@@ -102,7 +103,7 @@ different state than stored, and an ingredient measured in spoons.
 | 2 | A photo of a cut with no label: "rib eye or New York?" | `propose_product` (source `generic`), `confirm_product` | A `proposed` product until the user confirms it (I6) |
 | 3 | "Rib eye 212 g, shrimp 225 g thawed, bread 76 g" | `confirm_planned` | Shrimp is stored per 100 g thawed, so 225 g gives **191.2 kcal**. Stock is kept as sold, so it falls by **264.7 g** (yield 0.85) |
 | 4 | "I cooked it with a tablespoon of salsa macha" | `log_intake` | A catalog product with an estimated 15 g (`estimated_description`): 96 kcal |
-| 5 | Close as strength | `set_day_type(strength)` | Day total **2,064.4 kcal and 183.0 g protein**; 386 kcal left, protein 13 g over |
+| 5 | Close as strength | `update_day(strength, close)` | Day total **2,064.4 kcal and 183.0 g protein**; 386 kcal left, protein 13 g over |
 
 ### S5 — Night out across midnight
 
@@ -126,9 +127,13 @@ weight.
 - **R1.1** Every tool that writes returns the day's totals, remaining against target, coverage per
   nutrient, and measured against estimated energy, recomputed after the write (I2). Verified by
   S1–S5 against `reference_totals.py`.
-- **R1.2** `propose_plan` accepts catalog items and estimated free items. For each candidate it
-  returns totals and the gap to the target, so the model compares options and adjusts quantities
-  without arithmetic. Verified by S1 step 2 and S3 step 4.
+- **R1.2** `propose_plan` accepts catalog items and estimated free items, and returns totals and
+  the gap to the target for each candidate, so the model compares options without arithmetic.
+  Given items marked to solve, optional bounds or fixed quantities for the others, and a goal
+  (energy only, or energy and protein; by default the meal's planned values), it computes their
+  quantities, rounded to practical steps (whole pieces, 5 g), and reports how far the rounded
+  result lands from the goal, or that no solution within the bounds exists. Verified by S1
+  step 2 and S3 step 4.
 - **R1.3** `get_shopping_list` computes planned quantity minus stock per product, rounds up to
   whole packages when the package size is known, and lists nothing for products with enough
   stock. Verified by S2 step 6.
@@ -148,14 +153,19 @@ weight.
 
 **Days, time and retries**
 
-- **R1.8** Every write names its diet day explicitly. Entries logged after midnight, or late after
-  an outage, belong to the day the user means (I11). Verified by S3 step 2 and S5 step 4.
+- **R1.8** A diet day ends at a configured cutoff, 04:00 by default, not at midnight. A write
+  before the cutoff belongs to the previous day, and any write can name its day explicitly, as
+  when logging late after an outage (I11). Verified by S1 step 7, S3 step 2 and S5 step 4. The
+  cutoff fits the chat: the user sent 31 messages between 00:00 and 03:59 and none between 04:00
+  and 04:59.
 - **R1.9** A retried write with the same idempotency key changes nothing and returns the same
   result (I9). Verified by S3 step 2.
 - **R1.10** A day can hold several weigh-ins. Exactly one counts for the trend, and the user
   chooses it. Verified by S3 step 1.
-- **R1.11** `set_day_type` records what the day was and returns the day's final totals against
-  that day type's target. Verified by S1–S5, last step.
+- **R1.11** A day's type comes from the plan for its date. `update_day` changes it at any time,
+  as when an illness cancels a workout, and the target and remaining follow at once. Closing the
+  day returns its final totals. A write after closing is still accepted, and its result says the
+  day had been closed. Verified by S1 steps 6–7 and the last step of S2–S5.
 
 **Units and states (I3)**
 
@@ -171,13 +181,14 @@ weight.
 Applied or proposed as a result of this task:
 
 1. **Five tools moved into increment 1** (applied 2026-11-19, architecture §4 and §6):
-   `set_day_type`, `recount`, `correct_entry`, and the new `get_shopping_list` and
+   `update_day` (named `update_day` then), `recount`, `correct_entry`, and the new `get_shopping_list` and
    `record_stock_out`. Movement kinds gain `other_use`.
-2. **`intake_entry` needs a `quantity_state` column** (proposed, R1.13). Without it, a thawed
-   weight is either converted twice or not at all.
-3. **Coverage for free items in millilitres** (proposed). Coverage is mass-based, and a free
-   drink has no density. The reference script assumes 1 g/ml. Increment 1 should use the same
-   assumption and state it in the tool result.
+2. **`intake_entry` gains a `quantity_state` column** (applied 2026-11-19, R1.13). Without it the
+   system has to assume a state: a thawed weight read as frozen gets a conversion it should not,
+   and a frozen weight read as thawed misses one it needs.
+3. **Coverage for free items in millilitres** (applied 2026-11-19, architecture §3). Coverage is
+   mass-based, and a free drink has no density. It counts as 1 g/ml, as in the reference script,
+   and the tool result says so.
 4. **Non-food items stay out.** The chat's shopping lists include cat litter and other
    non-food items. They are not products: the shopping list covers catalog food only, and the
    model keeps anything else in the conversation.

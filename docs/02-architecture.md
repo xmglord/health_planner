@@ -50,7 +50,7 @@ failure seen in the current workflow.
 | I8 | Rows are never edited in place. A correction supersedes the old row and keeps it for audit | auditability, rule 1 |
 | I9 | Write tools are idempotent through a client-supplied key, so a retried call does not log twice | about six HTTP requests per tool use (task 4) |
 | I10 | Targets come only from the estimator and the bounds (section 5). A target outside the bounds cannot be saved | rule 4, D5 |
-| I11 | A diet day is a local calendar date in a configured time zone; an entry names its day explicitly | food eaten after midnight (task 6) |
+| I11 | A diet day is a local calendar date in a configured time zone, and it ends at a configured cutoff (default 04:00), not at midnight: a write before the cutoff belongs to the previous day unless it names its day explicitly | food eaten after midnight (task 6); the user's late dinners (Phase 3, task 1) |
 
 ---
 
@@ -94,11 +94,15 @@ thing"; it carries no numbers), `note`. The planned day type lives on **`day`**.
 
 ### Log
 
-**`day`**: `date` (unique), `planned_type`, `actual_type` (`strength`, `cardio`, `rest`,
-`strength_cardio`, extensible), `flags` (`fast`, `travel`, `atypical`; D4, D7), `note`.
+**`day`**: `date` (unique), `planned_type` (set by the plan), `actual_type` (`strength`, `cardio`,
+`rest`, `strength_cardio`, extensible; null until it differs from the plan or the day closes),
+`flags` (`fast`, `travel`, `atypical`; D4, D7), `closed_at` (nullable), `note`. The day's target
+follows `actual_type`, falling back to `planned_type`. Closing is a marker, not a lock: writes
+after it are accepted and their result says the day had been closed.
 
 **`intake_entry`**: `day`, `meal`, `logged_at`, `product_id` (nullable), `quantity`, `unit`,
-`provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
+`quantity_state` (`as_sold`, `thawed`, `prepared`: the state the quantity was measured in; added
+2026-11-19), `provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
 `free_kcal`, `free_protein_g`, `free_fat_g`, `free_carbs_g` (nullable). The `free_*` columns are
 used only when no product fits an estimate. `plan_item_id` (nullable) links an entry to the plan
 line it confirms. `idempotency_key` is unique (I9).
@@ -118,10 +122,13 @@ mean intake, energy density), `accepted_at`. A day's target is the latest set wi
 
 ### What a day's total is
 
-For each entry, convert the quantity to the product's `basis_state` with `yield_ratio`,
-`density_g_per_ml` or `piece_weight_g`, then scale the nutrients by quantity over basis. Free
+For each entry, convert the quantity from its `quantity_state` to the product's `basis_state` with
+`yield_ratio`, and to the basis unit with `density_g_per_ml` or `piece_weight_g`, then scale the
+nutrients by quantity over basis. Consumption leaves stock as sold, so a quantity measured thawed or
+prepared is converted back through `yield_ratio`. Free
 estimated items add their `free_*` values. The result reports, per nutrient, the total plus
-**coverage**: the share of the day's logged mass whose value for that nutrient is known (I4). It
+**coverage**: the share of the day's logged mass whose value for that nutrient is known (I4). A
+free item measured in millilitres has no density, so it counts as 1 g/ml, and the result says so. It
 also splits the totals into weighed and estimated. This function is the first entry in the shared
 test vectors.
 
@@ -138,7 +145,7 @@ the pantry, review. Every tool result is JSON with the recomputed state (I2).
 | `search_products(query, limit)` | no | Catalog matches for the model to pick from. The model chooses an id; it never invents values |
 | `get_inventory()` | no | Stock per product, from movements |
 | `get_trends(days)` | no | Weight trend, mean intake, current expenditure estimate with its window, target history |
-| `propose_plan(day, items)` | no | Checks a candidate plan against stock and targets and returns totals and gaps. Planning stays conversational; the arithmetic does not |
+| `propose_plan(day, items, solve)` | no | Checks a candidate plan against stock and targets and returns totals and gaps. With `solve`, it also computes the quantities of the items marked to solve so the meal meets a goal (energy, or energy and protein; by default the meal's planned values), within the bounds the user gives, rounded to practical steps. Planning stays conversational; the arithmetic does not |
 | `save_plan(day, items, key)` | yes | Stores the plan, replacing that day's plan |
 | `confirm_planned(day, meal, adjustments, key)` | yes | The common case: "eaten as planned, except these weights". Writes intake entries and consumption movements |
 | `log_intake(day, meal, items, key)` | yes | Unplanned food. Each item is either a product with a quantity, or an estimate: preferably a product with an estimated quantity, and only as a last resort a free item with estimated nutrients. Always with provenance and confidence |
@@ -149,7 +156,7 @@ the pantry, review. Every tool result is JSON with the recomputed state (I2).
 | `record_stock_out(product_id, quantity, reason, key)` | yes | Stock that leaves without being eaten by the user: `waste`, or `other_use` (cooked for someone else, a one-off product written off). Writes a movement, never an intake entry |
 | `get_shopping_list(from_day, to_day)` | no | Planned quantities minus stock on hand per product, rounded up to whole packages where the package size is known |
 | `log_body_measurement(fields, key)` | yes | Morning weigh-in; returns the updated trend |
-| `set_day_type(day, actual_type, flags, key)` | yes | What actually happened that day |
+| `update_day(day, actual_type, flags, close, key)` | yes | What the day turned out to be, at any time (plans change: an illness cancels a workout), and closing it. Returns the day's totals against the target of its type |
 | `propose_targets()` | no | Runs the estimator (section 5) and returns new targets, checked against the bounds and the cadence |
 | `accept_targets(key)` | yes | Stores the proposed set (I10) |
 | `correct_entry(entry_id, fields, key)` | yes | Supersedes an entry (I8) |
@@ -157,7 +164,7 @@ the pantry, review. Every tool result is JSON with the recomputed state (I2).
 **Increment 1 ships sixteen of them** (revised 2026-11-19, see section 6): `get_day`,
 `search_products`, `get_inventory`, `get_shopping_list`, `propose_plan`, `save_plan`,
 `confirm_planned`, `log_intake`, `correct_entry`, `propose_product`, `confirm_product`,
-`record_purchase`, `recount`, `record_stock_out`, `log_body_measurement` and `set_day_type`. Only
+`record_purchase`, `recount`, `record_stock_out`, `log_body_measurement` and `update_day`. Only
 `propose_targets` and `accept_targets` wait: imported target sets cover the first 14 days, until
 `propose_targets` is due. How reliably the model picks the right tool is measured
 in the agent evaluation, and that measurement decides whether tools merge or split.
@@ -204,8 +211,9 @@ The user chooses the rate and the day-type offsets; the code computes everything
    (closing the day with its type on 51 of 66 days, a shopping list on 14, a recount on 13, stock
    leaving uneaten on 6, corrections on at least 6, counted by keyword in Phase 3, task 1).
    Without tools the model would do that arithmetic, against rule 1. Increment 1 therefore ships
-   sixteen: `set_day_type`, `recount` and `correct_entry` move in, and `get_shopping_list` and
-   `record_stock_out` are new. The agent evaluation still decides merges and splits.
+   sixteen: `update_day` (named `set_day_type` until then), `recount` and `correct_entry` move
+   in, and `get_shopping_list` and `record_stock_out` are new. The agent evaluation still decides
+   merges and splits.
 4. **Day-type offsets** default to today's targets (strength +450, cardio +350 over rest) until the
    user sets others.
 5. **Training tables** are out of scope; increment 2 adds them next to `day` without changing it.

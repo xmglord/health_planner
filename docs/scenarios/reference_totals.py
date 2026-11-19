@@ -276,8 +276,30 @@ S5_PALOMA_CORRECTED = Entry("dinner", None, 600, "ml", "estimated_description",
 S5_CORRECTED = [e for e in S5 if not e.label.startswith("Paloma")] + [S5_PALOMA_CORRECTED]
 
 
+def solve_two(a: str, b: str, kcal: float, protein: float) -> tuple[float, float]:
+    """Grams of products a and b whose energy and protein meet the goal (2 x 2 linear system)."""
+    pa, pb = CATALOG[a].values, CATALOG[b].values
+    det = pa["kcal"] * pb["protein_g"] - pb["kcal"] * pa["protein_g"]
+    qa = (kcal * pb["protein_g"] - pb["kcal"] * protein) / det * 100
+    qb = (pa["kcal"] * protein - kcal * pa["protein_g"]) / det * 100
+    return qa, qb
+
+
 if __name__ == "__main__":
     show("S1 planned breakfast", S1_PLANNED_BREAKFAST, "rest")
+    goal = day_total(S1_PLANNED_BREAKFAST, "rest")["total"]
+    egg_g, boneless_g = solve_two("egg", "boneless", goal["kcal"], goal["protein_g"])
+    print(f"  solve without bread: egg {egg_g:.1f} g, boneless {boneless_g:.1f} g (exact)")
+    pieces = round(egg_g / CATALOG["egg"].piece_weight_g)
+    rounded = [Entry("breakfast", "egg", pieces, "piece", "weighed"),
+               Entry("breakfast", "boneless", 5 * round(boneless_g / 5), "g", "weighed")]
+    show(f"S1 solved breakfast, rounded ({pieces} eggs)", rounded, "rest")
+    # The same request with the eggs fixed at 4 and only energy as the goal.
+    fixed_egg = entry_values(Entry("breakfast", "egg", 4, "piece", "weighed"))
+    only_b = (goal["kcal"] - fixed_egg["kcal"]) / CATALOG["boneless"].values["kcal"] * 100
+    show(f"S1 solved breakfast, 4 eggs fixed, energy only (boneless exact {only_b:.1f} g)",
+         [Entry("breakfast", "egg", 4, "piece", "weighed"),
+          Entry("breakfast", "boneless", 5 * round(only_b / 5), "g", "weighed")], "rest")
     show("S1 candidate breakfast without bread", S1_CANDIDATE_BREAKFAST, "rest")
     show("S1 day", S1, "rest")
     egg_out = consumption_g(S1[0]) + 2 * CATALOG["egg"].piece_weight_g
