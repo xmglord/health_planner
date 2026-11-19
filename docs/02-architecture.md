@@ -138,7 +138,8 @@ test vectors.
 ## 4. MCP tool surface
 
 Grouped by the loop the user runs today: plan, confirm, log the unexpected, keep the catalog and
-the pantry, review. Every tool result is JSON with the recomputed state (I2).
+the pantry, review. Every tool result is JSON with the recomputed state (I2). The signatures below
+are a summary; the contracts in `docs/03-requirements.md` §2 are authoritative.
 
 | Tool | Writes | Purpose |
 |---|---|---|

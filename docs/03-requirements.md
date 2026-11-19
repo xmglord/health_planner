@@ -85,7 +85,7 @@ menu photo against what is left, a large beer, and logging late after an outage.
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
-| 1 | Weighs in, then again after the bathroom: "the second one is better" | `log_body_measurement` twice | Both are stored. The second result says the day already has a weigh-in and which one counts, so the model asks the user; the user picks the second, and only it counts for the trend (D18) |
+| 1 | Weighs in, then again after the bathroom: "the second one is better" | `log_body_measurement` twice, then `update_day` with `counting_weigh_in` | Both are stored. The second result says the day already has a weigh-in and which one counts, so the model asks the user; the user picks the second, and only it counts for the trend (D18) |
 | 2 | The server is unreachable; breakfast is logged two hours later | `confirm_planned` with an explicit `day` | `logged_at` is the late time and `day` is the breakfast's day (I11). Nothing is duplicated when the client retries (I9). Had the late logging been forgotten, the breakfast would still show as planned and unconfirmed when the day closes |
 | 3 | A photo of two snacks: "a 3 × 1 cm piece of one, and 4–5 pieces of the other" | `log_intake` | Two items of a catalog product with estimated quantities (5 g and 20 g, `estimated_photo`) |
 | 4 | "I'm eating out; which of these suits me?" with a menu photo | `propose_plan` with each option as an estimated free item with its menu price | Before the restaurant, 1,568 kcal and 101.8 g protein remain. Philly: 668 kcal and 56.8 g left after it. Crispy chicken: 818 kcal and 66.8 g. Each option also returns its price and the difference from the cheapest. **The tool computes the comparison**; the model estimates each dish, reads the prices, and weighs nutrition against price with the user |
@@ -216,3 +216,195 @@ Applied or proposed as a result of this task:
    model keeps anything else in the conversation.
 5. **Medical context stays out** (rule 4). The real days include clinical remarks.
    No scenario carries them, and no tool stores them.
+
+---
+
+## 2. Tool contracts
+
+The sixteen tools of increment 1 (architecture §4). This section fixes what each one takes,
+returns and refuses; Phase 4 turns it into typed input and output schemas, which the MCP SDK
+publishes to the client as each tool's `inputSchema` and `outputSchema`.
+
+### 2.1 Conventions for every tool
+
+**Types**
+
+| Type | Shape |
+|---|---|
+| `Day` | Local date `YYYY-MM-DD`. When omitted, the current diet day: today in the configured time zone, or yesterday before the 04:00 cutoff (R1.10) |
+| `Meal` | `breakfast`, `lunch`, `dinner`, `snack` |
+| `Quantity` | `{value, unit, state?}`. `value` > 0. `unit` is one of `g`, `ml`, `piece`, `package`, `tbsp`, `tsp`, `cup` (I3). `state` is `as_sold`, `thawed` or `prepared`, and defaults to the product's basis state (R1.16) |
+| `Provenance` | `weighed`, `label_portion`, `estimated_photo`, `estimated_description` (I5) |
+| `Nutrients` | `{kcal, protein_g, fat_g, carbs_g}`, each a number or `null` for unknown (I4) |
+| `Item` | Either a **product item** `{product_id, quantity, provenance, confidence?}` or a **free item** `{name, quantity, nutrients, provenance, confidence, price?}`. A free item's provenance must be an estimate (R1.7) |
+| `Key` | Idempotency key: a string of 8–64 characters chosen by the client, unique per write |
+
+**The day state.** Every tool that writes to a day, and `get_day`, returns a `DayState` (I2,
+R1.1):
+
+| Field | Content |
+|---|---|
+| `day`, `closed` | The diet day, and whether it has been closed (R1.14) |
+| `day_type` | `{planned, actual, effective}`. The target follows `effective` |
+| `target` | `{kcal, protein_g, fat_g_min}` for the effective type |
+| `totals` | Per nutrient: `{value, coverage_pct}` (I4) |
+| `energy_split` | kcal `{measured, estimated}` |
+| `remaining` | `{kcal, protein_g}` against the target, negative when over |
+| `unconfirmed_plan` | Planned items neither confirmed nor replaced (R1.12) |
+| `assumptions` | Every default the computation used, e.g. "free item 'Sangria' counted at 1 g/ml" (R1.15) |
+
+**Warnings and errors.** A result can carry `warnings`, a list of `{code, message, details}`: the
+write happened, and something deserves the user's attention. An error means nothing was written;
+the tool result is an MCP error (`isError: true`) whose structured content is
+`{code, message, details}`. Codes are a closed set:
+
+| Code | Kind | When |
+|---|---|---|
+| `invalid_argument` | error | A field is missing, malformed or contradicts another, e.g. a free item marked `weighed` |
+| `not_found` | error | An id that does not exist |
+| `product_not_confirmed` | error | A `proposed` product used in a plan, an intake or a purchase (R1.8) |
+| `unit_not_convertible` | error | The product lacks the field the conversion needs, e.g. `piece` without `piece_weight_g` |
+| `out_of_range` | error | A value outside the sane bounds below (rule 4) |
+| `idempotency_conflict` | error | A key already used with a different payload |
+| `day_closed` | warning | A write to a closed day (R1.14) |
+| `negative_stock` | warning | A movement leaves stock below zero: a purchase was probably not logged |
+| `recount_difference` | warning | A recount differs by more than 1 piece or 10% (R1.5) |
+| `stated_total_mismatch` | warning | A total the user stated does not match the computed stock |
+| `multiple_weigh_ins` | warning | The day already has a weigh-in (R1.13) |
+| `macro_energy_mismatch` | warning | A proposed product's energy differs by more than 15% from 4·protein + 4·carbs + 9·fat, a common transcription error |
+
+**Sane bounds** (rule 4; errors, not warnings): body weight 30–300 kg, body fat 2–70%, one item at
+most 5,000 g or ml, nutrients per 100 g at most 900 kcal and 100 g of each macro.
+
+**Idempotency** (I9, R1.11). Every write takes a `key`. The server stores `(tool, key)` with a
+hash of the payload and the result. Repeating the call returns the stored result and writes
+nothing; the same key with another payload is `idempotency_conflict`.
+
+**MCP annotations.** Read tools are marked `readOnlyHint`. Write tools are marked
+`idempotentHint` (through the key) and not `destructiveHint`: nothing is deleted, corrections
+supersede (I8).
+
+### 2.2 Read
+
+**`get_day(day?)`** — Everything about one diet day.
+- Returns `DayState`, plus `plan` (items per meal, each marked confirmed, replaced or pending),
+  `entries` (each with its id, values, provenance and confidence), and `weigh_ins` with the one
+  that counts.
+- Used in S5 step 3; every write returns the same `DayState`.
+
+**`search_products(query, limit = 10, include_one_off = false, include_proposed = false)`**
+- Matches name and brand, case- and accent-insensitive, best first.
+- Each match: `id`, `name`, `brand`, `unit`, `basis` (quantity, unit, state), `nutrients` per
+  basis, `source`, `status`, `category`, `piece_weight_g`, `package_quantity`.
+- `one_off` and `proposed` products appear only when asked for (R1.17, R1.8).
+
+**`get_inventory(product_ids?)`**
+- Stock per product, computed from movements (I7): in the product's unit and, where defined, in
+  pieces and packages (R1.15). Negative stock is reported as it is.
+
+**`get_shopping_list(from_day, to_day)`** (R1.3)
+- For each product with pending plan items in the range: `planned`, `on_hand`, `short` and
+  `packages_to_buy`, rounded up when the package size is known.
+- Plan items already confirmed are excluded, because their stock has already left.
+- Catalog food only (§1 findings, item 4).
+
+### 2.3 Plan
+
+**`propose_plan(day, meal?, alternatives, solve?)`** — Evaluates without writing (R1.2, R1.6).
+- `alternatives`: a list of `{label, items}`, one or more. For each, the result gives the meal's
+  totals, the projected `DayState` with it (entries so far plus the pending plan plus the
+  alternative), the stock it would leave short, and `price` with `price_vs_cheapest` when every
+  item carries a price.
+- `solve`: `{items: [product_id…], goal: "energy" | "energy_and_protein" | Nutrients, bounds?:
+  {product_id: {min?, max?}}}`. Quantities not listed to solve stay fixed. The goal defaults to
+  the meal's planned values. The result gives exact and rounded quantities (whole pieces, 5 g or
+  5 ml), the residual of the rounded solution, or `no_solution` with the reason (no non-negative
+  solution, or a bound in the way).
+- Used in S1 step 2 and S3 step 4.
+
+**`save_plan(day, items, meal?, planned_type?, key)`**
+- `items`: product items with a meal, a quantity and an optional time, or placeholders
+  `{meal, text}` for "eating out, log the real thing", which carry no numbers.
+- Replaces the plan of that day, or only of `meal` when given. Confirmed items cannot be replaced.
+  `planned_type` sets the day's planned type.
+- Returns the new plan and the projected `DayState`. Used in S2 step 2.
+
+### 2.4 Log
+
+**`confirm_planned(day?, meal, adjustments?, key)`** — The common case (S1–S5).
+- `adjustments`: per planned product, a measured `quantity`, or `removed: true`. Unmentioned items
+  are confirmed at their planned quantity with provenance `weighed`, as the user does today with
+  "milk confirmed".
+- Writes one entry per confirmed item, linked to its plan item, and one consumption movement per
+  catalog product (I7). Returns `DayState` and the entries written.
+
+**`log_intake(day?, meal, items, key)`** — Anything not on the plan (R1.7).
+- Product items are preferred; free items need an estimated provenance and a `confidence`.
+- Product items write consumption movements; free items do not, because they have no stock.
+- Returns `DayState` and the entries written. Used in S2 steps 3–4, S3 steps 3 and 5, S4 step 4,
+  S5 steps 2 and 4.
+
+**`correct_entry(entry_id, replacement | remove, key)`** (R1.9, I8)
+- `replacement` is a full `Item`; `remove: true` supersedes the entry with nothing.
+- The old row is kept with `superseded_by`; its consumption movement is reversed by a new
+  movement, never edited.
+- Returns `DayState`, the new entry, and the superseded one. Used in S5 step 5.
+
+### 2.5 Catalog
+
+**`propose_product(fields, source, source_detail?, key)`** (R1.8, R1.17)
+- `fields` are the `product` columns of architecture §3, including nutrients per basis, package,
+  piece weight, density, yield and category. `source` is `label`, `generic`, `third_party_db` or
+  `estimated`.
+- Takes a `key` like every write, so a retry does not leave duplicate proposals. Stores a
+  `proposed` product and returns it, with `macro_energy_mismatch` when it applies, for the user to
+  check.
+
+**`confirm_product(product_id, key)`**
+- Marks it `confirmed`; from then on it can be planned, logged and bought. Returns the product.
+
+### 2.6 Inventory
+
+All four write movements (I7) and return the product's new stock (R1.4).
+
+**`record_purchase(product_id, quantity, stated_total?, key)`**
+- A `purchase` movement, converted as sold.
+- `stated_total` is the count the user gives ("with the one left, that's 30"). It is compared with
+  the computed stock and raises `stated_total_mismatch` when they differ. Used in S2 step 7, S5
+  steps 1, 2 and 6.
+
+**`recount(product_id, counted, key)`** (R1.5)
+- An `adjustment` movement for the difference, with `recount_difference` past the threshold.
+  Used in S2 step 8 and at cutover.
+
+**`record_stock_out(product_id, quantity | all, reason, key)`**
+- `reason` is `waste` or `other_use`. Writes a movement, never an entry; the day's totals do not
+  change. Used in S1 step 4 and S2 step 5.
+
+### 2.7 Body and day
+
+**`log_body_measurement(measured_at, weight_kg, fat_pct?, muscle_pct?, visceral_fat?,
+condition?, key)`**
+- Stores the measurement for the diet day of `measured_at`. The first of a day counts; a later one
+  raises `multiple_weigh_ins` and says which counts (R1.13).
+- Returns the measurement, the trend weight before and after it, and the count of days in the
+  trend. Used in S1 step 1 and S3 step 1.
+
+**`update_day(day?, actual_type?, flags?, close?, counting_weigh_in?, key)`** (R1.14)
+- Changes what the day turned out to be, at any time; `close: true` closes it; reopening is not
+  needed, because writes after closing are accepted with `day_closed`.
+- `counting_weigh_in` picks which weigh-in counts (R1.13, S3 step 1).
+- Returns `DayState`; on closing, the final one, with `unconfirmed_plan` listing anything left
+  pending (R1.12).
+
+### 2.8 Requirements from the contracts
+
+- **R2.1** Every tool's input and output is a typed schema published through MCP. A call that
+  does not match its input schema is `invalid_argument` and writes nothing.
+- **R2.2** Errors and warnings use only the codes in §2.1. An error writes nothing; a warning
+  accompanies a completed write.
+- **R2.3** The sane bounds of §2.1 are enforced on every write, including the import.
+- **R2.4** Choosing which weigh-in counts belongs to `update_day`, so `log_body_measurement` only
+  ever adds a measurement.
+- **R2.5** A consumption movement is reversed, never edited, when its entry is corrected or
+  removed.
