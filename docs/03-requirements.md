@@ -221,7 +221,7 @@ Applied or proposed as a result of this task:
 
 ## 2. Tool contracts
 
-The sixteen tools of increment 1 (architecture §4). This section fixes what each one takes,
+The seventeen tools of increment 1 (architecture §4). This section fixes what each one takes,
 returns and refuses; Phase 4 turns it into typed input and output schemas, which the MCP SDK
 publishes to the client as each tool's `inputSchema` and `outputSchema`.
 
@@ -318,17 +318,25 @@ supersede (I8).
   item carries a price.
 - `solve`: `{items: [product_id…], goal: "energy" | "energy_and_protein" | Nutrients, bounds?:
   {product_id: {min?, max?}}}`. Quantities not listed to solve stay fixed. The goal defaults to
-  the meal's planned values. The result gives exact and rounded quantities (whole pieces, 5 g or
-  5 ml), the residual of the rounded solution, or `no_solution` with the reason (no non-negative
+  the meal's planned values. The result gives exact and rounded quantities (whole grams or
+  millilitres, whole pieces), the residual of the rounded solution, or `no_solution` with the reason (no non-negative
   solution, or a bound in the way).
 - Used in S1 step 2 and S3 step 4.
 
-**`save_plan(day, items, meal?, planned_type?, key)`**
+**`save_plan(day, items?, meal?, planned_type?, key)`**
 - `items`: product items with a meal, a quantity and an optional time, or placeholders
   `{meal, text}` for "eating out, log the real thing", which carry no numbers.
 - Replaces the plan of that day, or only of `meal` when given. Confirmed items cannot be replaced.
-  `planned_type` sets the day's planned type.
+  `planned_type` sets the day's planned type. Given `planned_type` and no `items`, the day is
+  filled from that type's template, then adjusted with further calls.
+- One day per call: a week is seven calls, so an error in one day does not void the others.
 - Returns the new plan and the projected `DayState`. Used in S2 step 2.
+
+**`save_plan_template(day_type, items, key)`**
+- Stores or replaces the menu of a day type: product items per meal, and placeholders. The day
+  types and their weekly pattern come from the training side and change only for exceptional
+  days, so menus are kept per type rather than retyped per day.
+- Returns the template and its totals against that type's target.
 
 ### 2.4 Log
 
@@ -414,3 +422,10 @@ condition?, key)`**
   the diet agent, above the target, and the agent enforced it by hand. Its sane upper bound needs a source, which task 5 provides (rule 4).
 - **R2.7** Stock may go negative. Blocking would stop the user from logging what was eaten because
   a purchase is missing; the warning and a recount settle it instead.
+
+- **R2.8** The solver rounds weighed products to the gram and piece products to whole pieces;
+  the user weighs whenever possible, so coarser steps would only add error. A quantity the user
+  fixes is never solved. Milk is the example: by rule it is 1 L a day or none, because it cannot
+  be measured at home, and the user prefers no estimate over "about 500 ml".
+- **R2.9** Plans are built from per-type templates (`save_plan_template`, then `save_plan` with
+  `planned_type`), one day per call.

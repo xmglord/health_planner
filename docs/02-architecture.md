@@ -88,6 +88,9 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 
 ### Plan
 
+**`plan_template_item`** (added 2026-11-19): `day_type`, `meal`, `planned_time`, `product_id`
+(nullable), `quantity`, `placeholder_text`, `note`. One template per day type.
+
 **`plan_item`**: `day` (date), `meal` (`breakfast`, `lunch`, `dinner`, `snack`), `planned_time`,
 `product_id` (nullable), `quantity`, `placeholder_text` (nullable, for "eating out, log the real
 thing"; it carries no numbers), `note`. The planned day type lives on **`day`**.
@@ -149,7 +152,8 @@ are a summary; the contracts in `docs/03-requirements.md` §2 are authoritative.
 | `get_inventory()` | no | Stock per product, from movements |
 | `get_trends(days)` | no | Weight trend, mean intake, current expenditure estimate with its window, target history |
 | `propose_plan(day, items, solve)` | no | Checks a candidate plan against stock and targets and returns totals and gaps. With `solve`, it also computes the quantities of the items marked to solve so the meal meets a goal (energy, or energy and protein; by default the meal's planned values), within the bounds the user gives, rounded to practical steps. Planning stays conversational; the arithmetic does not |
-| `save_plan(day, items, key)` | yes | Stores the plan, replacing that day's plan |
+| `save_plan(day, items, key)` | yes | Stores the plan, replacing that day's plan; with only a day type, fills it from that type's template |
+| `save_plan_template(day_type, items, key)` | yes | Stores the menu of a day type, applied by `save_plan` (added 2026-11-19, Phase 3 task 2) |
 | `confirm_planned(day, meal, adjustments, key)` | yes | The common case: "eaten as planned, except these weights". Writes intake entries and consumption movements |
 | `log_intake(day, meal, items, key)` | yes | Unplanned food. Each item is either a product with a quantity, or an estimate: preferably a product with an estimated quantity, and only as a last resort a free item with estimated nutrients. Always with provenance and confidence |
 | `propose_product(fields)` | yes | A label transcription becomes a `proposed` product, and the tool returns it for the user to check (I6) |
@@ -164,8 +168,9 @@ are a summary; the contracts in `docs/03-requirements.md` §2 are authoritative.
 | `accept_targets(key)` | yes | Stores the proposed set (I10) |
 | `correct_entry(entry_id, fields, key)` | yes | Supersedes an entry (I8) |
 
-**Increment 1 ships sixteen of them** (revised 2026-11-19, see section 6): `get_day`,
+**Increment 1 ships seventeen of them** (revised 2026-11-19, see section 6): `get_day`,
 `search_products`, `get_inventory`, `get_shopping_list`, `propose_plan`, `save_plan`,
+`save_plan_template`,
 `confirm_planned`, `log_intake`, `correct_entry`, `propose_product`, `confirm_product`,
 `record_purchase`, `recount`, `record_stock_out`, `log_body_measurement` and `update_day`. Only
 `propose_targets` and `accept_targets` wait: imported target sets cover the first 14 days, until
@@ -216,7 +221,8 @@ The user chooses the rate and the day-type offsets; the code computes everything
    Without tools the model would do that arithmetic, against rule 1. Increment 1 therefore ships
    sixteen: `update_day` (named `set_day_type` until then), `recount` and `correct_entry` move
    in, and `get_shopping_list` and `record_stock_out` are new. The agent evaluation still decides
-   merges and splits.
+   merges and splits. Task 2 added a seventeenth, `save_plan_template`, because the user plans
+   from a fixed menu per day type.
 4. **Day-type offsets** default to today's targets (strength +450, cardio +350 over rest) until the
    user sets others.
 5. **Training tables** are out of scope; increment 2 adds them next to `day` without changing it.
