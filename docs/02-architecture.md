@@ -82,7 +82,7 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 ### Inventory
 
 **`inventory_movement`**: `product_id`, `kind` (`opening_balance`, `purchase`, `consumption`,
-`adjustment`, `waste`), `quantity` (signed, in the product's unit), `occurred_at`,
+`adjustment`, `waste`, `other_use`), `quantity` (signed, in the product's unit), `occurred_at`,
 `intake_entry_id` (nullable, set on consumption), `note`. Stock on hand is
 `SUM(quantity) GROUP BY product_id` (I7). A recount writes an `adjustment` equal to the difference.
 
@@ -146,17 +146,20 @@ the pantry, review. Every tool result is JSON with the recomputed state (I2).
 | `confirm_product(product_id, key)` | yes | The user confirms it and the product can be used |
 | `record_purchase(product_id, quantity, key)` | yes | A purchase movement |
 | `recount(product_id, counted_quantity, key)` | yes | An adjustment to the counted stock; the import cutover uses it |
+| `record_stock_out(product_id, quantity, reason, key)` | yes | Stock that leaves without being eaten by the user: `waste`, or `other_use` (cooked for someone else, a one-off product written off). Writes a movement, never an intake entry |
+| `get_shopping_list(from_day, to_day)` | no | Planned quantities minus stock on hand per product, rounded up to whole packages where the package size is known |
 | `log_body_measurement(fields, key)` | yes | Morning weigh-in; returns the updated trend |
 | `set_day_type(day, actual_type, flags, key)` | yes | What actually happened that day |
 | `propose_targets()` | no | Runs the estimator (section 5) and returns new targets, checked against the bounds and the cadence |
 | `accept_targets(key)` | yes | Stores the proposed set (I10) |
 | `correct_entry(entry_id, fields, key)` | yes | Supersedes an entry (I8) |
 
-**Increment 1 ships eleven of them:** `get_day`, `search_products`, `get_inventory`,
-`propose_plan`, `save_plan`, `confirm_planned`, `log_intake`, `propose_product`, `confirm_product`,
-`record_purchase` and `log_body_measurement`. The rest come in as the loop needs them. The opening
-recount at cutover runs through the import command, and imported target sets cover the first
-14 days, until `propose_targets` is due. How reliably the model picks the right tool is measured
+**Increment 1 ships sixteen of them** (revised 2026-11-19, see section 6): `get_day`,
+`search_products`, `get_inventory`, `get_shopping_list`, `propose_plan`, `save_plan`,
+`confirm_planned`, `log_intake`, `correct_entry`, `propose_product`, `confirm_product`,
+`record_purchase`, `recount`, `record_stock_out`, `log_body_measurement` and `set_day_type`. Only
+`propose_targets` and `accept_targets` wait: imported target sets cover the first 14 days, until
+`propose_targets` is due. How reliably the model picks the right tool is measured
 in the agent evaluation, and that measurement decides whether tools merge or split.
 
 **Photos:** the model looks at the photo and calls `log_intake` with an `estimated_photo` item.
@@ -197,6 +200,12 @@ The user chooses the rate and the day-type offsets; the code computes everything
 1. **I6 stays:** the user confirms every label transcription before the product is used.
 2. **7,700 kcal/kg stays** as the energy density for now, recorded with every target set.
 3. **Start with eleven tools and measure** (section 4), rather than all seventeen or merging up front.
+   *Revised 2026-11-19:* the chat history shows actions the eleven did not cover on most days
+   (closing the day with its type on 51 of 66 days, a shopping list on 14, a recount on 13, stock
+   leaving uneaten on 6, corrections on at least 6, counted by keyword in Phase 3, task 1).
+   Without tools the model would do that arithmetic, against rule 1. Increment 1 therefore ships
+   sixteen: `set_day_type`, `recount` and `correct_entry` move in, and `get_shopping_list` and
+   `record_stock_out` are new. The agent evaluation still decides merges and splits.
 4. **Day-type offsets** default to today's targets (strength +450, cardio +350 over rest) until the
    user sets others.
 5. **Training tables** are out of scope; increment 2 adds them next to `day` without changing it.
