@@ -1,7 +1,7 @@
 # ADR 0005 — In-process authorization server with CIMD and Google sign-in
 
-**Status:** accepted, 2026-11-18. Item 2 is subject to the CIMD spike listed in
-`docs/00-phase-plan.md`; if the spike fails, item 3 applies.
+**Status:** accepted, 2026-11-18. Item 2 confirmed by the CIMD spike on 2026-11-19
+(`docs/01-research.md`, spike 4a), so the item 3 fallback does not apply.
 
 ## Context
 

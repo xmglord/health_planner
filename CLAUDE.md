@@ -57,8 +57,8 @@ estructurado por serie.
 - **Hosting (ADR 0004, 2026-11-18):** Fly.io, una máquina de 512 MB siempre encendida y un volumen,
   detrás de un subdominio propio; ~4.70 USD/mes. El plan de salida es Render.
 - **Autorización (ADR 0005, 2026-11-18):** servidor OAuth dentro del proceso; clientes por CIMD con
-  lista blanca de los de Claude y DCR apagado (pendiente de un spike); login con Google para una
-  sola cuenta.
+  lista blanca de los de Claude y DCR apagado (confirmado por el spike 4a, 2026-11-19); login con
+  Google para una sola cuenta.
 - **Arquitectura del incremento 1 (2026-11-18):** invariantes, esquema, herramientas MCP y
   estimación de metas en `docs/02-architecture.md`.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
