@@ -1,0 +1,10 @@
+# Local scripted test only: lets the server fetch the test client's documents over plain
+# HTTP on loopback. Never combine with the tunnel.
+services:
+  app:
+    env_file: !reset []
+    environment:
+      PUBLIC_URL: https://spike.invalid
+      SPIKE_PASSWORD: local-test-password
+      CIMD_ALLOW_HTTP_LOOPBACK: "1"
+      CIMD_ALLOWLIST: http://127.0.0.1:9000/good.json,http://127.0.0.1:9000/mismatch.json,http://127.0.0.1:9000/secret.json

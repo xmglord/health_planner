@@ -1,0 +1,9 @@
+[project]
+name = "mcp-cimd-spike"
+version = "0.0.0"
+description = "Phase 2, task 4a spike: CIMD client registration on the SDK authorization server"
+requires-python = ">=3.13"
+dependencies = ["mcp==2.3.0"]
+
+[tool.uv]
+package = false
