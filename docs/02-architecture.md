@@ -107,7 +107,8 @@ after it are accepted and their result says the day had been closed.
 `quantity_state` (`as_sold`, `thawed`, `prepared`: the state the quantity was measured in;
 defaults to the product's `basis_state`; added 2026-11-19), `provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
 `free_kcal`, `free_protein_g`, `free_fat_g`, `free_carbs_g` (nullable), `price` (nullable; one
-configured currency; added 2026-11-19 for eating out). The `free_*` columns are
+configured currency; added 2026-11-19 for eating out), `occasion` (nullable label grouping the
+dishes of one outing; added 2026-11-19). The `free_*` columns are
 used only when no product fits an estimate. `plan_item_id` (nullable) links an entry to the plan
 line it confirms. `idempotency_key` is unique (I9).
 

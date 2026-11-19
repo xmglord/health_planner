@@ -102,6 +102,8 @@ def to_basis(p: Product, qty: float, unit: str, state: str | None) -> float:
     """Convert a logged quantity to the product's basis unit and state (I3)."""
     if unit in HOUSEHOLD_ML:
         qty, unit = qty * HOUSEHOLD_ML[unit], "ml"
+    if unit == "package":
+        qty, unit = qty * p.package_quantity, p.unit
     if unit != p.basis_unit:
         if unit == "piece" and p.basis_unit == "g":
             qty *= p.piece_weight_g
@@ -124,6 +126,9 @@ def to_basis(p: Product, qty: float, unit: str, state: str | None) -> float:
 def mass_g(e: Entry) -> float:
     if e.unit in HOUSEHOLD_ML:
         e = Entry(e.meal, e.product, e.quantity * HOUSEHOLD_ML[e.unit], "ml", e.provenance)
+    if e.unit == "package":
+        p = CATALOG[e.product]
+        e = Entry(e.meal, e.product, e.quantity * p.package_quantity, p.unit, e.provenance)
     if e.unit == "g":
         return e.quantity
     if e.unit == "ml":
@@ -215,7 +220,7 @@ S2 = [
     Entry("breakfast", "egg", 237, "g", "weighed"),
     Entry("breakfast", "bacon", 97, "g", "weighed"),
     Entry("breakfast", "linseed_bread", 50, "g", "weighed"),
-    Entry("breakfast", "milk", 250, "ml", "weighed"),
+    Entry("breakfast", "milk", 1, "package", "label_portion"),
     Entry("lunch", "tuna", 201, "g", "weighed"),
     Entry("lunch", "monterey", 32, "g", "weighed"),
     Entry("lunch", "donut", 1, "piece", "label_portion"),
@@ -236,7 +241,7 @@ S3_BEFORE_RESTAURANT = [
     Entry("breakfast", "egg", 232, "g", "weighed"),
     Entry("breakfast", "nuggets", 100, "g", "weighed"),
     Entry("breakfast", "monterey", 29, "g", "weighed"),
-    Entry("breakfast", "milk", 250, "ml", "weighed"),
+    Entry("breakfast", "milk", 1, "package", "label_portion"),
     Entry("snack", "jerky_snack", 5, "g", "estimated_photo"),
     Entry("snack", "jerky_snack", 20, "g", "estimated_photo"),
 ]
@@ -266,7 +271,7 @@ S4 = [
 S5 = [
     Entry("breakfast", "tuna", 200, "g", "weighed"),
     Entry("breakfast", "monterey", 19, "g", "weighed"),
-    Entry("breakfast", "milk", 250, "ml", "weighed"),
+    Entry("breakfast", "milk", 1, "package", "label_portion"),
     Entry("breakfast", "linseed_bread", 71, "g", "weighed"),
     Entry("snack", "monterey", 10, "g", "weighed", label="Monterey, eaten right after buying"),
     Entry("lunch", None, 450, "g", "estimated_photo", free={"kcal": 1100, "protein_g": 40, "fat_g": 45, "carbs_g": 130},

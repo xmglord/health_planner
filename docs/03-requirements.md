@@ -67,7 +67,7 @@ recount.
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
-| 1 | Breakfast weights, "milk confirmed" | `confirm_planned` | Milk is logged at its planned 250 ml |
+| 1 | Breakfast weights, "milk confirmed" | `confirm_planned` | Milk is 1 L a day or none, by the user's rule, so it is confirmed as one 1 L package (`label_portion`) without a weight; the weighed items carry theirs |
 | 2 | "Swap the bread for this filled donut, look up how much it is; it weighs 99 g" | `propose_product` (source `third_party_db`), then `confirm_product` once the user accepts, then `save_plan` | The donut is unusable until it is confirmed (I6). The plan replaces the bread |
 | 3 | "Log 4.5 g of gum, and 2 melon cubes", then "2 more cubes" | `log_intake` | The gum is weighed, with protein and fat unknown. Each melon item is a product with an estimated quantity (20 g, `estimated_description`), not a free item |
 | 4 | "A teaspoon of lemon pie" | `log_intake` with a free item | Free item with 35 kcal and the other nutrients `NULL` (I4) |
@@ -76,7 +76,7 @@ recount.
 | 7 | Typing a new product from its label at the store, then what was bought | `propose_product`, `confirm_product`, `record_purchase` | One purchase movement per product |
 | 8 | Recount at night: "8 new buns and 5 left from before" | `recount(bun, 13 piece)` | Stock was 4 + 8 = 12 pieces, so an **adjustment of +1 piece (+62 g)**. Within the warning threshold, so no warning |
 | 9 | Dinner, "the yogurt left can't be weighed" | `confirm_planned`, `get_inventory` | Remaining yogurt comes from movements; nobody needs to weigh it |
-| 10 | Close as strength | `update_day(strength, close)` | Day total **2,178.1 kcal and 157.1 g protein**. Protein coverage **99.1%**: the gum and the pie lack it. 2,129 kcal measured, 49 estimated. Remaining: **272 kcal and 12.9 g protein** |
+| 10 | Close as strength | `update_day(strength, close)` | Day total **2,530.6 kcal and 181.1 g protein**. Protein coverage **99.4%**: the gum and the pie lack it. 2,482 kcal measured, 49 estimated. **81 kcal and 11.1 g protein over** the target |
 
 ### S3 — Eating out
 
@@ -88,9 +88,9 @@ menu photo against what is left, a large beer, and logging late after an outage.
 | 1 | Weighs in, then again after the bathroom: "the second one is better" | `log_body_measurement` twice, then `update_day` with `counting_weigh_in` | Both are stored. The second result says the day already has a weigh-in and which one counts, so the model asks the user; the user picks the second, and only it counts for the trend (D18) |
 | 2 | The server is unreachable; breakfast is logged two hours later | `confirm_planned` with an explicit `day` | `logged_at` is the late time and `day` is the breakfast's day (I11). Nothing is duplicated when the client retries (I9). Had the late logging been forgotten, the breakfast would still show as planned and unconfirmed when the day closes |
 | 3 | A photo of two snacks: "a 3 × 1 cm piece of one, and 4–5 pieces of the other" | `log_intake` | Two items of a catalog product with estimated quantities (5 g and 20 g, `estimated_photo`) |
-| 4 | "I'm eating out; which of these suits me?" with a menu photo | `propose_plan` with each option as an estimated free item with its menu price | Before the restaurant, 1,568 kcal and 101.8 g protein remain. Philly: 668 kcal and 56.8 g left after it. Crispy chicken: 818 kcal and 66.8 g. Each option also returns its price and the difference from the cheapest. **The tool computes the comparison**; the model estimates each dish, reads the prices, and weighs nutrition against price with the user |
+| 4 | "I'm eating out; which of these suits me?" with a menu photo | `propose_plan` with each option as an estimated free item with its menu price | Before the restaurant, 1,216 kcal and 77.8 g protein remain. Philly: 316 kcal and 32.8 g left after it. Crispy chicken: 466 kcal and 42.8 g. Each option also returns its price and the difference from the cheapest. **The tool computes the comparison**; the model estimates each dish, reads the prices, and weighs nutrition against price with the user |
 | 5 | "I ordered the crispy chicken and a 1 L dark beer", then a photo of a stuffed chile | `log_intake` | Sandwich and chile as `estimated_photo` free items; beer as 1,000 ml of a generic product |
-| 6 | "Dinner confirmed, close it" | `confirm_planned`, `update_day(strength, close)` | Day total **2,641.6 kcal and 151.2 g protein**, **192 kcal over** the target. 1,467 kcal measured, **1,175 estimated** |
+| 6 | "Dinner confirmed, close it" | `confirm_planned`, `update_day(strength, close)` | Day total **2,994.1 kcal and 175.2 g protein**, **544 kcal over** the target. 1,819 kcal measured, **1,175 estimated** |
 
 ### S4 — Cooking at home
 
@@ -116,8 +116,8 @@ and a meal confirmed the next morning.
 | 1 | "I bought 29 eggs; with the one left that's 30" | `record_purchase(egg, 29 piece)` | Returns stock of 30 pieces. A count the user gives that disagrees with the computed stock is reported, not silently accepted |
 | 2 | "I bought 100 g of cheese and ate 10 g of it right away" | `record_purchase(100 g)`, `log_intake(10 g)` | Stock +100 g, then −10 g; 10 g in the day |
 | 3 | "How much do I have left for lunch and the party?" | `get_day` | The remaining kcal and protein, computed |
-| 4 | At 03:30 on the 15th: photos of half a pizza and a sangria, two 355 ml beers, "2 L of paloma" | `log_intake` with `day` = the 14th | Every entry belongs to the 14th (I11). Before the correction the day is **3,014.7 kcal**, 1,920 of it estimated |
-| 5 | "The 2 L was mostly ice, the soda was a small bottle" | `correct_entry` | The paloma entry is superseded, not edited (I8). The day becomes **2,634.7 kcal**, **635 over** the rest target, and the old row stays for audit |
+| 4 | At 03:30 on the 15th: photos of half a pizza and a sangria, two 355 ml beers, "2 L of paloma" | `log_intake` with `day` = the 14th | Every entry belongs to the 14th (I11). Before the correction the day is **3,367.2 kcal**, 1,920 of it estimated |
+| 5 | "The 2 L was mostly ice, the soda was a small bottle" | `correct_entry` | The paloma entry is superseded, not edited (I8). The day becomes **2,987.2 kcal**, **987 over** the rest target, and the old row stays for audit |
 | 6 | Next day: rotisserie chicken bought prepared, 223 g eaten, "185 g left" later eaten; half a bag of popcorn | `record_purchase` (408 g, `prepared`), `log_intake` | The chicken is a prepared product weighed boneless, its basis state; skin on or off is a different product, and the model picks the one the user names. Weighed with the bone, the quantity converts through the product's edible yield, as thawing does for shrimp. Half a bag is 0.5 `package`, which code converts with the package size (80 g, so 40 g), marked estimated |
 | 7 | Next morning: "I forgot to confirm last night's dinner" | `confirm_planned` with `day` = the 14th | Past the cutoff, so the model names the day. The closed day accepts it, says it had been closed, and returns its new totals; the dinner had been listed as unconfirmed when the day closed (R1.12) |
 
@@ -236,7 +236,7 @@ publishes to the client as each tool's `inputSchema` and `outputSchema`.
 | `Quantity` | `{value, unit, state?}`. `value` > 0. `unit` is one of `g`, `ml`, `piece`, `package`, `tbsp`, `tsp`, `cup` (I3). `state` is `as_sold`, `thawed` or `prepared`, and defaults to the product's basis state (R1.16) |
 | `Provenance` | `weighed`, `label_portion`, `estimated_photo`, `estimated_description` (I5) |
 | `Nutrients` | `{kcal, protein_g, fat_g, carbs_g}`, each a number or `null` for unknown (I4) |
-| `Item` | Either a **product item** `{product_id, quantity, provenance, confidence?}` or a **free item** `{name, quantity, nutrients, provenance, confidence, price?}`. A free item's provenance must be an estimate (R1.7) |
+| `Item` | Either a **product item** `{product_id, quantity, provenance, confidence?, occasion?}` or a **free item** `{name, quantity, nutrients, provenance, confidence, price?, occasion?}`. A free item's provenance must be an estimate (R1.7). An estimate needs a `confidence` from 0 to 1. `occasion` is an optional label, such as a restaurant's name, that groups items for a subtotal |
 | `Key` | Idempotency key: a string of 8–64 characters chosen by the client, unique per write |
 
 **The day state.** Every tool that writes to a day, and `get_day`, returns a `DayState` (I2,
@@ -266,6 +266,8 @@ the tool result is an MCP error (`isError: true`) whose structured content is
 | `unit_not_convertible` | error | The product lacks the field the conversion needs, e.g. `piece` without `piece_weight_g` |
 | `out_of_range` | error | A value outside the sane bounds below (rule 4) |
 | `idempotency_conflict` | error | A key already used with a different payload |
+| `quantity_required` | error | A planned item measured in grams or millilitres confirmed without its measured quantity (R2.10) |
+| `low_confidence` | error | An estimate below the confidence threshold, without `accept_low_confidence` (R2.11) |
 | `day_closed` | warning | A write to a closed day (R1.14) |
 | `negative_stock` | warning | A movement leaves stock below zero: a purchase was not logged, or the package yielded more than its label. A recount settles it |
 | `over_protein_max` | warning | `propose_plan` or a write leaves the day above the protein ceiling |
@@ -289,8 +291,8 @@ supersede (I8).
 
 **`get_day(day?)`** — Everything about one diet day.
 - Returns `DayState`, plus `plan` (items per meal, each marked confirmed, replaced or pending),
-  `entries` (each with its id, values, provenance and confidence), and `weigh_ins` with the one
-  that counts.
+  `entries` (each with its id, values, provenance and confidence), subtotals per meal and per
+  `occasion`, and `weigh_ins` with the one that counts.
 - Used in S5 step 3; every write returns the same `DayState`.
 
 **`search_products(query, limit = 10, include_one_off = false, include_proposed = false)`**
@@ -341,14 +343,19 @@ supersede (I8).
 ### 2.4 Log
 
 **`confirm_planned(day?, meal, adjustments?, key)`** — The common case (S1–S5).
-- `adjustments`: per planned product, a measured `quantity`, or `removed: true`. Unmentioned items
-  are confirmed at their planned quantity with provenance `weighed`, as the user does today with
-  "milk confirmed".
+- `adjustments`: per planned product, a measured `quantity`, or `removed: true`. An unmentioned
+  item planned in pieces or packages is confirmed at its planned quantity as `label_portion`, as
+  with "milk confirmed" (one 1 L package) or the shake. An unmentioned item planned in grams or
+  millilitres is `quantity_required`: the user weighs or sends a photo, and does not eyeball
+  (R2.10).
 - Writes one entry per confirmed item, linked to its plan item, and one consumption movement per
   catalog product (I7). Returns `DayState` and the entries written.
 
 **`log_intake(day?, meal, items, key)`** — Anything not on the plan (R1.7).
 - Product items are preferred; free items need an estimated provenance and a `confidence`.
+- An estimate below the confidence threshold (0.6 by default, configurable) is refused with
+  `low_confidence`, so the model asks for another photo or a detail. With
+  `accept_low_confidence: true`, set only when the user says to keep it, it is stored (R2.11).
 - Product items write consumption movements; free items do not, because they have no stock.
 - Returns `DayState` and the entries written. Used in S2 steps 3–4, S3 steps 3 and 5, S4 step 4,
   S5 steps 2 and 4.
@@ -429,3 +436,14 @@ condition?, key)`**
   be measured at home, and the user prefers no estimate over "about 500 ml".
 - **R2.9** Plans are built from per-type templates (`save_plan_template`, then `save_plan` with
   `planned_type`), one day per call.
+- **R2.10** Confirming without a measured quantity is allowed only for items planned in pieces or
+  packages, which are fixed portions. In the chat the user confirmed without a weight only for
+  such portions: "milk confirmed" 8 times, the shake at dinner, or after giving the weights earlier
+  in the thread. The user weighs or sends a photo, never eyeballs.
+- **R2.11** An estimate carries a numeric confidence, and below the threshold (0.6) it is refused
+  until the user adds a photo or a detail, or says to keep it. The confidence is the model's own
+  and is not calibrated: the threshold is a prompt to ask, not a guarantee. The agent evaluation
+  (task 6) measures how well it tracks real error, and the threshold moves with that.
+- **R2.12** Each dish eaten out is its own entry, so each keeps its estimate, confidence and price
+  and can be corrected alone. An optional `occasion` groups them, and the subtotal is computed.
+  A single "meal out" entry would need the model to add the dishes up, against rule 1.
