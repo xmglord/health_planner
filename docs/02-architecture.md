@@ -42,7 +42,7 @@ failure seen in the current workflow.
 |---|---|---|
 | I1 | No stored total. Day, meal and plan totals, stock on hand and target adherence are computed on read | D8, LLM arithmetic |
 | I2 | Every tool that writes returns the recomputed state it changed, such as the day's totals and what remains, so the model never sums anything | 550 writes in 66 days with sums done by the LLM |
-| I3 | Every quantity has a unit from a closed set (`g`, `ml`, `piece`); conversion only goes through fields stored on the product | D11, D14 |
+| I3 | Every quantity has a unit from a closed set (`g`, `ml`, `piece`, and the household measures `tbsp`, `tsp`, `cup` at 15, 5 and 240 ml); conversion only goes through fixed factors and fields stored on the product | D11, D14 |
 | I4 | Unknown is `NULL`, never 0. Totals report how much of the day they cover for each nutrient | D4, D12 |
 | I5 | Every intake entry has a provenance: `weighed`, `label_portion`, `estimated_photo` or `estimated_description` | rule 1, ADR 0001 |
 | I6 | A number transcribed by the model, such as a nutrition label, does not reach the catalog until the user confirms it | label transcription errors |
@@ -101,8 +101,8 @@ follows `actual_type`, falling back to `planned_type`. Closing is a marker, not 
 after it are accepted and their result says the day had been closed.
 
 **`intake_entry`**: `day`, `meal`, `logged_at`, `product_id` (nullable), `quantity`, `unit`,
-`quantity_state` (`as_sold`, `thawed`, `prepared`: the state the quantity was measured in; added
-2026-11-19), `provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
+`quantity_state` (`as_sold`, `thawed`, `prepared`: the state the quantity was measured in;
+defaults to the product's `basis_state`; added 2026-11-19), `provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
 `free_kcal`, `free_protein_g`, `free_fat_g`, `free_carbs_g` (nullable), `price` (nullable; one
 configured currency; added 2026-11-19 for eating out). The `free_*` columns are
 used only when no product fits an estimate. `plan_item_id` (nullable) links an entry to the plan
@@ -143,7 +143,7 @@ the pantry, review. Every tool result is JSON with the recomputed state (I2).
 | Tool | Writes | Purpose |
 |---|---|---|
 | `get_day(day)` | no | Targets, plan, logged entries, totals with coverage, remaining to target |
-| `search_products(query, limit)` | no | Catalog matches for the model to pick from. The model chooses an id; it never invents values |
+| `search_products(query, limit)` | no | Catalog matches for the model to pick from. The model chooses an id; it never invents values. `one_off` products appear only when asked for |
 | `get_inventory()` | no | Stock per product, from movements |
 | `get_trends(days)` | no | Weight trend, mean intake, current expenditure estimate with its window, target history |
 | `propose_plan(day, items, solve)` | no | Checks a candidate plan against stock and targets and returns totals and gaps. With `solve`, it also computes the quantities of the items marked to solve so the meal meets a goal (energy, or energy and protein; by default the meal's planned values), within the bounds the user gives, rounded to practical steps. Planning stays conversational; the arithmetic does not |

@@ -94,16 +94,16 @@ menu photo against what is left, a large beer, and logging late after an outage.
 
 ### S4 — Cooking at home
 
-Modelled on 2026-10-31. It covers identifying an unlabelled product from a photo, weighing in a
-different state than stored, and an ingredient measured in spoons.
+Modelled on 2026-10-31. It covers identifying an unlabelled product from a photo, a product
+weighed in a different state than it is bought, and an ingredient measured in spoons.
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
 | 1 | Breakfast weights | `confirm_planned` | Four weighed entries |
-| 2 | A photo of a cut with no label: "rib eye or New York?" | `propose_product` (source `generic`), `confirm_product` | A `proposed` product until the user confirms it (I6) |
-| 3 | "Rib eye 212 g, shrimp 225 g thawed, bread 76 g" | `confirm_planned` | Shrimp is stored per 100 g thawed, so 225 g gives **191.2 kcal**. Stock is kept as sold, so it falls by **264.7 g** (yield 0.85) |
-| 4 | "I cooked it with a tablespoon of salsa macha" | `log_intake` | A catalog product with an estimated 15 g (`estimated_description`): 96 kcal |
-| 5 | Close as strength | `update_day(strength, close)` | Day total **2,064.4 kcal and 183.0 g protein**; 386 kcal left, protein 13 g over |
+| 2 | A photo of a cut with no label: "rib eye or New York?" | `propose_product` (source `generic`, values from a reference table such as USDA or the Mexican table), `confirm_product` | A `proposed` product until the user confirms it (I6). It is a reference product, not an estimate: the values come from a table and the weight is measured. Marked `one_off`, it keeps its stock but stays out of default searches |
+| 3 | "Rib eye 212 g, shrimp 225 g, bread 76 g" | `confirm_planned` | The user always weighs shrimp thawed, which is the product's basis state, so the state is not said. 225 g gives **191.2 kcal**. Stock is kept as sold (the frozen weight on the label), so it falls by **264.7 g** (yield 0.85) |
+| 4 | "I cooked it with a tablespoon of salsa macha" | `log_intake` with 1 `tbsp` | The model records the measure, not a weight. Code converts it: 15 ml at 0.92 g/ml is 13.8 g, so **88.3 kcal**, still marked `estimated_description` because a spoon is not a scale |
+| 5 | Close as strength | `update_day(strength, close)` | Day total **2,056.7 kcal and 182.9 g protein**; 393 kcal left, protein 12.9 g over |
 
 ### S5 — Night out across midnight
 
@@ -182,11 +182,18 @@ weight.
 **Units and states (I3)**
 
 - **R1.15** A quantity can be given in any unit the product can convert: grams, pieces through
-  `piece_weight_g`, millilitres through `density_g_per_ml`. Stock reports grams and, where a piece
-  weight exists, pieces. Verified by S1 step 4 (egg: −6.03 pieces).
-- **R1.16** An entry records the state its quantity was measured in. Nutrients use the product's
-  basis state, and stock leaves as sold through `yield_ratio`. Verified by S4 step 3 (225 g
-  thawed gives 191.2 kcal and −264.7 g of stock).
+  `piece_weight_g`, millilitres through `density_g_per_ml`, and household measures (`tbsp` 15 ml,
+  `tsp` 5 ml, `cup` 240 ml) through millilitres. The model records the measure; code converts it.
+  A product without a density converts at 1 g/ml, and the result says so. Stock reports grams
+  and, where a piece weight exists, pieces. Verified by S1 step 4 (egg: −6.03 pieces) and S4
+  step 4 (1 tbsp: 13.8 g).
+- **R1.16** An entry records the state its quantity was measured in, defaulting to the product's
+  basis state, so the user names it only when it differs. Nutrients use the basis state, and
+  stock leaves as sold through `yield_ratio`. Verified by S4 step 3 (225 g thawed gives
+  191.2 kcal and −264.7 g of stock).
+- **R1.17** A product without a label gets its values from a reference table, not from the model,
+  and goes through confirmation like any other (R1.8). A `one_off` product keeps its stock and
+  history but stays out of default search results. Verified by S4 step 2.
 
 ### Findings for the architecture
 

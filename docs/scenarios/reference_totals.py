@@ -16,6 +16,8 @@ NUTRIENTS = ("kcal", "protein_g", "fat_g", "carbs_g")
 MEASURED = {"weighed", "label_portion"}
 FAT_FLOOR_SHARE = 0.20  # architecture section 5, rule 5
 KCAL_PER_G_FAT = 9
+# Household measures are fixed conversions to millilitres (architecture section 3, I3).
+HOUSEHOLD_ML = {"tbsp": 15, "tsp": 5, "cup": 240}
 
 # Targets: rest 2,000 kcal; strength and cardio use the default offsets (section 6, item 4).
 TARGETS = {
@@ -74,7 +76,8 @@ CATALOG = {
                      source="generic", category="occasional"),
     "dark_lager": Product("Dark lager beer", "ml", 100, "ml", v(50, 0.6, 0, 4.5), density_g_per_ml=1.01,
                           source="generic", category="occasional"),
-    "salsa_macha": Product("Salsa macha", "g", 100, "g", v(640, 6, 66, 8), source="generic"),
+    "salsa_macha": Product("Salsa macha", "g", 100, "g", v(640, 6, 66, 8), source="generic",
+                           density_g_per_ml=0.92),
     # Added during the scenarios through propose_product and confirm_product (I6).
     "donut": Product("Filled donut", "piece", 1, "piece", v(390, 5, 20, 48), piece_weight_g=99,
                      source="third_party_db", category="one_off"),
@@ -97,6 +100,8 @@ class Entry:
 
 def to_basis(p: Product, qty: float, unit: str, state: str | None) -> float:
     """Convert a logged quantity to the product's basis unit and state (I3)."""
+    if unit in HOUSEHOLD_ML:
+        qty, unit = qty * HOUSEHOLD_ML[unit], "ml"
     if unit != p.basis_unit:
         if unit == "piece" and p.basis_unit == "g":
             qty *= p.piece_weight_g
@@ -117,6 +122,8 @@ def to_basis(p: Product, qty: float, unit: str, state: str | None) -> float:
 
 
 def mass_g(e: Entry) -> float:
+    if e.unit in HOUSEHOLD_ML:
+        e = Entry(e.meal, e.product, e.quantity * HOUSEHOLD_ML[e.unit], "ml", e.provenance)
     if e.unit == "g":
         return e.quantity
     if e.unit == "ml":
@@ -163,7 +170,8 @@ def consumption_g(e: Entry) -> float:
     qty = e.quantity
     if e.unit != p.unit:
         qty = to_basis(p, qty, e.unit, None) if p.unit == p.basis_unit else qty
-    if e.state and e.state != "as_sold" and p.yield_ratio:
+    state = e.state or p.basis_state  # an entry without a state was measured in the basis state
+    if state != "as_sold" and p.yield_ratio:
         qty /= p.yield_ratio
     return qty
 
@@ -248,9 +256,9 @@ S4 = [
     Entry("breakfast", "surimi", 40, "g", "weighed"),
     Entry("breakfast", "linseed_bread", 80, "g", "weighed"),
     Entry("lunch", "ribeye", 212, "g", "weighed"),
-    Entry("lunch", "shrimp", 225, "g", "weighed", state="thawed"),
+    Entry("lunch", "shrimp", 225, "g", "weighed"),  # no state given: the product's basis, thawed
     Entry("lunch", "linseed_bread", 76, "g", "weighed"),
-    Entry("lunch", "salsa_macha", 15, "g", "estimated_description", label="Salsa macha, 1 tablespoon"),
+    Entry("lunch", "salsa_macha", 1, "tbsp", "estimated_description", label="Salsa macha, 1 tablespoon"),
     Entry("dinner", "shake", 1, "piece", "label_portion"),
 ]
 
