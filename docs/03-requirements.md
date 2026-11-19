@@ -85,10 +85,10 @@ menu photo against what is left, a large beer, and logging late after an outage.
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
-| 1 | Weighs in, then again after the bathroom: "the second one is better" | `log_body_measurement` twice, the second with `counts_for_day` | Both are stored, only the second counts for the trend (D18) |
-| 2 | The server is unreachable; breakfast is logged two hours later | `confirm_planned` with an explicit `day` | `logged_at` is the late time and `day` is the breakfast's day (I11). No data is lost and nothing is duplicated when the client retries (I9) |
+| 1 | Weighs in, then again after the bathroom: "the second one is better" | `log_body_measurement` twice | Both are stored. The second result says the day already has a weigh-in and which one counts, so the model asks the user; the user picks the second, and only it counts for the trend (D18) |
+| 2 | The server is unreachable; breakfast is logged two hours later | `confirm_planned` with an explicit `day` | `logged_at` is the late time and `day` is the breakfast's day (I11). Nothing is duplicated when the client retries (I9). Had the late logging been forgotten, the breakfast would still show as planned and unconfirmed when the day closes |
 | 3 | A photo of two snacks: "a 3 × 1 cm piece of one, and 4–5 pieces of the other" | `log_intake` | Two items of a catalog product with estimated quantities (5 g and 20 g, `estimated_photo`) |
-| 4 | "I'm eating out; which of these suits me?" with a menu photo | `propose_plan` with each option as an estimated free item | Before the restaurant, 1,568 kcal and 101.8 g protein remain. Philly: 668 kcal and 56.8 g left after it. Crispy chicken: 818 kcal and 66.8 g. **The tool computes the comparison**; the model only estimates each dish |
+| 4 | "I'm eating out; which of these suits me?" with a menu photo | `propose_plan` with each option as an estimated free item with its menu price | Before the restaurant, 1,568 kcal and 101.8 g protein remain. Philly: 668 kcal and 56.8 g left after it. Crispy chicken: 818 kcal and 66.8 g. Each option also returns its price and the difference from the cheapest. **The tool computes the comparison**; the model estimates each dish, reads the prices, and weighs nutrition against price with the user |
 | 5 | "I ordered the crispy chicken and a 1 L dark beer", then a photo of a stuffed chile | `log_intake` | Sandwich and chile as `estimated_photo` free items; beer as 1,000 ml of a generic product |
 | 6 | "Dinner confirmed, close it" | `confirm_planned`, `update_day(strength, close)` | Day total **2,641.6 kcal and 151.2 g protein**, **192 kcal over** the target. 1,467 kcal measured, **1,175 estimated** |
 
@@ -139,44 +139,52 @@ weight.
   stock. Verified by S2 step 6.
 - **R1.4** Stock is never typed. Purchases, consumption, stock-outs and recounts are movements,
   and a recount writes the difference (I7). Verified by S1 step 4, S2 steps 5 and 8, S5 steps 1–2.
-- **R1.14** A recount whose difference exceeds 1 piece, for products counted in pieces, or 10% of
+- **R1.5** A recount whose difference exceeds 1 piece, for products counted in pieces, or 10% of
   the computed stock otherwise, still writes the adjustment and returns a warning with both
   figures, so a missed log or a miscount surfaces in the conversation. Verified by S2 step 8 (no
   warning at +1 piece) and a test at +2 pieces.
+- **R1.6** An estimated free item can carry the price paid or listed, in one configured currency.
+  `propose_plan` returns each option's price and its difference from the cheapest; it does not
+  rank options, because trading nutrition against money is the user's call. Groceries carry no
+  price in increment 1. Verified by S3 step 4.
 
 **Estimates are visible and replaceable (rules 1 and I5)**
 
-- **R1.5** An estimate is a catalog product with an estimated quantity whenever one fits. A free
+- **R1.7** An estimate is a catalog product with an estimated quantity whenever one fits. A free
   item with model-supplied nutrients is the last resort, and nutrients it does not know stay
   `NULL`. Verified by S2 steps 3–4, S3 steps 3–5, S4 step 4.
-- **R1.6** A product transcribed from a label, looked up online or identified from a photo is
+- **R1.8** A product transcribed from a label, looked up online or identified from a photo is
   `proposed` until the user confirms it. A proposed product cannot be logged, planned or bought.
   Verified by S2 steps 2 and 7, S4 step 2.
-- **R1.7** `correct_entry` supersedes an entry, keeps the old row, and returns the recomputed day.
+- **R1.9** `correct_entry` supersedes an entry, keeps the old row, and returns the recomputed day.
   Verified by S5 step 5.
 
 **Days, time and retries**
 
-- **R1.8** A diet day ends at a configured cutoff, 04:00 by default, not at midnight. A write
+- **R1.10** A diet day ends at a configured cutoff, 04:00 by default, not at midnight. A write
   before the cutoff belongs to the previous day, and any write can name its day explicitly, as
   when logging late after an outage (I11). Verified by S1 step 7, S3 step 2 and S5 step 4. The
   cutoff fits the chat: the user sent 31 messages between 00:00 and 03:59 and none between 04:00
   and 04:59.
-- **R1.9** A retried write with the same idempotency key changes nothing and returns the same
+- **R1.11** A retried write with the same idempotency key changes nothing and returns the same
   result (I9). Verified by S3 step 2.
-- **R1.10** A day can hold several weigh-ins. Exactly one counts for the trend, and the user
-  chooses it. Verified by S3 step 1.
-- **R1.11** A day's type comes from the plan for its date. `update_day` changes it at any time,
+- **R1.12** `get_day` and closing a day list the planned items that were neither confirmed nor
+  replaced, so a meal not logged during an outage, or simply forgotten, surfaces before the day
+  is left behind. Verified by S3 step 2, with the late logging skipped.
+- **R1.13** A single weigh-in counts for its day on its own. When another one arrives, the first
+  keeps counting until the user chooses, and the result says so, so the model asks. Two weigh-ins
+  are rare and the reason for preferring one is the user's. Verified by S3 step 1.
+- **R1.14** A day's type comes from the plan for its date. `update_day` changes it at any time,
   as when an illness cancels a workout, and the target and remaining follow at once. Closing the
   day returns its final totals. A write after closing is still accepted, and its result says the
   day had been closed. Verified by S1 steps 6–7 and the last step of S2–S5.
 
 **Units and states (I3)**
 
-- **R1.12** A quantity can be given in any unit the product can convert: grams, pieces through
+- **R1.15** A quantity can be given in any unit the product can convert: grams, pieces through
   `piece_weight_g`, millilitres through `density_g_per_ml`. Stock reports grams and, where a piece
   weight exists, pieces. Verified by S1 step 4 (egg: −6.03 pieces).
-- **R1.13** An entry records the state its quantity was measured in. Nutrients use the product's
+- **R1.16** An entry records the state its quantity was measured in. Nutrients use the product's
   basis state, and stock leaves as sold through `yield_ratio`. Verified by S4 step 3 (225 g
   thawed gives 191.2 kcal and −264.7 g of stock).
 
@@ -187,7 +195,7 @@ Applied or proposed as a result of this task:
 1. **Five tools moved into increment 1** (applied 2026-11-19, architecture §4 and §6):
    `update_day` (named `update_day` then), `recount`, `correct_entry`, and the new `get_shopping_list` and
    `record_stock_out`. Movement kinds gain `other_use`.
-2. **`intake_entry` gains a `quantity_state` column** (applied 2026-11-19, R1.13). Without it the
+2. **`intake_entry` gains a `quantity_state` column** (applied 2026-11-19, R1.16). Without it the
    system has to assume a state: a thawed weight read as frozen gets a conversion it should not,
    and a frozen weight read as thawed misses one it needs.
 3. **Coverage for free items in millilitres** (applied 2026-11-19, architecture §3). Coverage is
