@@ -61,6 +61,9 @@ estructurado por serie.
   Google para una sola cuenta.
 - **Arquitectura del incremento 1 (2026-11-18):** invariantes, esquema, herramientas MCP y
   estimación de metas en `docs/02-architecture.md`.
+- **Requerimientos del incremento 1 (Fase 3, 2026-11-20):** escenarios, contratos, vectores de
+  prueba, import y cutover, no funcionales, evaluación del agente y definición de terminado en
+  `docs/03-requirements.md`; los vectores y su referencia en `test_vectors/`.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
@@ -72,8 +75,8 @@ estructurado por serie.
 ## Proceso
 
 Fases con puerta explícita: 0 marco ✅ → 1 investigación ✅ (2026-11-18) → 2 arquitectura
-+ ADRs ✅ (2026-11-19) → **3 requerimientos** → 4 implementación por incrementos verticales → 5
-validación. Estado y tareas: `docs/00-phase-plan.md`.
++ ADRs ✅ (2026-11-19) → 3 requerimientos ✅ (2026-11-20) → **4 implementación por incrementos
+verticales** → 5 validación. Estado y tareas: `docs/00-phase-plan.md`.
 
 **No avanzar de fase sin aprobación explícita del usuario.** Al cerrar cada fase: resumen de lo
 decidido, supuestos abiertos, y qué se necesita del usuario para seguir.
