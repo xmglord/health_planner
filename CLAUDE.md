@@ -45,8 +45,8 @@ estructurado por serie.
   tope duro: se puede pasar con razón explícita. Toda decisión con costo recurrente lo declara en
   USD/mes, junto con el riesgo de que suba.
 - **Dominio (2026-11-18):** `xmglord.com`, personal y reutilizable entre proyectos (Cloudflare
-  Registrar, DNS en Cloudflare). El MCP vive en un subdominio, que se elige en el primer deploy y
-  después no cambia. La URL del conector es el `resource` de OAuth: no debe
+  Registrar, DNS en Cloudflare). El MCP vive en **`health.xmglord.com`** (elegido 2026-11-20; conector
+  `https://health.xmglord.com/mcp`), que no cambia. La URL del conector es el `resource` de OAuth: no debe
   depender del proveedor de hosting.
 - **Backend (ADR 0002, 2026-11-18):** Python 3.13 sobre el SDK oficial `mcp` 2.x, con su servidor
   de autorización. Las cuentas que Android tenga que hacer offline se especifican una vez como
