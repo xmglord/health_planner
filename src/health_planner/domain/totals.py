@@ -98,7 +98,7 @@ def item_values(item: Item) -> tuple[Nutrients, float, tuple[Assumption, ...]]:
     return values, c.mass_g, c.assumptions
 
 
-def day_total(items: list[Item], target: Target) -> DayTotal:
+def day_total(items: list[Item], target: Target | None) -> DayTotal:
     """Totals, coverage, measured against estimated energy, and what remains, all unrounded."""
     sums = dict.fromkeys(NUTRIENTS, 0.0)
     known_mass = dict.fromkeys(NUTRIENTS, 0.0)
@@ -131,14 +131,21 @@ def day_total(items: list[Item], target: Target) -> DayTotal:
 
     kcal_total = totals["kcal"].value
     protein_total = totals["protein_g"].value
+    remaining_kcal: float | None = None
+    remaining_protein: float | None = None
+    remaining_to_max: float | None = None
+    if target is not None:  # None until a target set covers the day
+        if kcal_total is not None:
+            remaining_kcal = target.kcal - kcal_total
+        if protein_total is not None:
+            remaining_protein = target.protein_g - protein_total
+            remaining_to_max = target.protein_g_max - protein_total
     return DayTotal(
         totals=totals,
         energy_measured_kcal=measured,
         energy_estimated_kcal=estimated,
-        remaining_kcal=None if kcal_total is None else target.kcal - kcal_total,
-        remaining_protein_g=None if protein_total is None else target.protein_g - protein_total,
-        remaining_protein_g_to_max=None
-        if protein_total is None
-        else target.protein_g_max - protein_total,
+        remaining_kcal=remaining_kcal,
+        remaining_protein_g=remaining_protein,
+        remaining_protein_g_to_max=remaining_to_max,
         assumptions=tuple(assumptions),
     )
