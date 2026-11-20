@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
-**Status:** in progress (Phase 3). Sections 1–6 are tasks 1–6 of `docs/00-phase-plan.md`, all
-reviewed with the user. Section 7 arrives with task 7.
+**Status:** complete (Phase 3). Sections 1–7 are tasks 1–7 of `docs/00-phase-plan.md`, all
+reviewed with the user on 2026-11-19 and 2026-11-20.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -1040,8 +1040,8 @@ are part of the definition, exercised by the real code.
   instructions are retired.
 - **D11** The acceptance run of the agent evaluation passes every threshold of section 6.3
   (R6.12), before the cutover.
-- **D12** A **real-use period of (§7.6 question 1) consecutive days** passes, judged from the
-  system's own records:
+- **D12** A **real-use period of 14 consecutive days** passes, two full weeks of the user's
+  pattern (shopping, eating out, a recount), judged from the system's own records:
 
 | Check | Pass |
 |---|---|
@@ -1053,7 +1053,8 @@ are part of the definition, exercised by the real code.
 | The weekly restore job and the dead-man's switch | green every week |
 | The monthly bill | within the cost table of R5.21 |
 
-  A failed check is fixed, and the period continues (§7.6 question 2).
+  A failed check is fixed at its cause, and the period is extended by the days it affected; days
+  already passed stay passed.
 
 ### 7.5 Documentation and what stays out
 
@@ -1065,7 +1066,8 @@ are part of the definition, exercised by the real code.
   the Android client (increment 3) and the extraction of the infrastructure template (after
   increment 1, `CLAUDE.md`).
 
-### 7.6 Open questions for the review
+### 7.6 Decisions of the review (2026-11-20)
 
-1. The length of the real-use period.
-2. What a failed check does to the period: continue after the fix, or restart the count.
+1. **Real-use period:** 14 consecutive days (D12), enough to see repeated errors without
+   delaying increment 2; a full estimator window of 28 days belongs to `propose_targets`.
+2. **A failed check:** fixed, and the period extended by the days affected, not restarted.
