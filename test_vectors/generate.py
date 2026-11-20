@@ -133,7 +133,7 @@ def entry_json(e: ref.Entry) -> dict:
     q = quantity(e.quantity, e.unit, e.state)
     if e.product is None:
         return {"name": e.label, "quantity": q, "provenance": e.provenance,
-                "nutrients": {n: e.free.get(n) for n in ref.NUTRIENTS}}
+                "nutrients": {n: e.free.get(n) for n in ref.CORE_NUTRIENTS} | e.free}
     return {"product": e.product, "quantity": q, "provenance": e.provenance}
 
 
@@ -180,6 +180,13 @@ def day_total() -> dict:
                  [E("lunch", None, 300, "g", "weighed", free={"kcal": 500}, label="Sandwich")], rest),
         day_case("free_item_in_pieces", "A free item has no piece weight",
                  [E("lunch", None, 2, "piece", "estimated_description", free={"kcal": 400}, label="Tacos")], rest),
+        day_case("label_fields_partial", "Label fields total with their own coverage and no target",
+                 [E("breakfast", "bacon", 50, "g", "weighed"), E("breakfast", "egg", 150, "g", "weighed")], rest,
+                 "Sodium known for the bacon's 50 of 200 g: 750 mg at 25% coverage",
+                 {"totals.sodium_mg.value": 750, "totals.sodium_mg.coverage_pct": 25}),
+        day_case("free_item_label_field", "A free item estimates the core four only (R4.12)",
+                 [E("snack", None, 100, "g", "estimated_photo", free={"kcal": 400, "sugars_g": 30},
+                    label="Cake")], rest),
         day_case("over_target", "Remaining goes negative when over",
                  [E("lunch", "shrimp", 1000, "g", "weighed")], rest,
                  "1000 g shrimp = 850 kcal and 200 g protein: 30 g over the target, 0 to the ceiling",
@@ -188,7 +195,7 @@ def day_total() -> dict:
     return suite("day_total",
                  "A day's entries to totals per nutrient with coverage, energy measured against estimated, "
                  "and what remains against the target and the protein ceiling. Values are unrounded.",
-                 ["I1", "I3", "I4", "I5", "R1.1", "R1.7", "R1.15", "R1.16", "R2.6"], cases)
+                 ["I1", "I3", "I4", "I5", "R1.1", "R1.7", "R1.15", "R1.16", "R2.6", "R4.12"], cases)
 
 
 # --- weight_trend.json ----------------------------------------------------------------------------

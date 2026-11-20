@@ -18,7 +18,13 @@
         "kcal": 143,
         "protein_g": 12.6,
         "fat_g": 9.5,
-        "carbs_g": 0.7
+        "carbs_g": 0.7,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "bacon": {
@@ -37,7 +43,13 @@
         "kcal": 420,
         "protein_g": 12,
         "fat_g": 40,
-        "carbs_g": 1
+        "carbs_g": 1,
+        "saturated_fat_g": 14,
+        "trans_fat_g": 0.2,
+        "sugars_g": 1,
+        "added_sugars_g": 0,
+        "fiber_g": 0,
+        "sodium_mg": 1500
       }
     },
     "linseed_bread": {
@@ -56,7 +68,13 @@
         "kcal": 260,
         "protein_g": 11,
         "fat_g": 6,
-        "carbs_g": 40
+        "carbs_g": 40,
+        "saturated_fat_g": 1,
+        "trans_fat_g": 0,
+        "sugars_g": 4,
+        "added_sugars_g": 3,
+        "fiber_g": 8,
+        "sodium_mg": 450
       }
     },
     "tuna": {
@@ -75,7 +93,13 @@
         "kcal": 110,
         "protein_g": 25,
         "fat_g": 1,
-        "carbs_g": 0
+        "carbs_g": 0,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "monterey": {
@@ -94,7 +118,13 @@
         "kcal": 370,
         "protein_g": 24,
         "fat_g": 30,
-        "carbs_g": 1
+        "carbs_g": 1,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "milk": {
@@ -113,7 +143,13 @@
         "kcal": 47,
         "protein_g": 3.2,
         "fat_g": 1.5,
-        "carbs_g": 4.8
+        "carbs_g": 4.8,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "shake": {
@@ -132,7 +168,13 @@
         "kcal": 160,
         "protein_g": 30,
         "fat_g": 2,
-        "carbs_g": 6
+        "carbs_g": 6,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "boneless": {
@@ -151,7 +193,13 @@
         "kcal": 230,
         "protein_g": 15,
         "fat_g": 12,
-        "carbs_g": 16
+        "carbs_g": 16,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "nuggets": {
@@ -170,7 +218,13 @@
         "kcal": 250,
         "protein_g": 14,
         "fat_g": 14,
-        "carbs_g": 18
+        "carbs_g": 18,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "burger": {
@@ -189,7 +243,13 @@
         "kcal": 190,
         "protein_g": 13,
         "fat_g": 15,
-        "carbs_g": 2
+        "carbs_g": 2,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "bun": {
@@ -208,7 +268,13 @@
         "kcal": 280,
         "protein_g": 9,
         "fat_g": 5,
-        "carbs_g": 50
+        "carbs_g": 50,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "yogurt": {
@@ -227,7 +293,13 @@
         "kcal": 95,
         "protein_g": 3.5,
         "fat_g": 2.5,
-        "carbs_g": 15
+        "carbs_g": 15,
+        "saturated_fat_g": 1.6,
+        "trans_fat_g": 0.1,
+        "sugars_g": 14,
+        "added_sugars_g": 10,
+        "fiber_g": 0,
+        "sodium_mg": 50
       }
     },
     "surimi": {
@@ -246,7 +318,13 @@
         "kcal": 95,
         "protein_g": 7,
         "fat_g": 1,
-        "carbs_g": 15
+        "carbs_g": 15,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "shrimp": {
@@ -265,7 +343,13 @@
         "kcal": 85,
         "protein_g": 20,
         "fat_g": 0.5,
-        "carbs_g": 0
+        "carbs_g": 0,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "rotisserie": {
@@ -284,7 +368,13 @@
         "kcal": 200,
         "protein_g": 27,
         "fat_g": 10,
-        "carbs_g": 0
+        "carbs_g": 0,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "popcorn": {
@@ -303,7 +393,13 @@
         "kcal": 520,
         "protein_g": 8,
         "fat_g": 30,
-        "carbs_g": 55
+        "carbs_g": 55,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "jerky_snack": {
@@ -322,7 +418,13 @@
         "kcal": 300,
         "protein_g": 40,
         "fat_g": 8,
-        "carbs_g": 15
+        "carbs_g": 15,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "gum": {
@@ -341,7 +443,13 @@
         "kcal": 150,
         "protein_g": null,
         "fat_g": null,
-        "carbs_g": 60
+        "carbs_g": 60,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "melon": {
@@ -360,7 +468,13 @@
         "kcal": 34,
         "protein_g": 0.8,
         "fat_g": 0.2,
-        "carbs_g": 8
+        "carbs_g": 8,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "lager": {
@@ -379,7 +493,13 @@
         "kcal": 43,
         "protein_g": 0.5,
         "fat_g": 0,
-        "carbs_g": 3.6
+        "carbs_g": 3.6,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "dark_lager": {
@@ -398,7 +518,13 @@
         "kcal": 50,
         "protein_g": 0.6,
         "fat_g": 0,
-        "carbs_g": 4.5
+        "carbs_g": 4.5,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "salsa_macha": {
@@ -417,7 +543,13 @@
         "kcal": 640,
         "protein_g": 6,
         "fat_g": 66,
-        "carbs_g": 8
+        "carbs_g": 8,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "kombucha": {
@@ -436,7 +568,13 @@
         "kcal": 20,
         "protein_g": 0,
         "fat_g": 0,
-        "carbs_g": 5
+        "carbs_g": 5,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "donut": {
@@ -455,7 +593,13 @@
         "kcal": 390,
         "protein_g": 5,
         "fat_g": 20,
-        "carbs_g": 48
+        "carbs_g": 48,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     },
     "ribeye": {
@@ -474,7 +618,13 @@
         "kcal": 290,
         "protein_g": 24,
         "fat_g": 21,
-        "carbs_g": 0
+        "carbs_g": 0,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
       }
     }
   }

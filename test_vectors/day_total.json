@@ -12,7 +12,8 @@
     "R1.7",
     "R1.15",
     "R1.16",
-    "R2.6"
+    "R2.6",
+    "R4.12"
   ],
   "tolerance": {
     "abs": 1e-06
@@ -101,6 +102,30 @@
           "carbs_g": {
             "value": 92.224,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -267,6 +292,30 @@
           "carbs_g": {
             "value": 168.64899999999997,
             "coverage_pct": 99.58027282266526
+          },
+          "saturated_fat_g": {
+            "value": 18.112000000000002,
+            "coverage_pct": 16.747114375655823
+          },
+          "trans_fat_g": {
+            "value": 0.44600000000000006,
+            "coverage_pct": 16.747114375655823
+          },
+          "sugars_g": {
+            "value": 38.25,
+            "coverage_pct": 16.747114375655823
+          },
+          "added_sugars_g": {
+            "value": 26.7,
+            "coverage_pct": 16.747114375655823
+          },
+          "fiber_g": {
+            "value": 4.0,
+            "coverage_pct": 16.747114375655823
+          },
+          "sodium_mg": {
+            "value": 1806.0,
+            "coverage_pct": 16.747114375655823
           }
         },
         "energy_split": {
@@ -364,6 +413,30 @@
           "carbs_g": {
             "value": 71.664,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -509,6 +582,30 @@
           "carbs_g": {
             "value": 210.664,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -633,6 +730,30 @@
           "carbs_g": {
             "value": 77.69,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": 8.84,
+            "coverage_pct": 16.419324281654564
+          },
+          "trans_fat_g": {
+            "value": 0.10400000000000001,
+            "coverage_pct": 16.419324281654564
+          },
+          "sugars_g": {
+            "value": 6.76,
+            "coverage_pct": 16.419324281654564
+          },
+          "added_sugars_g": {
+            "value": 4.68,
+            "coverage_pct": 16.419324281654564
+          },
+          "fiber_g": {
+            "value": 12.48,
+            "coverage_pct": 16.419324281654564
+          },
+          "sodium_mg": {
+            "value": 1482.0,
+            "coverage_pct": 16.419324281654564
           }
         },
         "energy_split": {
@@ -784,6 +905,30 @@
           "carbs_g": {
             "value": 320.25,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": 0.71,
+            "coverage_pct": 1.3984361151050795
+          },
+          "trans_fat_g": {
+            "value": 0.0,
+            "coverage_pct": 1.3984361151050795
+          },
+          "sugars_g": {
+            "value": 2.84,
+            "coverage_pct": 1.3984361151050795
+          },
+          "added_sugars_g": {
+            "value": 2.13,
+            "coverage_pct": 1.3984361151050795
+          },
+          "fiber_g": {
+            "value": 5.68,
+            "coverage_pct": 1.3984361151050795
+          },
+          "sodium_mg": {
+            "value": 319.5,
+            "coverage_pct": 1.3984361151050795
           }
         },
         "energy_split": {
@@ -944,6 +1089,30 @@
           "carbs_g": {
             "value": 290.25,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": 0.71,
+            "coverage_pct": 1.9308694351527018
+          },
+          "trans_fat_g": {
+            "value": 0.0,
+            "coverage_pct": 1.9308694351527018
+          },
+          "sugars_g": {
+            "value": 2.84,
+            "coverage_pct": 1.9308694351527018
+          },
+          "added_sugars_g": {
+            "value": 2.13,
+            "coverage_pct": 1.9308694351527018
+          },
+          "fiber_g": {
+            "value": 5.68,
+            "coverage_pct": 1.9308694351527018
+          },
+          "sodium_mg": {
+            "value": 319.5,
+            "coverage_pct": 1.9308694351527018
           }
         },
         "energy_split": {
@@ -993,6 +1162,30 @@
             "coverage_pct": null
           },
           "carbs_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "saturated_fat_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "trans_fat_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "sugars_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "added_sugars_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "fiber_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "sodium_mg": {
             "value": 0.0,
             "coverage_pct": null
           }
@@ -1048,6 +1241,30 @@
           "carbs_g": {
             "value": 0.7,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -1101,6 +1318,30 @@
           "carbs_g": {
             "value": 6.0,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -1163,6 +1404,30 @@
           "carbs_g": {
             "value": 6.0,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -1231,6 +1496,30 @@
           "carbs_g": {
             "value": 0.0,
             "coverage_pct": 50.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {
@@ -1314,6 +1603,124 @@
       }
     },
     {
+      "id": "label_fields_partial",
+      "description": "Label fields total with their own coverage and no target",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "bacon",
+            "quantity": {
+              "value": 50,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 150,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 424.5,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 24.9,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 34.25,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 1.55,
+            "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": 7.0,
+            "coverage_pct": 25.0
+          },
+          "trans_fat_g": {
+            "value": 0.1,
+            "coverage_pct": 25.0
+          },
+          "sugars_g": {
+            "value": 0.5,
+            "coverage_pct": 25.0
+          },
+          "added_sugars_g": {
+            "value": 0.0,
+            "coverage_pct": 25.0
+          },
+          "fiber_g": {
+            "value": 0.0,
+            "coverage_pct": 25.0
+          },
+          "sodium_mg": {
+            "value": 750.0,
+            "coverage_pct": 25.0
+          }
+        },
+        "energy_split": {
+          "measured": 424.5,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 1575.5,
+          "protein_g": 145.1,
+          "protein_g_to_max": 175.1
+        },
+        "assumptions": []
+      },
+      "derivation": "Sodium known for the bacon's 50 of 200 g: 750 mg at 25% coverage"
+    },
+    {
+      "id": "free_item_label_field",
+      "description": "A free item estimates the core four only (R4.12)",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "name": "Cake",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 400,
+              "protein_g": null,
+              "fat_g": null,
+              "carbs_g": null,
+              "sugars_g": 30
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
       "id": "over_target",
       "description": "Remaining goes negative when over",
       "input": {
@@ -1351,6 +1758,30 @@
           "carbs_g": {
             "value": 0.0,
             "coverage_pct": 100.0
+          },
+          "saturated_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "trans_fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "added_sugars_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fiber_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "sodium_mg": {
+            "value": null,
+            "coverage_pct": 0.0
           }
         },
         "energy_split": {

@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
-**Status:** in progress (Phase 3). Sections 1 and 2 are tasks 1 and 2 of `docs/00-phase-plan.md`,
-section 3 is task 3; all three reviewed with the user. The other sections arrive with tasks 4–7.
+**Status:** in progress (Phase 3). Sections 1–4 are tasks 1–4 of `docs/00-phase-plan.md`, all
+reviewed with the user. The other sections arrive with tasks 5–7.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -235,7 +235,7 @@ publishes to the client as each tool's `inputSchema` and `outputSchema`.
 | `Meal` | `breakfast`, `lunch`, `dinner`, `snack` |
 | `Quantity` | `{value, unit, state?}`. `value` > 0. `unit` is one of `g`, `ml`, `piece`, `package`, `tbsp`, `tsp`, `cup` (I3). `state` is `as_sold`, `thawed` or `prepared`, and defaults to the product's basis state (R1.16) |
 | `Provenance` | `weighed`, `label_portion`, `estimated_photo`, `estimated_description` (I5) |
-| `Nutrients` | `{kcal, protein_g, fat_g, carbs_g}`, each a number or `null` for unknown (I4) |
+| `Nutrients` | `{kcal, protein_g, fat_g, carbs_g}` plus the label fields `saturated_fat_g`, `trans_fat_g`, `sugars_g`, `added_sugars_g`, `fiber_g`, `sodium_mg` (R4.12), each a number or `null` for unknown (I4). A free item's nutrients are the first four only |
 | `Item` | Either a **product item** `{product_id, quantity, provenance, confidence?, occasion?}` or a **free item** `{name, quantity, nutrients, provenance, confidence, price?, occasion?}`. A free item's provenance must be an estimate (R1.7), and its quantity is in grams, millilitres or a household measure (R3.6). An estimate needs a `confidence` from 0 to 1. `occasion` is an optional label, such as a restaurant's name, that groups items for a subtotal |
 | `Key` | Idempotency key: a string of 8–64 characters chosen by the client, unique per write |
 
@@ -491,7 +491,7 @@ from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
 
 A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
 that the reference agrees with every derivation, so the vectors do more than restate the reference.
-33 of the 57 cases carry one.
+34 of the 59 cases carry one.
 
 ### 3.2 Rules every implementation follows
 
@@ -545,7 +545,7 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | Suite | Cases | Errors | What it covers |
 |---|---|---|---|
 | `unit_conversion` | 19 | 6 | Grams, pieces, packages, household measures, density and its default, both state directions, yield default, and each refusal |
-| `day_total` | 15 | 2 | The seven scenario days of section 1, the empty day, unknown and partial coverage, a free drink in millilitres, over target, and the two free-item refusals |
+| `day_total` | 17 | 3 | The seven scenario days of section 1, the empty day, unknown and partial coverage, a label field with its own coverage, a free drink in millilitres, over target, and the three free-item refusals |
 | `weight_trend` | 5 | 0 | Start, step, gap, leading gap, two noisy weeks |
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
 | `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
@@ -633,12 +633,16 @@ removes.
 4. **First conversation on D:** the menus of each day type are entered with
    `save_plan_template`, and D is planned with `save_plan`.
 5. **From D on:** the Despensa sheet and the two Registro tabs are made read-only, and the diet
-   chat's instructions are retired.
+   chat's instructions are retired. The training agent keeps its own tabs; when it needs the
+   user's weight, which is occasional, the user gives it (decided 2026-11-20), so increment 1
+   needs no body-measurement read beyond `get_day`.
 
-- **R4.7** The recount covers every product with stock and gives each a counted quantity in its
-  unit; the import writes it as an `opening_balance` movement dated at the cutover. A product
-  not counted starts at zero. The sheet's Inventario is shown next to each product only as a
-  reminder of what may be there, never as a value (D10).
+- **R4.7** The recount is a pre-filled list that the dry run writes: every product with its unit
+  (and pieces where it has a piece weight), with the sheet's Inventario detail beside it only as
+  a reminder of what may be there, never as a value (D10). The user fills in the counted column
+  at the pantry, in one pass and without the chat, and `--apply` writes each count as an
+  `opening_balance` movement dated at the cutover. A blank count is zero, except for a product
+  the sheet shows with stock, whose blank is `needs_decision`, so nothing is forgotten silently.
 - **R4.8** Rollback stays possible for the first days: the sheets are untouched until step 5,
   and `get_day` gives each backend day's totals to copy back if the diet chat has to resume.
 
@@ -656,19 +660,28 @@ the overrides file, keyed by the sheet's product name or date.
 | Conversions parsed from Presentación, Rendimiento and Notas: package size, piece weight, density, yield, and the basis state ("los valores los aplico por 100 g descongelado") | about 15, counted by reading | D11, D14 |
 | **Piece weight for every product logged in pieces** (R4.9) | 6, 2 with no weight anywhere | D19 |
 | Products valued prepared but stocked dry: the yield from dry to prepared | 3 | D11 |
-| Body measurement conditions: which wording is the usual one, which is an exception | 100 | D15 |
+| Body measurement conditions: which wording is the usual one, which is an exception; clinical remarks are dropped (rule 4) | 100 | D15 |
 | The second measurement of 2026-11-13, kept only in a note | 1 | D18 |
 | The protein ceiling agreed in the chat and not in any sheet | 1 | D5 |
 
 - **R4.9** A product logged in pieces must have `piece_weight_g`: without it the piece has no mass,
   so coverage cannot count it (architecture §3). `propose_product` refuses a piece product without
   it (`invalid_argument`), and the import makes it a decision.
-- **R4.10** Imported fat is unknown (`NULL`) for every product, because the sheets never tracked
-  it (D12). Fat is filled in progressively, as each product's label is at hand, through a
-  `propose_product` correction with a third reason, `missing_value`: a value that was always true
-  but never recorded, so history resolves to it as with `transcription_error`. Coverage reports
-  how much of each day's fat is known, and the fat floor of the targets is reported only on days
-  whose fat coverage reaches 90%.
+- **R4.10** Imported fat and the label fields of R4.12 are unknown (`NULL`) for every product,
+  because the sheets never tracked them, and carbohydrates are blank on 47 of 75 products (D12,
+  counted by reading). They are filled in progressively, as each product's label is at hand,
+  through a `propose_product` correction with a third reason, `missing_value`: a value that was
+  always true but never recorded, so history resolves to it as with `transcription_error`.
+  Coverage reports how much of each day's value is known, and the fat floor of the targets is
+  reported only on days whose fat coverage reaches 90%.
+- **R4.12** A product stores the full Mexican nutrition label (NOM-051): energy, protein, total
+  fat, saturated fat, trans fat, available carbohydrates, sugars, added sugars, fiber and sodium.
+  Only energy, protein and fat have targets; the others are totalled with coverage, as
+  information. The model transcribes the label **as printed**, on the basis it prints (100 g,
+  100 ml or one portion with its size), and code converts; a model never rescales a label, which
+  is what "Etiqueta (por rebanada)" in the sheet records it doing today (rule 1). A free item
+  estimates only the first four, because a photo cannot tell sugars or sodium. The list of fields
+  was written from memory of the 2020 revision and is checked against a real label in Phase 4.
 
 ### 4.5 Handling per defect class
 
@@ -706,3 +719,5 @@ The classes that touch the diet half. D1–D3 and D17 are training data and wait
    the ceiling and may lack a day type.
 4. **Product corrections gain the reason `missing_value`** (R4.10), alongside
    `transcription_error` and `label_changed` (R2.13).
+5. **`product` gains six label columns** (R4.12; applied 2026-11-20, architecture §3). The
+   reference and the vectors total them like the core four.

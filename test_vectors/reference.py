@@ -18,7 +18,11 @@ import math
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-NUTRIENTS = ("kcal", "protein_g", "fat_g", "carbs_g")
+# The core four have targets or fill the rest; the others are the remaining fields of the Mexican
+# nutrition label (NOM-051), stored and totalled with coverage but never targeted (R4.12).
+CORE_NUTRIENTS = ("kcal", "protein_g", "fat_g", "carbs_g")
+LABEL_NUTRIENTS = ("saturated_fat_g", "trans_fat_g", "sugars_g", "added_sugars_g", "fiber_g", "sodium_mg")
+NUTRIENTS = CORE_NUTRIENTS + LABEL_NUTRIENTS
 MEASURED = {"weighed", "label_portion"}
 ESTIMATED = {"estimated_photo", "estimated_description"}
 UNITS = ("g", "ml", "piece", "package", "tbsp", "tsp", "cup")
@@ -82,10 +86,17 @@ def v(kcal, p, f, c):
     return {"kcal": kcal, "protein_g": p, "fat_g": f, "carbs_g": c}
 
 
+def label(sat, trans, sugars, added, fiber, sodium_mg):
+    """The rest of a NOM-051 label. Most synthetic products leave it unknown, as imports will."""
+    return {"saturated_fat_g": sat, "trans_fat_g": trans, "sugars_g": sugars, "added_sugars_g": added,
+            "fiber_g": fiber, "sodium_mg": sodium_mg}
+
+
 CATALOG = {
     "egg": Product("Egg", "g", 100, "g", v(143, 12.6, 9.5, 0.7), piece_weight_g=60, package_quantity=1800),
-    "bacon": Product("Bacon", "g", 100, "g", v(420, 12, 40, 1), package_quantity=250),
-    "linseed_bread": Product("Linseed bread", "g", 100, "g", v(260, 11, 6, 40), package_quantity=600),
+    "bacon": Product("Bacon", "g", 100, "g", v(420, 12, 40, 1) | label(14, 0.2, 1, 0, 0, 1500), package_quantity=250),
+    "linseed_bread": Product("Linseed bread", "g", 100, "g", v(260, 11, 6, 40) | label(1, 0, 4, 3, 8, 450),
+                             package_quantity=600),
     "tuna": Product("Tuna in water, drained", "g", 100, "g", v(110, 25, 1, 0), package_quantity=140),
     "monterey": Product("Monterey Jack cheese", "g", 100, "g", v(370, 24, 30, 1), package_quantity=400),
     "milk": Product("Lactose-free milk", "ml", 100, "ml", v(47, 3.2, 1.5, 4.8), density_g_per_ml=1.03,
@@ -95,7 +106,8 @@ CATALOG = {
     "nuggets": Product("Chicken nuggets, frozen", "g", 100, "g", v(250, 14, 14, 18), package_quantity=600),
     "burger": Product("Bacon burger patty", "g", 100, "g", v(190, 13, 15, 2), piece_weight_g=113, package_quantity=678),
     "bun": Product("Burger bun", "g", 100, "g", v(280, 9, 5, 50), piece_weight_g=62, package_quantity=496),
-    "yogurt": Product("Strawberry yogurt", "g", 100, "g", v(95, 3.5, 2.5, 15), package_quantity=1000),
+    "yogurt": Product("Strawberry yogurt", "g", 100, "g", v(95, 3.5, 2.5, 15) | label(1.6, 0.1, 14, 10, 0, 50),
+                      package_quantity=1000),
     "surimi": Product("Imitation crab", "g", 100, "g", v(95, 7, 1, 15), package_quantity=250),
     "shrimp": Product("Shrimp, frozen", "g", 100, "g", v(85, 20, 0.5, 0), basis_state="thawed",
                       yield_ratio=0.85, package_quantity=900),
@@ -257,6 +269,8 @@ def entry_values(e: Entry, assumptions: list | None = None) -> tuple[dict, float
     if e.product is None:
         if e.provenance not in ESTIMATED:
             raise RuleError("invalid_argument", "a free item must carry an estimated provenance")
+        if set(e.free) - set(CORE_NUTRIENTS):
+            raise RuleError("invalid_argument", "a free item estimates the core nutrients only")
         return {n: e.free.get(n) for n in NUTRIENTS}, free_mass_g(e.quantity, e.unit, assumptions)
     p = CATALOG[e.product]
     c = convert(p, e.quantity, e.unit, e.state)
@@ -593,8 +607,10 @@ def show(title: str, entries: list[Entry], day_type: str) -> None:
         print(f"  {e.meal:9} {name:38} {e.quantity:>7g} {e.unit:5} {e.provenance:22} "
               + " ".join(f"{n}={vals[n]:.1f}" if vals[n] is not None else f"{n}=NULL" for n in NUTRIENTS))
     r = day_total(entries, TARGETS[day_type])
-    print("  total:", {n: round(t["value"], 1) for n, t in r["totals"].items()})
-    print("  coverage_pct:", {n: round(t["coverage_pct"], 1) for n, t in r["totals"].items()})
+    def r1(x):
+        return None if x is None else round(x, 1)
+    print("  total:", {n: r1(t["value"]) for n, t in r["totals"].items()})
+    print("  coverage_pct:", {n: r1(t["coverage_pct"]) for n, t in r["totals"].items()})
     print("  kcal_measured_vs_estimated:", {k: round(x) for k, x in r["energy_split"].items()})
     print("  remaining:", {k: round(x, 1) for k, x in r["remaining"].items()})
     if r["assumptions"]:

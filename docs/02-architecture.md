@@ -70,7 +70,8 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 | `unit` | TEXT | `g`, `ml`, `piece`: how quantities of this product are logged |
 | `basis_quantity`, `basis_unit` | REAL, TEXT | e.g. 100 g, 100 ml, 1 piece |
 | `basis_state` | TEXT | `as_sold`, `thawed`, `prepared` (D11) |
-| `kcal`, `protein_g`, `fat_g`, `carbs_g` | REAL | per basis; **nullable** (I4); fat is new (task 8) |
+| `kcal`, `protein_g`, `fat_g`, `carbs_g` | REAL | per basis; **nullable** (I4); fat is new (task 8); carbohydrates are the label's available carbohydrates |
+| `saturated_fat_g`, `trans_fat_g`, `sugars_g`, `added_sugars_g`, `fiber_g`, `sodium_mg` | REAL | per basis; nullable; the rest of the NOM-051 label, totalled with coverage, never targeted (added 2026-11-20) |
 | `source` | TEXT | `label`, `generic`, `third_party_db`, `estimated` |
 | `source_detail` | TEXT | free text, e.g. the database name |
 | `package_quantity`, `package_unit` | REAL, TEXT | nullable |
