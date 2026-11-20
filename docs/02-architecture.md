@@ -78,6 +78,7 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 | `density_g_per_ml` | REAL | nullable; e.g. milk |
 | `piece_weight_g` | REAL | nullable; slices, eggs |
 | `status` | TEXT | `proposed` or `confirmed` (I6) |
+| `supersede_reason` | TEXT | nullable; on a product superseded by a correction: `transcription_error` (entries resolve to the successor) or `label_changed` (entries keep this row); added 2026-11-19 |
 
 ### Inventory
 

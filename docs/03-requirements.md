@@ -368,16 +368,24 @@ supersede (I8).
 
 ### 2.5 Catalog
 
-**`propose_product(fields, source, source_detail?, key)`** (R1.8, R1.17)
+**`propose_product(fields, source, source_detail?, supersedes?, reason?, key)`** (R1.8, R1.17,
+R2.13)
 - `fields` are the `product` columns of architecture §3, including nutrients per basis, package,
   piece weight, density, yield and category. `source` is `label`, `generic`, `third_party_db` or
   `estimated`.
+- With `supersedes`, the proposal corrects a confirmed product, and `reason` is required:
+  `transcription_error` (the old values were never true) or `label_changed` (they were true for
+  what was bought before, including a new package size). It takes effect on confirmation.
 - Takes a `key` like every write, so a retry does not leave duplicate proposals. Stores a
   `proposed` product and returns it, with `macro_energy_mismatch` when it applies, for the user to
   check.
 
 **`confirm_product(product_id, key)`**
 - Marks it `confirmed`; from then on it can be planned, logged and bought. Returns the product.
+- For a correction, it also supersedes the old product. With `transcription_error`, past entries
+  resolve to the corrected values, closed days included, and the result lists the days whose
+  totals changed. With `label_changed`, past entries keep the old values, and stock, plans and
+  templates move to the new product.
 
 ### 2.6 Inventory
 
@@ -447,3 +455,9 @@ condition?, key)`**
 - **R2.12** Each dish eaten out is its own entry, so each keeps its estimate, confidence and price
   and can be corrected alone. An optional `occasion` groups them, and the subtotal is computed.
   A single "meal out" entry would need the model to add the dishes up, against rule 1.
+- **R2.13** A product correction states its reason, because the two cases need opposite
+  handling. A transcription error fixes history: the old values were never true. A changed
+  label keeps history: the old values were true for what was bought. Nothing is edited in place
+  (I8); totals are computed on read (I1), so fixing history rewrites no entry.
+- **R2.14** A different flavour or variety is a different product, even with identical nutrition
+  facts. A new package size of the same product is a `label_changed` correction.
