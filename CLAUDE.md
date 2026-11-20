@@ -61,6 +61,9 @@ estructurado por serie.
   Google para una sola cuenta.
 - **Arquitectura del incremento 1 (2026-11-18):** invariantes, esquema, herramientas MCP y
   estimación de metas en `docs/02-architecture.md`.
+- **Tooling de desarrollo (ADR 0006, 2026-11-20):** pip + pip-tools con hashes, Ruff, mypy
+  `--strict`, pytest, gitleaks; todo en contenedor salvo pre-commit. Versiones exactas y con al
+  menos 7 días publicadas. Se evita concentrar el tooling en Astral/OpenAI: Ruff es la excepción.
 - **Requerimientos del incremento 1 (Fase 3, 2026-11-20):** escenarios, contratos, vectores de
   prueba, import y cutover, no funcionales, evaluación del agente y definición de terminado en
   `docs/03-requirements.md`; los vectores y su referencia en `test_vectors/`.
