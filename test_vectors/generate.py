@@ -332,36 +332,46 @@ def respread_case(cid, description, previous, pattern, derivation=None, expect=N
 
 def targets() -> dict:
     prev = {"effective_from": "2026-11-10", "weekly_pattern": SETTINGS["weekly_pattern"],
-            "kcal": {"rest": 2000, "strength": 2450, "cardio": 2350}, "protein_g": 170}
+            "kcal": {"rest": 2000, "strength": 2450, "cardio": 2350}, "protein_g": 170, "trend_weight_kg": 81.0}
     cases = [
         targets_case("first_set", "No previous set: rate, spread over day types, protein and fat floor",
                      3000, 81.0, derivation=(
                          "deficit 0.75% x 81 x 7700 / 7 = 668.25; weekly 2331.75; offsets average "
                          "(4 x 450 + 350) / 7 = 307.142857; rest 2024.607 -> 2000, strength 2474.607 -> 2450, "
                          "cardio 2374.607 -> 2350; protein 2.1 x 81 = 170.1 -> 170; fat rest 0.2 x 2000 / 9 = "
-                         "44.4 -> 44"),
+                         "44.4 -> 44; ceiling bound rest min(2.5 x 81 = 202.5, 0.35 x 2000 / 4 = 175) -> 175, "
+                         "strength min(202.5, 214.4) -> 202, cardio min(202.5, 205.6) -> 202, so the 200 g ceiling "
+                         "holds except on rest days"),
                      expect={"targets.rest.kcal": 2000, "targets.strength.kcal": 2450, "targets.cardio.kcal": 2350,
-                             "targets.rest.protein_g": 170, "targets.rest.fat_g_min": 44, "adjustments": []}),
+                             "targets.rest.protein_g": 170, "targets.rest.fat_g_min": 44,
+                             "targets.rest.protein_g_max": 175, "targets.strength.protein_g_max": 200,
+                             "adjustments": ["protein_max_bounded"]}),
         targets_case("rate_clamped", "A rate above 1% a week is clamped", 3000, 81.0, {"rate_pct_per_week": 1.5},
-                     expect={"rate_pct_per_week": 1.0, "adjustments": ["rate_clamped"]}),
+                     derivation="rest 1800 kcal: 0.35 x 1800 / 4 = 157.5 -> 157 g bounds both the ceiling and the target",
+                     expect={"rate_pct_per_week": 1.0, "targets.rest.protein_g": 157, "targets.rest.protein_g_max": 157,
+                             "adjustments": ["rate_clamped", "protein_max_bounded", "protein_bounded"]}),
         targets_case("change_within_cap", "A change under 150 kcal in the weekly average passes", 3000, 81.0,
                      previous=prev, derivation=(
                          "previous weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857; the new 2331.75 is within "
                          "150 of it"),
-                     expect={"adjustments": []}),
+                     expect={"adjustments": ["protein_max_bounded"]}),
         targets_case("change_capped_down", "A drop larger than 150 kcal is capped", 2700, 81.0, previous=prev,
                      derivation="new weekly 2031.75 < 2307.14 - 150 = 2157.14, so weekly = 2157.142857",
-                     expect={"weekly_kcal_unrounded": 2307.142857142857 - 150, "adjustments": ["change_capped"]}),
+                     expect={"weekly_kcal_unrounded": 2307.142857142857 - 150,
+                             "adjustments": ["change_capped", "protein_max_bounded", "protein_bounded"]}),
         targets_case("not_due", "Less than 14 days after the previous set", 3000, 81.0,
                      previous={**prev, "effective_from": "2026-11-20"},
                      derivation="2026-11-20 + 14 days = 2026-12-04 > as_of", expect={"status": "not_due",
                                                                                       "next_due": "2026-12-04"}),
         targets_case("floor_applied", "No day type goes under 1,500 kcal", 1900, 60.0,
                      derivation="deficit 0.75% x 60 x 7700 / 7 = 495; weekly 1405; rest 1097.86 -> 1500",
-                     expect={"targets.rest.kcal": 1500, "adjustments": ["floor_applied"]}),
+                     expect={"targets.rest.kcal": 1500, "targets.rest.protein_g_max": 131,
+                             "adjustments": ["floor_applied", "protein_max_bounded"]}),
         targets_case("protein_clamped", "Protein per kg outside 1.6-2.2 is clamped", 3000, 81.0,
-                     {"protein_g_per_kg": 2.6}, derivation="2.2 x 81 = 178.2 -> 178",
-                     expect={"targets.rest.protein_g": 178, "adjustments": ["protein_clamped"]}),
+                     {"protein_g_per_kg": 2.6}, derivation=(
+                         "2.2 x 81 = 178.2 -> 178 on strength; on rest the 175 g energy bound lowers it to 175"),
+                     expect={"targets.strength.protein_g": 178, "targets.rest.protein_g": 175,
+                             "adjustments": ["protein_clamped", "protein_max_bounded", "protein_bounded"]}),
         targets_case("ceiling_below_target", "The protein ceiling cannot sit under the target", 3000, 81.0,
                      {"protein_g_max": 160}),
         targets_case("pattern_not_a_week", "The weekly pattern must cover 7 days", 3000, 81.0,
@@ -372,7 +382,8 @@ def targets() -> dict:
                           "(3 x 450 + 350) / 7 = 242.857143; rest 2064.29 -> 2050, strength 2514.29 -> 2500, "
                           "cardio 2414.29 -> 2400; protein stays 170"),
                       expect={"targets.rest.kcal": 2050, "targets.strength.kcal": 2500, "targets.cardio.kcal": 2400,
-                              "targets.rest.protein_g": 170, "adjustments": ["respread"]}),
+                              "targets.rest.protein_g": 170, "targets.rest.protein_g_max": 179,
+                              "adjustments": ["respread", "protein_max_bounded"]}),
         respread_case("respread_same_pattern", "A respread needs a changed pattern", prev,
                       SETTINGS["weekly_pattern"]),
     ]

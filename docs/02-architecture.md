@@ -207,7 +207,9 @@ Decision 7. Implements the rules of task 8, all as pure functions:
    offsets and weekly pattern (days of each type), and then each day type's target must stay at
    or above **1,500 kcal**. A new pattern re-spreads the weekly average in force, outside the
    cadence; a week that differs from the pattern does not (requirements R3.11–R3.12).
-5. **Protein** between 1.6 and 2.2 g/kg of trend weight, at the user's chosen value. **Fat** has
+5. **Protein** between 1.6 and 2.2 g/kg of trend weight, at the user's chosen value, under a
+   ceiling bounded per day type by 2.5 g/kg and 35% of that type's energy (requirements R5.23,
+   added 2026-11-20). **Fat** has
    a floor of 20% of the energy target, checked once the catalog carries fat. Carbohydrates fill
    the rest; they are not targeted.
 6. **Cadence:** at most one new target set every 14 days, and at most a 150 kcal/day change in the

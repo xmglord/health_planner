@@ -42,6 +42,9 @@ FAT_FLOOR_SHARE = 0.20
 KCAL_PER_G_FAT = 9
 CADENCE_DAYS = 14
 MAX_CHANGE_KCAL = 150
+PROTEIN_MAX_G_PER_KG = 2.5  # Bilsborough & Mann, 2006: suggested maximum 2-2.5 g/kg/day
+PROTEIN_MAX_ENERGY_SHARE = 0.35  # IOM acceptable range 10-35% of energy; > 35% is excessive
+KCAL_PER_G_PROTEIN = 4
 KCAL_STEP = 50  # the user's targets are multiples of 50 (diet chat, measured 2026-11-20)
 
 
@@ -394,7 +397,7 @@ def propose_targets(expenditure_kcal: float, trend_weight_kg: float, settings: d
 
     settings: rate_pct_per_week, protein_g_per_kg, protein_g_max, offsets {type: kcal},
     weekly_pattern {type: days, summing to 7}. previous: the set in force, {effective_from,
-    weekly_pattern, kcal {type: kcal}, protein_g}, or None.
+    weekly_pattern, kcal {type: kcal}, protein_g, trend_weight_kg}, or None.
     """
     pattern, offsets = settings["weekly_pattern"], settings["offsets"]
     _check_pattern(pattern, offsets)
@@ -419,7 +422,7 @@ def propose_targets(expenditure_kcal: float, trend_weight_kg: float, settings: d
     if per_kg != settings["protein_g_per_kg"]:
         adjustments.append("protein_clamped")
     protein = round_half_up(per_kg * trend_weight_kg)
-    targets = _spread(base, protein, settings, adjustments)
+    targets = _spread(base, protein, trend_weight_kg, settings, adjustments)
     return {"status": "proposed", "effective_from": as_of.isoformat(), "deficit_kcal": deficit,
             "weekly_kcal_unrounded": weekly, "weekly_kcal": weekly_average(
                 {t: x["kcal"] for t, x in targets.items()}, pattern),
@@ -441,7 +444,7 @@ def respread_targets(previous: dict, settings: dict, as_of: date) -> dict:
     weekly = weekly_average(previous["kcal"], previous["weekly_pattern"])
     base = weekly - sum(pattern[t] * offsets[t] for t in pattern) / 7
     adjustments = ["respread"]
-    targets = _spread(base, previous["protein_g"], settings, adjustments)
+    targets = _spread(base, previous["protein_g"], previous["trend_weight_kg"], settings, adjustments)
     return {"status": "proposed", "effective_from": as_of.isoformat(), "weekly_kcal_unrounded": weekly,
             "weekly_kcal": weekly_average({t: x["kcal"] for t, x in targets.items()}, pattern),
             "weekly_pattern": pattern, "targets": targets, "adjustments": adjustments}
@@ -456,8 +459,14 @@ def _check_pattern(pattern: dict, offsets: dict) -> None:
         raise RuleError("invalid_argument", "weekly_pattern must cover 7 days of known day types")
 
 
-def _spread(base: float, protein: float, settings: dict, adjustments: list) -> dict:
-    """Per day type: base plus offset, rounded, floored; protein and the fat floor alongside."""
+def protein_bound(kcal: float, trend_weight_kg: float) -> int:
+    """The sane upper bound of a day type's protein (R5.23): 2.5 g/kg and 35% of energy, rounded down."""
+    return math.floor(min(PROTEIN_MAX_G_PER_KG * trend_weight_kg,
+                          PROTEIN_MAX_ENERGY_SHARE * kcal / KCAL_PER_G_PROTEIN))
+
+
+def _spread(base: float, protein: float, trend_weight_kg: float, settings: dict, adjustments: list) -> dict:
+    """Per day type: base plus offset, rounded, floored; protein bounded, and the fat floor."""
     if settings["protein_g_max"] < protein:
         raise RuleError("out_of_range", "the protein ceiling is below the protein target")
     targets = {}
@@ -467,7 +476,14 @@ def _spread(base: float, protein: float, settings: dict, adjustments: list) -> d
             kcal = KCAL_FLOOR
             if "floor_applied" not in adjustments:
                 adjustments.append("floor_applied")
-        targets[t] = {"kcal": kcal, "protein_g": protein, "protein_g_max": settings["protein_g_max"],
+        bound = protein_bound(kcal, trend_weight_kg)
+        protein_max = min(settings["protein_g_max"], bound)
+        if protein_max < settings["protein_g_max"] and "protein_max_bounded" not in adjustments:
+            adjustments.append("protein_max_bounded")
+        protein_t = min(protein, protein_max)
+        if protein_t < protein and "protein_bounded" not in adjustments:
+            adjustments.append("protein_bounded")
+        targets[t] = {"kcal": kcal, "protein_g": protein_t, "protein_g_max": protein_max,
                       "fat_g_min": round_half_up(FAT_FLOOR_SHARE * kcal / KCAL_PER_G_FAT)}
     return targets
 

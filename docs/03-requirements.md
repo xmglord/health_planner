@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
-**Status:** in progress (Phase 3). Sections 1–4 are tasks 1–4 of `docs/00-phase-plan.md`, all
-reviewed with the user. The other sections arrive with tasks 5–7.
+**Status:** in progress (Phase 3). Sections 1–5 are tasks 1–5 of `docs/00-phase-plan.md`, all
+reviewed with the user. The other sections arrive with tasks 6–7.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -435,7 +435,7 @@ condition?, key)`**
   removed.
 - **R2.6** Protein has a target and a ceiling. The ceiling is the user's choice, at or above the
   target, and every `DayState` reports the room left under it. The user had agreed a ceiling with
-  the diet agent, above the target, and the agent enforced it by hand. Its sane upper bound needs a source, which task 5 provides (rule 4).
+  the diet agent, above the target, and the agent enforced it by hand. Its sane upper bound comes from task 5: 2.5 g/kg and 35% of energy (R5.23).
 - **R2.7** Stock may go negative. Blocking would stop the user from logging what was eaten because
   a purchase is missing; the warning and a recount settle it instead.
 
@@ -491,7 +491,7 @@ from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
 
 A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
 that the reference agrees with every derivation, so the vectors do more than restate the reference.
-34 of the 59 cases carry one.
+35 of the 59 cases carry one.
 
 ### 3.2 Rules every implementation follows
 
@@ -662,7 +662,7 @@ the overrides file, keyed by the sheet's product name or date.
 | Products valued prepared but stocked dry: the yield from dry to prepared | 3 | D11 |
 | Body measurement conditions: which wording is the usual one, which is an exception; clinical remarks are dropped (rule 4) | 100 | D15 |
 | The second measurement of 2026-11-13, kept only in a note | 1 | D18 |
-| The protein ceiling agreed in the chat and not in any sheet | 1 | D5 |
+| The protein ceiling agreed in the chat and not in any sheet; the import bounds it per day type (R5.23), so rest days start lower | 1 | D5 |
 
 - **R4.9** A product logged in pieces must have `piece_weight_g`: without it the piece has no mass,
   so coverage cannot count it (architecture §3). `propose_product` refuses a piece product without
@@ -748,7 +748,8 @@ ADR 0005 decides the design; this section turns it and the carry-overs of spikes
   only checks it at `/mcp`; spike 4a), and `/mcp` rejects tokens issued for another audience.
 - **R5.5** Access tokens live 1 hour. Refresh tokens rotate; presenting a used one returns
   `invalid_grant` and revokes every token descended from the same login, since a reuse means a
-  copy exists (RFC 9700, §4.14.2). A refresh token expires after **(§5.7 question 3)** without use.
+  copy exists (RFC 9700, §4.14.2). A refresh token expires after **30 days without use** (decided 2026-11-20); daily use keeps the
+  session alive, and a token left on a forgotten device dies within a month.
 - **R5.6** The server stores a hash of each access and refresh token, never the token, so a copy
   of the database or its replica grants nothing. Tokens survive a restart (spike 4: no new login
   after a restart).
@@ -767,7 +768,7 @@ call and about 150,000 characters per tool result (`docs/01-research.md`, task 4
 mostly on the model, so the budgets keep the server negligible next to it.
 
 - **R5.10** Server time per tool call, from request to response: **p95 under 300 ms**, none over
-  2 s, measured from the request log (R5.17) over the real-use period of task 7. The OAuth
+  2 s, measured from the request log (R5.18) over the real-use period of task 7. The OAuth
   endpoints: p95 under 1 s, including a document fetch (spike 4a measured 104–410 ms).
 - **R5.11** No tool result exceeds 25,000 characters. `search_products` returns at most 50
   matches; a `get_day` of the busiest real day stays well under the limit, which the agent
@@ -792,22 +793,26 @@ mostly on the model, so the budgets keep the server negligible next to it.
   check ping an external dead-man's switch, which emails the user when a ping is missing or
   reports failure. The switch receives only pass or fail, never data.
 
-**Encryption of the replica.** Litestream removed client-side encryption in 0.5.0 and has no date
-for its return; its migration guide offers staying on 0.3.x, provider-side encryption, or
-SQLCipher. The replica in R2 is therefore readable by Cloudflare and by anyone holding the bucket
-token, unless the design changes (§5.7 question 2).
+**Encryption of the replica** (decided 2026-11-20). Litestream removed client-side encryption in
+0.5.0 and has no date for its return; its migration guide offers staying on 0.3.x, provider-side
+encryption, or SQLCipher. The replica relies on R2's encryption at rest, as the volume relies on
+Fly's: both providers can read the data, and ADR 0003 stands.
+
+- **R5.17** The R2 token can read and write only the replica's bucket, and it exists only as a
+  secret on the host: not in CI, not in the repository, not on the user's machines. When
+  Litestream ships encryption in its LTX format (issue #458), turning it on is a planned change.
 
 ### 5.4 Logs without health data
 
-- **R5.17** Each request writes one structured log line: time, route, status, duration, client ID,
+- **R5.18** Each request writes one structured log line: time, route, status, duration, client ID,
   tool name, outcome or error code, and the counts that matter for latency. Never arguments or
   results, product or item names, quantities, nutrients, weights, notes, tokens, authorization
   codes or the email.
-- **R5.18** An exception logs its type, the code location and the error code, never local values
+- **R5.19** An exception logs its type, the code location and the error code, never local values
   or request bodies.
-- **R5.19** CI runs the scenarios with log capture and fails if any log line contains a value from
+- **R5.20** CI runs the scenarios with log capture and fails if any log line contains a value from
   the synthetic catalog or the scenarios: names, free-item labels, notes, the configured email.
-- **R5.20** Logs go to the host's log stream only; increment 1 ships them nowhere else. The
+- **R5.21** Logs go to the host's log stream only; increment 1 ships them nowhere else. The
   processors that hold health data are the host (the volume) and Cloudflare R2 (the replica);
   Google receives only the sign-in, the dead-man's switch only pass or fail.
 
@@ -822,7 +827,7 @@ token, unless the design changes (§5.7 question 2).
 | Google sign-in, dead-man's switch | 0 | Free tiers |
 | **Total** | **~4.75** | Goal under 10 |
 
-- **R5.21** The monthly bill is checked against this table at each phase gate; crossing the goal of
+- **R5.22** The monthly bill is checked against this table at each phase gate; crossing the goal of
   10 USD/month needs an explicit reason recorded in `docs/`, as `CLAUDE.md` requires.
 
 ### 5.6 Upper bound for the protein ceiling
@@ -832,22 +837,42 @@ R2.6 left the sane upper bound of the user's protein ceiling to this task (rule 
 
 | Source | What it says |
 |---|---|
+| Institute of Medicine, DRI, 2005 | No Tolerable Upper Intake Level for protein, for insufficient data. Acceptable range for adults: **10–35% of energy** |
+| EFSA, 2012 | Adult reference intake 0.83 g/kg/day; the press release sets no upper level. The full opinion was not readable (publisher refused the fetch) |
+| WHO/FAO/UNU, 2007 | A historical safe upper limit of about 1.5 g/kg/day, "somewhat arbitrarily" set at twice the safe allowance, as described by Millward (2012); the report itself was not read |
+| Academy of Nutrition and Dietetics, Dietitians of Canada and ACSM, 2016 | 1.2–2.0 g/kg/day for athletes; in energy restriction, "as high as 2.0 g/kg/day or higher" may help keep fat-free mass. No upper limit stated |
 | Bilsborough & Mann, 2006, review | Excessive protein is "> 35% of total energy intake". A suggested maximum, "based on bodily needs, weight control evidence, and avoiding protein toxicity", is about 25% of energy, **2 to 2.5 g/kg/day**; the theoretical maximum safe intake for 80 kg is 285–365 g/day |
-| Institute of Medicine, DRI | Acceptable range for adults: **10–35% of energy** |
 | ISSN position stand (Jäger et al., 2017) | 1.4–2.0 g/kg/day suffices for most; 2.3–3.1 g/kg of lean mass may help retain it in a deficit |
 | Antonio et al., 2016 | Fourteen trained men at ~3.3 g/kg/day for a year: no harmful effects on blood lipids, liver or kidney markers; small, single-lab |
 
 The user's ceiling sat inside the per-kilogram bound, but above 35% of energy on the lowest-energy
-day type. The bound is chosen in §5.7, question 1.
+day type.
+
+The official bodies set no upper limit for protein: the only official number on the high side is
+the 35% of energy of the acceptable range. The bound therefore combines that number with the
+review's per-kilogram maximum (decided with the user on 2026-11-20, after reading the sources
+above). These are population guidelines; they do not replace the user's physician (rule 4).
+
+- **R5.23** A day type's protein ceiling is the smallest of the user's chosen ceiling, 2.5 g/kg of
+  trend weight and 35% of that type's energy target (at 4 kcal/g), rounded down to the gram. A
+  protein target above it is lowered to it. Both are reported in `adjustments`
+  (`protein_max_bounded`, `protein_bounded`), apply to imported sets too, and are covered by the
+  `targets` vectors. On a lower energy target the bound also lowers
+  the protein target, e.g. 157 g on a rest day of 1,800 kcal.
 
 Sources: [Bilsborough & Mann, 2006](https://pubmed.ncbi.nlm.nih.gov/16779921/),
 [Jäger et al., 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153),
 [Antonio et al., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5078648/),
 [National Academies, AMDR letter report, 2024](https://www.nationalacademies.org/read/27957/chapter/5),
+[EFSA press release, 2012](https://www.efsa.europa.eu/en/press/news/120209),
+[WHO/FAO/UNU, 2007](https://iris.who.int/handle/10665/43411),
+[AND/DC/ACSM position, 2016](https://pubmed.ncbi.nlm.nih.gov/26917108/),
 [Litestream migration guide](https://litestream.io/docs/migration/).
 
-### 5.7 Open questions for the review
+### 5.7 Decisions of the review (2026-11-20)
 
-1. The protein ceiling's bound: per kilogram, per share of energy, or both.
-2. The replica's encryption.
-3. How long a refresh token lives without use.
+1. **Protein ceiling:** 2.5 g/kg and 35% of energy, both (R5.23), chosen after reading the
+   official and professional sources of §5.6.
+2. **Replica encryption:** R2's encryption at rest, with a bucket-only token held only by the host
+   (R5.17); client-side encryption returns when Litestream ships it.
+3. **Session length:** a refresh token dies after 30 days without use (R5.5).
