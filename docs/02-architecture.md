@@ -192,9 +192,9 @@ Decision 7. Implements the rules of task 8, all as pure functions:
 
 1. **Trend weight:** exponential smoothing at 10% over the weights that count for each day; days
    without a measurement carry the trend forward.
-2. **Expenditure:** mean intake over the window, plus the trend's least-squares slope times the
-   energy density, over a **28-day** window. Intake comes from entries, or from legacy summaries
-   for imported days. Windows that contain flagged days are reported as flagged. With fewer than
+2. **Expenditure:** mean intake over the window, minus the trend's least-squares slope (kg/day,
+   negative when losing) times the energy density, over a **28-day** window. Intake comes from
+   entries, or from legacy summaries for imported days. Windows that contain flagged days are reported as flagged. With fewer than
    28 days, the prior is used: Mifflin-St Jeor times an activity factor.
 3. **Energy density: 7,700 kcal/kg.** It overestimates the energy of weight lost for leaner people
    (Hall, 2008), so it inflates expenditure and therefore the targets. The error falls on the side
