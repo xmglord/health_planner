@@ -721,3 +721,133 @@ The classes that touch the diet half. D1–D3 and D17 are training data and wait
    `transcription_error` and `label_changed` (R2.13).
 5. **`product` gains six label columns** (R4.12; applied 2026-11-20, architecture §3). The
    reference and the vectors total them like the core four.
+
+---
+
+## 5. Non-functional requirements
+
+### 5.1 Authorization
+
+ADR 0005 decides the design; this section turns it and the carry-overs of spikes 4 and 4a
+(`docs/01-research.md`) into checks. The spike's scripted client (`spikes/mcp_cimd/test_flow.py`,
+28 checks) grows into the regression suite, and CI runs it against every build.
+
+- **R5.1** An unauthenticated request to `/mcp` gets a 401 with `WWW-Authenticate: Bearer
+  resource_metadata="…"`. The protected resource's `resource` equals the connector URL exactly,
+  and the authorization server metadata's `issuer`, the `iss` of every authorization response and
+  the first entry of `authorization_servers` are the same string, byte for byte (RFC 9207; spike
+  4a failed on a trailing slash).
+- **R5.2** Client registration is CIMD only, with no `registration_endpoint`. A client ID that is
+  not on the configured allowlist is refused before anything is fetched, and the refusal is
+  logged as a `client_rejected` event with the client ID, so a new Claude surface shows up in the
+  logs. The allowlist starts with the two URLs of spike 4a.
+- **R5.3** A client document is fetched with a timeout of 3 s and a size limit of 64 KB, cached as
+  its `Cache-Control` says (300 s today) and never longer than an hour. Every `redirect_uri`
+  must match the document; a loopback redirect matches on any port.
+- **R5.4** `/authorize` and `/token` refuse a `resource` other than the connector URL (the SDK
+  only checks it at `/mcp`; spike 4a), and `/mcp` rejects tokens issued for another audience.
+- **R5.5** Access tokens live 1 hour. Refresh tokens rotate; presenting a used one returns
+  `invalid_grant` and revokes every token descended from the same login, since a reuse means a
+  copy exists (RFC 9700, §4.14.2). A refresh token expires after **(§5.7 question 3)** without use.
+- **R5.6** The server stores a hash of each access and refresh token, never the token, so a copy
+  of the database or its replica grants nothing. Tokens survive a restart (spike 4: no new login
+  after a restart).
+- **R5.7** Sign-in is Google OpenID Connect with PKCE, `state` and `nonce`, scopes `openid email`.
+  The ID token's issuer, audience, expiry and nonce are checked; the account must be the configured
+  email with `email_verified` true. Any other account gets a refusal that does not reveal which
+  account is allowed.
+- **R5.8** The consent page shows the redirect's host and warns when it is a loopback address.
+- **R5.9** A command revokes every token at once, for a lost phone or a suspected leak; the next
+  use of any client then needs a Google sign-in.
+
+### 5.2 Latency and size
+
+Claude's limits are 10 s for discovery and token endpoints, 30 s for a refresh, 240 s per tool
+call and about 150,000 characters per tool result (`docs/01-research.md`, task 4). The user waits
+mostly on the model, so the budgets keep the server negligible next to it.
+
+- **R5.10** Server time per tool call, from request to response: **p95 under 300 ms**, none over
+  2 s, measured from the request log (R5.17) over the real-use period of task 7. The OAuth
+  endpoints: p95 under 1 s, including a document fetch (spike 4a measured 104–410 ms).
+- **R5.11** No tool result exceeds 25,000 characters. `search_products` returns at most 50
+  matches; a `get_day` of the busiest real day stays well under the limit, which the agent
+  evaluation (task 6) checks with real days.
+- **R5.12** A deploy or a restart leaves the service unavailable for under 30 s (ADR 0004), and
+  the client reconnects without a new login.
+
+### 5.3 Backup and restore
+
+- **R5.13** **Recovery point:** while Litestream is healthy, at most 1 minute of writes is lost if
+  the volume is lost. In the fallback of ADR 0003 (a scheduled copy), at most 24 hours. The
+  replica keeps 30 days of point-in-time history.
+- **R5.14** **Recovery time:** a restore onto a new machine or a new host, with DNS repointed, takes
+  under 2 hours by following a written runbook in the repository, and is rehearsed once before
+  cutover (task 4, step 3).
+- **R5.15** **Two restore tests.** CI restores a replica of a synthetic database written by the
+  scenario tests, and fails on any mismatch (ADR 0003); CI never holds production credentials. A
+  weekly job on the host restores the production replica into a temporary file, runs
+  `PRAGMA integrity_check` and compares row counts with the live database, and reports only
+  counts and pass or fail.
+- **R5.16** Failure is noticed without the user looking: the weekly job and a daily replication
+  check ping an external dead-man's switch, which emails the user when a ping is missing or
+  reports failure. The switch receives only pass or fail, never data.
+
+**Encryption of the replica.** Litestream removed client-side encryption in 0.5.0 and has no date
+for its return; its migration guide offers staying on 0.3.x, provider-side encryption, or
+SQLCipher. The replica in R2 is therefore readable by Cloudflare and by anyone holding the bucket
+token, unless the design changes (§5.7 question 2).
+
+### 5.4 Logs without health data
+
+- **R5.17** Each request writes one structured log line: time, route, status, duration, client ID,
+  tool name, outcome or error code, and the counts that matter for latency. Never arguments or
+  results, product or item names, quantities, nutrients, weights, notes, tokens, authorization
+  codes or the email.
+- **R5.18** An exception logs its type, the code location and the error code, never local values
+  or request bodies.
+- **R5.19** CI runs the scenarios with log capture and fails if any log line contains a value from
+  the synthetic catalog or the scenarios: names, free-item labels, notes, the configured email.
+- **R5.20** Logs go to the host's log stream only; increment 1 ships them nowhere else. The
+  processors that hold health data are the host (the volume) and Cloudflare R2 (the replica);
+  Google receives only the sign-in, the dead-man's switch only pass or fail.
+
+### 5.5 Cost
+
+| Item | USD/month | Risk of rising |
+|---|---|---|
+| Fly.io machine (512 MB) and 1 GB volume | 3.84 | Fly raised RAM prices on 2026-10-01; the exit plan is Render (~7.25) |
+| Domain (`xmglord.com`, yearly, spread) | ~0.90 | Renewal at registry cost |
+| Cloudflare R2 | 0 | Free tier of 10 GB-month; 30 days of history of a database of a few MB |
+| Weekly restore job | < 0.01 | Minutes of a small machine per week |
+| Google sign-in, dead-man's switch | 0 | Free tiers |
+| **Total** | **~4.75** | Goal under 10 |
+
+- **R5.21** The monthly bill is checked against this table at each phase gate; crossing the goal of
+  10 USD/month needs an explicit reason recorded in `docs/`, as `CLAUDE.md` requires.
+
+### 5.6 Upper bound for the protein ceiling
+
+R2.6 left the sane upper bound of the user's protein ceiling to this task (rule 4). Sources, read
+2026-11-20:
+
+| Source | What it says |
+|---|---|
+| Bilsborough & Mann, 2006, review | Excessive protein is "> 35% of total energy intake". A suggested maximum, "based on bodily needs, weight control evidence, and avoiding protein toxicity", is about 25% of energy, **2 to 2.5 g/kg/day**; the theoretical maximum safe intake for 80 kg is 285–365 g/day |
+| Institute of Medicine, DRI | Acceptable range for adults: **10–35% of energy** |
+| ISSN position stand (Jäger et al., 2017) | 1.4–2.0 g/kg/day suffices for most; 2.3–3.1 g/kg of lean mass may help retain it in a deficit |
+| Antonio et al., 2016 | Fourteen trained men at ~3.3 g/kg/day for a year: no harmful effects on blood lipids, liver or kidney markers; small, single-lab |
+
+The user's ceiling sat inside the per-kilogram bound, but above 35% of energy on the lowest-energy
+day type. The bound is chosen in §5.7, question 1.
+
+Sources: [Bilsborough & Mann, 2006](https://pubmed.ncbi.nlm.nih.gov/16779921/),
+[Jäger et al., 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153),
+[Antonio et al., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5078648/),
+[National Academies, AMDR letter report, 2024](https://www.nationalacademies.org/read/27957/chapter/5),
+[Litestream migration guide](https://litestream.io/docs/migration/).
+
+### 5.7 Open questions for the review
+
+1. The protein ceiling's bound: per kilogram, per share of energy, or both.
+2. The replica's encryption.
+3. How long a refresh token lives without use.
