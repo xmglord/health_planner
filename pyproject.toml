@@ -1,0 +1,34 @@
+[project]
+name = "health-planner"
+version = "0.1.0"
+description = "Domain backend for diet and training, exposed over MCP"
+requires-python = ">=3.13"
+
+# Dependencies live in requirements*.in and their hashed, compiled requirements*.txt (ADR 0006).
+# This file only configures the tools.
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["spikes"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "S", "PT"]
+ignore = [
+  "RUF001",  # ambiguous unicode in strings: Spanish text in tests is intended
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest checks
+"test_vectors/**" = ["S101", "E501", "N806", "RUF005"]  # the reference favours literal style
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+mypy_path = "src"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"

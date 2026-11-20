@@ -1,0 +1,16 @@
+# Local development. Tools run here, not on the host (ADR 0006):
+#   docker compose run --rm dev pytest
+#   docker compose run --rm dev ruff check .
+#   docker compose run --rm dev mypy
+name: health-planner
+
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    # The host user, so formatters can rewrite files in the mounted repository.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes:
+      - .:/app
+    command: ["pytest", "-p", "no:cacheprovider"]

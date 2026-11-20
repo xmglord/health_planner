@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, 2026-07-20
+        with:
+          fetch-depth: 2
+      - name: Pinned versions are at least seven days old
+        run: python3 -I scripts/check_pin_age.py requirements.txt requirements-dev.txt
+      - name: Build the development image
+        run: docker build --target dev -t hp-dev .
+      - name: Format and lint
+        run: docker run --rm hp-dev sh -c "ruff format --check . && ruff check ."
+      - name: Types
+        run: docker run --rm hp-dev mypy
+      - name: Shared test vectors are up to date
+        run: docker run --rm hp-dev python -B test_vectors/generate.py --check
+      - name: Tests
+        run: docker run --rm hp-dev pytest -p no:cacheprovider
+      - name: Runtime image builds
+        run: docker build --target runtime -t hp-runtime .
