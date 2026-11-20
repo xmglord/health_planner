@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
-**Status:** in progress (Phase 3). Sections 1–5 are tasks 1–5 of `docs/00-phase-plan.md`, all
-reviewed with the user. The other sections arrive with tasks 6–7.
+**Status:** in progress (Phase 3). Sections 1–6 are tasks 1–6 of `docs/00-phase-plan.md`, all
+reviewed with the user. Section 7 arrives with task 7.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -914,8 +914,9 @@ names, not the images.
   `get_inventory`) are allowed anywhere and never required, except where the turn is a question
   only a read can answer.
 - **R6.6** Labels are drafted from the chat, where the original agent's actions and the user's
-  corrections show what was meant, and reviewed by the user day by day (§6.6 question 3). No label
-  carries a number that is not in the user's message or the catalog.
+  corrections show what was meant, and reviewed by the user day by day, as the scenarios were
+  (decided 2026-11-20). No label carries a number that is not in the user's message or the
+  catalog.
 
 ### 6.3 Metrics and pass thresholds
 
@@ -932,31 +933,59 @@ with two keys double-counts it. R6.10 is rule 1 checked on the model's words: a 
 needed and computed means a tool result is missing it, which is a finding about the tool, not
 about the prompt.
 
-- **R6.12** A run is three passes over the set, because the model is not deterministic; the
-  thresholds apply to the worst of the three, and the report gives all three.
+- **R6.12** An **acceptance run** is three passes over the set, because the model is not
+  deterministic; the thresholds apply to the worst of the three, and the report gives all three.
+  An **iteration pass**, after a change to a tool's description or schema, is one pass and
+  decides nothing on its own.
+- **R6.13** Acceptance runs use **Opus 5.5**, the model the user runs the diet chat on (Sonnet 5.5
+  before); iteration passes may use Sonnet 5.5, which measures how clear the tools are at half the
+  cost. The report names the model, its effort level and the runner's version.
 
 ### 6.4 How the result decides merges and splits
 
-- **R6.13** A confusion between two tools, counted when a turn needing one calls the other, that
+- **R6.14** A confusion between two tools, counted when a turn needing one calls the other, that
   happens in three turns or more, or in 10% of either tool's turns, first changes the tools'
   descriptions. If it persists in the next run, the two tools merge or one is renamed.
-- **R6.14** A tool whose argument errors concentrate in one of its modes (for example
+- **R6.15** A tool whose argument errors concentrate in one of its modes (for example
   `propose_plan` with and without `solve`) splits along that mode.
-- **R6.15** A tool that the set never requires and the model never calls is kept until the
+- **R6.16** A tool that the set never requires and the model never calls is kept until the
   real-use period of task 7 confirms it is unused.
 
 ### 6.5 Runner, real use and cost
 
-- **R6.16** The runner calls the model through the Anthropic API with the server's published
-  tool schemas and descriptions, as the connector exposes them, against a local server seeded from
-  the import dry run. It records every call and the reply, scores them, and writes a report of
-  aggregate figures and the failing turns; the report with turn text stays in the private
-  repository. It runs at every change to the tool surface and at the acceptance of increment 1.
-- **R6.17** During the real-use period of task 7, the request log (R5.18) gives the same signal
+- **R6.17** The runner drives the model against a local server seeded from the import dry run,
+  with the server's published tool schemas and descriptions, as the connector exposes them, and a
+  system prompt of its own. It has two backends behind one interface: the **Anthropic API**, and
+  **Claude Code headless** (`claude -p` with `--system-prompt`, no built-in tools,
+  `--strict-mcp-config` and `stream-json` output) on the user's own subscription, which
+  Anthropic's terms allow for the unmodified Claude Code binary, unlike reusing the subscription
+  token in other software. Neither reproduces claude.ai's own system prompt. Both replay the day's
+  earlier turns the same way: the labelled writes are applied to the server, and the earlier
+  messages are given as text, so results are comparable across backends. It records every call
+  and the reply, scores them, and writes a report of aggregate figures and the failing turns; the
+  report with turn text stays in the private repository.
+- **R6.18** During the real-use period of task 7, the request log (R5.18) gives the same signal
   without any health data: error codes per tool, `low_confidence` refusals, and corrections made
   within ten minutes of the write they correct, as a proxy for a wrong call.
-- **R6.18** Estimated cost per run, before measuring: 120 turns at about 40,000 input and 1,500
-  output tokens each (tool loops included) is 4.8 M input and 0.18 M output tokens. With about
-  85% of the input read from the prompt cache, that is **about $7 on Opus 5.5 and $4 on
-  Sonnet 5.5 per pass**, and three passes per run. The first run measures the real figure, which
-  replaces this estimate. It is a development cost, outside the operating goal of `CLAUDE.md`.
+- **R6.19** Estimated cost per pass, before measuring: 120 turns at about 40,000 input and 1,500
+  output tokens each (tool loops included) is 4.8 M input and 0.18 M output tokens. With about 85%
+  of the input read from the prompt cache, that is **about $7 on Opus 5.5 and $4 on Sonnet 5.5**,
+  at list prices of 2026-11-20; thinking counts as output and may double it. While increment 1 is
+  built, about four iteration passes a month and one acceptance run make **$16–50 a month** on the
+  API, depending on the model mix; after acceptance, $0–7. This is a development cost, outside the
+  operating goal of `CLAUDE.md`.
+- **R6.20** **A pilot of ten turns opens the Phase 4 evaluation work**, on both backends. It
+  measures tokens and dollars per turn on the API, and the share of the subscription's 5-hour and
+  weekly limits per turn through Claude Code, scaled to the plan in use (Max is 5× Pro by
+  Anthropic's pricing page). It also checks that a headless session loads no hooks, `CLAUDE.md`,
+  memory or other MCP servers. The user chooses the plan and the backend from those figures; the
+  Max plan's $100 of monthly API credits (official pricing page, 2026-11-20) would cover the API
+  estimate above.
+
+### 6.6 Decisions of the review (2026-11-20)
+
+1. **Model:** acceptance on Opus 5.5, iterations allowed on Sonnet 5.5 (R6.13).
+2. **Labels:** drafted from the chat, reviewed by the user day by day (R6.6).
+3. **Runner:** both backends, chosen after the Phase 4 pilot (R6.17, R6.20), because the
+   subscription plan may change before then and the decision rests on the pilot's figures per
+   plan.
