@@ -8,6 +8,8 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 
+from health_planner.db.engine import create_engine
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -16,6 +18,6 @@ def engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[sa.Engin
     url = f"sqlite:///{tmp_path / 'test.db'}"
     monkeypatch.setenv("DATABASE_URL", url)
     command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
-    engine = sa.create_engine(url)
+    engine = create_engine(url)
     yield engine
     engine.dispose()

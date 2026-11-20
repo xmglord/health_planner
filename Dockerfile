@@ -13,6 +13,14 @@ RUN useradd --create-home --uid 10001 app
 COPY requirements.txt ./
 RUN pip install --require-hashes --no-deps -r requirements.txt
 
+# --- Litestream 0.5.18 (published 2026-11-03), checked against the release's checksums.txt ----
+FROM base AS litestream
+ARG LITESTREAM_VERSION=0.5.18
+ARG LITESTREAM_SHA256=d3687b9fd0f2e9426bbd3da828429ff3f1dfc5c9b74d54fdf028e4ee510e7dea
+RUN python -c "import urllib.request; urllib.request.urlretrieve('https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-x86_64.tar.gz', '/tmp/litestream.tar.gz')" \
+ && echo "${LITESTREAM_SHA256}  /tmp/litestream.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream
+
 # --- development: tools and tests, run with the repository mounted at /app -------------------
 FROM base AS dev
 COPY requirements-dev.txt ./
@@ -24,9 +32,12 @@ USER app
 
 # --- runtime ---------------------------------------------------------------------------------
 FROM base AS runtime
+COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
 COPY alembic.ini ./
 COPY migrations ./migrations
+COPY deploy ./deploy
 COPY src ./src
+RUN mkdir -p /data && chown app:app /data
 EXPOSE 8000
 USER app
-CMD ["python", "-m", "health_planner"]
+ENTRYPOINT ["/app/deploy/start.sh"]

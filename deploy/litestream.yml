@@ -1,0 +1,10 @@
+# Continuous replication of the SQLite database (ADR 0003). Values come from the environment.
+dbs:
+  - path: ${DATABASE_PATH}
+    replica:
+      url: ${LITESTREAM_REPLICA_URL}
+
+# 30 days of point-in-time history (requirements R5.13); one snapshot a day.
+snapshot:
+  interval: 24h
+  retention: 720h
