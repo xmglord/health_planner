@@ -1,0 +1,37 @@
+# Fly.io deployment (ADR 0004). Everything Fly-specific lives here; the app reads only
+# environment variables. Secrets (R2, Google, OWNER_EMAIL) are set with `fly secrets`.
+app = "xmglord-health"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "runtime"
+
+[env]
+  PUBLIC_URL = "https://health.xmglord.com"
+  DATABASE_PATH = "/data/health_planner.db"
+  DATABASE_URL = "sqlite:////data/health_planner.db"
+  TIME_ZONE = "America/Mexico_City"
+  DAY_CUTOFF = "04:00"
+
+[[mounts]]
+  source = "hp_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "off"  # always on (ADR 0004, item 2)
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
