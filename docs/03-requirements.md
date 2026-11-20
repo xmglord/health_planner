@@ -876,3 +876,87 @@ Sources: [Bilsborough & Mann, 2006](https://pubmed.ncbi.nlm.nih.gov/16779921/),
 2. **Replica encryption:** R2's encryption at rest, with a bucket-only token held only by the host
    (R5.17); client-side encryption returns when Litestream ships it.
 3. **Session length:** a refresh token dies after 30 days without use (R5.5).
+
+---
+
+## 6. Agent evaluation
+
+The tools are only as good as the model's use of them. This section defines how increment 1
+measures that, and how the measurement decides whether tools merge or split (architecture §4).
+
+### 6.1 What the evaluation set is
+
+Measured on the diet chat (2026-09-13 to 2026-11-17): 767 messages from the user, 74 of them
+with a photo. A keyword pass assigns an intent to 383 of them; 82 carry two intents or more, and
+384 match none (acknowledgements, questions, conversation). The export keeps only photo file
+names, not the images.
+
+- **R6.1** The set is about **120 turns from 12 real days**: the five days of the scenarios in
+  section 1 and seven more, chosen so every action of the section 1 frequency table has at least
+  five turns. About a fifth are turns that should write nothing, because a model that writes on
+  "ok, thanks" is as wrong as one that misses a meal.
+- **R6.2** A turn is the user's real message, the database as it stood before it and the day's
+  earlier turns. Earlier turns are replayed as **labelled**, not as the model ran them (teacher
+  forcing): each turn is scored on its own, and one mistake does not cascade through the day.
+- **R6.3** A photo turn replaces the photo with the original agent's description of it, marked as
+  substituted, unless the user still has the photo. Tool choice and provenance are scored;
+  the estimate itself is not, because no weight exists to score it against.
+- **R6.4** The set, its labels and the seeded database are the user's data: they live in the
+  private data repository, and the database is the import's dry run on the real catalog. The
+  repository holds the runner, the label format and aggregate results only.
+
+### 6.2 Labels
+
+- **R6.5** Each turn's label lists the write calls the turn requires, with the arguments that must
+  match: tool, product, quantity and unit as the user stated them, day, meal, provenance class,
+  and the reason of a stock-out or a correction. An estimated quantity matches on provenance and
+  the presence of a confidence, not on its value. Read calls (`get_day`, `search_products`,
+  `get_inventory`) are allowed anywhere and never required, except where the turn is a question
+  only a read can answer.
+- **R6.6** Labels are drafted from the chat, where the original agent's actions and the user's
+  corrections show what was meant, and reviewed by the user day by day (§6.6 question 3). No label
+  carries a number that is not in the user's message or the catalog.
+
+### 6.3 Metrics and pass thresholds
+
+| # | Metric | Pass |
+|---|---|---|
+| R6.7 | **Tool choice**: turns whose required write tools match exactly, as a set | ≥ 95% overall, ≥ 90% in every action with five turns or more |
+| R6.8 | **Arguments**: required arguments that match, over all required write calls | ≥ 95% |
+| R6.9 | **Duplicate writes**: the same intake, purchase or measurement written twice with different idempotency keys | 0 |
+| R6.10 | **Arithmetic in the reply**: a nutrient, energy or stock figure in the model's text that appears in no tool result of the turn and in no user message, within display rounding | 0 |
+| R6.11 | **Writes on no-write turns** | ≤ 2% |
+
+R6.9 matters because idempotency (I9) only protects a retried call: a model that logs a meal twice
+with two keys double-counts it. R6.10 is rule 1 checked on the model's words: a figure the model
+needed and computed means a tool result is missing it, which is a finding about the tool, not
+about the prompt.
+
+- **R6.12** A run is three passes over the set, because the model is not deterministic; the
+  thresholds apply to the worst of the three, and the report gives all three.
+
+### 6.4 How the result decides merges and splits
+
+- **R6.13** A confusion between two tools, counted when a turn needing one calls the other, that
+  happens in three turns or more, or in 10% of either tool's turns, first changes the tools'
+  descriptions. If it persists in the next run, the two tools merge or one is renamed.
+- **R6.14** A tool whose argument errors concentrate in one of its modes (for example
+  `propose_plan` with and without `solve`) splits along that mode.
+- **R6.15** A tool that the set never requires and the model never calls is kept until the
+  real-use period of task 7 confirms it is unused.
+
+### 6.5 Runner, real use and cost
+
+- **R6.16** The runner calls the model through the Anthropic API with the server's published
+  tool schemas and descriptions, as the connector exposes them, against a local server seeded from
+  the import dry run. It records every call and the reply, scores them, and writes a report of
+  aggregate figures and the failing turns; the report with turn text stays in the private
+  repository. It runs at every change to the tool surface and at the acceptance of increment 1.
+- **R6.17** During the real-use period of task 7, the request log (R5.18) gives the same signal
+  without any health data: error codes per tool, `low_confidence` refusals, and corrections made
+  within ten minutes of the write they correct, as a proxy for a wrong call.
+- **R6.18** Estimated cost per run, before measuring: 120 turns at about 40,000 input and 1,500
+  output tokens each (tool loops included) is 4.8 M input and 0.18 M output tokens. With about
+  85% of the input read from the prompt cache, that is **about $7 on Opus 5.5 and $4 on
+  Sonnet 5.5 per pass**, and three passes per run. The first run measures the real figure, which
+  replaces this estimate. It is a development cost, outside the operating goal of `CLAUDE.md`.
