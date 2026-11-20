@@ -100,9 +100,10 @@ thing"; it carries no numbers), `note`. The planned day type lives on **`day`**.
 
 **`day`**: `date` (unique), `planned_type` (set by the plan), `actual_type` (`strength`, `cardio`,
 `rest`, `strength_cardio`, extensible; null until it differs from the plan or the day closes),
-`flags` (`fast`, `travel`, `atypical`; D4, D7), `closed_at` (nullable), `note`. The day's target
-follows `actual_type`, falling back to `planned_type`. Closing is a marker, not a lock: writes
-after it are accepted and their result says the day had been closed.
+`flags` (`travel`, `atypical`; D4, D7; `fast` dropped 2026-11-19 under rule 4), `closed_at`
+(nullable), `note`. The day's target follows `actual_type`, falling back to `planned_type`.
+Closing is a marker, not a lock: writes after it are accepted and their result says the day had
+been closed.
 
 **`intake_entry`**: `day`, `meal`, `logged_at`, `product_id` (nullable), `quantity`, `unit`,
 `quantity_state` (`as_sold`, `thawed`, `prepared`: the state the quantity was measured in;
@@ -119,7 +120,7 @@ line it confirms. `idempotency_key` is unique (I9).
 ### Body and targets
 
 **`body_measurement`**: `measured_at`, `weight_kg`, `fat_pct`, `muscle_pct`, `visceral_fat`,
-`condition`, `counts_for_day` (one per day; D18).
+`condition` (defaults to the user's usual one), `counts_for_day` (one per day; D18).
 
 **`target_set`**: `effective_from` (date), per day type `kcal`, `protein_g`, `fat_g_min`, and
 `protein_g_max`, the user's protein ceiling (added 2026-11-19; at or above `protein_g`),

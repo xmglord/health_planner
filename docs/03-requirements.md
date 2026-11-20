@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
-**Status:** in progress (Phase 3). Section 1 is task 1 of `docs/00-phase-plan.md`; the other
-sections arrive with tasks 2–7.
+**Status:** in progress (Phase 3). Sections 1 and 2 are tasks 1 and 2 of `docs/00-phase-plan.md`,
+both reviewed with the user; the other sections arrive with tasks 3–7.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -49,7 +49,7 @@ stock used for someone else, closing the day, and eating after midnight once it 
 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
-| 1 | Morning weight and body fat | `log_body_measurement` | Stored; returns the updated trend weight |
+| 1 | Morning weight and body fat | `log_body_measurement` | Stored, and it counts for the day |
 | 2 | "Drop the bread from breakfast; how many eggs and grams of boneless then?" | `propose_plan` with the bread removed, the eggs fixed at 4 and the boneless marked to solve for energy | The planned breakfast is 755.2 kcal and 52.9 g protein. **The tool returns the quantity**: boneless 179.1 g, rounded to **180 g**, so the meal is 757.2 kcal and 57.2 g protein. Solving both eggs and boneless for energy *and* protein gives 2 eggs and 260 g instead (769.6 kcal), which is why the user's constraints matter. The model neither guesses quantities nor iterates |
 | 3 | "4 eggs 242 g, boneless 106 g" | `confirm_planned` with adjustments; the bread line is dropped | Two weighed entries, two consumption movements; returns the day's totals |
 | 4 | "Take 2 more eggs out of the pantry; they were for someone else" | `record_stock_out(egg, 2 piece, other_use)` | One movement of −120 g; no intake entry, and the day's totals do not change |
@@ -411,8 +411,9 @@ All four write movements (I7) and return the product's new stock (R1.4).
 condition?, key)`**
 - Stores the measurement for the diet day of `measured_at`. The first of a day counts; a later one
   raises `multiple_weigh_ins` and says which counts (R1.13).
-- Returns the measurement, the trend weight before and after it, and the count of days in the
-  trend. Used in S1 step 1 and S3 step 1.
+- `condition` defaults to the user's usual one (configured), so only exceptions are stated.
+- Returns the stored measurement and whether it counts, nothing more: the user does not want a
+  trend update after every weigh-in (R2.15). Used in S1 step 1 and S3 step 1.
 
 **`update_day(day?, actual_type?, flags?, close?, counting_weigh_in?, key)`** (R1.14)
 - Changes what the day turned out to be, at any time; `close: true` closes it; reopening is not
@@ -461,3 +462,8 @@ condition?, key)`**
   (I8); totals are computed on read (I1), so fixing history rewrites no entry.
 - **R2.14** A different flavour or variety is a different product, even with identical nutrition
   facts. A new package size of the same product is a `label_changed` correction.
+- **R2.15** Trends and charts are a separate view, not a side effect of logging: a weigh-in
+  returns only what was stored. The view comes with `get_trends` (after increment 1) and a charts
+  surface, MCP Apps in the chat or the Android client.
+- **R2.16** Day flags are `atypical` and `travel`. They mark days the target estimator treats with
+  care; no flag names a clinical state (rule 4).
