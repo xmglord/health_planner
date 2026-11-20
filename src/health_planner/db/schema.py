@@ -260,3 +260,21 @@ idempotency_record = sa.Table(
     sa.Column("result", sa.JSON, nullable=False),
     sa.UniqueConstraint("tool", "key"),
 )
+
+# Authorization (ADR 0005). Only a hash of each token is stored, so a copy of the database or
+# of its replica grants nothing (R5.6). A family is one sign-in: every token rotated from it
+# shares it, and a reused refresh token revokes the whole family (R5.5).
+oauth_token = sa.Table(
+    "oauth_token",
+    metadata,
+    sa.Column("token_hash", sa.Text, primary_key=True),
+    _created_at(),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("client_id", sa.Text, nullable=False),
+    sa.Column("scopes", sa.JSON, nullable=False),
+    sa.Column("resource", sa.Text, nullable=False),
+    sa.Column("family", sa.Text, nullable=False, index=True),
+    sa.Column("expires_at", sa.Integer, nullable=False),  # epoch seconds
+    sa.Column("used_at", sa.Integer),  # set when a refresh token is rotated
+    sa.CheckConstraint("kind IN ('access', 'refresh')", name="kind"),
+)

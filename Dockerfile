@@ -24,6 +24,9 @@ USER app
 
 # --- runtime ---------------------------------------------------------------------------------
 FROM base AS runtime
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY src ./src
+EXPOSE 8000
 USER app
 CMD ["python", "-m", "health_planner"]
