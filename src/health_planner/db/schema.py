@@ -1,0 +1,262 @@
+"""Tables of increment 1 (architecture section 3, with the Phase 3 amendments).
+
+Written in portable SQLAlchemy Core (ADR 0003). Rows are never edited in place: a correction
+writes a new row and points the old one at it through `superseded_by` (I8). Totals and stock are
+never stored (I1, I7).
+"""
+
+from datetime import datetime
+
+import sqlalchemy as sa
+
+metadata = sa.MetaData(
+    naming_convention={
+        "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+        "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+        "ck": "ck_%(table_name)s_%(constraint_name)s",
+        "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+        "pk": "pk_%(table_name)s",
+    }
+)
+
+NUTRIENT_COLUMNS = (
+    "kcal",
+    "protein_g",
+    "fat_g",
+    "carbs_g",
+    "saturated_fat_g",
+    "trans_fat_g",
+    "sugars_g",
+    "added_sugars_g",
+    "fiber_g",
+    "sodium_mg",
+)
+
+
+def _id() -> sa.Column[int]:
+    return sa.Column("id", sa.Integer, primary_key=True)
+
+
+def _created_at() -> sa.Column[datetime]:
+    return sa.Column(
+        "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+    )
+
+
+def _superseded_by(table: str) -> sa.Column[int]:
+    return sa.Column("superseded_by", sa.Integer, sa.ForeignKey(f"{table}.id"), nullable=True)
+
+
+product = sa.Table(
+    "product",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("name", sa.Text, nullable=False),
+    sa.Column("brand", sa.Text),
+    sa.Column("category", sa.Text, nullable=False),
+    sa.Column("unit", sa.Text, nullable=False),
+    sa.Column("basis_quantity", sa.Float, nullable=False),
+    sa.Column("basis_unit", sa.Text, nullable=False),
+    sa.Column("basis_state", sa.Text, nullable=False),
+    *(sa.Column(n, sa.Float) for n in NUTRIENT_COLUMNS),
+    sa.Column("source", sa.Text, nullable=False),
+    sa.Column("source_detail", sa.Text),
+    sa.Column("package_quantity", sa.Float),
+    sa.Column("yield_ratio", sa.Float),
+    sa.Column("density_g_per_ml", sa.Float),
+    sa.Column("piece_weight_g", sa.Float),
+    sa.Column("status", sa.Text, nullable=False),
+    _superseded_by("product"),
+    sa.Column("supersede_reason", sa.Text),
+    sa.CheckConstraint(
+        "category IN ('staple', 'occasional', 'one_off', 'candidate')", name="category"
+    ),
+    sa.CheckConstraint("unit IN ('g', 'ml', 'piece')", name="unit"),
+    sa.CheckConstraint("basis_unit IN ('g', 'ml', 'piece')", name="basis_unit"),
+    sa.CheckConstraint("basis_state IN ('as_sold', 'thawed', 'prepared')", name="basis_state"),
+    sa.CheckConstraint(
+        "source IN ('label', 'generic', 'third_party_db', 'estimated')", name="source"
+    ),
+    sa.CheckConstraint("status IN ('proposed', 'confirmed')", name="status"),
+    sa.CheckConstraint(
+        "supersede_reason IS NULL OR supersede_reason IN "
+        "('transcription_error', 'label_changed', 'missing_value')",
+        name="supersede_reason",
+    ),
+    # A product logged in pieces needs a piece weight, or coverage cannot count it (R4.9).
+    sa.CheckConstraint("unit <> 'piece' OR piece_weight_g IS NOT NULL", name="piece_weight"),
+    sa.CheckConstraint("basis_quantity > 0", name="basis_quantity"),
+)
+
+day = sa.Table(
+    "day",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("date", sa.Date, nullable=False, unique=True),
+    sa.Column("planned_type", sa.Text),
+    sa.Column("actual_type", sa.Text),
+    sa.Column("flag_travel", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("flag_atypical", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("closed_at", sa.DateTime(timezone=True)),
+    sa.Column("note", sa.Text),
+)
+
+plan_template_item = sa.Table(
+    "plan_template_item",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day_type", sa.Text, nullable=False),
+    sa.Column("meal", sa.Text, nullable=False),
+    sa.Column("planned_time", sa.Time),
+    sa.Column("product_id", sa.Integer, sa.ForeignKey("product.id")),
+    sa.Column("quantity", sa.Float),
+    sa.Column("unit", sa.Text),
+    sa.Column("placeholder_text", sa.Text),
+    sa.Column("note", sa.Text),
+    _superseded_by("plan_template_item"),
+    sa.CheckConstraint(
+        "(product_id IS NULL) <> (placeholder_text IS NULL)", name="product_or_placeholder"
+    ),
+)
+
+plan_item = sa.Table(
+    "plan_item",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("meal", sa.Text, nullable=False),
+    sa.Column("planned_time", sa.Time),
+    sa.Column("product_id", sa.Integer, sa.ForeignKey("product.id")),
+    sa.Column("quantity", sa.Float),
+    sa.Column("unit", sa.Text),
+    sa.Column("placeholder_text", sa.Text),
+    sa.Column("note", sa.Text),
+    _superseded_by("plan_item"),
+    sa.CheckConstraint("meal IN ('breakfast', 'lunch', 'dinner', 'snack')", name="meal"),
+    sa.CheckConstraint(
+        "(product_id IS NULL) <> (placeholder_text IS NULL)", name="product_or_placeholder"
+    ),
+)
+
+intake_entry = sa.Table(
+    "intake_entry",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("meal", sa.Text, nullable=False),
+    sa.Column("logged_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("product_id", sa.Integer, sa.ForeignKey("product.id")),
+    sa.Column("quantity", sa.Float, nullable=False),
+    sa.Column("unit", sa.Text, nullable=False),
+    sa.Column("quantity_state", sa.Text),
+    sa.Column("provenance", sa.Text, nullable=False),
+    sa.Column("confidence", sa.Float),
+    sa.Column("free_item_name", sa.Text),
+    sa.Column("free_kcal", sa.Float),
+    sa.Column("free_protein_g", sa.Float),
+    sa.Column("free_fat_g", sa.Float),
+    sa.Column("free_carbs_g", sa.Float),
+    sa.Column("price", sa.Float),
+    sa.Column("occasion", sa.Text),
+    sa.Column("plan_item_id", sa.Integer, sa.ForeignKey("plan_item.id")),
+    _superseded_by("intake_entry"),
+    sa.CheckConstraint("meal IN ('breakfast', 'lunch', 'dinner', 'snack')", name="meal"),
+    sa.CheckConstraint(
+        "provenance IN ('weighed', 'label_portion', 'estimated_photo', 'estimated_description')",
+        name="provenance",
+    ),
+    sa.CheckConstraint("(product_id IS NULL) <> (free_item_name IS NULL)", name="product_or_free"),
+    sa.CheckConstraint(
+        "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)", name="confidence"
+    ),
+    sa.CheckConstraint("quantity > 0", name="quantity"),
+)
+
+inventory_movement = sa.Table(
+    "inventory_movement",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("product_id", sa.Integer, sa.ForeignKey("product.id"), nullable=False, index=True),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("quantity", sa.Float, nullable=False),  # signed, in the product's unit, as sold
+    sa.Column("occurred_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("intake_entry_id", sa.Integer, sa.ForeignKey("intake_entry.id")),
+    sa.Column("note", sa.Text),
+    sa.CheckConstraint(
+        "kind IN ('opening_balance', 'purchase', 'consumption', 'adjustment', 'waste', "
+        "'other_use')",
+        name="kind",
+    ),
+)
+
+legacy_daily_summary = sa.Table(
+    "legacy_daily_summary",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, unique=True),
+    sa.Column("kcal", sa.Float),
+    sa.Column("protein_g", sa.Float),
+    sa.Column("provenance", sa.Text, nullable=False, server_default="legacy_llm_total"),
+)
+
+body_measurement = sa.Table(
+    "body_measurement",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("measured_at", sa.DateTime(timezone=True)),  # null for imported rows (R4.11)
+    sa.Column("weight_kg", sa.Float, nullable=False),
+    sa.Column("fat_pct", sa.Float),
+    sa.Column("muscle_pct", sa.Float),
+    sa.Column("visceral_fat", sa.Float),
+    sa.Column("condition", sa.Text),
+    sa.Column("counts_for_day", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.CheckConstraint("weight_kg >= 30 AND weight_kg <= 300", name="weight"),
+    sa.CheckConstraint("fat_pct IS NULL OR (fat_pct >= 2 AND fat_pct <= 70)", name="fat_pct"),
+)
+
+target_set = sa.Table(
+    "target_set",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("effective_from", sa.Date, nullable=False, index=True),
+    sa.Column("method", sa.Text, nullable=False),
+    sa.Column("weekly_pattern", sa.JSON),
+    sa.Column("inputs", sa.JSON),  # estimator inputs: window, slope, mean intake, energy density
+    sa.Column("accepted_at", sa.DateTime(timezone=True)),
+    sa.CheckConstraint("method IN ('imported', 'estimated', 'respread')", name="method"),
+)
+
+target_by_day_type = sa.Table(
+    "target_by_day_type",
+    metadata,
+    _id(),
+    sa.Column("target_set_id", sa.Integer, sa.ForeignKey("target_set.id"), nullable=False),
+    sa.Column("day_type", sa.Text, nullable=False),
+    sa.Column("kcal", sa.Float),
+    sa.Column("protein_g", sa.Float),
+    sa.Column("protein_g_max", sa.Float),
+    sa.Column("fat_g_min", sa.Float),
+    sa.UniqueConstraint("target_set_id", "day_type"),
+)
+
+idempotency_record = sa.Table(
+    "idempotency_record",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("tool", sa.Text, nullable=False),
+    sa.Column("key", sa.Text, nullable=False),
+    sa.Column("payload_hash", sa.Text, nullable=False),
+    sa.Column("result", sa.JSON, nullable=False),
+    sa.UniqueConstraint("tool", "key"),
+)
