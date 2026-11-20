@@ -989,3 +989,83 @@ about the prompt.
 3. **Runner:** both backends, chosen after the Phase 4 pilot (R6.17, R6.20), because the
    subscription plan may change before then and the decision rests on the pilot's figures per
    plan.
+
+---
+
+## 7. Definition of done for increment 1
+
+Increment 1 is done when every item below holds, each checked the way it says. Rigor
+(`CLAUDE.md`) arrives with this increment, not before it: Docker, CI, pre-commit and documentation
+are part of the definition, exercised by the real code.
+
+### 7.1 The product
+
+- **D1** The seventeen tools of section 2 exist with their typed schemas (R2.1), and the scenarios
+  S1–S5 of section 1 pass as end-to-end tests: an MCP client calls the server as the connector
+  would, and every figure matches the `day_total` vectors.
+- **D2** The Python implementation passes every suite of `test_vectors/` (R3.1), and
+  `generate.py --check` is green.
+- **D3** The import of section 4 runs against the synthetic workbooks in CI (R4.6) with the
+  committed report, and against the real exports with a clean report.
+
+### 7.2 Running it
+
+- **D4** The service runs on Fly.io behind its subdomain of `xmglord.com` (ADR 0004), chosen at
+  this deploy and fixed from then on. Claude web, the mobile app and Claude Code are connected
+  through CIMD (ADR 0005). The smoke test of ADR 0004 passes: connect, call a tool, wait more than
+  an hour, call again without a new login.
+- **D5** Litestream replicates to R2, the weekly production restore job reports green, the
+  dead-man's switch has been seen to alert by stopping a ping once (R5.15, R5.16), and the restore
+  runbook has been rehearsed onto a fresh machine within the two hours of R5.14.
+- **D6** Configuration is environment variables only, and a host move is the documented
+  "push the image, restore, repoint DNS" (rule 3).
+
+### 7.3 The pipeline
+
+- **D7** CI on GitHub Actions runs on every push: lint and type checks, unit tests, the vector
+  suites and `generate.py --check`, the scenario tests, the authorization suite of R5.1–R5.9, the
+  log test of R5.20, the import test, the CI restore test of R5.15, and the image build. Deploys go
+  out from CI only after all of it is green.
+- **D8** pre-commit runs the fast part of the same checks locally (formatting, lint, the vector
+  check, a secret scan). Which tools fill each role (dependency manager, linter, type checker) is
+  chosen in Phase 4 as ADR 0002 left it, each with its short comparison, and all of them run in
+  containers.
+- **D9** CI stays within the free allowance: the account is on GitHub Free, whose private
+  repositories get 2,000 minutes a month (checked 2026-11-20); at a few minutes per push this is a
+  fraction of it. Exceeding it is a cost decision under R5.21.
+
+### 7.4 The switch and real use
+
+- **D10** The cutover of section 4.3 is done: the diet sheets are read-only, and the diet chat's
+  instructions are retired.
+- **D11** The acceptance run of the agent evaluation passes every threshold of section 6.3
+  (R6.12), before the cutover.
+- **D12** A **real-use period of (§7.6 question 1) consecutive days** passes, judged from the
+  system's own records:
+
+| Check | Pass |
+|---|---|
+| Every day of the period has its meals logged in the backend and is closed with `update_day` | all days |
+| No day is logged or corrected outside the system (sheets, a figure computed in the chat) | none |
+| Server time per tool call (R5.10), from the request log | p95 under 300 ms, none over 2 s |
+| Errors per tool, from the request log | each `invalid_argument` and `unit_not_convertible` reviewed; any repeated pattern fixed in the tool or its description |
+| Corrections within ten minutes of the write they correct (R6.18) | reviewed; each one classified as a user change of mind or a wrong call |
+| The weekly restore job and the dead-man's switch | green every week |
+| The monthly bill | within the cost table of R5.21 |
+
+  A failed check is fixed, and the period continues (§7.6 question 2).
+
+### 7.5 Documentation and what stays out
+
+- **D13** The repository documents running it locally, deploying, the import, the cutover and the
+  restore runbook; `docs/` matches what was built, and every change to a decision is an ADR or a
+  dated amendment.
+- **D14** Out of increment 1, by design: `propose_targets` and `accept_targets` (the imported
+  targets stay in force, section 4), `get_trends` and any charts (R2.15), training (increment 2),
+  the Android client (increment 3) and the extraction of the infrastructure template (after
+  increment 1, `CLAUDE.md`).
+
+### 7.6 Open questions for the review
+
+1. The length of the real-use period.
+2. What a failed check does to the period: continue after the fix, or restart the count.
