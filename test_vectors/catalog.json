@@ -1,0 +1,481 @@
+{
+  "format_version": 1,
+  "description": "Synthetic catalog shared by every suite. Values are invented; nutrients are per basis, null where unknown.",
+  "products": {
+    "egg": {
+      "name": "Egg",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": 60,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 1800,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 143,
+        "protein_g": 12.6,
+        "fat_g": 9.5,
+        "carbs_g": 0.7
+      }
+    },
+    "bacon": {
+      "name": "Bacon",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 250,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 420,
+        "protein_g": 12,
+        "fat_g": 40,
+        "carbs_g": 1
+      }
+    },
+    "linseed_bread": {
+      "name": "Linseed bread",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 600,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 260,
+        "protein_g": 11,
+        "fat_g": 6,
+        "carbs_g": 40
+      }
+    },
+    "tuna": {
+      "name": "Tuna in water, drained",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 140,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 110,
+        "protein_g": 25,
+        "fat_g": 1,
+        "carbs_g": 0
+      }
+    },
+    "monterey": {
+      "name": "Monterey Jack cheese",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 400,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 370,
+        "protein_g": 24,
+        "fat_g": 30,
+        "carbs_g": 1
+      }
+    },
+    "milk": {
+      "name": "Lactose-free milk",
+      "unit": "ml",
+      "basis_quantity": 100,
+      "basis_unit": "ml",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": 1.03,
+      "yield_ratio": null,
+      "package_quantity": 1000,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 47,
+        "protein_g": 3.2,
+        "fat_g": 1.5,
+        "carbs_g": 4.8
+      }
+    },
+    "shake": {
+      "name": "Protein shake",
+      "unit": "piece",
+      "basis_quantity": 1,
+      "basis_unit": "piece",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": 330,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 160,
+        "protein_g": 30,
+        "fat_g": 2,
+        "carbs_g": 6
+      }
+    },
+    "boneless": {
+      "name": "Spicy boneless chicken, frozen",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 700,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 230,
+        "protein_g": 15,
+        "fat_g": 12,
+        "carbs_g": 16
+      }
+    },
+    "nuggets": {
+      "name": "Chicken nuggets, frozen",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 600,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 250,
+        "protein_g": 14,
+        "fat_g": 14,
+        "carbs_g": 18
+      }
+    },
+    "burger": {
+      "name": "Bacon burger patty",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": 113,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 678,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 190,
+        "protein_g": 13,
+        "fat_g": 15,
+        "carbs_g": 2
+      }
+    },
+    "bun": {
+      "name": "Burger bun",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": 62,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 496,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 280,
+        "protein_g": 9,
+        "fat_g": 5,
+        "carbs_g": 50
+      }
+    },
+    "yogurt": {
+      "name": "Strawberry yogurt",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 1000,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 95,
+        "protein_g": 3.5,
+        "fat_g": 2.5,
+        "carbs_g": 15
+      }
+    },
+    "surimi": {
+      "name": "Imitation crab",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 250,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 95,
+        "protein_g": 7,
+        "fat_g": 1,
+        "carbs_g": 15
+      }
+    },
+    "shrimp": {
+      "name": "Shrimp, frozen",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "thawed",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": 0.85,
+      "package_quantity": 900,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 85,
+        "protein_g": 20,
+        "fat_g": 0.5,
+        "carbs_g": 0
+      }
+    },
+    "rotisserie": {
+      "name": "Rotisserie chicken, skin on, boneless",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "prepared",
+      "source": "generic",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 200,
+        "protein_g": 27,
+        "fat_g": 10,
+        "carbs_g": 0
+      }
+    },
+    "popcorn": {
+      "name": "Microwave popcorn",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 80,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 520,
+        "protein_g": 8,
+        "fat_g": 30,
+        "carbs_g": 55
+      }
+    },
+    "jerky_snack": {
+      "name": "Spicy beef jerky",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 300,
+        "protein_g": 40,
+        "fat_g": 8,
+        "carbs_g": 15
+      }
+    },
+    "gum": {
+      "name": "Sugar-free gum",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 150,
+        "protein_g": null,
+        "fat_g": null,
+        "carbs_g": 60
+      }
+    },
+    "melon": {
+      "name": "Cantaloupe",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "generic",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 34,
+        "protein_g": 0.8,
+        "fat_g": 0.2,
+        "carbs_g": 8
+      }
+    },
+    "lager": {
+      "name": "Lager beer",
+      "unit": "ml",
+      "basis_quantity": 100,
+      "basis_unit": "ml",
+      "basis_state": "as_sold",
+      "source": "generic",
+      "piece_weight_g": null,
+      "density_g_per_ml": 1.01,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 43,
+        "protein_g": 0.5,
+        "fat_g": 0,
+        "carbs_g": 3.6
+      }
+    },
+    "dark_lager": {
+      "name": "Dark lager beer",
+      "unit": "ml",
+      "basis_quantity": 100,
+      "basis_unit": "ml",
+      "basis_state": "as_sold",
+      "source": "generic",
+      "piece_weight_g": null,
+      "density_g_per_ml": 1.01,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 50,
+        "protein_g": 0.6,
+        "fat_g": 0,
+        "carbs_g": 4.5
+      }
+    },
+    "salsa_macha": {
+      "name": "Salsa macha",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "generic",
+      "piece_weight_g": null,
+      "density_g_per_ml": 0.92,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 640,
+        "protein_g": 6,
+        "fat_g": 66,
+        "carbs_g": 8
+      }
+    },
+    "kombucha": {
+      "name": "Kombucha",
+      "unit": "ml",
+      "basis_quantity": 100,
+      "basis_unit": "ml",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": 473,
+      "category": "occasional",
+      "nutrients": {
+        "kcal": 20,
+        "protein_g": 0,
+        "fat_g": 0,
+        "carbs_g": 5
+      }
+    },
+    "donut": {
+      "name": "Filled donut",
+      "unit": "piece",
+      "basis_quantity": 1,
+      "basis_unit": "piece",
+      "basis_state": "as_sold",
+      "source": "third_party_db",
+      "piece_weight_g": 99,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "one_off",
+      "nutrients": {
+        "kcal": 390,
+        "protein_g": 5,
+        "fat_g": 20,
+        "carbs_g": 48
+      }
+    },
+    "ribeye": {
+      "name": "Rib eye, cooked",
+      "unit": "g",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "prepared",
+      "source": "generic",
+      "piece_weight_g": null,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "one_off",
+      "nutrients": {
+        "kcal": 290,
+        "protein_g": 24,
+        "fat_g": 21,
+        "carbs_g": 0
+      }
+    }
+  }
+}

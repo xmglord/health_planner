@@ -86,6 +86,7 @@ La Fase 4 avanza por **incrementos verticales que funcionan**, nunca por capas.
 docs/           documentación por fase (01-research.md, 02-architecture.md, ...)
 docs/adr/       decisiones arquitectónicas, una por archivo
 spikes/         experimentos medidos (fuera de la ruta crítica)
+test_vectors/   vectores de prueba compartidos y su implementación de referencia (ADR 0002)
 ```
 
 Datos reales del usuario (exportación de chats, copias de las hojas): **fuera del repo**. Nunca se

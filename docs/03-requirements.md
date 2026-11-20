@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
 **Status:** in progress (Phase 3). Sections 1 and 2 are tasks 1 and 2 of `docs/00-phase-plan.md`,
-both reviewed with the user; the other sections arrive with tasks 3–7.
+both reviewed with the user; section 3 is task 3, in review; the other sections arrive with tasks 4–7.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -19,7 +19,7 @@ products resemble the user's, but every nutrition value and quantity here is inv
 scenarios can run in CI. The real days stay in the private data repository, and they become the
 agent evaluation set of task 6.
 
-Every number below comes from `docs/scenarios/reference_totals.py`, which applies the rules of
+Every number below comes from `test_vectors/reference.py`, which applies the rules of
 architecture §3 to the synthetic catalog. After changing a scenario, run the script again and copy
 its output. Targets used: rest 2,000 kcal, strength 2,450, cardio 2,350, protein 170 g. These are
 synthetic, built with the default day-type offsets.
@@ -127,7 +127,7 @@ and a meal confirmed the next morning.
 
 - **R1.1** Every tool that writes returns the day's totals, remaining against target, coverage per
   nutrient, and measured against estimated energy, recomputed after the write (I2). Verified by
-  S1–S5 against `reference_totals.py`.
+  S1–S5 against the `day_total` vectors (section 3).
 - **R1.2** `propose_plan` accepts catalog items and estimated free items, and returns totals and
   the gap to the target for each candidate, so the model compares options without arithmetic.
   Given items marked to solve, optional bounds or fixed quantities for the others, and a goal
@@ -236,7 +236,7 @@ publishes to the client as each tool's `inputSchema` and `outputSchema`.
 | `Quantity` | `{value, unit, state?}`. `value` > 0. `unit` is one of `g`, `ml`, `piece`, `package`, `tbsp`, `tsp`, `cup` (I3). `state` is `as_sold`, `thawed` or `prepared`, and defaults to the product's basis state (R1.16) |
 | `Provenance` | `weighed`, `label_portion`, `estimated_photo`, `estimated_description` (I5) |
 | `Nutrients` | `{kcal, protein_g, fat_g, carbs_g}`, each a number or `null` for unknown (I4) |
-| `Item` | Either a **product item** `{product_id, quantity, provenance, confidence?, occasion?}` or a **free item** `{name, quantity, nutrients, provenance, confidence, price?, occasion?}`. A free item's provenance must be an estimate (R1.7). An estimate needs a `confidence` from 0 to 1. `occasion` is an optional label, such as a restaurant's name, that groups items for a subtotal |
+| `Item` | Either a **product item** `{product_id, quantity, provenance, confidence?, occasion?}` or a **free item** `{name, quantity, nutrients, provenance, confidence, price?, occasion?}`. A free item's provenance must be an estimate (R1.7), and its quantity is in grams, millilitres or a household measure (R3.6). An estimate needs a `confidence` from 0 to 1. `occasion` is an optional label, such as a restaurant's name, that groups items for a subtotal |
 | `Key` | Idempotency key: a string of 8–64 characters chosen by the client, unique per write |
 
 **The day state.** Every tool that writes to a day, and `get_day`, returns a `DayState` (I2,
@@ -251,7 +251,7 @@ R1.1):
 | `energy_split` | kcal `{measured, estimated}` |
 | `remaining` | `{kcal, protein_g, protein_g_to_max}` against the target and the protein ceiling, negative when over |
 | `unconfirmed_plan` | Planned items neither confirmed nor replaced (R1.12) |
-| `assumptions` | Every default the computation used, e.g. "free item 'Sangria' counted at 1 g/ml" (R1.15) |
+| `assumptions` | Every default the computation used, as `{code, entry}`, e.g. `density_defaulted` for a free drink counted at 1 g/ml (R1.15, R3.4) |
 
 **Warnings and errors.** A result can carry `warnings`, a list of `{code, message, details}`: the
 write happened, and something deserves the user's attention. An error means nothing was written;
@@ -467,3 +467,93 @@ condition?, key)`**
   surface, MCP Apps in the chat or the Android client.
 - **R2.16** Day flags are `atypical` and `travel`. They mark days the target estimator treats with
   care; no flag names a clinical state (rule 4).
+---
+
+## 3. Shared test vectors
+
+ADR 0002 makes the arithmetic one specification with several implementations: the backend now, the
+Android client later. This section defines the vectors that specification is tested with. They
+live in `test_vectors/`:
+
+| File | Content |
+|---|---|
+| `reference.py` | The rules in executable form: short, literal, no dependencies. It is the specification, not the product, and it also prints the numbers quoted in section 1 |
+| `generate.py` | Writes the JSON files from `reference.py`; `--check` fails when a committed file is stale |
+| `catalog.json` | The synthetic catalog every suite refers to by product key |
+| `unit_conversion.json`, `day_total.json`, `weight_trend.json`, `expenditure.json`, `targets.json` | One suite each |
+
+### 3.1 Format
+
+Every suite file has `format_version`, `suite`, `description`, `requirements` (the identifiers it
+verifies), `tolerance` and `cases`. Every case has an `id` unique in its suite, a `description`, an
+`input` and an `expected`. `expected` is either the full output or `{"error": code}`, with a code
+from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
+
+A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
+that the reference agrees with every derivation, so the vectors do more than restate the reference.
+32 of the 55 cases carry one.
+
+### 3.2 Rules every implementation follows
+
+- **R3.1** An implementation passes a suite when every case gives the expected error code, or
+  every expected field within the suite's tolerance (absolute 1e-6), with lists in the same order.
+  Values are compared unrounded. Rounding for display happens at the edge and is not specified by
+  the vectors.
+- **R3.2** Where rounding changes a result (targets, solver quantities, packages to buy), it is
+  half up: `floor(x / step + 0.5) * step`. Python's `round()` and Kotlin's `round()` send ties to
+  the even neighbour and Kotlin's `roundToInt()` sends them up, so no language's default is used.
+  Packages to buy round up (ceiling).
+- **R3.3** CI runs every implementation against every suite, and runs `generate.py --check`. A rule
+  change is a change to `reference.py`, regenerated vectors and the implementations, in one commit.
+- **R3.4** Every default a computation takes is reported as a code with the entry it applies to,
+  never silently: `density_defaulted` (no density, 1 g/ml) and `yield_defaulted` (a state differs
+  from as sold and the product has no `yield_ratio`, taken as 1). The `DayState.assumptions` of
+  section 2.1 carries these codes.
+
+### 3.3 Rules the vectors pin down
+
+These were implicit in the architecture and the contracts; writing the vectors forced a choice.
+
+- **R3.5** A quantity converts in this order: household measure to millilitres, package to the
+  product's unit, then between grams, millilitres and pieces through grams. States convert only
+  between as sold and the basis state, through `yield_ratio`; any other pair is
+  `unit_not_convertible`. Stock leaves in the product's unit and as sold.
+- **R3.6** A free item is measured in grams, millilitres or a household measure. Pieces or
+  packages need a product, so a free item in either is `invalid_argument`; the model estimates the
+  grams instead.
+- **R3.7** An empty day totals 0 with coverage `null`. A day with entries where none knows a
+  nutrient totals `null` for it, with coverage 0, and its remaining is `null` too (I4).
+- **R3.8** Expenditure uses the 28 complete diet days before the day it is computed on. Days
+  without intake are left out of the mean and counted (`intake_days`); flagged days are listed,
+  not dropped. If any day of the window lacks a trend value, the prior is used instead.
+- **R3.9** Target kcal round to 50, as the user's targets do today (2,050, 2,400 and 2,500 in the
+  diet chat); protein and the fat floor round to the gram. The floor of 1,500 kcal applies per day
+  type after rounding, and can lift the weekly average above the computed one.
+- **R3.10** The cadence cap compares weekly averages, weighting each day type by the days it has
+  in the weekly pattern. A rate or protein value outside its bounds is clamped and reported in
+  `adjustments`; a protein ceiling below the protein target is `out_of_range`.
+
+### 3.4 Coverage of the first set
+
+| Suite | Cases | Errors | What it covers |
+|---|---|---|---|
+| `unit_conversion` | 19 | 6 | Grams, pieces, packages, household measures, density and its default, both state directions, yield default, and each refusal |
+| `day_total` | 15 | 2 | The seven scenario days of section 1, the empty day, unknown and partial coverage, a free drink in millilitres, over target, and the two free-item refusals |
+| `weight_trend` | 5 | 0 | Start, step, gap, leading gap, two noisy weeks |
+| `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
+| `targets` | 9 | 2 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, and the two refusals |
+
+Not yet covered, and added with the work that needs them: the solver of `propose_plan` and the
+shopping list (both Phase 4, from the numbers `reference.py` already prints), stock from movements,
+and the day boundary at the cutoff (I11).
+
+### 3.5 Findings for the architecture
+
+1. **The sign of the expenditure rule was wrong** (applied 2026-11-20, architecture §5 rule 2).
+   It read "plus the slope times the energy density"; a loss is a negative slope, so it is minus,
+   as `docs/01-research.md` task 8 has it. The `steady_loss` case would have caught it.
+2. **The prior needs a profile the schema does not hold**: sex, birth date, height and an
+   activity factor. They go in configuration, like the time zone and the cutoff, not in a table.
+   With the history imported the prior is rarely used, but a new deployment starts on it.
+3. **The weekly pattern of day types** (how many rest, strength and cardio days) spreads the
+   weekly target and weights the cadence cap. Nothing in increment 1 stores it yet.

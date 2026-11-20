@@ -1,0 +1,127 @@
+{
+  "format_version": 1,
+  "suite": "weight_trend",
+  "description": "Daily weights, one per consecutive diet day (null when none counts), to the smoothed trend at 10%.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "Architecture section 5, rule 1",
+    "R1.13"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "first_weight_starts_trend",
+      "description": "The trend starts at the first weight",
+      "input": {
+        "weights_kg": [
+          80.0
+        ]
+      },
+      "expected": {
+        "trend": [
+          80.0
+        ]
+      },
+      "derivation": "trend = 80"
+    },
+    {
+      "id": "step",
+      "description": "A step moves the trend by 10% of the gap each day",
+      "input": {
+        "weights_kg": [
+          80.0,
+          81.0,
+          81.0
+        ]
+      },
+      "expected": {
+        "trend": [
+          80.0,
+          80.1,
+          80.19
+        ]
+      },
+      "derivation": "80; 80 + 0.1 x 1 = 80.1; 80.1 + 0.1 x 0.9 = 80.19"
+    },
+    {
+      "id": "gap_carries",
+      "description": "A day without a weight carries the trend",
+      "input": {
+        "weights_kg": [
+          80.0,
+          null,
+          81.0
+        ]
+      },
+      "expected": {
+        "trend": [
+          80.0,
+          80.0,
+          80.1
+        ]
+      },
+      "derivation": "80; 80; 80.1"
+    },
+    {
+      "id": "leading_gap",
+      "description": "No trend before the first weight",
+      "input": {
+        "weights_kg": [
+          null,
+          null,
+          79.5
+        ]
+      },
+      "expected": {
+        "trend": [
+          null,
+          null,
+          79.5
+        ]
+      },
+      "derivation": "null, null, 79.5"
+    },
+    {
+      "id": "noisy_two_weeks",
+      "description": "Daily noise around a slow loss",
+      "input": {
+        "weights_kg": [
+          81.0,
+          81.4,
+          80.7,
+          80.3,
+          80.9,
+          81.0,
+          80.2,
+          80.1,
+          80.8,
+          80.5,
+          79.7,
+          80.0,
+          80.5,
+          79.9
+        ]
+      },
+      "expected": {
+        "trend": [
+          81.0,
+          81.04,
+          81.006,
+          80.9354,
+          80.93186,
+          80.938674,
+          80.86480660000001,
+          80.78832594000001,
+          80.789493346,
+          80.7605440114,
+          80.65448961026,
+          80.589040649234,
+          80.5801365843106,
+          80.51212292587954
+        ]
+      }
+    }
+  ]
+}

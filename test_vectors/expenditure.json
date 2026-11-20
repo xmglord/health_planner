@@ -1,0 +1,1650 @@
+{
+  "format_version": 1,
+  "suite": "expenditure",
+  "description": "Daily weights and intake up to the day before as_of, to energy expenditure over the last 28 complete days, or the prior with fewer.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "Architecture section 5, rules 2-3"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "flat_weight",
+      "description": "Stable weight: expenditure equals mean intake",
+      "input": {
+        "as_of": "2026-10-11",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-11",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-12",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-13",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-14",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-15",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-16",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-17",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-18",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-19",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-20",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-21",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-22",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-23",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-24",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-25",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-26",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-27",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-28",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-29",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-30",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-01",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-02",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-03",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-04",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-06",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-07",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-08",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-09",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-10",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          }
+        ]
+      },
+      "expected": {
+        "method": "adaptive",
+        "kcal": 2500.0,
+        "window_from": "2026-09-13",
+        "window_to": "2026-10-10",
+        "mean_intake_kcal": 2500.0,
+        "intake_days": 28,
+        "trend_slope_kg_per_day": 0.0,
+        "trend_weight_kg": 80.0,
+        "energy_density_kcal_per_kg": 7700,
+        "flagged_days": []
+      },
+      "derivation": "Trend flat at 80, slope 0, so 2500 - 0 x 7700 = 2500"
+    },
+    {
+      "id": "steady_loss",
+      "description": "A noisy loss of about 0.5 kg a week",
+      "input": {
+        "as_of": "2026-10-31",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": 82.0,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": 82.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": 81.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": 81.4,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": 81.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": 82.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": 81.3,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": 81.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": 81.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": 81.5,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-11",
+            "weight_kg": 80.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-12",
+            "weight_kg": 81.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-13",
+            "weight_kg": 81.6,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-14",
+            "weight_kg": 81.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-15",
+            "weight_kg": 80.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-16",
+            "weight_kg": 81.1,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-17",
+            "weight_kg": 81.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-18",
+            "weight_kg": 80.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-19",
+            "weight_kg": 80.4,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-20",
+            "weight_kg": 81.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-21",
+            "weight_kg": 80.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-22",
+            "weight_kg": 80.2,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-23",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-24",
+            "weight_kg": 80.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-25",
+            "weight_kg": 80.3,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-26",
+            "weight_kg": 79.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-27",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-28",
+            "weight_kg": 80.5,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-09-29",
+            "weight_kg": 79.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-30",
+            "weight_kg": 79.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-01",
+            "weight_kg": 80.2,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-02",
+            "weight_kg": 80.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-03",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-04",
+            "weight_kg": 79.5,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-06",
+            "weight_kg": 79.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-07",
+            "weight_kg": 79.1,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-08",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-09",
+            "weight_kg": 79.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-10",
+            "weight_kg": 79.1,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-11",
+            "weight_kg": 78.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-12",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-13",
+            "weight_kg": 79.4,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-14",
+            "weight_kg": 78.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-15",
+            "weight_kg": 78.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-16",
+            "weight_kg": 79.2,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-17",
+            "weight_kg": 78.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-18",
+            "weight_kg": 78.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-19",
+            "weight_kg": 78.6,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-20",
+            "weight_kg": 79.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-21",
+            "weight_kg": 78.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-22",
+            "weight_kg": 78.0,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-23",
+            "weight_kg": 78.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-24",
+            "weight_kg": 78.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-25",
+            "weight_kg": 78.0,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-26",
+            "weight_kg": 77.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-27",
+            "weight_kg": 78.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-28",
+            "weight_kg": 78.2,
+            "intake_kcal": 2450
+          },
+          {
+            "day": "2026-10-29",
+            "weight_kg": 77.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-30",
+            "weight_kg": 77.8,
+            "intake_kcal": 2300
+          }
+        ]
+      },
+      "expected": {
+        "method": "adaptive",
+        "kcal": 2883.236355183683,
+        "window_from": "2026-10-03",
+        "window_to": "2026-10-30",
+        "mean_intake_kcal": 2348.214285714286,
+        "intake_days": 28,
+        "trend_slope_kg_per_day": -0.06948338564537623,
+        "trend_weight_kg": 78.47890671264022,
+        "energy_density_kcal_per_kg": 7700,
+        "flagged_days": []
+      }
+    },
+    {
+      "id": "missing_intake",
+      "description": "Days without intake are left out of the mean and counted",
+      "input": {
+        "as_of": "2026-10-31",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": 82.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": 82.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": 81.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": 81.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": 81.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": 82.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": 81.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": 81.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": 81.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": 81.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-11",
+            "weight_kg": 80.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-12",
+            "weight_kg": 81.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-13",
+            "weight_kg": 81.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-14",
+            "weight_kg": 81.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-15",
+            "weight_kg": 80.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-16",
+            "weight_kg": 81.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-17",
+            "weight_kg": 81.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-18",
+            "weight_kg": 80.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-19",
+            "weight_kg": 80.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-20",
+            "weight_kg": 81.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-21",
+            "weight_kg": 80.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-22",
+            "weight_kg": 80.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-23",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-24",
+            "weight_kg": 80.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-25",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-26",
+            "weight_kg": 79.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-27",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-28",
+            "weight_kg": 80.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-29",
+            "weight_kg": 79.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-30",
+            "weight_kg": 79.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-01",
+            "weight_kg": 80.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-02",
+            "weight_kg": 80.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-03",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-04",
+            "weight_kg": 79.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-06",
+            "weight_kg": 79.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-07",
+            "weight_kg": 79.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-08",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-09",
+            "weight_kg": 79.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-10",
+            "weight_kg": 79.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-11",
+            "weight_kg": 78.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-12",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-13",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-14",
+            "weight_kg": 78.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-15",
+            "weight_kg": 78.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-16",
+            "weight_kg": 79.2,
+            "intake_kcal": null
+          },
+          {
+            "day": "2026-10-17",
+            "weight_kg": 78.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-18",
+            "weight_kg": 78.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-19",
+            "weight_kg": 78.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-20",
+            "weight_kg": 79.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-21",
+            "weight_kg": 78.4,
+            "intake_kcal": null
+          },
+          {
+            "day": "2026-10-22",
+            "weight_kg": 78.0,
+            "intake_kcal": null
+          },
+          {
+            "day": "2026-10-23",
+            "weight_kg": 78.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-24",
+            "weight_kg": 78.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-25",
+            "weight_kg": 78.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-26",
+            "weight_kg": 77.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-27",
+            "weight_kg": 78.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-28",
+            "weight_kg": 78.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-29",
+            "weight_kg": 77.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-30",
+            "weight_kg": 77.8,
+            "intake_kcal": 2300
+          }
+        ]
+      },
+      "expected": {
+        "method": "adaptive",
+        "kcal": 2835.022069469397,
+        "window_from": "2026-10-03",
+        "window_to": "2026-10-30",
+        "mean_intake_kcal": 2300.0,
+        "intake_days": 25,
+        "trend_slope_kg_per_day": -0.06948338564537623,
+        "trend_weight_kg": 78.47890671264022,
+        "energy_density_kcal_per_kg": 7700,
+        "flagged_days": []
+      },
+      "derivation": "Mean over 25 logged days of 2300 = 2300"
+    },
+    {
+      "id": "flagged_window",
+      "description": "Flagged days are reported, not dropped",
+      "input": {
+        "as_of": "2026-10-31",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": 82.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": 82.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": 81.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": 81.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": 81.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": 82.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": 81.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": 81.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": 81.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": 81.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-11",
+            "weight_kg": 80.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-12",
+            "weight_kg": 81.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-13",
+            "weight_kg": 81.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-14",
+            "weight_kg": 81.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-15",
+            "weight_kg": 80.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-16",
+            "weight_kg": 81.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-17",
+            "weight_kg": 81.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-18",
+            "weight_kg": 80.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-19",
+            "weight_kg": 80.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-20",
+            "weight_kg": 81.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-21",
+            "weight_kg": 80.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-22",
+            "weight_kg": 80.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-23",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-24",
+            "weight_kg": 80.8,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-25",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-26",
+            "weight_kg": 79.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-27",
+            "weight_kg": 80.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-28",
+            "weight_kg": 80.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-29",
+            "weight_kg": 79.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-09-30",
+            "weight_kg": 79.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-01",
+            "weight_kg": 80.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-02",
+            "weight_kg": 80.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-03",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-04",
+            "weight_kg": 79.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-06",
+            "weight_kg": 79.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-07",
+            "weight_kg": 79.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-08",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-09",
+            "weight_kg": 79.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-10",
+            "weight_kg": 79.1,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-11",
+            "weight_kg": 78.8,
+            "intake_kcal": 2300,
+            "flags": [
+              "travel"
+            ]
+          },
+          {
+            "day": "2026-10-12",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300,
+            "flags": [
+              "travel"
+            ]
+          },
+          {
+            "day": "2026-10-13",
+            "weight_kg": 79.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-14",
+            "weight_kg": 78.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-15",
+            "weight_kg": 78.7,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-16",
+            "weight_kg": 79.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-17",
+            "weight_kg": 78.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-18",
+            "weight_kg": 78.3,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-19",
+            "weight_kg": 78.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-20",
+            "weight_kg": 79.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-21",
+            "weight_kg": 78.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-22",
+            "weight_kg": 78.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-23",
+            "weight_kg": 78.5,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-24",
+            "weight_kg": 78.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-25",
+            "weight_kg": 78.0,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-26",
+            "weight_kg": 77.9,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-27",
+            "weight_kg": 78.4,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-28",
+            "weight_kg": 78.2,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-29",
+            "weight_kg": 77.6,
+            "intake_kcal": 2300
+          },
+          {
+            "day": "2026-10-30",
+            "weight_kg": 77.8,
+            "intake_kcal": 2300
+          }
+        ]
+      },
+      "expected": {
+        "method": "adaptive",
+        "kcal": 2835.022069469397,
+        "window_from": "2026-10-03",
+        "window_to": "2026-10-30",
+        "mean_intake_kcal": 2300.0,
+        "intake_days": 28,
+        "trend_slope_kg_per_day": -0.06948338564537623,
+        "trend_weight_kg": 78.47890671264022,
+        "energy_density_kcal_per_kg": 7700,
+        "flagged_days": [
+          "2026-10-11",
+          "2026-10-12"
+        ]
+      }
+    },
+    {
+      "id": "too_few_days_prior",
+      "description": "Under 28 days: Mifflin-St Jeor times the activity factor",
+      "input": {
+        "as_of": "2026-09-21",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-11",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-12",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-13",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-14",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-15",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-16",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-17",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-18",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-19",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-20",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          }
+        ]
+      },
+      "expected": {
+        "method": "prior",
+        "kcal": 2724.125,
+        "rmr_kcal": 1757.5,
+        "age_years": 32,
+        "trend_weight_kg": 80.0,
+        "activity_factor": 1.55,
+        "flagged_days": []
+      },
+      "derivation": "RMR 10 x 80 + 6.25 x 178 - 5 x 32 + 5 = 1757.5; x 1.55 = 2724.125"
+    },
+    {
+      "id": "trend_starts_inside_window",
+      "description": "The first weigh-in falls inside the window: prior",
+      "input": {
+        "as_of": "2026-10-11",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-11",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-12",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-13",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-14",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-15",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-16",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-17",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-18",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-19",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-20",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-21",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-22",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-23",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-24",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-25",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-26",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-27",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-28",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-29",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-30",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-01",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-02",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-03",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-04",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-05",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-06",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-07",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-08",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-09",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-10-10",
+            "weight_kg": 80.0,
+            "intake_kcal": 2500
+          }
+        ]
+      },
+      "expected": {
+        "method": "prior",
+        "kcal": 2724.125,
+        "rmr_kcal": 1757.5,
+        "age_years": 32,
+        "trend_weight_kg": 80.0,
+        "activity_factor": 1.55,
+        "flagged_days": []
+      }
+    },
+    {
+      "id": "no_weight_at_all",
+      "description": "The prior needs a weight",
+      "input": {
+        "as_of": "2026-09-11",
+        "profile": {
+          "sex": "male",
+          "birth_date": "1994-03-09",
+          "height_cm": 178,
+          "activity_factor": 1.55
+        },
+        "days": [
+          {
+            "day": "2026-09-01",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-02",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-03",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-04",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-05",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-06",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-07",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-08",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-09",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          },
+          {
+            "day": "2026-09-10",
+            "weight_kg": null,
+            "intake_kcal": 2500
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1375 @@
+{
+  "format_version": 1,
+  "suite": "day_total",
+  "description": "A day's entries to totals per nutrient with coverage, energy measured against estimated, and what remains against the target and the protein ceiling. Values are unrounded.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "I1",
+    "I3",
+    "I4",
+    "I5",
+    "R1.1",
+    "R1.7",
+    "R1.15",
+    "R1.16",
+    "R2.6"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "s1_day",
+      "description": "Scenario day S1 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 242,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 106,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "burger",
+            "quantity": {
+              "value": 238,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 31,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "bun",
+            "quantity": {
+              "value": 125,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "shake",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 1666.76,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 126.02199999999999,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 88.96,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 92.224,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 1666.76,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 333.24,
+          "protein_g": 43.97800000000001,
+          "protein_g_to_max": 73.97800000000001
+        },
+        "assumptions": []
+      }
+    },
+    {
+      "id": "s2_day",
+      "description": "Scenario day S2 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2450,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 237,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "bacon",
+            "quantity": {
+              "value": 97,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "linseed_bread",
+            "quantity": {
+              "value": 50,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "milk",
+            "quantity": {
+              "value": 1,
+              "unit": "package",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "tuna",
+            "quantity": {
+              "value": 201,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 32,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "donut",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "gum",
+            "quantity": {
+              "value": 4.5,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "melon",
+            "quantity": {
+              "value": 20,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_description"
+          },
+          {
+            "product": "melon",
+            "quantity": {
+              "value": 20,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_description"
+          },
+          {
+            "name": "Lemon pie, a teaspoon",
+            "quantity": {
+              "value": 10,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_description",
+            "nutrients": {
+              "kcal": 35,
+              "protein_g": null,
+              "fat_g": null,
+              "carbs_g": null
+            }
+          },
+          {
+            "product": "yogurt",
+            "quantity": {
+              "value": 252,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "shake",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 2530.5600000000004,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 181.072,
+            "coverage_pct": 99.39139559286464
+          },
+          "fat_g": {
+            "value": 119.305,
+            "coverage_pct": 99.39139559286464
+          },
+          "carbs_g": {
+            "value": 168.64899999999997,
+            "coverage_pct": 99.58027282266526
+          }
+        },
+        "energy_split": {
+          "measured": 2481.96,
+          "estimated": 48.6
+        },
+        "remaining": {
+          "kcal": -80.5600000000004,
+          "protein_g": -11.072000000000003,
+          "protein_g_to_max": 18.927999999999997
+        },
+        "assumptions": []
+      }
+    },
+    {
+      "id": "s3_before_restaurant",
+      "description": "Scenario day S3 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2450,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 232,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "nuggets",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 29,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "milk",
+            "quantity": {
+              "value": 1,
+              "unit": "package",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "jerky_snack",
+            "quantity": {
+              "value": 5,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo"
+          },
+          {
+            "product": "jerky_snack",
+            "quantity": {
+              "value": 20,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 1234.06,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 92.19200000000001,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 61.739999999999995,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 71.664,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 1159.06,
+          "estimated": 75.0
+        },
+        "remaining": {
+          "kcal": 1215.94,
+          "protein_g": 77.80799999999999,
+          "protein_g_to_max": 107.80799999999999
+        },
+        "assumptions": []
+      }
+    },
+    {
+      "id": "s3_day",
+      "description": "Scenario day S3 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2450,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 232,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "nuggets",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 29,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "milk",
+            "quantity": {
+              "value": 1,
+              "unit": "package",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "jerky_snack",
+            "quantity": {
+              "value": 5,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo"
+          },
+          {
+            "product": "jerky_snack",
+            "quantity": {
+              "value": 20,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo"
+          },
+          {
+            "name": "Spicy crispy chicken sandwich",
+            "quantity": {
+              "value": 300,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 750,
+              "protein_g": 35,
+              "fat_g": 35,
+              "carbs_g": 70
+            }
+          },
+          {
+            "product": "dark_lager",
+            "quantity": {
+              "value": 1000,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "name": "Cheese-stuffed battered chile",
+            "quantity": {
+              "value": 200,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 350,
+              "protein_g": 12,
+              "fat_g": 25,
+              "carbs_g": 18
+            }
+          },
+          {
+            "product": "shake",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 2994.06,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 175.192,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 123.74,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 210.664,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 1819.06,
+          "estimated": 1175.0
+        },
+        "remaining": {
+          "kcal": -544.06,
+          "protein_g": -5.192000000000007,
+          "protein_g_to_max": 24.807999999999993
+        },
+        "assumptions": []
+      }
+    },
+    {
+      "id": "s4_day",
+      "description": "Scenario day S4 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2450,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 238,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "bacon",
+            "quantity": {
+              "value": 52,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "surimi",
+            "quantity": {
+              "value": 40,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "linseed_bread",
+            "quantity": {
+              "value": 80,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "ribeye",
+            "quantity": {
+              "value": 212,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "shrimp",
+            "quantity": {
+              "value": 225,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "linseed_bread",
+            "quantity": {
+              "value": 76,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "salsa_macha",
+            "quantity": {
+              "value": 1,
+              "unit": "tbsp",
+              "state": null
+            },
+            "provenance": "estimated_description"
+          },
+          {
+            "product": "shake",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 2056.71,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 182.896,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 109.923,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 77.69,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 1968.3899999999999,
+          "estimated": 88.32
+        },
+        "remaining": {
+          "kcal": 393.28999999999996,
+          "protein_g": -12.895999999999987,
+          "protein_g_to_max": 17.104000000000013
+        },
+        "assumptions": [
+          {
+            "code": "yield_defaulted",
+            "entry": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5_day_before_correction",
+      "description": "Scenario day S5 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "tuna",
+            "quantity": {
+              "value": 200,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 19,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "milk",
+            "quantity": {
+              "value": 1,
+              "unit": "package",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "linseed_bread",
+            "quantity": {
+              "value": 71,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 10,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "name": "Half a hot honey pizza",
+            "quantity": {
+              "value": 450,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 1100,
+              "protein_g": 40,
+              "fat_g": 45,
+              "carbs_g": 130
+            }
+          },
+          {
+            "name": "Sangria, one glass",
+            "quantity": {
+              "value": 250,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 180,
+              "protein_g": 0,
+              "fat_g": 0,
+              "carbs_g": 22
+            }
+          },
+          {
+            "product": "lager",
+            "quantity": {
+              "value": 710,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "name": "Paloma, first estimate 2 L",
+            "quantity": {
+              "value": 2000,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "estimated_description",
+            "nutrients": {
+              "kcal": 640,
+              "protein_g": 0,
+              "fat_g": 0,
+              "carbs_g": 60
+            }
+          },
+          {
+            "product": "shake",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 3367.2000000000003,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 170.32000000000002,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 76.96000000000001,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 320.25,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 1447.2,
+          "estimated": 1920.0
+        },
+        "remaining": {
+          "kcal": -1367.2000000000003,
+          "protein_g": -0.3200000000000216,
+          "protein_g_to_max": 29.67999999999998
+        },
+        "assumptions": [
+          {
+            "code": "density_defaulted",
+            "entry": 6
+          },
+          {
+            "code": "density_defaulted",
+            "entry": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5_day_after_correction",
+      "description": "Scenario day S5 of section 1",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "tuna",
+            "quantity": {
+              "value": 200,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 19,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "milk",
+            "quantity": {
+              "value": 1,
+              "unit": "package",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "linseed_bread",
+            "quantity": {
+              "value": 71,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "monterey",
+            "quantity": {
+              "value": 10,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "name": "Half a hot honey pizza",
+            "quantity": {
+              "value": 450,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 1100,
+              "protein_g": 40,
+              "fat_g": 45,
+              "carbs_g": 130
+            }
+          },
+          {
+            "name": "Sangria, one glass",
+            "quantity": {
+              "value": 250,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 180,
+              "protein_g": 0,
+              "fat_g": 0,
+              "carbs_g": 22
+            }
+          },
+          {
+            "product": "lager",
+            "quantity": {
+              "value": 710,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "product": "shake",
+            "quantity": {
+              "value": 1,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "label_portion"
+          },
+          {
+            "name": "Paloma, corrected",
+            "quantity": {
+              "value": 600,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "estimated_description",
+            "nutrients": {
+              "kcal": 260,
+              "protein_g": 0,
+              "fat_g": 0,
+              "carbs_g": 30
+            }
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 2987.2000000000003,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 170.32000000000002,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 76.96000000000001,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 290.25,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 1447.2,
+          "estimated": 1540.0
+        },
+        "remaining": {
+          "kcal": -987.2000000000003,
+          "protein_g": -0.3200000000000216,
+          "protein_g_to_max": 29.67999999999998
+        },
+        "assumptions": [
+          {
+            "code": "density_defaulted",
+            "entry": 6
+          },
+          {
+            "code": "density_defaulted",
+            "entry": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty_day",
+      "description": "Nothing logged yet",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": []
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "protein_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "fat_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          },
+          "carbs_g": {
+            "value": 0.0,
+            "coverage_pct": null
+          }
+        },
+        "energy_split": {
+          "measured": 0.0,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 2000.0,
+          "protein_g": 170.0,
+          "protein_g_to_max": 200.0
+        },
+        "assumptions": []
+      },
+      "derivation": "Totals 0, coverage undefined (null), remaining equals the target"
+    },
+    {
+      "id": "one_product",
+      "description": "One weighed product",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 143.0,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 12.6,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 9.5,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 0.7,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 143.0,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 1857.0,
+          "protein_g": 157.4,
+          "protein_g_to_max": 187.4
+        },
+        "assumptions": []
+      },
+      "derivation": "100 g egg = 143 kcal, 12.6 g protein; coverage 100%; remaining 1857 kcal, 157.4 g, to max 187.4 g"
+    },
+    {
+      "id": "nutrient_unknown_everywhere",
+      "description": "Only a product whose protein is unknown (I4)",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "gum",
+            "quantity": {
+              "value": 10,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 15.0,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "fat_g": {
+            "value": null,
+            "coverage_pct": 0.0
+          },
+          "carbs_g": {
+            "value": 6.0,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 15.0,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 1985.0,
+          "protein_g": null,
+          "protein_g_to_max": null
+        },
+        "assumptions": []
+      },
+      "derivation": "Protein is null, not 0, with coverage 0; energy 15 kcal at 100%"
+    },
+    {
+      "id": "partial_coverage",
+      "description": "Coverage is the share of logged mass whose value is known",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "tuna",
+            "quantity": {
+              "value": 90,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          },
+          {
+            "product": "gum",
+            "quantity": {
+              "value": 10,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 114.0,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 22.5,
+            "coverage_pct": 90.0
+          },
+          "fat_g": {
+            "value": 0.9,
+            "coverage_pct": 90.0
+          },
+          "carbs_g": {
+            "value": 6.0,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 114.0,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 1886.0,
+          "protein_g": 147.5,
+          "protein_g_to_max": 177.5
+        },
+        "assumptions": []
+      },
+      "derivation": "Protein known for 90 of 100 g: coverage 90%, value 22.5 g; energy 99 + 15 = 114 kcal"
+    },
+    {
+      "id": "free_item_ml",
+      "description": "A free drink in millilitres counts at 1 g/ml for coverage",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "name": "Cocktail",
+            "quantity": {
+              "value": 500,
+              "unit": "ml",
+              "state": null
+            },
+            "provenance": "estimated_photo",
+            "nutrients": {
+              "kcal": 200,
+              "protein_g": null,
+              "fat_g": null,
+              "carbs_g": null
+            }
+          },
+          {
+            "product": "tuna",
+            "quantity": {
+              "value": 500,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 750.0,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 125.0,
+            "coverage_pct": 50.0
+          },
+          "fat_g": {
+            "value": 5.0,
+            "coverage_pct": 50.0
+          },
+          "carbs_g": {
+            "value": 0.0,
+            "coverage_pct": 50.0
+          }
+        },
+        "energy_split": {
+          "measured": 550.0,
+          "estimated": 200.0
+        },
+        "remaining": {
+          "kcal": 1250.0,
+          "protein_g": 45.0,
+          "protein_g_to_max": 75.0
+        },
+        "assumptions": [
+          {
+            "code": "density_defaulted",
+            "entry": 0
+          }
+        ]
+      },
+      "derivation": "Protein known for the tuna's 500 g of 1000 g: 50%; the assumption names entry 0"
+    },
+    {
+      "id": "free_item_weighed",
+      "description": "A free item cannot claim to be weighed (R1.7)",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "name": "Sandwich",
+            "quantity": {
+              "value": 300,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed",
+            "nutrients": {
+              "kcal": 500,
+              "protein_g": null,
+              "fat_g": null,
+              "carbs_g": null
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "free_item_in_pieces",
+      "description": "A free item has no piece weight",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "name": "Tacos",
+            "quantity": {
+              "value": 2,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "estimated_description",
+            "nutrients": {
+              "kcal": 400,
+              "protein_g": null,
+              "fat_g": null,
+              "carbs_g": null
+            }
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "over_target",
+      "description": "Remaining goes negative when over",
+      "input": {
+        "target": {
+          "kcal": 2000,
+          "protein_g": 170,
+          "protein_g_max": 200
+        },
+        "entries": [
+          {
+            "product": "shrimp",
+            "quantity": {
+              "value": 1000,
+              "unit": "g",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ]
+      },
+      "expected": {
+        "totals": {
+          "kcal": {
+            "value": 850.0,
+            "coverage_pct": 100.0
+          },
+          "protein_g": {
+            "value": 200.0,
+            "coverage_pct": 100.0
+          },
+          "fat_g": {
+            "value": 5.0,
+            "coverage_pct": 100.0
+          },
+          "carbs_g": {
+            "value": 0.0,
+            "coverage_pct": 100.0
+          }
+        },
+        "energy_split": {
+          "measured": 850.0,
+          "estimated": 0.0
+        },
+        "remaining": {
+          "kcal": 1150.0,
+          "protein_g": -30.0,
+          "protein_g_to_max": 0.0
+        },
+        "assumptions": []
+      },
+      "derivation": "1000 g shrimp = 850 kcal and 200 g protein: 30 g over the target, 0 to the ceiling"
+    }
+  ]
+}

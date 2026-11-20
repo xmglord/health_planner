@@ -1,0 +1,460 @@
+{
+  "format_version": 1,
+  "suite": "targets",
+  "description": "Expenditure and trend weight to a target set per day type, within the bounds and the cadence, or not_due. kcal round to 50, grams to 1, ties up.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "Architecture section 5, rules 4-6",
+    "I10",
+    "R2.6"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "first_set",
+      "description": "No previous set: rate, spread over day types, protein and fat floor",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": null
+      },
+      "expected": {
+        "status": "proposed",
+        "effective_from": "2026-12-01",
+        "deficit_kcal": 668.2499999999999,
+        "weekly_kcal_unrounded": 2331.75,
+        "weekly_kcal": 2307.1428571428573,
+        "rate_pct_per_week": 0.75,
+        "targets": {
+          "rest": {
+            "kcal": 2000,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 44
+          },
+          "strength": {
+            "kcal": 2450,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 54
+          },
+          "cardio": {
+            "kcal": 2350,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 52
+          }
+        },
+        "adjustments": []
+      },
+      "derivation": "deficit 0.75% x 81 x 7700 / 7 = 668.25; weekly 2331.75; offsets average (4 x 450 + 350) / 7 = 307.142857; rest 2024.607 -> 2000, strength 2474.607 -> 2450, cardio 2374.607 -> 2350; protein 2.1 x 81 = 170.1 -> 170; fat rest 0.2 x 2000 / 9 = 44.4 -> 44"
+    },
+    {
+      "id": "rate_clamped",
+      "description": "A rate above 1% a week is clamped",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 1.5,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": null
+      },
+      "expected": {
+        "status": "proposed",
+        "effective_from": "2026-12-01",
+        "deficit_kcal": 891.0,
+        "weekly_kcal_unrounded": 2109.0,
+        "weekly_kcal": 2107.1428571428573,
+        "rate_pct_per_week": 1.0,
+        "targets": {
+          "rest": {
+            "kcal": 1800,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 40
+          },
+          "strength": {
+            "kcal": 2250,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 50
+          },
+          "cardio": {
+            "kcal": 2150,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 48
+          }
+        },
+        "adjustments": [
+          "rate_clamped"
+        ]
+      }
+    },
+    {
+      "id": "change_within_cap",
+      "description": "A change under 150 kcal in the weekly average passes",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": {
+          "effective_from": "2026-11-10",
+          "kcal": {
+            "rest": 2000,
+            "strength": 2450,
+            "cardio": 2350
+          }
+        }
+      },
+      "expected": {
+        "status": "proposed",
+        "effective_from": "2026-12-01",
+        "deficit_kcal": 668.2499999999999,
+        "weekly_kcal_unrounded": 2331.75,
+        "weekly_kcal": 2307.1428571428573,
+        "rate_pct_per_week": 0.75,
+        "targets": {
+          "rest": {
+            "kcal": 2000,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 44
+          },
+          "strength": {
+            "kcal": 2450,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 54
+          },
+          "cardio": {
+            "kcal": 2350,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 52
+          }
+        },
+        "adjustments": []
+      },
+      "derivation": "previous weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857; the new 2331.75 is within 150 of it"
+    },
+    {
+      "id": "change_capped_down",
+      "description": "A drop larger than 150 kcal is capped",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 2700,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": {
+          "effective_from": "2026-11-10",
+          "kcal": {
+            "rest": 2000,
+            "strength": 2450,
+            "cardio": 2350
+          }
+        }
+      },
+      "expected": {
+        "status": "proposed",
+        "effective_from": "2026-12-01",
+        "deficit_kcal": 668.2499999999999,
+        "weekly_kcal_unrounded": 2157.1428571428573,
+        "weekly_kcal": 2157.1428571428573,
+        "rate_pct_per_week": 0.75,
+        "targets": {
+          "rest": {
+            "kcal": 1850,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 41
+          },
+          "strength": {
+            "kcal": 2300,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 51
+          },
+          "cardio": {
+            "kcal": 2200,
+            "protein_g": 170,
+            "protein_g_max": 200,
+            "fat_g_min": 49
+          }
+        },
+        "adjustments": [
+          "change_capped"
+        ]
+      },
+      "derivation": "new weekly 2031.75 < 2307.14 - 150 = 2157.14, so weekly = 2157.142857"
+    },
+    {
+      "id": "not_due",
+      "description": "Less than 14 days after the previous set",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": {
+          "effective_from": "2026-11-20",
+          "kcal": {
+            "rest": 2000,
+            "strength": 2450,
+            "cardio": 2350
+          }
+        }
+      },
+      "expected": {
+        "status": "not_due",
+        "next_due": "2026-12-04"
+      },
+      "derivation": "2026-11-20 + 14 days = 2026-12-04 > as_of"
+    },
+    {
+      "id": "floor_applied",
+      "description": "No day type goes under 1,500 kcal",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 1900,
+        "trend_weight_kg": 60.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": null
+      },
+      "expected": {
+        "status": "proposed",
+        "effective_from": "2026-12-01",
+        "deficit_kcal": 494.99999999999994,
+        "weekly_kcal_unrounded": 1405.0,
+        "weekly_kcal": 1528.5714285714287,
+        "rate_pct_per_week": 0.75,
+        "targets": {
+          "rest": {
+            "kcal": 1500,
+            "protein_g": 126,
+            "protein_g_max": 200,
+            "fat_g_min": 33
+          },
+          "strength": {
+            "kcal": 1550,
+            "protein_g": 126,
+            "protein_g_max": 200,
+            "fat_g_min": 34
+          },
+          "cardio": {
+            "kcal": 1500,
+            "protein_g": 126,
+            "protein_g_max": 200,
+            "fat_g_min": 33
+          }
+        },
+        "adjustments": [
+          "floor_applied"
+        ]
+      },
+      "derivation": "deficit 0.75% x 60 x 7700 / 7 = 495; weekly 1405; rest 1097.86 -> 1500"
+    },
+    {
+      "id": "protein_clamped",
+      "description": "Protein per kg outside 1.6-2.2 is clamped",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.6,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": null
+      },
+      "expected": {
+        "status": "proposed",
+        "effective_from": "2026-12-01",
+        "deficit_kcal": 668.2499999999999,
+        "weekly_kcal_unrounded": 2331.75,
+        "weekly_kcal": 2307.1428571428573,
+        "rate_pct_per_week": 0.75,
+        "targets": {
+          "rest": {
+            "kcal": 2000,
+            "protein_g": 178,
+            "protein_g_max": 200,
+            "fat_g_min": 44
+          },
+          "strength": {
+            "kcal": 2450,
+            "protein_g": 178,
+            "protein_g_max": 200,
+            "fat_g_min": 54
+          },
+          "cardio": {
+            "kcal": 2350,
+            "protein_g": 178,
+            "protein_g_max": 200,
+            "fat_g_min": 52
+          }
+        },
+        "adjustments": [
+          "protein_clamped"
+        ]
+      },
+      "derivation": "2.2 x 81 = 178.2 -> 178"
+    },
+    {
+      "id": "ceiling_below_target",
+      "description": "The protein ceiling cannot sit under the target",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 160,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 4,
+            "cardio": 1
+          }
+        },
+        "previous": null
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    },
+    {
+      "id": "pattern_not_a_week",
+      "description": "The weekly pattern must cover 7 days",
+      "input": {
+        "as_of": "2026-12-01",
+        "expenditure_kcal": 3000,
+        "trend_weight_kg": 81.0,
+        "settings": {
+          "rate_pct_per_week": 0.75,
+          "protein_g_per_kg": 2.1,
+          "protein_g_max": 200,
+          "offsets": {
+            "rest": 0,
+            "strength": 450,
+            "cardio": 350
+          },
+          "weekly_pattern": {
+            "rest": 2,
+            "strength": 3,
+            "cardio": 1
+          }
+        },
+        "previous": null
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    }
+  ]
+}

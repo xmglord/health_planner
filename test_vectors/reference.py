@@ -1,36 +1,71 @@
-"""Reference numbers for the daily-loop scenarios in docs/03-requirements.md, section 1.
+"""Reference implementation of the shared arithmetic rules (docs/03-requirements.md, section 3).
 
-The catalog is synthetic: values are realistic but invented, so the scenarios can live in the
-repository and run in CI. The real days they are modelled on stay in the private data repository.
+This module is the specification in executable form, not the product. The backend and, later, the
+Android client implement the same rules independently and must reproduce the JSON vectors that
+generate.py writes from this module. Keep it short and literal: a reader checks the rules here
+against the requirements, so clarity beats speed or reuse.
 
-The rules follow docs/02-architecture.md, section 3, "What a day's total is". This script is a
-reference for the requirements, not the implementation; Phase 3, task 3 turns its cases into the
-shared test vectors. Run it after changing a scenario and copy the printed numbers:
+The catalog is synthetic: values are realistic but invented, so the scenarios and the vectors can
+live in the repository and run in CI. The real days they are modelled on stay in the private data
+repository.
 
-    python3 docs/scenarios/reference_totals.py
+Run it to print the numbers quoted in docs/03-requirements.md, section 1:
+
+    python3 test_vectors/reference.py
 """
 
+import math
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 NUTRIENTS = ("kcal", "protein_g", "fat_g", "carbs_g")
 MEASURED = {"weighed", "label_portion"}
-FAT_FLOOR_SHARE = 0.20  # architecture section 5, rule 5
-KCAL_PER_G_FAT = 9
+ESTIMATED = {"estimated_photo", "estimated_description"}
+UNITS = ("g", "ml", "piece", "package", "tbsp", "tsp", "cup")
+STATES = ("as_sold", "thawed", "prepared")
 # Household measures are fixed conversions to millilitres (architecture section 3, I3).
 HOUSEHOLD_ML = {"tbsp": 15, "tsp": 5, "cup": 240}
+MAX_ITEM_G = 5000  # sane bound for one item, in grams or millilitres (section 2.1)
 
-# Targets: rest 2,000 kcal; strength and cardio use the default offsets (section 6, item 4).
-TARGETS = {
-    "rest": {"kcal": 2000, "protein_g": 170},
-    "strength": {"kcal": 2450, "protein_g": 170},
-    "cardio": {"kcal": 2350, "protein_g": 170},
-}
+# Target estimation (architecture section 5).
+TREND_SMOOTHING = 0.10
+WINDOW_DAYS = 28
+ENERGY_DENSITY_KCAL_PER_KG = 7700
+RATE_PCT_MIN, RATE_PCT_MAX = 0.5, 1.0
+PROTEIN_G_PER_KG_MIN, PROTEIN_G_PER_KG_MAX = 1.6, 2.2
+KCAL_FLOOR = 1500
+FAT_FLOOR_SHARE = 0.20
+KCAL_PER_G_FAT = 9
+CADENCE_DAYS = 14
+MAX_CHANGE_KCAL = 150
+KCAL_STEP = 50  # the user's targets are multiples of 50 (diet chat, measured 2026-11-20)
 
+
+class RuleError(Exception):
+    """A refusal with one of the closed error codes of section 2.1."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def round_half_up(x: float, step: float = 1) -> float:
+    """Round to the nearest multiple of step, ties away from zero for positive values.
+
+    Spelled out because languages disagree: Python's round() and Kotlin's round() send ties to
+    the even neighbour, Kotlin's roundToInt() sends them up. floor(x / step + 0.5) is the same
+    in every language with IEEE 754 doubles.
+    """
+    return math.floor(x / step + 0.5) * step
+
+
+# --- Catalog ------------------------------------------------------------------------------------
 
 @dataclass
 class Product:
     name: str
-    unit: str  # how quantities are logged: g, ml, piece
+    unit: str  # how quantities are logged and stock is kept: g, ml, piece
     basis_quantity: float
     basis_unit: str
     values: dict  # per basis; a missing key is unknown (I4)
@@ -78,6 +113,8 @@ CATALOG = {
                           source="generic", category="occasional"),
     "salsa_macha": Product("Salsa macha", "g", 100, "g", v(640, 6, 66, 8), source="generic",
                            density_g_per_ml=0.92),
+    # A liquid logged in millilitres whose label gives no density: converts at 1 g/ml (R1.15).
+    "kombucha": Product("Kombucha", "ml", 100, "ml", v(20, 0, 0, 5), package_quantity=473, category="occasional"),
     # Added during the scenarios through propose_product and confirm_product (I6).
     "donut": Product("Filled donut", "piece", 1, "piece", v(390, 5, 20, 48), piece_weight_g=99,
                      source="third_party_db", category="one_off"),
@@ -85,6 +122,122 @@ CATALOG = {
                       source="generic", category="one_off"),
 }
 
+
+# --- Unit and state conversion (I3, R1.15, R1.16) -----------------------------------------------
+
+def _normalize(p: Product | None, qty: float, unit: str) -> tuple[float, str]:
+    """Household measures to millilitres, packages to the product's unit."""
+    if unit in HOUSEHOLD_ML:
+        return qty * HOUSEHOLD_ML[unit], "ml"
+    if unit == "package":
+        if p is None or p.package_quantity is None:
+            raise RuleError("unit_not_convertible", "package without package_quantity")
+        return qty * p.package_quantity, p.unit
+    return qty, unit
+
+
+def _density(p: Product | None, assumptions: list) -> float:
+    if p is not None and p.density_g_per_ml is not None:
+        return p.density_g_per_ml
+    if "density_defaulted" not in assumptions:
+        assumptions.append("density_defaulted")
+    return 1.0
+
+
+def _to_g(p: Product | None, qty: float, unit: str, assumptions: list) -> float:
+    if unit == "g":
+        return qty
+    if unit == "ml":
+        return qty * _density(p, assumptions)
+    if unit == "piece":
+        if p is None or p.piece_weight_g is None:
+            raise RuleError("unit_not_convertible", "piece without piece_weight_g")
+        return qty * p.piece_weight_g
+    raise RuleError("invalid_argument", f"unknown unit {unit}")
+
+
+def _from_g(p: Product, grams: float, unit: str, assumptions: list) -> float:
+    if unit == "g":
+        return grams
+    if unit == "ml":
+        return grams / _density(p, assumptions)
+    if unit == "piece":
+        if p.piece_weight_g is None:
+            raise RuleError("unit_not_convertible", "piece without piece_weight_g")
+        return grams / p.piece_weight_g
+    raise RuleError("invalid_argument", f"unknown unit {unit}")
+
+
+def _convert_unit(p: Product, qty: float, unit: str, target: str, assumptions: list) -> float:
+    """Between g, ml and piece, through grams."""
+    if unit == target:
+        return qty
+    return _from_g(p, _to_g(p, qty, unit, assumptions), target, assumptions)
+
+
+def _yield(p: Product, assumptions: list) -> float:
+    if p.yield_ratio is not None:
+        return p.yield_ratio
+    if "yield_defaulted" not in assumptions:
+        assumptions.append("yield_defaulted")
+    return 1.0
+
+
+def _check_quantity(qty: float, unit: str, state: str | None) -> None:
+    if not qty > 0:
+        raise RuleError("invalid_argument", "quantity must be positive")
+    if unit not in UNITS:
+        raise RuleError("invalid_argument", f"unknown unit {unit}")
+    if state is not None and state not in STATES:
+        raise RuleError("invalid_argument", f"unknown state {state}")
+
+
+def convert(p: Product, qty: float, unit: str, state: str | None = None) -> dict:
+    """Everything the system derives from one logged quantity of a catalog product.
+
+    basis_quantity: in the basis unit and basis state, the quantity nutrients scale by.
+    mass_g: grams as measured, the weight that coverage is computed over.
+    stock_quantity: in the product's unit and as sold, what leaves the pantry.
+    """
+    _check_quantity(qty, unit, state)
+    assumptions: list = []
+    state = state or p.basis_state  # an omitted state is the product's basis state (R1.16)
+    if state != p.basis_state and "as_sold" not in (state, p.basis_state):
+        raise RuleError("unit_not_convertible", f"no conversion {state} -> {p.basis_state}")
+    n_qty, n_unit = _normalize(p, qty, unit)
+    mass = _to_g(p, n_qty, n_unit, assumptions)
+    if mass > MAX_ITEM_G:
+        raise RuleError("out_of_range", f"one item at most {MAX_ITEM_G} g or ml")
+    in_basis_unit = _convert_unit(p, n_qty, n_unit, p.basis_unit, assumptions)
+    # yield_ratio converts as sold to the basis state; nothing else converts between states.
+    if state == p.basis_state:
+        basis_qty = in_basis_unit
+        as_sold = in_basis_unit if state == "as_sold" else in_basis_unit / _yield(p, assumptions)
+    else:  # measured as sold, basis in another state
+        basis_qty, as_sold = in_basis_unit * _yield(p, assumptions), in_basis_unit
+    stock = _convert_unit(p, as_sold, p.basis_unit, p.unit, assumptions)
+    pieces = None
+    if p.unit == "piece":
+        pieces = stock
+    elif p.piece_weight_g is not None:
+        pieces = _to_g(p, stock, p.unit, assumptions) / p.piece_weight_g
+    return {"basis_quantity": basis_qty, "mass_g": mass, "stock_quantity": stock,
+            "stock_pieces": pieces, "assumptions": assumptions}
+
+
+def free_mass_g(qty: float, unit: str, assumptions: list) -> float:
+    """A free item has no product, so only grams and millilitres (at 1 g/ml) are meaningful."""
+    _check_quantity(qty, unit, None)
+    n_qty, n_unit = _normalize(None, qty, unit) if unit in HOUSEHOLD_ML else (qty, unit)
+    if n_unit not in ("g", "ml"):
+        raise RuleError("invalid_argument", "a free item is measured in g, ml or a household measure")
+    mass = _to_g(None, n_qty, n_unit, assumptions)
+    if mass > MAX_ITEM_G:
+        raise RuleError("out_of_range", f"one item at most {MAX_ITEM_G} g or ml")
+    return mass
+
+
+# --- Day total (architecture section 3, "What a day's total is"; R1.1) --------------------------
 
 @dataclass
 class Entry:
@@ -98,111 +251,187 @@ class Entry:
     label: str = ""
 
 
-def to_basis(p: Product, qty: float, unit: str, state: str | None) -> float:
-    """Convert a logged quantity to the product's basis unit and state (I3)."""
-    if unit in HOUSEHOLD_ML:
-        qty, unit = qty * HOUSEHOLD_ML[unit], "ml"
-    if unit == "package":
-        qty, unit = qty * p.package_quantity, p.unit
-    if unit != p.basis_unit:
-        if unit == "piece" and p.basis_unit == "g":
-            qty *= p.piece_weight_g
-        elif unit == "g" and p.basis_unit == "piece":
-            qty /= p.piece_weight_g
-        elif unit == "ml" and p.basis_unit == "g":
-            qty *= p.density_g_per_ml
-        elif unit == "g" and p.basis_unit == "ml":
-            qty /= p.density_g_per_ml
-        else:
-            raise ValueError(f"no conversion {unit} -> {p.basis_unit} for {p.name}")
-    if state and state != p.basis_state:
-        if state == "as_sold" and p.yield_ratio:
-            qty *= p.yield_ratio
-        else:
-            raise ValueError(f"no conversion {state} -> {p.basis_state} for {p.name}")
-    return qty
-
-
-def mass_g(e: Entry) -> float:
-    if e.unit in HOUSEHOLD_ML:
-        e = Entry(e.meal, e.product, e.quantity * HOUSEHOLD_ML[e.unit], "ml", e.provenance)
-    if e.unit == "package":
-        p = CATALOG[e.product]
-        e = Entry(e.meal, e.product, e.quantity * p.package_quantity, p.unit, e.provenance)
-    if e.unit == "g":
-        return e.quantity
-    if e.unit == "ml":
-        p = CATALOG.get(e.product)
-        return e.quantity * (p.density_g_per_ml if p and p.density_g_per_ml else 1.0)
-    p = CATALOG[e.product]
-    return e.quantity * p.piece_weight_g
-
-
-def entry_values(e: Entry) -> dict:
+def entry_values(e: Entry, assumptions: list | None = None) -> tuple[dict, float]:
+    """Nutrients of one entry (None where unknown) and its mass in grams."""
+    assumptions = [] if assumptions is None else assumptions
     if e.product is None:
-        return {n: e.free.get(n) for n in NUTRIENTS}
+        if e.provenance not in ESTIMATED:
+            raise RuleError("invalid_argument", "a free item must carry an estimated provenance")
+        return {n: e.free.get(n) for n in NUTRIENTS}, free_mass_g(e.quantity, e.unit, assumptions)
     p = CATALOG[e.product]
-    q = to_basis(p, e.quantity, e.unit, e.state)
-    return {n: (p.values[n] * q / p.basis_quantity if n in p.values else None) for n in NUTRIENTS}
+    c = convert(p, e.quantity, e.unit, e.state)
+    assumptions.extend(a for a in c["assumptions"] if a not in assumptions)
+    q = c["basis_quantity"]
+    return {n: (p.values[n] * q / p.basis_quantity if n in p.values else None) for n in NUTRIENTS}, c["mass_g"]
 
 
-def day_total(entries: list[Entry], day_type: str) -> dict:
+def day_total(entries: list[Entry], target: dict) -> dict:
+    """Totals with coverage, measured against estimated energy, and what remains (I1, I4).
+
+    target: {kcal, protein_g, protein_g_max}. Values are unrounded; rounding is for display.
+    """
     total = {n: 0.0 for n in NUTRIENTS}
+    known = {n: False for n in NUTRIENTS}
     known_mass = {n: 0.0 for n in NUTRIENTS}
     split = {"measured": 0.0, "estimated": 0.0}
     all_mass = 0.0
-    for e in entries:
-        vals, m = entry_values(e), mass_g(e)
+    assumptions = []
+    for i, e in enumerate(entries):
+        entry_assumptions: list = []
+        vals, m = entry_values(e, entry_assumptions)
+        assumptions += [{"code": a, "entry": i} for a in entry_assumptions]
         all_mass += m
         for n in NUTRIENTS:
             if vals[n] is not None:
                 total[n] += vals[n]
+                known[n] = True
                 known_mass[n] += m
-        split["measured" if e.provenance in MEASURED else "estimated"] += vals["kcal"] or 0
-    t = TARGETS[day_type]
+        split["measured" if e.provenance in MEASURED else "estimated"] += vals["kcal"] or 0.0
+    # An empty day has eaten nothing: 0, with coverage undefined. A logged day where no entry
+    # knows a nutrient has an unknown total: NULL, never 0 (I4).
+    totals = {}
+    for n in NUTRIENTS:
+        value = total[n] if (known[n] or not entries) else None
+        coverage = 100 * known_mass[n] / all_mass if all_mass else None
+        totals[n] = {"value": value, "coverage_pct": coverage}
+    kcal, protein = totals["kcal"]["value"], totals["protein_g"]["value"]
     return {
-        "total": {n: round(total[n], 1) for n in NUTRIENTS},
-        "coverage_pct": {n: round(100 * known_mass[n] / all_mass, 1) for n in NUTRIENTS},
-        "kcal_measured_vs_estimated": {k: round(x) for k, x in split.items()},
-        "remaining": {"kcal": round(t["kcal"] - total["kcal"]), "protein_g": round(t["protein_g"] - total["protein_g"], 1)},
-        "fat_floor_g": round(FAT_FLOOR_SHARE * t["kcal"] / KCAL_PER_G_FAT, 1),
+        "totals": totals,
+        "energy_split": split,
+        "remaining": {
+            "kcal": None if kcal is None else target["kcal"] - kcal,
+            "protein_g": None if protein is None else target["protein_g"] - protein,
+            "protein_g_to_max": None if protein is None else target["protein_g_max"] - protein,
+        },
+        "assumptions": assumptions,
     }
 
 
-def consumption_g(e: Entry) -> float:
-    """Stock leaves in the product's unit and as sold: a thawed weight is converted back (I7)."""
-    p = CATALOG[e.product]
-    qty = e.quantity
-    if e.unit != p.unit:
-        qty = to_basis(p, qty, e.unit, None) if p.unit == p.basis_unit else qty
-    state = e.state or p.basis_state  # an entry without a state was measured in the basis state
-    if state != "as_sold" and p.yield_ratio:
-        qty /= p.yield_ratio
-    return qty
+# --- Weight trend and expenditure (architecture section 5, rules 1-3) ---------------------------
 
-
-def show(title: str, entries: list[Entry], day_type: str) -> None:
-    print(f"\n## {title} ({day_type})")
-    for e in entries:
-        vals = entry_values(e)
-        name = e.label or (CATALOG[e.product].name if e.product else "free item")
-        print(f"  {e.meal:9} {name:38} {e.quantity:>7g} {e.unit:5} {e.provenance:22} "
-              + " ".join(f"{n}={vals[n]:.1f}" if vals[n] is not None else f"{n}=NULL" for n in NUTRIENTS))
-    for k, x in day_total(entries, day_type).items():
-        print(f"  {k}: {x}")
-
-
-def shopping_list(planned: dict, stock: dict) -> list:
-    out = []
-    for key, need in planned.items():
-        p = CATALOG[key]
-        short = max(0.0, need - stock.get(key, 0.0))
-        packages = -(-short // p.package_quantity) if short and p.package_quantity else None
-        out.append((key, need, stock.get(key, 0.0), short, packages))
+def weight_trend(weights: list[float | None]) -> list[float | None]:
+    """Exponential smoothing over consecutive days; a day without a weight carries the trend."""
+    trend, out = None, []
+    for w in weights:
+        if w is not None:
+            trend = w if trend is None else trend + TREND_SMOOTHING * (w - trend)
+        out.append(trend)
     return out
 
 
-# S1 — rest day at home (modelled on 2026-11-16) -------------------------------------------
+def ols_slope(ys: list[float]) -> float:
+    n = len(ys)
+    x_mean, y_mean = (n - 1) / 2, sum(ys) / n
+    num = sum((x - x_mean) * (y - y_mean) for x, y in enumerate(ys))
+    den = sum((x - x_mean) ** 2 for x in range(n))
+    return num / den
+
+
+def mifflin_st_jeor(sex: str, weight_kg: float, height_cm: float, age_years: int) -> float:
+    base = 10 * weight_kg + 6.25 * height_cm - 5 * age_years
+    return base + (5 if sex == "male" else -161)
+
+
+def age_on(birth: date, on: date) -> int:
+    return on.year - birth.year - ((on.month, on.day) < (birth.month, birth.day))
+
+
+def expenditure(days: list[dict], as_of: date, profile: dict) -> dict:
+    """Energy expenditure from the 28 complete diet days before as_of, or the prior.
+
+    days: consecutive ascending {day, weight_kg?, intake_kcal?, flags?} up to as_of - 1 at least.
+    Intake is the day's total, or the legacy summary for imported days; None when not logged.
+    """
+    by_day = {d["day"]: d for d in days}
+    first = min(by_day)
+    span = (as_of - first).days
+    series = [by_day.get(first + timedelta(i), {}) for i in range(span)]
+    trend = weight_trend([d.get("weight_kg") for d in series])
+    window = list(range(max(0, span - WINDOW_DAYS), span))
+    window_from, window_to = first + timedelta(window[0]), first + timedelta(window[-1])
+    latest_trend = next((t for t in reversed(trend) if t is not None), None)
+    flagged = [(first + timedelta(i)).isoformat() for i in window if series[i].get("flags")]
+    intakes = [series[i]["intake_kcal"] for i in window if series[i].get("intake_kcal") is not None]
+    window_trend = [trend[i] for i in window]
+    if len(window) == WINDOW_DAYS and None not in window_trend and intakes:
+        slope = ols_slope(window_trend)
+        mean_intake = sum(intakes) / len(intakes)
+        # Losing weight is a negative slope: the deficit adds to what was eaten.
+        value = mean_intake - slope * ENERGY_DENSITY_KCAL_PER_KG
+        return {"method": "adaptive", "kcal": value, "window_from": window_from.isoformat(),
+                "window_to": window_to.isoformat(), "mean_intake_kcal": mean_intake,
+                "intake_days": len(intakes), "trend_slope_kg_per_day": slope,
+                "trend_weight_kg": latest_trend, "energy_density_kcal_per_kg": ENERGY_DENSITY_KCAL_PER_KG,
+                "flagged_days": flagged}
+    if latest_trend is None:
+        raise RuleError("invalid_argument", "the prior needs at least one weigh-in")
+    age = age_on(profile["birth_date"], as_of)
+    rmr = mifflin_st_jeor(profile["sex"], latest_trend, profile["height_cm"], age)
+    return {"method": "prior", "kcal": rmr * profile["activity_factor"], "rmr_kcal": rmr,
+            "age_years": age, "trend_weight_kg": latest_trend, "activity_factor": profile["activity_factor"],
+            "flagged_days": flagged}
+
+
+# --- Targets (architecture section 5, rules 4-6; I10) -------------------------------------------
+
+def propose_targets(expenditure_kcal: float, trend_weight_kg: float, settings: dict, as_of: date,
+                    previous: dict | None) -> dict:
+    """A target set per day type, or not_due under the cadence rule.
+
+    settings: rate_pct_per_week, protein_g_per_kg, protein_g_max, offsets {type: kcal},
+    weekly_pattern {type: days, summing to 7}. previous: {effective_from, kcal {type: kcal}} or None.
+    """
+    pattern, offsets = settings["weekly_pattern"], settings["offsets"]
+    if sum(pattern.values()) != 7 or set(pattern) - set(offsets):
+        raise RuleError("invalid_argument", "weekly_pattern must cover 7 days of known day types")
+    if previous is not None:
+        due = date.fromisoformat(previous["effective_from"]) + timedelta(CADENCE_DAYS)
+        if as_of < due:
+            return {"status": "not_due", "next_due": due.isoformat()}
+    adjustments = []
+    rate = min(max(settings["rate_pct_per_week"], RATE_PCT_MIN), RATE_PCT_MAX)
+    if rate != settings["rate_pct_per_week"]:
+        adjustments.append("rate_clamped")
+    deficit = rate / 100 * trend_weight_kg * ENERGY_DENSITY_KCAL_PER_KG / 7
+    weekly = expenditure_kcal - deficit
+    if previous is not None:
+        prev_weekly = sum(pattern[t] * previous["kcal"][t] for t in pattern) / 7
+        capped = min(max(weekly, prev_weekly - MAX_CHANGE_KCAL), prev_weekly + MAX_CHANGE_KCAL)
+        if capped != weekly:
+            adjustments.append("change_capped")
+            weekly = capped
+    base = weekly - sum(pattern[t] * offsets[t] for t in pattern) / 7
+    per_kg = min(max(settings["protein_g_per_kg"], PROTEIN_G_PER_KG_MIN), PROTEIN_G_PER_KG_MAX)
+    if per_kg != settings["protein_g_per_kg"]:
+        adjustments.append("protein_clamped")
+    protein = round_half_up(per_kg * trend_weight_kg)
+    if settings["protein_g_max"] < protein:
+        raise RuleError("out_of_range", "the protein ceiling is below the protein target")
+    targets = {}
+    for t in offsets:
+        kcal = round_half_up(base + offsets[t], KCAL_STEP)
+        if kcal < KCAL_FLOOR:
+            kcal = KCAL_FLOOR
+            if "floor_applied" not in adjustments:
+                adjustments.append("floor_applied")
+        targets[t] = {"kcal": kcal, "protein_g": protein, "protein_g_max": settings["protein_g_max"],
+                      "fat_g_min": round_half_up(FAT_FLOOR_SHARE * kcal / KCAL_PER_G_FAT)}
+    return {"status": "proposed", "effective_from": as_of.isoformat(), "deficit_kcal": deficit,
+            "weekly_kcal_unrounded": weekly,
+            "weekly_kcal": sum(pattern[t] * targets[t]["kcal"] for t in pattern) / 7,
+            "rate_pct_per_week": rate, "targets": targets, "adjustments": adjustments}
+
+
+# --- Scenarios of docs/03-requirements.md, section 1 --------------------------------------------
+
+# Targets: rest 2,000 kcal; strength and cardio use the default offsets (architecture section 6).
+TARGETS = {
+    "rest": {"kcal": 2000, "protein_g": 170, "protein_g_max": 200},
+    "strength": {"kcal": 2450, "protein_g": 170, "protein_g_max": 200},
+    "cardio": {"kcal": 2350, "protein_g": 170, "protein_g_max": 200},
+}
+
+# S1 — rest day at home (modelled on 2026-11-16)
 S1_PLANNED_BREAKFAST = [Entry("breakfast", "egg", 240, "g", "weighed"), Entry("breakfast", "boneless", 100, "g", "weighed"),
                         Entry("breakfast", "linseed_bread", 70, "g", "weighed")]
 S1_CANDIDATE_BREAKFAST = [Entry("breakfast", "egg", 240, "g", "weighed"), Entry("breakfast", "boneless", 110, "g", "weighed")]
@@ -215,7 +444,7 @@ S1 = [
     Entry("dinner", "shake", 1, "piece", "label_portion"),
 ]
 
-# S2 — shopping day (modelled on 2026-11-10) -----------------------------------------------
+# S2 — shopping day (modelled on 2026-11-10)
 S2 = [
     Entry("breakfast", "egg", 237, "g", "weighed"),
     Entry("breakfast", "bacon", 97, "g", "weighed"),
@@ -232,7 +461,7 @@ S2 = [
     Entry("dinner", "shake", 1, "piece", "label_portion"),
 ]
 
-# S3 — eating out (modelled on 2026-11-13) -------------------------------------------------
+# S3 — eating out (modelled on 2026-11-13)
 S3_MENU_OPTIONS = {
     "Philly cheesesteak": {"kcal": 900, "protein_g": 45, "fat_g": 45, "carbs_g": 75},
     "Spicy crispy chicken sandwich": {"kcal": 750, "protein_g": 35, "fat_g": 35, "carbs_g": 70},
@@ -254,7 +483,7 @@ S3 = S3_BEFORE_RESTAURANT + [
     Entry("dinner", "shake", 1, "piece", "label_portion"),
 ]
 
-# S4 — cooking at home (modelled on 2026-10-31) --------------------------------------------
+# S4 — cooking at home (modelled on 2026-10-31)
 S4 = [
     Entry("breakfast", "egg", 238, "g", "weighed"),
     Entry("breakfast", "bacon", 52, "g", "weighed"),
@@ -267,7 +496,7 @@ S4 = [
     Entry("dinner", "shake", 1, "piece", "label_portion"),
 ]
 
-# S5 — night out across midnight (modelled on 2026-11-14 and 15) ---------------------------
+# S5 — night out across midnight (modelled on 2026-11-14 and 15)
 S5 = [
     Entry("breakfast", "tuna", 200, "g", "weighed"),
     Entry("breakfast", "monterey", 19, "g", "weighed"),
@@ -288,6 +517,18 @@ S5_PALOMA_CORRECTED = Entry("dinner", None, 600, "ml", "estimated_description",
                             free={"kcal": 260, "protein_g": 0, "fat_g": 0, "carbs_g": 30}, label="Paloma, corrected")
 S5_CORRECTED = [e for e in S5 if not e.label.startswith("Paloma")] + [S5_PALOMA_CORRECTED]
 
+SCENARIO_DAYS = {
+    "s1_day": (S1, "rest"),
+    "s2_day": (S2, "strength"),
+    "s3_before_restaurant": (S3_BEFORE_RESTAURANT, "strength"),
+    "s3_day": (S3, "strength"),
+    "s4_day": (S4, "strength"),
+    "s5_day_before_correction": (S5, "rest"),
+    "s5_day_after_correction": (S5_CORRECTED, "rest"),
+}
+
+
+# --- Printed summary for the requirements ---------------------------------------------------------
 
 def solve_two(a: str, b: str, kcal: float, protein: float) -> tuple[float, float]:
     """Grams of products a and b whose energy and protein meet the goal (2 x 2 linear system)."""
@@ -298,25 +539,52 @@ def solve_two(a: str, b: str, kcal: float, protein: float) -> tuple[float, float
     return qa, qb
 
 
+def shopping_list(planned: dict, stock: dict) -> list:
+    out = []
+    for key, need in planned.items():
+        p = CATALOG[key]
+        short = max(0.0, need - stock.get(key, 0.0))
+        packages = math.ceil(short / p.package_quantity) if short and p.package_quantity else None
+        out.append((key, need, stock.get(key, 0.0), short, packages))
+    return out
+
+
+def show(title: str, entries: list[Entry], day_type: str) -> None:
+    print(f"\n## {title} ({day_type})")
+    for e in entries:
+        vals, _ = entry_values(e)
+        name = e.label or (CATALOG[e.product].name if e.product else "free item")
+        print(f"  {e.meal:9} {name:38} {e.quantity:>7g} {e.unit:5} {e.provenance:22} "
+              + " ".join(f"{n}={vals[n]:.1f}" if vals[n] is not None else f"{n}=NULL" for n in NUTRIENTS))
+    r = day_total(entries, TARGETS[day_type])
+    print("  total:", {n: round(t["value"], 1) for n, t in r["totals"].items()})
+    print("  coverage_pct:", {n: round(t["coverage_pct"], 1) for n, t in r["totals"].items()})
+    print("  kcal_measured_vs_estimated:", {k: round(x) for k, x in r["energy_split"].items()})
+    print("  remaining:", {k: round(x, 1) for k, x in r["remaining"].items()})
+    if r["assumptions"]:
+        print("  assumptions:", r["assumptions"])
+
+
 if __name__ == "__main__":
     show("S1 planned breakfast", S1_PLANNED_BREAKFAST, "rest")
-    goal = day_total(S1_PLANNED_BREAKFAST, "rest")["total"]
+    goal = {n: t["value"] for n, t in day_total(S1_PLANNED_BREAKFAST, TARGETS["rest"])["totals"].items()}
     egg_g, boneless_g = solve_two("egg", "boneless", goal["kcal"], goal["protein_g"])
     print(f"  solve without bread: egg {egg_g:.1f} g, boneless {boneless_g:.1f} g (exact)")
-    pieces = round(egg_g / CATALOG["egg"].piece_weight_g)
+    pieces = round_half_up(egg_g / CATALOG["egg"].piece_weight_g)
     rounded = [Entry("breakfast", "egg", pieces, "piece", "weighed"),
-               Entry("breakfast", "boneless", 5 * round(boneless_g / 5), "g", "weighed")]
+               Entry("breakfast", "boneless", round_half_up(boneless_g, 5), "g", "weighed")]
     show(f"S1 solved breakfast, rounded ({pieces} eggs)", rounded, "rest")
     # The same request with the eggs fixed at 4 and only energy as the goal.
-    fixed_egg = entry_values(Entry("breakfast", "egg", 4, "piece", "weighed"))
+    fixed_egg, _ = entry_values(Entry("breakfast", "egg", 4, "piece", "weighed"))
     only_b = (goal["kcal"] - fixed_egg["kcal"]) / CATALOG["boneless"].values["kcal"] * 100
     show(f"S1 solved breakfast, 4 eggs fixed, energy only (boneless exact {only_b:.1f} g)",
          [Entry("breakfast", "egg", 4, "piece", "weighed"),
-          Entry("breakfast", "boneless", 5 * round(only_b / 5), "g", "weighed")], "rest")
+          Entry("breakfast", "boneless", round_half_up(only_b, 5), "g", "weighed")], "rest")
     show("S1 candidate breakfast without bread", S1_CANDIDATE_BREAKFAST, "rest")
     show("S1 day", S1, "rest")
-    egg_out = consumption_g(S1[0]) + 2 * CATALOG["egg"].piece_weight_g
-    print(f"  egg stock change: -{egg_out:g} g = -{egg_out / CATALOG['egg'].piece_weight_g:.2f} pieces")
+    egg = CATALOG["egg"]
+    egg_out = convert(egg, 242, "g")["stock_quantity"] + convert(egg, 2, "piece")["stock_quantity"]
+    print(f"  egg stock change: -{egg_out:g} g = -{egg_out / egg.piece_weight_g:.2f} pieces")
 
     show("S2 day", S2, "strength")
     print("  bun recount: opening 4 pcs, purchase 8 pcs, counted 13 pcs -> adjustment",
@@ -326,15 +594,16 @@ if __name__ == "__main__":
                              {"egg": 300, "linseed_bread": 400, "monterey": 60, "bun": 13 * 62}):
         print("   ", row)
 
-    before = day_total(S3_BEFORE_RESTAURANT, "strength")
+    before = day_total(S3_BEFORE_RESTAURANT, TARGETS["strength"])
     show("S3 before the restaurant", S3_BEFORE_RESTAURANT, "strength")
     for name, vals in S3_MENU_OPTIONS.items():
-        print(f"  option {name}: remaining after = {before['remaining']['kcal'] - vals['kcal']} kcal, "
+        print(f"  option {name}: remaining after = {round(before['remaining']['kcal'] - vals['kcal'])} kcal, "
               f"{round(before['remaining']['protein_g'] - vals['protein_g'], 1)} g protein")
     show("S3 day", S3, "strength")
 
     show("S4 day", S4, "strength")
-    print(f"  shrimp stock change: -{consumption_g(S4[5]):.1f} g as sold for 225 g thawed")
+    print(f"  shrimp stock change: -{convert(CATALOG['shrimp'], 225, 'g')['stock_quantity']:.1f} g as sold"
+          " for 225 g thawed")
 
     show("S5 day, before the correction", S5, "rest")
     show("S5 day, after the correction", S5_CORRECTED, "rest")

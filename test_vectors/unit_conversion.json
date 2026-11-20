@@ -1,0 +1,373 @@
+{
+  "format_version": 1,
+  "suite": "unit_conversion",
+  "description": "One logged quantity of a catalog product to its basis quantity, its measured mass and the stock that leaves, in the product's unit and as sold.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "I3",
+    "R1.15",
+    "R1.16",
+    "R2.3"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "grams_basis_grams",
+      "description": "Grams of a product with a 100 g basis",
+      "input": {
+        "product": "egg",
+        "quantity": {
+          "value": 242,
+          "unit": "g",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 242,
+        "mass_g": 242,
+        "stock_quantity": 242,
+        "stock_pieces": 4.033333333333333,
+        "assumptions": []
+      },
+      "derivation": "242 g on a 100 g basis: basis 242, mass 242, stock 242 g = 242/60 pieces"
+    },
+    {
+      "id": "pieces_to_grams",
+      "description": "Pieces through piece_weight_g (S1 step 4)",
+      "input": {
+        "product": "egg",
+        "quantity": {
+          "value": 2,
+          "unit": "piece",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 120,
+        "mass_g": 120,
+        "stock_quantity": 120,
+        "stock_pieces": 2.0,
+        "assumptions": []
+      },
+      "derivation": "2 x 60 g = 120 g"
+    },
+    {
+      "id": "piece_basis_piece",
+      "description": "A product kept and based in pieces",
+      "input": {
+        "product": "shake",
+        "quantity": {
+          "value": 1,
+          "unit": "piece",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 1,
+        "mass_g": 330,
+        "stock_quantity": 1,
+        "stock_pieces": 1,
+        "assumptions": []
+      },
+      "derivation": "1 piece, mass 330 g"
+    },
+    {
+      "id": "grams_to_piece_basis",
+      "description": "Grams of a product based in pieces",
+      "input": {
+        "product": "shake",
+        "quantity": {
+          "value": 165,
+          "unit": "g",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 0.5,
+        "mass_g": 165,
+        "stock_quantity": 0.5,
+        "stock_pieces": 0.5,
+        "assumptions": []
+      },
+      "derivation": "165 / 330 = 0.5 piece"
+    },
+    {
+      "id": "package_ml_with_density",
+      "description": "One package of a liquid (S2 step 1)",
+      "input": {
+        "product": "milk",
+        "quantity": {
+          "value": 1,
+          "unit": "package",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 1000,
+        "mass_g": 1030.0,
+        "stock_quantity": 1000,
+        "stock_pieces": null,
+        "assumptions": []
+      },
+      "derivation": "1 x 1000 ml; mass 1000 x 1.03 = 1030 g"
+    },
+    {
+      "id": "half_package",
+      "description": "Half a bag through package_quantity (S5 step 6)",
+      "input": {
+        "product": "popcorn",
+        "quantity": {
+          "value": 0.5,
+          "unit": "package",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 40.0,
+        "mass_g": 40.0,
+        "stock_quantity": 40.0,
+        "stock_pieces": null,
+        "assumptions": []
+      },
+      "derivation": "0.5 x 80 g = 40 g"
+    },
+    {
+      "id": "tablespoon_with_density",
+      "description": "A household measure (S4 step 4)",
+      "input": {
+        "product": "salsa_macha",
+        "quantity": {
+          "value": 1,
+          "unit": "tbsp",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 13.8,
+        "mass_g": 13.8,
+        "stock_quantity": 13.8,
+        "stock_pieces": null,
+        "assumptions": []
+      },
+      "derivation": "15 ml x 0.92 g/ml = 13.8 g"
+    },
+    {
+      "id": "cup_without_density",
+      "description": "A household measure of a product in grams with no density",
+      "input": {
+        "product": "yogurt",
+        "quantity": {
+          "value": 1,
+          "unit": "cup",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 240.0,
+        "mass_g": 240.0,
+        "stock_quantity": 240.0,
+        "stock_pieces": null,
+        "assumptions": [
+          "density_defaulted"
+        ]
+      },
+      "derivation": "240 ml at the default 1 g/ml = 240 g"
+    },
+    {
+      "id": "ml_basis_ml",
+      "description": "Millilitres of a liquid based in millilitres",
+      "input": {
+        "product": "lager",
+        "quantity": {
+          "value": 355,
+          "unit": "ml",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 355,
+        "mass_g": 358.55,
+        "stock_quantity": 355,
+        "stock_pieces": null,
+        "assumptions": []
+      },
+      "derivation": "355 ml; mass 355 x 1.01 = 358.55 g"
+    },
+    {
+      "id": "ml_product_without_density",
+      "description": "A liquid whose label gives no density",
+      "input": {
+        "product": "kombucha",
+        "quantity": {
+          "value": 473,
+          "unit": "ml",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 473,
+        "mass_g": 473.0,
+        "stock_quantity": 473,
+        "stock_pieces": null,
+        "assumptions": [
+          "density_defaulted"
+        ]
+      },
+      "derivation": "mass 473 g at 1 g/ml, reported"
+    },
+    {
+      "id": "state_omitted_is_basis",
+      "description": "Shrimp weighed thawed, its basis state (S4 step 3)",
+      "input": {
+        "product": "shrimp",
+        "quantity": {
+          "value": 225,
+          "unit": "g",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 225,
+        "mass_g": 225,
+        "stock_quantity": 264.70588235294116,
+        "stock_pieces": null,
+        "assumptions": []
+      },
+      "derivation": "basis 225 g thawed; stock leaves as sold: 225 / 0.85 = 264.70588 g"
+    },
+    {
+      "id": "state_as_sold_to_basis",
+      "description": "Shrimp weighed frozen, converted to its thawed basis",
+      "input": {
+        "product": "shrimp",
+        "quantity": {
+          "value": 300,
+          "unit": "g",
+          "state": "as_sold"
+        }
+      },
+      "expected": {
+        "basis_quantity": 255.0,
+        "mass_g": 300,
+        "stock_quantity": 300,
+        "stock_pieces": null,
+        "assumptions": []
+      },
+      "derivation": "300 x 0.85 = 255 g thawed; stock 300 g"
+    },
+    {
+      "id": "state_without_yield",
+      "description": "A prepared product with no yield_ratio",
+      "input": {
+        "product": "rotisserie",
+        "quantity": {
+          "value": 223,
+          "unit": "g",
+          "state": null
+        }
+      },
+      "expected": {
+        "basis_quantity": 223,
+        "mass_g": 223,
+        "stock_quantity": 223.0,
+        "stock_pieces": null,
+        "assumptions": [
+          "yield_defaulted"
+        ]
+      },
+      "derivation": "yield taken as 1, reported"
+    },
+    {
+      "id": "state_not_convertible",
+      "description": "Thawed weight of a product based prepared",
+      "input": {
+        "product": "rotisserie",
+        "quantity": {
+          "value": 100,
+          "unit": "g",
+          "state": "thawed"
+        }
+      },
+      "expected": {
+        "error": "unit_not_convertible"
+      }
+    },
+    {
+      "id": "piece_without_piece_weight",
+      "description": "Pieces of a product without piece_weight_g",
+      "input": {
+        "product": "tuna",
+        "quantity": {
+          "value": 2,
+          "unit": "piece",
+          "state": null
+        }
+      },
+      "expected": {
+        "error": "unit_not_convertible"
+      }
+    },
+    {
+      "id": "package_without_size",
+      "description": "A package of a product without package_quantity",
+      "input": {
+        "product": "shake",
+        "quantity": {
+          "value": 1,
+          "unit": "package",
+          "state": null
+        }
+      },
+      "expected": {
+        "error": "unit_not_convertible"
+      }
+    },
+    {
+      "id": "non_positive_quantity",
+      "description": "Zero is not a quantity",
+      "input": {
+        "product": "egg",
+        "quantity": {
+          "value": 0,
+          "unit": "g",
+          "state": null
+        }
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "unknown_unit",
+      "description": "Units are a closed set (I3)",
+      "input": {
+        "product": "egg",
+        "quantity": {
+          "value": 1,
+          "unit": "oz",
+          "state": null
+        }
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "over_item_bound",
+      "description": "One item above 5,000 g (sane bounds)",
+      "input": {
+        "product": "milk",
+        "quantity": {
+          "value": 6,
+          "unit": "package",
+          "state": null
+        }
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    }
+  ]
+}
