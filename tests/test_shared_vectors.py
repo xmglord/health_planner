@@ -1,0 +1,125 @@
+"""The Python implementation against the shared test vectors (requirements R3.1).
+
+Each suite of test_vectors/ that the domain implements is listed here; a suite joins this file
+with the slice that implements its rules.
+"""
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from health_planner.domain.errors import DomainError
+from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
+from health_planner.domain.units import ProductConversions, Quantity, convert
+
+VECTORS = Path(__file__).resolve().parent.parent / "test_vectors"
+
+
+def load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((VECTORS / f"{name}.json").read_text())
+    return data
+
+
+CATALOG = load("catalog")["products"]
+
+
+def product(key: str) -> Product:
+    p = CATALOG[key]
+    conversions = ProductConversions(
+        unit=p["unit"],
+        basis_quantity=p["basis_quantity"],
+        basis_unit=p["basis_unit"],
+        basis_state=p["basis_state"],
+        piece_weight_g=p["piece_weight_g"],
+        density_g_per_ml=p["density_g_per_ml"],
+        yield_ratio=p["yield_ratio"],
+        package_quantity=p["package_quantity"],
+    )
+    return Product(conversions, dict(p["nutrients"]))
+
+
+def quantity(q: dict[str, Any]) -> Quantity:
+    return Quantity(q["value"], q["unit"], q["state"])
+
+
+def assert_matches(got: Any, expected: Any, tolerance: float, path: str = "") -> None:
+    """Equal within the suite's tolerance; lists in order; None only matches None (R3.1)."""
+    if isinstance(expected, dict):
+        assert isinstance(got, dict), path
+        assert set(got) == set(expected), f"{path}: keys {sorted(got)} != {sorted(expected)}"
+        for k in expected:
+            assert_matches(got[k], expected[k], tolerance, f"{path}.{k}")
+    elif isinstance(expected, list):
+        assert isinstance(got, list), path
+        assert len(got) == len(expected), path
+        for i, (g, e) in enumerate(zip(got, expected, strict=True)):
+            assert_matches(g, e, tolerance, f"{path}[{i}]")
+    elif isinstance(expected, bool) or expected is None or isinstance(expected, str):
+        assert got == expected, f"{path}: {got!r} != {expected!r}"
+    else:
+        assert isinstance(got, int | float), f"{path}: {got!r} is not a number"
+        assert math.isclose(got, expected, rel_tol=0, abs_tol=tolerance), (
+            f"{path}: {got} != {expected}"
+        )
+
+
+def cases(suite: str) -> list[Any]:
+    data = load(suite)
+    return [pytest.param(c, data["tolerance"]["abs"], id=c["id"]) for c in data["cases"]]
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("unit_conversion"))
+def test_unit_conversion(case: dict[str, Any], tolerance: float) -> None:
+    try:
+        c = convert(
+            product(case["input"]["product"]).conversions, quantity(case["input"]["quantity"])
+        )
+        got: dict[str, Any] = {
+            "basis_quantity": c.basis_quantity,
+            "mass_g": c.mass_g,
+            "stock_quantity": c.stock_quantity,
+            "stock_pieces": c.stock_pieces,
+            "assumptions": list(c.assumptions),
+        }
+    except DomainError as e:
+        got = {"error": e.code}
+    assert_matches(got, case["expected"], tolerance)
+
+
+def item(entry: dict[str, Any]) -> Item:
+    if "product" in entry:
+        return ProductItem(
+            product(entry["product"]), quantity(entry["quantity"]), entry["provenance"]
+        )
+    return FreeItem(quantity(entry["quantity"]), entry["provenance"], dict(entry["nutrients"]))
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("day_total"))
+def test_day_total(case: dict[str, Any], tolerance: float) -> None:
+    t = case["input"]["target"]
+    try:
+        r = day_total(
+            [item(e) for e in case["input"]["entries"]],
+            Target(t["kcal"], t["protein_g"], t["protein_g_max"]),
+        )
+        got: dict[str, Any] = {
+            "totals": {
+                n: {"value": v.value, "coverage_pct": v.coverage_pct} for n, v in r.totals.items()
+            },
+            "energy_split": {
+                "measured": r.energy_measured_kcal,
+                "estimated": r.energy_estimated_kcal,
+            },
+            "remaining": {
+                "kcal": r.remaining_kcal,
+                "protein_g": r.remaining_protein_g,
+                "protein_g_to_max": r.remaining_protein_g_to_max,
+            },
+            "assumptions": [{"code": code, "entry": index} for code, index in r.assumptions],
+        }
+    except DomainError as e:
+        got = {"error": e.code}
+    assert_matches(got, case["expected"], tolerance)

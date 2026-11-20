@@ -29,9 +29,15 @@ def close(a: float, b: float) -> bool:
 def suite(name: str, description: str, requirements: list[str], cases: list[dict]) -> dict:
     ids = [c["id"] for c in cases]
     assert len(ids) == len(set(ids)), f"duplicate case id in {name}"
-    return {"format_version": FORMAT_VERSION, "suite": name, "description": description,
-            "spec": "docs/03-requirements.md, section 3", "requirements": requirements,
-            "tolerance": TOLERANCE, "cases": cases}
+    return {
+        "format_version": FORMAT_VERSION,
+        "suite": name,
+        "description": description,
+        "spec": "docs/03-requirements.md, section 3",
+        "requirements": requirements,
+        "tolerance": TOLERANCE,
+        "cases": cases,
+    }
 
 
 def run(fn, *args):
@@ -41,7 +47,9 @@ def run(fn, *args):
         return {"error": e.code}
 
 
-def case(cid: str, description: str, input_: dict, expected: dict, derivation: str | None = None) -> dict:
+def case(
+    cid: str, description: str, input_: dict, expected: dict, derivation: str | None = None
+) -> dict:
     c = {"id": cid, "description": description, "input": input_, "expected": expected}
     if derivation:
         c["derivation"] = derivation
@@ -50,6 +58,7 @@ def case(cid: str, description: str, input_: dict, expected: dict, derivation: s
 
 # --- catalog.json ---------------------------------------------------------------------------------
 
+
 def catalog() -> dict:
     products = {}
     for key, p in ref.CATALOG.items():
@@ -57,12 +66,16 @@ def catalog() -> dict:
         d["nutrients"] = {n: d["values"].get(n) for n in ref.NUTRIENTS}
         del d["values"]
         products[key] = d
-    return {"format_version": FORMAT_VERSION, "description":
-            "Synthetic catalog shared by every suite. Values are invented; nutrients are per basis, "
-            "null where unknown.", "products": products}
+    return {
+        "format_version": FORMAT_VERSION,
+        "description": "Synthetic catalog shared by every suite. Values are invented; nutrients are per basis, "
+        "null where unknown.",
+        "products": products,
+    }
 
 
 # --- unit_conversion.json -------------------------------------------------------------------------
+
 
 def quantity(value, unit, state=None) -> dict:
     return {"value": value, "unit": unit, "state": state}
@@ -72,68 +85,169 @@ def conversion_case(cid, description, product, q, derivation=None, expect=None):
     out = run(ref.convert, ref.CATALOG[product], q["value"], q["unit"], q["state"])
     if expect is not None:
         for k, x in expect.items():
-            assert (out[k] == x) if isinstance(x, (str, list)) or x is None else close(out[k], x), (cid, k, out[k], x)
+            assert (out[k] == x) if isinstance(x, (str, list)) or x is None else close(out[k], x), (
+                cid,
+                k,
+                out[k],
+                x,
+            )
     return case(cid, description, {"product": product, "quantity": q}, out, derivation)
 
 
 def unit_conversion() -> dict:
     cases = [
-        conversion_case("grams_basis_grams", "Grams of a product with a 100 g basis", "egg", quantity(242, "g"),
-                        "242 g on a 100 g basis: basis 242, mass 242, stock 242 g = 242/60 pieces",
-                        {"basis_quantity": 242, "mass_g": 242, "stock_quantity": 242, "stock_pieces": 242 / 60}),
-        conversion_case("pieces_to_grams", "Pieces through piece_weight_g (S1 step 4)", "egg", quantity(2, "piece"),
-                        "2 x 60 g = 120 g", {"basis_quantity": 120, "stock_quantity": 120, "stock_pieces": 2}),
-        conversion_case("piece_basis_piece", "A product kept and based in pieces", "shake", quantity(1, "piece"),
-                        "1 piece, mass 330 g", {"basis_quantity": 1, "mass_g": 330, "stock_pieces": 1}),
-        conversion_case("grams_to_piece_basis", "Grams of a product based in pieces", "shake", quantity(165, "g"),
-                        "165 / 330 = 0.5 piece", {"basis_quantity": 0.5, "stock_quantity": 0.5}),
-        conversion_case("package_ml_with_density", "One package of a liquid (S2 step 1)", "milk",
-                        quantity(1, "package"), "1 x 1000 ml; mass 1000 x 1.03 = 1030 g",
-                        {"basis_quantity": 1000, "mass_g": 1030, "stock_quantity": 1000}),
-        conversion_case("half_package", "Half a bag through package_quantity (S5 step 6)", "popcorn",
-                        quantity(0.5, "package"), "0.5 x 80 g = 40 g", {"basis_quantity": 40}),
-        conversion_case("tablespoon_with_density", "A household measure (S4 step 4)", "salsa_macha",
-                        quantity(1, "tbsp"), "15 ml x 0.92 g/ml = 13.8 g", {"basis_quantity": 13.8, "mass_g": 13.8}),
-        conversion_case("cup_without_density", "A household measure of a product in grams with no density",
-                        "yogurt", quantity(1, "cup"), "240 ml at the default 1 g/ml = 240 g",
-                        {"basis_quantity": 240, "assumptions": ["density_defaulted"]}),
-        conversion_case("ml_basis_ml", "Millilitres of a liquid based in millilitres", "lager", quantity(355, "ml"),
-                        "355 ml; mass 355 x 1.01 = 358.55 g", {"basis_quantity": 355, "mass_g": 358.55}),
-        conversion_case("ml_product_without_density", "A liquid whose label gives no density", "kombucha",
-                        quantity(473, "ml"), "mass 473 g at 1 g/ml, reported",
-                        {"mass_g": 473, "assumptions": ["density_defaulted"]}),
-        conversion_case("state_omitted_is_basis", "Shrimp weighed thawed, its basis state (S4 step 3)", "shrimp",
-                        quantity(225, "g"), "basis 225 g thawed; stock leaves as sold: 225 / 0.85 = 264.70588 g",
-                        {"basis_quantity": 225, "stock_quantity": 225 / 0.85}),
-        conversion_case("state_as_sold_to_basis", "Shrimp weighed frozen, converted to its thawed basis", "shrimp",
-                        quantity(300, "g", "as_sold"), "300 x 0.85 = 255 g thawed; stock 300 g",
-                        {"basis_quantity": 255, "stock_quantity": 300}),
-        conversion_case("state_without_yield", "A prepared product with no yield_ratio", "rotisserie",
-                        quantity(223, "g"), "yield taken as 1, reported", {"stock_quantity": 223,
-                                                                           "assumptions": ["yield_defaulted"]}),
-        conversion_case("state_not_convertible", "Thawed weight of a product based prepared", "rotisserie",
-                        quantity(100, "g", "thawed")),
-        conversion_case("piece_without_piece_weight", "Pieces of a product without piece_weight_g", "tuna",
-                        quantity(2, "piece")),
-        conversion_case("package_without_size", "A package of a product without package_quantity", "shake",
-                        quantity(1, "package")),
+        conversion_case(
+            "grams_basis_grams",
+            "Grams of a product with a 100 g basis",
+            "egg",
+            quantity(242, "g"),
+            "242 g on a 100 g basis: basis 242, mass 242, stock 242 g = 242/60 pieces",
+            {"basis_quantity": 242, "mass_g": 242, "stock_quantity": 242, "stock_pieces": 242 / 60},
+        ),
+        conversion_case(
+            "pieces_to_grams",
+            "Pieces through piece_weight_g (S1 step 4)",
+            "egg",
+            quantity(2, "piece"),
+            "2 x 60 g = 120 g",
+            {"basis_quantity": 120, "stock_quantity": 120, "stock_pieces": 2},
+        ),
+        conversion_case(
+            "piece_basis_piece",
+            "A product kept and based in pieces",
+            "shake",
+            quantity(1, "piece"),
+            "1 piece, mass 330 g",
+            {"basis_quantity": 1, "mass_g": 330, "stock_pieces": 1},
+        ),
+        conversion_case(
+            "grams_to_piece_basis",
+            "Grams of a product based in pieces",
+            "shake",
+            quantity(165, "g"),
+            "165 / 330 = 0.5 piece",
+            {"basis_quantity": 0.5, "stock_quantity": 0.5},
+        ),
+        conversion_case(
+            "package_ml_with_density",
+            "One package of a liquid (S2 step 1)",
+            "milk",
+            quantity(1, "package"),
+            "1 x 1000 ml; mass 1000 x 1.03 = 1030 g",
+            {"basis_quantity": 1000, "mass_g": 1030, "stock_quantity": 1000},
+        ),
+        conversion_case(
+            "half_package",
+            "Half a bag through package_quantity (S5 step 6)",
+            "popcorn",
+            quantity(0.5, "package"),
+            "0.5 x 80 g = 40 g",
+            {"basis_quantity": 40},
+        ),
+        conversion_case(
+            "tablespoon_with_density",
+            "A household measure (S4 step 4)",
+            "salsa_macha",
+            quantity(1, "tbsp"),
+            "15 ml x 0.92 g/ml = 13.8 g",
+            {"basis_quantity": 13.8, "mass_g": 13.8},
+        ),
+        conversion_case(
+            "cup_without_density",
+            "A household measure of a product in grams with no density",
+            "yogurt",
+            quantity(1, "cup"),
+            "240 ml at the default 1 g/ml = 240 g",
+            {"basis_quantity": 240, "assumptions": ["density_defaulted"]},
+        ),
+        conversion_case(
+            "ml_basis_ml",
+            "Millilitres of a liquid based in millilitres",
+            "lager",
+            quantity(355, "ml"),
+            "355 ml; mass 355 x 1.01 = 358.55 g",
+            {"basis_quantity": 355, "mass_g": 358.55},
+        ),
+        conversion_case(
+            "ml_product_without_density",
+            "A liquid whose label gives no density",
+            "kombucha",
+            quantity(473, "ml"),
+            "mass 473 g at 1 g/ml, reported",
+            {"mass_g": 473, "assumptions": ["density_defaulted"]},
+        ),
+        conversion_case(
+            "state_omitted_is_basis",
+            "Shrimp weighed thawed, its basis state (S4 step 3)",
+            "shrimp",
+            quantity(225, "g"),
+            "basis 225 g thawed; stock leaves as sold: 225 / 0.85 = 264.70588 g",
+            {"basis_quantity": 225, "stock_quantity": 225 / 0.85},
+        ),
+        conversion_case(
+            "state_as_sold_to_basis",
+            "Shrimp weighed frozen, converted to its thawed basis",
+            "shrimp",
+            quantity(300, "g", "as_sold"),
+            "300 x 0.85 = 255 g thawed; stock 300 g",
+            {"basis_quantity": 255, "stock_quantity": 300},
+        ),
+        conversion_case(
+            "state_without_yield",
+            "A prepared product with no yield_ratio",
+            "rotisserie",
+            quantity(223, "g"),
+            "yield taken as 1, reported",
+            {"stock_quantity": 223, "assumptions": ["yield_defaulted"]},
+        ),
+        conversion_case(
+            "state_not_convertible",
+            "Thawed weight of a product based prepared",
+            "rotisserie",
+            quantity(100, "g", "thawed"),
+        ),
+        conversion_case(
+            "piece_without_piece_weight",
+            "Pieces of a product without piece_weight_g",
+            "tuna",
+            quantity(2, "piece"),
+        ),
+        conversion_case(
+            "package_without_size",
+            "A package of a product without package_quantity",
+            "shake",
+            quantity(1, "package"),
+        ),
         conversion_case("non_positive_quantity", "Zero is not a quantity", "egg", quantity(0, "g")),
         conversion_case("unknown_unit", "Units are a closed set (I3)", "egg", quantity(1, "oz")),
-        conversion_case("over_item_bound", "One item above 5,000 g (sane bounds)", "milk", quantity(6, "package")),
+        conversion_case(
+            "over_item_bound",
+            "One item above 5,000 g (sane bounds)",
+            "milk",
+            quantity(6, "package"),
+        ),
     ]
-    return suite("unit_conversion",
-                 "One logged quantity of a catalog product to its basis quantity, its measured mass and the "
-                 "stock that leaves, in the product's unit and as sold.",
-                 ["I3", "R1.15", "R1.16", "R2.3"], cases)
+    return suite(
+        "unit_conversion",
+        "One logged quantity of a catalog product to its basis quantity, its measured mass and the "
+        "stock that leaves, in the product's unit and as sold.",
+        ["I3", "R1.15", "R1.16", "R2.3"],
+        cases,
+    )
 
 
 # --- day_total.json -------------------------------------------------------------------------------
 
+
 def entry_json(e: ref.Entry) -> dict:
     q = quantity(e.quantity, e.unit, e.state)
     if e.product is None:
-        return {"name": e.label, "quantity": q, "provenance": e.provenance,
-                "nutrients": {n: e.free.get(n) for n in ref.CORE_NUTRIENTS} | e.free}
+        return {
+            "name": e.label,
+            "quantity": q,
+            "provenance": e.provenance,
+            "nutrients": {n: e.free.get(n) for n in ref.CORE_NUTRIENTS} | e.free,
+        }
     return {"product": e.product, "quantity": q, "provenance": e.provenance}
 
 
@@ -144,85 +258,226 @@ def day_case(cid, description, entries, target, derivation=None, expect=None):
             got = out
             for k in path.split("."):
                 got = got[k]
-            assert got == x if x is None or isinstance(x, list) else close(got, x), (cid, path, got, x)
-    return case(cid, description, {"target": target, "entries": [entry_json(e) for e in entries]}, out, derivation)
+            assert got == x if x is None or isinstance(x, list) else close(got, x), (
+                cid,
+                path,
+                got,
+                x,
+            )
+    return case(
+        cid,
+        description,
+        {"target": target, "entries": [entry_json(e) for e in entries]},
+        out,
+        derivation,
+    )
 
 
 def day_total() -> dict:
     E = ref.Entry
     rest = ref.TARGETS["rest"]
-    cases = [day_case(cid, f"Scenario day {cid.split('_')[0].upper()} of section 1", entries, ref.TARGETS[t])
-             for cid, (entries, t) in ref.SCENARIO_DAYS.items()]
-    cases += [
-        day_case("empty_day", "Nothing logged yet", [], rest,
-                 "Totals 0, coverage undefined (null), remaining equals the target",
-                 {"totals.kcal.value": 0, "totals.kcal.coverage_pct": None, "remaining.kcal": 2000}),
-        day_case("one_product", "One weighed product", [E("breakfast", "egg", 100, "g", "weighed")], rest,
-                 "100 g egg = 143 kcal, 12.6 g protein; coverage 100%; remaining 1857 kcal, 157.4 g, to max 187.4 g",
-                 {"totals.kcal.value": 143, "totals.protein_g.value": 12.6, "totals.kcal.coverage_pct": 100,
-                  "remaining.kcal": 1857, "remaining.protein_g": 157.4, "remaining.protein_g_to_max": 187.4}),
-        day_case("nutrient_unknown_everywhere", "Only a product whose protein is unknown (I4)",
-                 [E("snack", "gum", 10, "g", "weighed")], rest,
-                 "Protein is null, not 0, with coverage 0; energy 15 kcal at 100%",
-                 {"totals.protein_g.value": None, "totals.protein_g.coverage_pct": 0, "totals.kcal.value": 15,
-                  "remaining.protein_g": None}),
-        day_case("partial_coverage", "Coverage is the share of logged mass whose value is known",
-                 [E("lunch", "tuna", 90, "g", "weighed"), E("snack", "gum", 10, "g", "weighed")], rest,
-                 "Protein known for 90 of 100 g: coverage 90%, value 22.5 g; energy 99 + 15 = 114 kcal",
-                 {"totals.protein_g.coverage_pct": 90, "totals.protein_g.value": 22.5, "totals.kcal.value": 114}),
-        day_case("free_item_ml", "A free drink in millilitres counts at 1 g/ml for coverage",
-                 [E("dinner", None, 500, "ml", "estimated_photo", free={"kcal": 200}, label="Cocktail"),
-                  E("dinner", "tuna", 500, "g", "weighed")], rest,
-                 "Protein known for the tuna's 500 g of 1000 g: 50%; the assumption names entry 0",
-                 {"totals.protein_g.coverage_pct": 50, "energy_split.estimated": 200, "energy_split.measured": 550,
-                  "assumptions": [{"code": "density_defaulted", "entry": 0}]}),
-        day_case("free_item_weighed", "A free item cannot claim to be weighed (R1.7)",
-                 [E("lunch", None, 300, "g", "weighed", free={"kcal": 500}, label="Sandwich")], rest),
-        day_case("free_item_in_pieces", "A free item has no piece weight",
-                 [E("lunch", None, 2, "piece", "estimated_description", free={"kcal": 400}, label="Tacos")], rest),
-        day_case("label_fields_partial", "Label fields total with their own coverage and no target",
-                 [E("breakfast", "bacon", 50, "g", "weighed"), E("breakfast", "egg", 150, "g", "weighed")], rest,
-                 "Sodium known for the bacon's 50 of 200 g: 750 mg at 25% coverage",
-                 {"totals.sodium_mg.value": 750, "totals.sodium_mg.coverage_pct": 25}),
-        day_case("free_item_label_field", "A free item estimates the core four only (R4.12)",
-                 [E("snack", None, 100, "g", "estimated_photo", free={"kcal": 400, "sugars_g": 30},
-                    label="Cake")], rest),
-        day_case("over_target", "Remaining goes negative when over",
-                 [E("lunch", "shrimp", 1000, "g", "weighed")], rest,
-                 "1000 g shrimp = 850 kcal and 200 g protein: 30 g over the target, 0 to the ceiling",
-                 {"remaining.protein_g": -30, "remaining.protein_g_to_max": 0}),
+    cases = [
+        day_case(
+            cid, f"Scenario day {cid.split('_')[0].upper()} of section 1", entries, ref.TARGETS[t]
+        )
+        for cid, (entries, t) in ref.SCENARIO_DAYS.items()
     ]
-    return suite("day_total",
-                 "A day's entries to totals per nutrient with coverage, energy measured against estimated, "
-                 "and what remains against the target and the protein ceiling. Values are unrounded.",
-                 ["I1", "I3", "I4", "I5", "R1.1", "R1.7", "R1.15", "R1.16", "R2.6", "R4.12"], cases)
+    cases += [
+        day_case(
+            "empty_day",
+            "Nothing logged yet",
+            [],
+            rest,
+            "Totals 0, coverage undefined (null), remaining equals the target",
+            {"totals.kcal.value": 0, "totals.kcal.coverage_pct": None, "remaining.kcal": 2000},
+        ),
+        day_case(
+            "one_product",
+            "One weighed product",
+            [E("breakfast", "egg", 100, "g", "weighed")],
+            rest,
+            "100 g egg = 143 kcal, 12.6 g protein; coverage 100%; remaining 1857 kcal, 157.4 g, to max 187.4 g",
+            {
+                "totals.kcal.value": 143,
+                "totals.protein_g.value": 12.6,
+                "totals.kcal.coverage_pct": 100,
+                "remaining.kcal": 1857,
+                "remaining.protein_g": 157.4,
+                "remaining.protein_g_to_max": 187.4,
+            },
+        ),
+        day_case(
+            "nutrient_unknown_everywhere",
+            "Only a product whose protein is unknown (I4)",
+            [E("snack", "gum", 10, "g", "weighed")],
+            rest,
+            "Protein is null, not 0, with coverage 0; energy 15 kcal at 100%",
+            {
+                "totals.protein_g.value": None,
+                "totals.protein_g.coverage_pct": 0,
+                "totals.kcal.value": 15,
+                "remaining.protein_g": None,
+            },
+        ),
+        day_case(
+            "partial_coverage",
+            "Coverage is the share of logged mass whose value is known",
+            [E("lunch", "tuna", 90, "g", "weighed"), E("snack", "gum", 10, "g", "weighed")],
+            rest,
+            "Protein known for 90 of 100 g: coverage 90%, value 22.5 g; energy 99 + 15 = 114 kcal",
+            {
+                "totals.protein_g.coverage_pct": 90,
+                "totals.protein_g.value": 22.5,
+                "totals.kcal.value": 114,
+            },
+        ),
+        day_case(
+            "free_item_ml",
+            "A free drink in millilitres counts at 1 g/ml for coverage",
+            [
+                E(
+                    "dinner",
+                    None,
+                    500,
+                    "ml",
+                    "estimated_photo",
+                    free={"kcal": 200},
+                    label="Cocktail",
+                ),
+                E("dinner", "tuna", 500, "g", "weighed"),
+            ],
+            rest,
+            "Protein known for the tuna's 500 g of 1000 g: 50%; the assumption names entry 0",
+            {
+                "totals.protein_g.coverage_pct": 50,
+                "energy_split.estimated": 200,
+                "energy_split.measured": 550,
+                "assumptions": [{"code": "density_defaulted", "entry": 0}],
+            },
+        ),
+        day_case(
+            "free_item_weighed",
+            "A free item cannot claim to be weighed (R1.7)",
+            [E("lunch", None, 300, "g", "weighed", free={"kcal": 500}, label="Sandwich")],
+            rest,
+        ),
+        day_case(
+            "free_item_in_pieces",
+            "A free item has no piece weight",
+            [
+                E(
+                    "lunch",
+                    None,
+                    2,
+                    "piece",
+                    "estimated_description",
+                    free={"kcal": 400},
+                    label="Tacos",
+                )
+            ],
+            rest,
+        ),
+        day_case(
+            "label_fields_partial",
+            "Label fields total with their own coverage and no target",
+            [
+                E("breakfast", "bacon", 50, "g", "weighed"),
+                E("breakfast", "egg", 150, "g", "weighed"),
+            ],
+            rest,
+            "Sodium known for the bacon's 50 of 200 g: 750 mg at 25% coverage",
+            {"totals.sodium_mg.value": 750, "totals.sodium_mg.coverage_pct": 25},
+        ),
+        day_case(
+            "free_item_label_field",
+            "A free item estimates the core four only (R4.12)",
+            [
+                E(
+                    "snack",
+                    None,
+                    100,
+                    "g",
+                    "estimated_photo",
+                    free={"kcal": 400, "sugars_g": 30},
+                    label="Cake",
+                )
+            ],
+            rest,
+        ),
+        day_case(
+            "over_target",
+            "Remaining goes negative when over",
+            [E("lunch", "shrimp", 1000, "g", "weighed")],
+            rest,
+            "1000 g shrimp = 850 kcal and 200 g protein: 30 g over the target, 0 to the ceiling",
+            {"remaining.protein_g": -30, "remaining.protein_g_to_max": 0},
+        ),
+    ]
+    return suite(
+        "day_total",
+        "A day's entries to totals per nutrient with coverage, energy measured against estimated, "
+        "and what remains against the target and the protein ceiling. Values are unrounded.",
+        ["I1", "I3", "I4", "I5", "R1.1", "R1.7", "R1.15", "R1.16", "R2.6", "R4.12"],
+        cases,
+    )
 
 
 # --- weight_trend.json ----------------------------------------------------------------------------
 
+
 def trend_case(cid, description, weights, derivation=None, expect=None):
     out = {"trend": ref.weight_trend(weights)}
     if expect is not None:
-        assert all((a is None and b is None) or close(a, b) for a, b in zip(out["trend"], expect, strict=True)), cid
+        assert all(
+            (a is None and b is None) or close(a, b)
+            for a, b in zip(out["trend"], expect, strict=True)
+        ), cid
     return case(cid, description, {"weights_kg": weights}, out, derivation)
 
 
 def weight_trend() -> dict:
     cases = [
-        trend_case("first_weight_starts_trend", "The trend starts at the first weight", [80.0], "trend = 80",
-                   [80.0]),
-        trend_case("step", "A step moves the trend by 10% of the gap each day", [80.0, 81.0, 81.0],
-                   "80; 80 + 0.1 x 1 = 80.1; 80.1 + 0.1 x 0.9 = 80.19", [80.0, 80.1, 80.19]),
-        trend_case("gap_carries", "A day without a weight carries the trend", [80.0, None, 81.0],
-                   "80; 80; 80.1", [80.0, 80.0, 80.1]),
-        trend_case("leading_gap", "No trend before the first weight", [None, None, 79.5],
-                   "null, null, 79.5", [None, None, 79.5]),
-        trend_case("noisy_two_weeks", "Daily noise around a slow loss",
-                   [round(81 - 0.08 * i + 0.5 * math.sin(1.7 * i), 1) for i in range(14)]),
+        trend_case(
+            "first_weight_starts_trend",
+            "The trend starts at the first weight",
+            [80.0],
+            "trend = 80",
+            [80.0],
+        ),
+        trend_case(
+            "step",
+            "A step moves the trend by 10% of the gap each day",
+            [80.0, 81.0, 81.0],
+            "80; 80 + 0.1 x 1 = 80.1; 80.1 + 0.1 x 0.9 = 80.19",
+            [80.0, 80.1, 80.19],
+        ),
+        trend_case(
+            "gap_carries",
+            "A day without a weight carries the trend",
+            [80.0, None, 81.0],
+            "80; 80; 80.1",
+            [80.0, 80.0, 80.1],
+        ),
+        trend_case(
+            "leading_gap",
+            "No trend before the first weight",
+            [None, None, 79.5],
+            "null, null, 79.5",
+            [None, None, 79.5],
+        ),
+        trend_case(
+            "noisy_two_weeks",
+            "Daily noise around a slow loss",
+            [round(81 - 0.08 * i + 0.5 * math.sin(1.7 * i), 1) for i in range(14)],
+        ),
     ]
-    return suite("weight_trend",
-                 "Daily weights, one per consecutive diet day (null when none counts), to the smoothed trend "
-                 "at 10%.", ["Architecture section 5, rule 1", "R1.13"], cases)
+    return suite(
+        "weight_trend",
+        "Daily weights, one per consecutive diet day (null when none counts), to the smoothed trend "
+        "at 10%.",
+        ["Architecture section 5, rule 1", "R1.13"],
+        cases,
+    )
 
 
 # --- expenditure.json -----------------------------------------------------------------------------
@@ -255,7 +510,12 @@ def expenditure_case(cid, description, days, as_of, derivation=None, expect=None
     out = run(ref.expenditure, days, as_of, PROFILE)
     if expect is not None:
         for k, x in expect.items():
-            assert out[k] == x if isinstance(x, (str, list)) else close(out[k], x), (cid, k, out[k], x)
+            assert out[k] == x if isinstance(x, (str, list)) else close(out[k], x), (
+                cid,
+                k,
+                out[k],
+                x,
+            )
     input_ = {"as_of": as_of, "profile": PROFILE, "days": days}
     return case(cid, description, jsonable(input_), out, derivation)
 
@@ -267,43 +527,83 @@ def noisy(i):
 def expenditure() -> dict:
     as_of = START + timedelta(60)
     cases = [
-        expenditure_case("flat_weight", "Stable weight: expenditure equals mean intake",
-                         series(40, lambda i: 80.0, lambda i: 2500), START + timedelta(40),
-                         "Trend flat at 80, slope 0, so 2500 - 0 x 7700 = 2500",
-                         {"method": "adaptive", "kcal": 2500, "trend_slope_kg_per_day": 0}),
-        expenditure_case("steady_loss", "A noisy loss of about 0.5 kg a week",
-                         series(60, noisy, lambda i: 2300 + 150 * (i % 3 == 0)), as_of),
-        expenditure_case("missing_intake", "Days without intake are left out of the mean and counted",
-                         series(60, noisy, lambda i: None if i in (45, 50, 51) else 2300), as_of,
-                         "Mean over 25 logged days of 2300 = 2300", {"intake_days": 25, "mean_intake_kcal": 2300}),
-        expenditure_case("flagged_window", "Flagged days are reported, not dropped",
-                         series(60, noisy, lambda i: 2300, {40: ["travel"], 41: ["travel"]}), as_of, None,
-                         {"flagged_days": ["2026-10-11", "2026-10-12"], "intake_days": 28}),
-        expenditure_case("too_few_days_prior", "Under 28 days: Mifflin-St Jeor times the activity factor",
-                         series(20, lambda i: 80.0, lambda i: 2500), START + timedelta(20),
-                         "RMR 10 x 80 + 6.25 x 178 - 5 x 32 + 5 = 1757.5; x 1.55 = 2724.125",
-                         {"method": "prior", "rmr_kcal": 1757.5, "kcal": 2724.125, "age_years": 32}),
-        expenditure_case("trend_starts_inside_window", "The first weigh-in falls inside the window: prior",
-                         series(40, lambda i: None if i < 20 else 80.0, lambda i: 2500), START + timedelta(40),
-                         None, {"method": "prior"}),
-        expenditure_case("no_weight_at_all", "The prior needs a weight",
-                         series(10, lambda i: None, lambda i: 2500), START + timedelta(10)),
+        expenditure_case(
+            "flat_weight",
+            "Stable weight: expenditure equals mean intake",
+            series(40, lambda i: 80.0, lambda i: 2500),
+            START + timedelta(40),
+            "Trend flat at 80, slope 0, so 2500 - 0 x 7700 = 2500",
+            {"method": "adaptive", "kcal": 2500, "trend_slope_kg_per_day": 0},
+        ),
+        expenditure_case(
+            "steady_loss",
+            "A noisy loss of about 0.5 kg a week",
+            series(60, noisy, lambda i: 2300 + 150 * (i % 3 == 0)),
+            as_of,
+        ),
+        expenditure_case(
+            "missing_intake",
+            "Days without intake are left out of the mean and counted",
+            series(60, noisy, lambda i: None if i in (45, 50, 51) else 2300),
+            as_of,
+            "Mean over 25 logged days of 2300 = 2300",
+            {"intake_days": 25, "mean_intake_kcal": 2300},
+        ),
+        expenditure_case(
+            "flagged_window",
+            "Flagged days are reported, not dropped",
+            series(60, noisy, lambda i: 2300, {40: ["travel"], 41: ["travel"]}),
+            as_of,
+            None,
+            {"flagged_days": ["2026-10-11", "2026-10-12"], "intake_days": 28},
+        ),
+        expenditure_case(
+            "too_few_days_prior",
+            "Under 28 days: Mifflin-St Jeor times the activity factor",
+            series(20, lambda i: 80.0, lambda i: 2500),
+            START + timedelta(20),
+            "RMR 10 x 80 + 6.25 x 178 - 5 x 32 + 5 = 1757.5; x 1.55 = 2724.125",
+            {"method": "prior", "rmr_kcal": 1757.5, "kcal": 2724.125, "age_years": 32},
+        ),
+        expenditure_case(
+            "trend_starts_inside_window",
+            "The first weigh-in falls inside the window: prior",
+            series(40, lambda i: None if i < 20 else 80.0, lambda i: 2500),
+            START + timedelta(40),
+            None,
+            {"method": "prior"},
+        ),
+        expenditure_case(
+            "no_weight_at_all",
+            "The prior needs a weight",
+            series(10, lambda i: None, lambda i: 2500),
+            START + timedelta(10),
+        ),
     ]
-    return suite("expenditure",
-                 "Daily weights and intake up to the day before as_of, to energy expenditure over the last "
-                 "28 complete days, or the prior with fewer.",
-                 ["Architecture section 5, rules 2-3"], cases)
+    return suite(
+        "expenditure",
+        "Daily weights and intake up to the day before as_of, to energy expenditure over the last "
+        "28 complete days, or the prior with fewer.",
+        ["Architecture section 5, rules 2-3"],
+        cases,
+    )
 
 
 # --- targets.json ---------------------------------------------------------------------------------
 
-SETTINGS = {"rate_pct_per_week": 0.75, "protein_g_per_kg": 2.1, "protein_g_max": 200,
-            "offsets": {"rest": 0, "strength": 450, "cardio": 350},
-            "weekly_pattern": {"rest": 2, "strength": 4, "cardio": 1}}
+SETTINGS = {
+    "rate_pct_per_week": 0.75,
+    "protein_g_per_kg": 2.1,
+    "protein_g_max": 200,
+    "offsets": {"rest": 0, "strength": 450, "cardio": 350},
+    "weekly_pattern": {"rest": 2, "strength": 4, "cardio": 1},
+}
 AS_OF = date(2026, 12, 1)
 
 
-def targets_case(cid, description, exp_kcal, weight, settings=None, previous=None, derivation=None, expect=None):
+def targets_case(
+    cid, description, exp_kcal, weight, settings=None, previous=None, derivation=None, expect=None
+):
     settings = {**SETTINGS, **(settings or {})}
     out = run(ref.propose_targets, exp_kcal, weight, settings, AS_OF, previous)
     if expect is not None:
@@ -312,8 +612,14 @@ def targets_case(cid, description, exp_kcal, weight, settings=None, previous=Non
             for k in path.split("."):
                 got = got[k]
             assert got == x if isinstance(x, (str, list)) else close(got, x), (cid, path, got, x)
-    input_ = {"operation": "propose", "as_of": AS_OF.isoformat(), "expenditure_kcal": exp_kcal, "trend_weight_kg": weight,
-              "settings": settings, "previous": previous}
+    input_ = {
+        "operation": "propose",
+        "as_of": AS_OF.isoformat(),
+        "expenditure_kcal": exp_kcal,
+        "trend_weight_kg": weight,
+        "settings": settings,
+        "previous": previous,
+    }
     return case(cid, description, input_, out, derivation)
 
 
@@ -326,78 +632,187 @@ def respread_case(cid, description, previous, pattern, derivation=None, expect=N
             for k in path.split("."):
                 got = got[k]
             assert got == x if isinstance(x, (str, list)) else close(got, x), (cid, path, got, x)
-    return case(cid, description, {"operation": "respread", "as_of": AS_OF.isoformat(), "settings": settings,
-                                   "previous": previous}, out, derivation)
+    return case(
+        cid,
+        description,
+        {
+            "operation": "respread",
+            "as_of": AS_OF.isoformat(),
+            "settings": settings,
+            "previous": previous,
+        },
+        out,
+        derivation,
+    )
 
 
 def targets() -> dict:
-    prev = {"effective_from": "2026-11-10", "weekly_pattern": SETTINGS["weekly_pattern"],
-            "kcal": {"rest": 2000, "strength": 2450, "cardio": 2350}, "protein_g": 170, "trend_weight_kg": 81.0}
+    prev = {
+        "effective_from": "2026-11-10",
+        "weekly_pattern": SETTINGS["weekly_pattern"],
+        "kcal": {"rest": 2000, "strength": 2450, "cardio": 2350},
+        "protein_g": 170,
+        "trend_weight_kg": 81.0,
+    }
     cases = [
-        targets_case("first_set", "No previous set: rate, spread over day types, protein and fat floor",
-                     3000, 81.0, derivation=(
-                         "deficit 0.75% x 81 x 7700 / 7 = 668.25; weekly 2331.75; offsets average "
-                         "(4 x 450 + 350) / 7 = 307.142857; rest 2024.607 -> 2000, strength 2474.607 -> 2450, "
-                         "cardio 2374.607 -> 2350; protein 2.1 x 81 = 170.1 -> 170; fat rest 0.2 x 2000 / 9 = "
-                         "44.4 -> 44; ceiling bound rest min(2.5 x 81 = 202.5, 0.35 x 2000 / 4 = 175) -> 175, "
-                         "strength min(202.5, 214.4) -> 202, cardio min(202.5, 205.6) -> 202, so the 200 g ceiling "
-                         "holds except on rest days"),
-                     expect={"targets.rest.kcal": 2000, "targets.strength.kcal": 2450, "targets.cardio.kcal": 2350,
-                             "targets.rest.protein_g": 170, "targets.rest.fat_g_min": 44,
-                             "targets.rest.protein_g_max": 175, "targets.strength.protein_g_max": 200,
-                             "adjustments": ["protein_max_bounded"]}),
-        targets_case("rate_clamped", "A rate above 1% a week is clamped", 3000, 81.0, {"rate_pct_per_week": 1.5},
-                     derivation="rest 1800 kcal: 0.35 x 1800 / 4 = 157.5 -> 157 g bounds both the ceiling and the target",
-                     expect={"rate_pct_per_week": 1.0, "targets.rest.protein_g": 157, "targets.rest.protein_g_max": 157,
-                             "adjustments": ["rate_clamped", "protein_max_bounded", "protein_bounded"]}),
-        targets_case("change_within_cap", "A change under 150 kcal in the weekly average passes", 3000, 81.0,
-                     previous=prev, derivation=(
-                         "previous weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857; the new 2331.75 is within "
-                         "150 of it"),
-                     expect={"adjustments": ["protein_max_bounded"]}),
-        targets_case("change_capped_down", "A drop larger than 150 kcal is capped", 2700, 81.0, previous=prev,
-                     derivation="new weekly 2031.75 < 2307.14 - 150 = 2157.14, so weekly = 2157.142857",
-                     expect={"weekly_kcal_unrounded": 2307.142857142857 - 150,
-                             "adjustments": ["change_capped", "protein_max_bounded", "protein_bounded"]}),
-        targets_case("not_due", "Less than 14 days after the previous set", 3000, 81.0,
-                     previous={**prev, "effective_from": "2026-11-20"},
-                     derivation="2026-11-20 + 14 days = 2026-12-04 > as_of", expect={"status": "not_due",
-                                                                                      "next_due": "2026-12-04"}),
-        targets_case("floor_applied", "No day type goes under 1,500 kcal", 1900, 60.0,
-                     derivation="deficit 0.75% x 60 x 7700 / 7 = 495; weekly 1405; rest 1097.86 -> 1500",
-                     expect={"targets.rest.kcal": 1500, "targets.rest.protein_g_max": 131,
-                             "adjustments": ["floor_applied", "protein_max_bounded"]}),
-        targets_case("protein_clamped", "Protein per kg outside 1.6-2.2 is clamped", 3000, 81.0,
-                     {"protein_g_per_kg": 2.6}, derivation=(
-                         "2.2 x 81 = 178.2 -> 178 on strength; on rest the 175 g energy bound lowers it to 175"),
-                     expect={"targets.strength.protein_g": 178, "targets.rest.protein_g": 175,
-                             "adjustments": ["protein_clamped", "protein_max_bounded", "protein_bounded"]}),
-        targets_case("ceiling_below_target", "The protein ceiling cannot sit under the target", 3000, 81.0,
-                     {"protein_g_max": 160}),
-        targets_case("pattern_not_a_week", "The weekly pattern must cover 7 days", 3000, 81.0,
-                     {"weekly_pattern": {"rest": 2, "strength": 3, "cardio": 1}}),
-        respread_case("respread_fewer_strength_days", "The routine drops a strength day: same weekly energy, "
-                      "re-spread, even within 14 days", prev, {"rest": 3, "strength": 3, "cardio": 1}, derivation=(
-                          "weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857 is kept; offsets average "
-                          "(3 x 450 + 350) / 7 = 242.857143; rest 2064.29 -> 2050, strength 2514.29 -> 2500, "
-                          "cardio 2414.29 -> 2400; protein stays 170"),
-                      expect={"targets.rest.kcal": 2050, "targets.strength.kcal": 2500, "targets.cardio.kcal": 2400,
-                              "targets.rest.protein_g": 170, "targets.rest.protein_g_max": 179,
-                              "adjustments": ["respread", "protein_max_bounded"]}),
-        respread_case("respread_same_pattern", "A respread needs a changed pattern", prev,
-                      SETTINGS["weekly_pattern"]),
+        targets_case(
+            "first_set",
+            "No previous set: rate, spread over day types, protein and fat floor",
+            3000,
+            81.0,
+            derivation=(
+                "deficit 0.75% x 81 x 7700 / 7 = 668.25; weekly 2331.75; offsets average "
+                "(4 x 450 + 350) / 7 = 307.142857; rest 2024.607 -> 2000, strength 2474.607 -> 2450, "
+                "cardio 2374.607 -> 2350; protein 2.1 x 81 = 170.1 -> 170; fat rest 0.2 x 2000 / 9 = "
+                "44.4 -> 44; ceiling bound rest min(2.5 x 81 = 202.5, 0.35 x 2000 / 4 = 175) -> 175, "
+                "strength min(202.5, 214.4) -> 202, cardio min(202.5, 205.6) -> 202, so the 200 g ceiling "
+                "holds except on rest days"
+            ),
+            expect={
+                "targets.rest.kcal": 2000,
+                "targets.strength.kcal": 2450,
+                "targets.cardio.kcal": 2350,
+                "targets.rest.protein_g": 170,
+                "targets.rest.fat_g_min": 44,
+                "targets.rest.protein_g_max": 175,
+                "targets.strength.protein_g_max": 200,
+                "adjustments": ["protein_max_bounded"],
+            },
+        ),
+        targets_case(
+            "rate_clamped",
+            "A rate above 1% a week is clamped",
+            3000,
+            81.0,
+            {"rate_pct_per_week": 1.5},
+            derivation="rest 1800 kcal: 0.35 x 1800 / 4 = 157.5 -> 157 g bounds both the ceiling and the target",
+            expect={
+                "rate_pct_per_week": 1.0,
+                "targets.rest.protein_g": 157,
+                "targets.rest.protein_g_max": 157,
+                "adjustments": ["rate_clamped", "protein_max_bounded", "protein_bounded"],
+            },
+        ),
+        targets_case(
+            "change_within_cap",
+            "A change under 150 kcal in the weekly average passes",
+            3000,
+            81.0,
+            previous=prev,
+            derivation=(
+                "previous weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857; the new 2331.75 is within "
+                "150 of it"
+            ),
+            expect={"adjustments": ["protein_max_bounded"]},
+        ),
+        targets_case(
+            "change_capped_down",
+            "A drop larger than 150 kcal is capped",
+            2700,
+            81.0,
+            previous=prev,
+            derivation="new weekly 2031.75 < 2307.14 - 150 = 2157.14, so weekly = 2157.142857",
+            expect={
+                "weekly_kcal_unrounded": 2307.142857142857 - 150,
+                "adjustments": ["change_capped", "protein_max_bounded", "protein_bounded"],
+            },
+        ),
+        targets_case(
+            "not_due",
+            "Less than 14 days after the previous set",
+            3000,
+            81.0,
+            previous={**prev, "effective_from": "2026-11-20"},
+            derivation="2026-11-20 + 14 days = 2026-12-04 > as_of",
+            expect={"status": "not_due", "next_due": "2026-12-04"},
+        ),
+        targets_case(
+            "floor_applied",
+            "No day type goes under 1,500 kcal",
+            1900,
+            60.0,
+            derivation="deficit 0.75% x 60 x 7700 / 7 = 495; weekly 1405; rest 1097.86 -> 1500",
+            expect={
+                "targets.rest.kcal": 1500,
+                "targets.rest.protein_g_max": 131,
+                "adjustments": ["floor_applied", "protein_max_bounded"],
+            },
+        ),
+        targets_case(
+            "protein_clamped",
+            "Protein per kg outside 1.6-2.2 is clamped",
+            3000,
+            81.0,
+            {"protein_g_per_kg": 2.6},
+            derivation=(
+                "2.2 x 81 = 178.2 -> 178 on strength; on rest the 175 g energy bound lowers it to 175"
+            ),
+            expect={
+                "targets.strength.protein_g": 178,
+                "targets.rest.protein_g": 175,
+                "adjustments": ["protein_clamped", "protein_max_bounded", "protein_bounded"],
+            },
+        ),
+        targets_case(
+            "ceiling_below_target",
+            "The protein ceiling cannot sit under the target",
+            3000,
+            81.0,
+            {"protein_g_max": 160},
+        ),
+        targets_case(
+            "pattern_not_a_week",
+            "The weekly pattern must cover 7 days",
+            3000,
+            81.0,
+            {"weekly_pattern": {"rest": 2, "strength": 3, "cardio": 1}},
+        ),
+        respread_case(
+            "respread_fewer_strength_days",
+            "The routine drops a strength day: same weekly energy, re-spread, even within 14 days",
+            prev,
+            {"rest": 3, "strength": 3, "cardio": 1},
+            derivation=(
+                "weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857 is kept; offsets average "
+                "(3 x 450 + 350) / 7 = 242.857143; rest 2064.29 -> 2050, strength 2514.29 -> 2500, "
+                "cardio 2414.29 -> 2400; protein stays 170"
+            ),
+            expect={
+                "targets.rest.kcal": 2050,
+                "targets.strength.kcal": 2500,
+                "targets.cardio.kcal": 2400,
+                "targets.rest.protein_g": 170,
+                "targets.rest.protein_g_max": 179,
+                "adjustments": ["respread", "protein_max_bounded"],
+            },
+        ),
+        respread_case(
+            "respread_same_pattern",
+            "A respread needs a changed pattern",
+            prev,
+            SETTINGS["weekly_pattern"],
+        ),
     ]
-    return suite("targets",
-                 "propose: expenditure and trend weight to a target set per day type, within the bounds and "
-                 "the cadence, or not_due. respread: a new weekly pattern re-spreads the weekly average of the "
-                 "set in force. kcal round to 50, grams to 1, ties up.",
-                 ["Architecture section 5, rules 4-6", "I10", "R2.6"], cases)
+    return suite(
+        "targets",
+        "propose: expenditure and trend weight to a target set per day type, within the bounds and "
+        "the cadence, or not_due. respread: a new weekly pattern re-spreads the weekly average of the "
+        "set in force. kcal round to 50, grams to 1, ties up.",
+        ["Architecture section 5, rules 4-6", "I10", "R2.6"],
+        cases,
+    )
 
 
 # --- main -----------------------------------------------------------------------------------------
 
-SUITES = {"catalog": catalog, "unit_conversion": unit_conversion, "day_total": day_total,
-          "weight_trend": weight_trend, "expenditure": expenditure, "targets": targets}
+SUITES = {
+    "catalog": catalog,
+    "unit_conversion": unit_conversion,
+    "day_total": day_total,
+    "weight_trend": weight_trend,
+    "expenditure": expenditure,
+    "targets": targets,
+}
 
 
 def render(data: dict) -> str:
