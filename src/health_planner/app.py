@@ -29,6 +29,7 @@ from health_planner.auth import google
 from health_planner.auth.cimd import SCOPE, CimdRegistry, is_loopback
 from health_planner.auth.provider import OwnerAuthProvider
 from health_planner.config import AuthSettings, Settings
+from health_planner.request_log import RequestLog
 from health_planner.server import build_server
 
 log = logging.getLogger("health_planner.auth")
@@ -205,4 +206,5 @@ def build_app(
             Route("/health", health, methods=["GET"]),
         ]
     )
+    app.add_middleware(RequestLog)
     return app

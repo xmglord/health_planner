@@ -8,7 +8,6 @@ import logging
 import sys
 from pathlib import Path
 
-import sqlalchemy as sa
 import uvicorn
 from alembic import command
 from alembic.config import Config
@@ -16,14 +15,17 @@ from alembic.config import Config
 from health_planner.app import build_app
 from health_planner.auth.provider import revoke_all
 from health_planner.config import Settings
+from health_planner.db.engine import create_engine
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
 def main(argv: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    # httpx2 logs every outgoing URL at INFO; the server needs none of them (R5.17).
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     settings = Settings.from_env()
-    engine = sa.create_engine(settings.database_url)
+    engine = create_engine(settings.database_url)
     if argv[1:] == ["revoke-all"]:
         print(f"revoked {revoke_all(engine)} tokens")
         return 0

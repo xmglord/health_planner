@@ -325,3 +325,20 @@ def test_client_documents_are_cached(client: TestClient, world: FakeWorld) -> No
     tokens(client, world)
     tokens(client, world)
     assert world.fetched.count(WEB) == 1  # max-age=300 honoured (R5.3)
+
+
+def test_logs_carry_no_data(
+    client: TestClient, world: FakeWorld, caplog: pytest.LogCaptureFixture
+) -> None:
+    """R5.19: run the flow and a tool call; no log line may carry a token, a code or the email."""
+    caplog.set_level("INFO")
+    body = tokens(client, world)
+    refresh(client, body["refresh_token"])
+    call_mcp(client, body["access_token"])
+    # The test client's own httpx2 log lines are the test navigating, not the server logging.
+    lines = [r.getMessage() for r in caplog.records if not r.name.startswith("httpx")]
+    assert any('"event": "request"' in line for line in lines)
+    secrets_seen = [body["access_token"], body["refresh_token"], OWNER, "g-code", "google-secret"]
+    for line in lines:
+        for value in secrets_seen:
+            assert value not in line, line
