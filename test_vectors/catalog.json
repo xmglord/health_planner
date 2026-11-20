@@ -459,11 +459,11 @@
       }
     },
     "ribeye": {
-      "name": "Rib eye, cooked",
+      "name": "Rib eye, raw",
       "unit": "g",
       "basis_quantity": 100,
       "basis_unit": "g",
-      "basis_state": "prepared",
+      "basis_state": "as_sold",
       "source": "generic",
       "piece_weight_g": null,
       "density_g_per_ml": null,

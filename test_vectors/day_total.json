@@ -644,12 +644,7 @@
           "protein_g": -12.895999999999987,
           "protein_g_to_max": 17.104000000000013
         },
-        "assumptions": [
-          {
-            "code": "yield_defaulted",
-            "entry": 4
-          }
-        ]
+        "assumptions": []
       }
     },
     {

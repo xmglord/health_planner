@@ -124,8 +124,9 @@ line it confirms. `idempotency_key` is unique (I9).
 
 **`target_set`**: `effective_from` (date), per day type `kcal`, `protein_g`, `fat_g_min`, and
 `protein_g_max`, the user's protein ceiling (added 2026-11-19; at or above `protein_g`),
-`method` (`imported`, `estimated`), the estimator inputs it was computed from (window, trend slope,
-mean intake, energy density), `accepted_at`. A day's target is the latest set with
+`method` (`imported`, `estimated`, `respread`), the `weekly_pattern` it was spread with (added
+2026-11-20), the estimator inputs it was computed from (window, trend slope, mean intake, energy
+density), `accepted_at`. A day's target is the latest set with
 `effective_from <= day` (D5).
 
 ### What a day's total is
@@ -202,7 +203,9 @@ Decision 7. Implements the rules of task 8, all as pure functions:
    constant, recorded with every target set, so it can be revisited with data.
 4. **Weekly target** = expenditure minus the deficit for the chosen rate, with the rate clamped to
    **0.5–1% of body weight per week**. It is spread across day types with the user's configured
-   offsets, and then each day type's target must stay at or above **1,500 kcal**.
+   offsets and weekly pattern (days of each type), and then each day type's target must stay at
+   or above **1,500 kcal**. A new pattern re-spreads the weekly average in force, outside the
+   cadence; a week that differs from the pattern does not (requirements R3.11–R3.12).
 5. **Protein** between 1.6 and 2.2 g/kg of trend weight, at the user's chosen value. **Fat** has
    a floor of 20% of the energy target, checked once the catalog carries fat. Carbohydrates fill
    the rest; they are not targeted.

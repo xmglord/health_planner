@@ -118,8 +118,8 @@ CATALOG = {
     # Added during the scenarios through propose_product and confirm_product (I6).
     "donut": Product("Filled donut", "piece", 1, "piece", v(390, 5, 20, 48), piece_weight_g=99,
                      source="third_party_db", category="one_off"),
-    "ribeye": Product("Rib eye, cooked", "g", 100, "g", v(290, 24, 21, 0), basis_state="prepared",
-                      source="generic", category="one_off"),
+    # Meat is weighed raw (the user, 2026-11-20), so the reference values are for the raw cut.
+    "ribeye": Product("Rib eye, raw", "g", 100, "g", v(290, 24, 21, 0), source="generic", category="one_off"),
 }
 
 
@@ -379,11 +379,11 @@ def propose_targets(expenditure_kcal: float, trend_weight_kg: float, settings: d
     """A target set per day type, or not_due under the cadence rule.
 
     settings: rate_pct_per_week, protein_g_per_kg, protein_g_max, offsets {type: kcal},
-    weekly_pattern {type: days, summing to 7}. previous: {effective_from, kcal {type: kcal}} or None.
+    weekly_pattern {type: days, summing to 7}. previous: the set in force, {effective_from,
+    weekly_pattern, kcal {type: kcal}, protein_g}, or None.
     """
     pattern, offsets = settings["weekly_pattern"], settings["offsets"]
-    if sum(pattern.values()) != 7 or set(pattern) - set(offsets):
-        raise RuleError("invalid_argument", "weekly_pattern must cover 7 days of known day types")
+    _check_pattern(pattern, offsets)
     if previous is not None:
         due = date.fromisoformat(previous["effective_from"]) + timedelta(CADENCE_DAYS)
         if as_of < due:
@@ -395,7 +395,7 @@ def propose_targets(expenditure_kcal: float, trend_weight_kg: float, settings: d
     deficit = rate / 100 * trend_weight_kg * ENERGY_DENSITY_KCAL_PER_KG / 7
     weekly = expenditure_kcal - deficit
     if previous is not None:
-        prev_weekly = sum(pattern[t] * previous["kcal"][t] for t in pattern) / 7
+        prev_weekly = weekly_average(previous["kcal"], previous["weekly_pattern"])
         capped = min(max(weekly, prev_weekly - MAX_CHANGE_KCAL), prev_weekly + MAX_CHANGE_KCAL)
         if capped != weekly:
             adjustments.append("change_capped")
@@ -405,21 +405,57 @@ def propose_targets(expenditure_kcal: float, trend_weight_kg: float, settings: d
     if per_kg != settings["protein_g_per_kg"]:
         adjustments.append("protein_clamped")
     protein = round_half_up(per_kg * trend_weight_kg)
+    targets = _spread(base, protein, settings, adjustments)
+    return {"status": "proposed", "effective_from": as_of.isoformat(), "deficit_kcal": deficit,
+            "weekly_kcal_unrounded": weekly, "weekly_kcal": weekly_average(
+                {t: x["kcal"] for t, x in targets.items()}, pattern),
+            "rate_pct_per_week": rate, "weekly_pattern": pattern, "targets": targets,
+            "adjustments": adjustments}
+
+
+def respread_targets(previous: dict, settings: dict, as_of: date) -> dict:
+    """A new weekly pattern re-spreads the weekly average of the set in force (R3.11).
+
+    The routine changed, not the energy balance, so the weekly average is kept, the cadence does
+    not apply and protein stays. A week that merely turns out different from the pattern is not a
+    respread: each day takes its type's target, and the week's total follows from the days.
+    """
+    pattern, offsets = settings["weekly_pattern"], settings["offsets"]
+    _check_pattern(pattern, offsets)
+    if pattern == previous["weekly_pattern"]:
+        raise RuleError("invalid_argument", "the weekly pattern did not change")
+    weekly = weekly_average(previous["kcal"], previous["weekly_pattern"])
+    base = weekly - sum(pattern[t] * offsets[t] for t in pattern) / 7
+    adjustments = ["respread"]
+    targets = _spread(base, previous["protein_g"], settings, adjustments)
+    return {"status": "proposed", "effective_from": as_of.isoformat(), "weekly_kcal_unrounded": weekly,
+            "weekly_kcal": weekly_average({t: x["kcal"] for t, x in targets.items()}, pattern),
+            "weekly_pattern": pattern, "targets": targets, "adjustments": adjustments}
+
+
+def weekly_average(kcal: dict, pattern: dict) -> float:
+    return sum(pattern[t] * kcal[t] for t in pattern) / 7
+
+
+def _check_pattern(pattern: dict, offsets: dict) -> None:
+    if sum(pattern.values()) != 7 or set(pattern) - set(offsets):
+        raise RuleError("invalid_argument", "weekly_pattern must cover 7 days of known day types")
+
+
+def _spread(base: float, protein: float, settings: dict, adjustments: list) -> dict:
+    """Per day type: base plus offset, rounded, floored; protein and the fat floor alongside."""
     if settings["protein_g_max"] < protein:
         raise RuleError("out_of_range", "the protein ceiling is below the protein target")
     targets = {}
-    for t in offsets:
-        kcal = round_half_up(base + offsets[t], KCAL_STEP)
+    for t, offset in settings["offsets"].items():
+        kcal = round_half_up(base + offset, KCAL_STEP)
         if kcal < KCAL_FLOOR:
             kcal = KCAL_FLOOR
             if "floor_applied" not in adjustments:
                 adjustments.append("floor_applied")
         targets[t] = {"kcal": kcal, "protein_g": protein, "protein_g_max": settings["protein_g_max"],
                       "fat_g_min": round_half_up(FAT_FLOOR_SHARE * kcal / KCAL_PER_G_FAT)}
-    return {"status": "proposed", "effective_from": as_of.isoformat(), "deficit_kcal": deficit,
-            "weekly_kcal_unrounded": weekly,
-            "weekly_kcal": sum(pattern[t] * targets[t]["kcal"] for t in pattern) / 7,
-            "rate_pct_per_week": rate, "targets": targets, "adjustments": adjustments}
+    return targets
 
 
 # --- Scenarios of docs/03-requirements.md, section 1 --------------------------------------------

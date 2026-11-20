@@ -305,13 +305,27 @@ def targets_case(cid, description, exp_kcal, weight, settings=None, previous=Non
             for k in path.split("."):
                 got = got[k]
             assert got == x if isinstance(x, (str, list)) else close(got, x), (cid, path, got, x)
-    input_ = {"as_of": AS_OF.isoformat(), "expenditure_kcal": exp_kcal, "trend_weight_kg": weight,
+    input_ = {"operation": "propose", "as_of": AS_OF.isoformat(), "expenditure_kcal": exp_kcal, "trend_weight_kg": weight,
               "settings": settings, "previous": previous}
     return case(cid, description, input_, out, derivation)
 
 
+def respread_case(cid, description, previous, pattern, derivation=None, expect=None):
+    settings = {**SETTINGS, "weekly_pattern": pattern}
+    out = run(ref.respread_targets, previous, settings, AS_OF)
+    if expect is not None:
+        for path, x in expect.items():
+            got = out
+            for k in path.split("."):
+                got = got[k]
+            assert got == x if isinstance(x, (str, list)) else close(got, x), (cid, path, got, x)
+    return case(cid, description, {"operation": "respread", "as_of": AS_OF.isoformat(), "settings": settings,
+                                   "previous": previous}, out, derivation)
+
+
 def targets() -> dict:
-    prev = {"effective_from": "2026-11-10", "kcal": {"rest": 2000, "strength": 2450, "cardio": 2350}}
+    prev = {"effective_from": "2026-11-10", "weekly_pattern": SETTINGS["weekly_pattern"],
+            "kcal": {"rest": 2000, "strength": 2450, "cardio": 2350}, "protein_g": 170}
     cases = [
         targets_case("first_set", "No previous set: rate, spread over day types, protein and fat floor",
                      3000, 81.0, derivation=(
@@ -345,10 +359,20 @@ def targets() -> dict:
                      {"protein_g_max": 160}),
         targets_case("pattern_not_a_week", "The weekly pattern must cover 7 days", 3000, 81.0,
                      {"weekly_pattern": {"rest": 2, "strength": 3, "cardio": 1}}),
+        respread_case("respread_fewer_strength_days", "The routine drops a strength day: same weekly energy, "
+                      "re-spread, even within 14 days", prev, {"rest": 3, "strength": 3, "cardio": 1}, derivation=(
+                          "weekly (2 x 2000 + 4 x 2450 + 2350) / 7 = 2307.142857 is kept; offsets average "
+                          "(3 x 450 + 350) / 7 = 242.857143; rest 2064.29 -> 2050, strength 2514.29 -> 2500, "
+                          "cardio 2414.29 -> 2400; protein stays 170"),
+                      expect={"targets.rest.kcal": 2050, "targets.strength.kcal": 2500, "targets.cardio.kcal": 2400,
+                              "targets.rest.protein_g": 170, "adjustments": ["respread"]}),
+        respread_case("respread_same_pattern", "A respread needs a changed pattern", prev,
+                      SETTINGS["weekly_pattern"]),
     ]
     return suite("targets",
-                 "Expenditure and trend weight to a target set per day type, within the bounds and the "
-                 "cadence, or not_due. kcal round to 50, grams to 1, ties up.",
+                 "propose: expenditure and trend weight to a target set per day type, within the bounds and "
+                 "the cadence, or not_due. respread: a new weekly pattern re-spreads the weekly average of the "
+                 "set in force. kcal round to 50, grams to 1, ties up.",
                  ["Architecture section 5, rules 4-6", "I10", "R2.6"], cases)
 
 

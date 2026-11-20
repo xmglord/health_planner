@@ -1,7 +1,7 @@
 # Requirements — increment 1: diet over MCP
 
 **Status:** in progress (Phase 3). Sections 1 and 2 are tasks 1 and 2 of `docs/00-phase-plan.md`,
-both reviewed with the user; section 3 is task 3, in review; the other sections arrive with tasks 4–7.
+section 3 is task 3; all three reviewed with the user. The other sections arrive with tasks 4–7.
 
 The architecture (`docs/02-architecture.md`) says what the system is. This document says what it
 must do, and how increment 1 is accepted. Every requirement is a testable statement with an
@@ -491,7 +491,7 @@ from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
 
 A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
 that the reference agrees with every derivation, so the vectors do more than restate the reference.
-32 of the 55 cases carry one.
+33 of the 57 cases carry one.
 
 ### 3.2 Rules every implementation follows
 
@@ -529,9 +529,16 @@ These were implicit in the architecture and the contracts; writing the vectors f
 - **R3.9** Target kcal round to 50, as the user's targets do today (2,050, 2,400 and 2,500 in the
   diet chat); protein and the fat floor round to the gram. The floor of 1,500 kcal applies per day
   type after rounding, and can lift the weekly average above the computed one.
-- **R3.10** The cadence cap compares weekly averages, weighting each day type by the days it has
-  in the weekly pattern. A rate or protein value outside its bounds is clamped and reported in
+- **R3.10** The cadence cap compares weekly averages, each weighted by the weekly pattern its set
+  was spread with. A rate or protein value outside its bounds is clamped and reported in
   `adjustments`; a protein ceiling below the protein target is `out_of_range`.
+- **R3.11** The weekly pattern (days of each type in a usual week) is configured, and every target
+  set records the pattern it was spread with. When the routine changes, the new pattern re-spreads
+  the weekly average of the set in force: the energy balance did not change, so the cadence does
+  not apply and protein stays. A respread with an unchanged pattern is `invalid_argument`.
+- **R3.12** A week that turns out different from the pattern changes nothing in the set. Each day
+  takes its own type's target (R1.14), so a week with an extra rest day has a lower weekly total,
+  computed from its days and never stored (I1).
 
 ### 3.4 Coverage of the first set
 
@@ -541,7 +548,7 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | `day_total` | 15 | 2 | The seven scenario days of section 1, the empty day, unknown and partial coverage, a free drink in millilitres, over target, and the two free-item refusals |
 | `weight_trend` | 5 | 0 | Start, step, gap, leading gap, two noisy weeks |
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
-| `targets` | 9 | 2 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, and the two refusals |
+| `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
 
 Not yet covered, and added with the work that needs them: the solver of `propose_plan` and the
 shopping list (both Phase 4, from the numbers `reference.py` already prints), stock from movements,
@@ -556,4 +563,11 @@ and the day boundary at the cutoff (I11).
    activity factor. They go in configuration, like the time zone and the cutoff, not in a table.
    With the history imported the prior is rarely used, but a new deployment starts on it.
 3. **The weekly pattern of day types** (how many rest, strength and cardio days) spreads the
-   weekly target and weights the cadence cap. Nothing in increment 1 stores it yet.
+   weekly target and weights the cadence cap (applied 2026-11-20, architecture §3 and §5). It is
+   configured, `target_set` records it, and a routine change re-spreads the targets (R3.11).
+   Respreading belongs to `propose_targets` and `accept_targets`, so it ships with them, after
+   increment 1; until then the imported set stays in force.
+4. **Meat is weighed raw** (the user, 2026-11-20). The synthetic rib eye changed from cooked to
+   raw with the same values, so S4's numbers stand; `yield_defaulted` stays for the rare product
+   whose basis state differs from how it is sold without a known yield, such as one bought
+   prepared.
