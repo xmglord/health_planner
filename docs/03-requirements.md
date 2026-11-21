@@ -496,6 +496,12 @@ condition?, key)`**
   catalog holds the same product: a product item writes a consumption movement, and the
   restaurant's tortillas never left the user's pantry. The server's instructions say so, and
   that a label shown for a one-off eaten out stays a free item (2026-11-13's jerky).
+- **R2.16b** *(2026-11-21, after the first full pass, decided by the user)* The server's
+  instructions add three rules of the user's own workflow, which the model broke in that pass:
+  weights given before eating update the plan, and a meal is logged once the user says it was
+  eaten; a day is closed only when the user asks; a plan the assistant showed and the user
+  accepted is saved. Tuning instructions against the set risks fitting it; the acceptance run
+  judges.
 ---
 
 ## 3. Shared test vectors
@@ -1050,6 +1056,13 @@ about the prompt.
   messages are given as text, so results are comparable across backends. It records every call
   and the reply, scores them, and writes a report of aggregate figures and the failing turns; the
   report with turn text stays in the private repository.
+- **R6.17a** *(2026-11-21, after the first full pass, decided by the user)* The earlier messages
+  include the old agent's replies, which say things were saved that the seeded database does not
+  hold, since only the labelled writes are replayed. The first pass spent about nine turns
+  correcting them instead of acting. The runner's system prompt says those replies came from a
+  previous assistant that kept its records elsewhere, that the tools hold what is recorded, and
+  to act on the current message. In real use the history is the model's own, so the note
+  removes an artifact of the set, not a fault of the model.
 - **R6.18** During the real-use period of task 7, the request log (R5.18) gives the same signal
   without any health data: error codes per tool, `low_confidence` refusals, and corrections made
   within ten minutes of the write they correct, as a proxy for a wrong call.

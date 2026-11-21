@@ -48,7 +48,12 @@ from health_planner.server import build_server
 SYSTEM = """You are the user's diet assistant, working through the health tools. The user writes \
 in Spanish; answer in Spanish, briefly. Each user message starts with its local date and time in \
 brackets. Every figure (totals, what remains, stock) comes from a tool result: never add up or \
-estimate numbers yourself. Log what the user reports; a question alone writes nothing."""
+estimate numbers yourself. Log what the user reports; a question alone writes nothing.
+
+The earlier assistant replies in this conversation were written by a previous assistant that \
+kept its records elsewhere: what they say was saved, logged or changed may not be in these tools. \
+The tools hold what is recorded. Do not apologise for or correct those earlier replies; act on \
+the user's current message, and record what it requires."""
 MAX_STEPS = 16
 # What a call returns in an offline turn: the connector outage of 2026-11-13 (R6.6c).
 OFFLINE = "connector unreachable: 503 Service Unavailable"
