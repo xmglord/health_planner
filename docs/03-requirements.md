@@ -632,7 +632,10 @@ in Drive, read-only, as the record of everything not imported.
   sign-in asks only for `openid email` (ADR 0005), and an export is a fixed, re-readable input.
 - **R4.2** It runs as a dry run by default: it writes the review report and nothing else. With
   `--apply` it writes everything in one transaction, and it refuses a database that holds any
-  row not written by the import. After go-live it is never run again.
+  row not written by the import. After go-live it is never run again. In practice (decided
+  2026-11-20, slice 6b) it refuses any domain row, an earlier import's included, so it runs
+  once; every table of the schema is domain except the OAuth tokens, and Alembic's and
+  Litestream's tables are outside the schema.
 - **R4.3** It is deterministic and has no model in its path (rule 1): the same exports and
   overrides give a byte-identical report and the same rows. Free text such as "~61 g c/u" or
   "1 kg (~33 pzas)" is parsed by fixed patterns, and whatever does not match one is a decision for
@@ -671,6 +674,9 @@ removes.
   at the pantry, in one pass and without the chat, and `--apply` writes each count as an
   `opening_balance` movement dated at the cutover. A blank count is zero, except for a product
   the sheet shows with stock, whose blank is `needs_decision`, so nothing is forgotten silently.
+  Built in slice 6b (2026-11-20): the list is a CSV that a later dry run refreshes while keeping
+  the counts; a count is in g, ml, piece or package; the movement is dated D at the day cutoff;
+  a zero count writes no movement, because stock without movements is already zero (I7).
 - **R4.8** Rollback stays possible for the first days: the sheets are untouched until step 5,
   and `get_day` gives each backend day's totals to copy back if the diet chat has to resume.
 
