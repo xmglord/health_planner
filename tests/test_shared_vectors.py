@@ -6,12 +6,14 @@ with the slice that implements its rules.
 
 import json
 import math
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from health_planner.domain import stock as stock_rules
+from health_planner.domain import targets as target_rules
 from health_planner.domain.errors import DomainError
 from health_planner.domain.solver import SolveItem, solve_meal
 from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
@@ -203,6 +205,40 @@ def test_stock(case: dict[str, Any], tolerance: float) -> None:
                     for r in rows
                 ]
             }  # fmt: skip
+    except DomainError as e:
+        got = {"error": e.code}
+    assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("weight_trend"))
+def test_weight_trend(case: dict[str, Any], tolerance: float) -> None:
+    got = {"trend": target_rules.weight_trend(case["input"]["weights_kg"])}
+    assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("expenditure"))
+def test_expenditure(case: dict[str, Any], tolerance: float) -> None:
+    i = case["input"]
+    profile = dict(i["profile"]) | {"birth_date": date.fromisoformat(i["profile"]["birth_date"])}
+    days = [d | {"day": date.fromisoformat(d["day"])} for d in i["days"]]
+    try:
+        got = target_rules.expenditure(days, date.fromisoformat(i["as_of"]), profile)
+    except DomainError as e:
+        got = {"error": e.code}
+    assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("targets"))
+def test_targets(case: dict[str, Any], tolerance: float) -> None:
+    i = case["input"]
+    as_of = date.fromisoformat(i["as_of"])
+    try:
+        if i["operation"] == "propose":
+            got = target_rules.propose_targets(
+                i["expenditure_kcal"], i["trend_weight_kg"], i["settings"], as_of, i["previous"]
+            )
+        else:
+            got = target_rules.respread_targets(i["previous"], i["settings"], as_of)
     except DomainError as e:
         got = {"error": e.code}
     assert_matches(got, case["expected"], tolerance)
