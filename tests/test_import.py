@@ -20,7 +20,7 @@ def test_without_overrides_every_decision_is_listed(tmp_path: Path) -> None:
         if line.action == "needs_decision"
     }
     assert {"Huevo prueba", "Limón prueba", "Tilapia prueba", "Gelatina prueba"} <= pending
-    assert "2026-08-16" in pending  # the weight in the note (D18)
+    assert {"2026-08-16", "2026-08-17"} <= pending  # weights in notes (D18), both forms
     assert "target set" in pending  # the protein ceiling
 
 
@@ -36,4 +36,5 @@ def test_with_the_overrides_the_report_is_clean_and_stable(tmp_path: Path) -> No
     assert rest["protein_g_max"] == 192  # 35% of 2200 kcal / 4, below the 200 g ceiling
     assert {r.sheet_name: r.confirmed for r in plan.products}["Pastel prueba"] is False
     counting = [m for m in plan.measurements if m.day.isoformat() == "2026-08-16"]
-    assert [m.counts_for_day for m in counting] == [False, True]
+    assert [(m.weight_kg, m.counts_for_day) for m in counting] == [(87.8, True), (88.1, False)]
+    assert len([m for m in plan.measurements if m.day.isoformat() == "2026-08-17"]) == 1

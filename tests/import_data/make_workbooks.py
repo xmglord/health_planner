@@ -53,9 +53,9 @@ BODY = [  # date, weight, fat, muscle, visceral, condition, note
     ("2026-08-13", 89.9, 25.8, 37.0, 10, "Ayunas post-baño", "Línea base"),
     ("2026-08-14", 89.1, 26.2, 36.8, 10, "Ayunas post-baño, con resfriado", ""),
     ("2026-08-15", None, None, None, None, "Sin medición (fuera de casa)", ""),
-    ("2026-08-16", 88.1, 26.9, 36.0, 10, "Ayunas post-baño (otra superficie)",
-     "Segunda medición tras el baño: 87.8 kg"),
-    ("2026-08-17", 88.0, 26.8, 36.1, 10, "Ayunas post-baño", ""),
+    ("2026-08-16", 87.8, 26.9, 36.0, 10, "Ayunas post-baño (otra superficie)",
+     "Después de la 1a medición (88.1 / 27.0 / 35.9 / 10); se usa la 2a"),
+    ("2026-08-17", 88.0, 26.8, 36.1, 10, "Ayunas post-baño", "La báscula del gym marcó 89.0 kg"),
 ]  # fmt: skip
 
 

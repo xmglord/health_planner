@@ -15,7 +15,11 @@ from health_planner.importer.overrides import Overrides
 from health_planner.importer.report import Line
 from health_planner.importer.workbook import Row, as_date
 
-WEIGHT_IN_NOTE = re.compile(r"\b(\d{2,3}[.,]\d)\s*kg\b")
+# Another weight kept in a note (D18): "87.8 kg", or a reading as "(88.1 / 26.5 / 36.2 / 10)".
+WEIGHT_IN_NOTE = re.compile(
+    r"\b(\d{2,3}[.,]\d)\s*kg\b|\((\d{2,3}[.,]\d)\s*/\s*(\d{1,2}[.,]\d)\s*/"
+    r"\s*(\d{1,2}[.,]\d)\s*/\s*(\d{1,2}(?:[.,]\d)?)\)"
+)
 WEIGHT_KG = (30.0, 300.0)
 FAT_PCT = (2.0, 70.0)
 
@@ -69,11 +73,12 @@ def transform(rows: list[Row], overrides: Overrides) -> tuple[list[Measurement],
         ]
         key = day.isoformat()
         note = str(v["Notas"] or "")
-        if WEIGHT_IN_NOTE.search(note) and key not in overrides.extra_measurements:
+        found = WEIGHT_IN_NOTE.search(note)
+        if found and key not in overrides.extra_measurements:
             line.defect("D18")
             line.decide(
-                "the note names another weight: add it under [extra_measurements] (an empty "
-                "list if it is not a measurement) and pick it in [counting]"
+                f"the note names another weight ({found[0]}): add it under [extra_measurements] "
+                "(an empty list if it is not a measurement) and pick it in [counting]"
             )
         for extra in overrides.extra_measurements.get(key, []):
             line.defect("D18")

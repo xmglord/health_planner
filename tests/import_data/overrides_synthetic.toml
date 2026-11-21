@@ -26,7 +26,8 @@ yield_ratio = 6.25
 "Ayunas post-baño (otra superficie)" = "morning, after the bathroom, another floor"
 
 [extra_measurements]
-"2026-08-16" = [{ weight_kg = 87.8, condition = "morning, after the bathroom, second" }]
+"2026-08-16" = [{ weight_kg = 88.1, fat_pct = 27.0, muscle_pct = 35.9, visceral_fat = 10, condition = "morning, before the bathroom" }]
+"2026-08-17" = []
 
 [counting]
-"2026-08-16" = 1
+"2026-08-16" = 0
