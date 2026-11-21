@@ -19,7 +19,7 @@ short=$(git rev-parse --short=12 HEAD)
 [ "$sha" = "$(git rev-parse origin/main)" ] || fail "HEAD is not origin/main (push or pull first)"
 
 run=$(gh run list --workflow ci --commit "$sha" --limit 1 --json status,conclusion,url \
-  -q '.[0] | "\(.status) \(.conclusion) \(.url)"')
+  -q '.[0] // empty | "\(.status) \(.conclusion) \(.url)"')
 [ -n "$run" ] || fail "no CI run for $short yet"
 read -r status conclusion url <<EOF_RUN
 $run
