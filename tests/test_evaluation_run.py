@@ -229,6 +229,22 @@ def test_a_proposed_product_matches_by_a_close_name() -> None:
     assert s.args_matched == s.args_total == 3  # source, name and unit; never the values
 
 
+def test_one_product_in_two_meals_is_two_plan_lines() -> None:
+    """One product planned at breakfast (150 g) and at lunch (250 g)."""
+    items = [{"meal": "breakfast", "product_id": 7, "quantity": q(150)},
+             {"meal": "lunch", "product_id": 7, "quantity": q(250)}]  # fmt: skip
+    label = [{"tool": "save_plan", "args": {"items": items}}]
+    model = Call("save_plan", {"key": "k", "items": list(reversed(items))}, False, {})
+    s = score(label, [model])
+    assert s.args_matched == s.args_total, s.mismatches
+
+
+def test_counts_years_and_list_numbers_are_not_figures() -> None:
+    reply = ("1. Compra 2 bolsas de boneless y 30 piezas de huevo para el 2026.\n"
+             "Llevas 1,234 kcal y 56.7 g; la cena trae 3 g de grasa.")  # fmt: skip
+    assert unsourced(reply, set()) == ["1,234", "56.7", "3"]
+
+
 def test_the_day_defaults_to_the_turn_and_a_refusal_is_no_write() -> None:
     label = [{"tool": "update_day", "args": {"close": True}}]
     explicit = Call("update_day", {"close": True, "day": "2026-08-17", "key": "k"}, False, {})

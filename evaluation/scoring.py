@@ -73,8 +73,8 @@ def _leaves(value: Any) -> int:
 
 def _element_key(item: Any) -> Any:
     if isinstance(item, dict):
-        if "product_id" in item:
-            return ("product", item["product_id"])
+        if "product_id" in item:  # a plan line also by its meal: one product, two meals
+            return ("product", item.get("meal"), item["product_id"])
         if "text" in item:
             return ("text", item.get("meal"), item["text"])
         if "name" in item:
@@ -196,7 +196,7 @@ def compare(label: Any, model: Any, path: str, turn_day: date, out: list[str]) -
                     out.append(f"{path}: missing {key}")
                     total += _leaves(item)
                     continue
-                m, n = compare(item, by_key[key], f"{path}[{key[1]}]", turn_day, out)
+                m, n = compare(item, by_key[key], f"{path}[{key[-1]}]", turn_day, out)
                 matched, total = matched + m, total + n
             return matched, total
         if sorted(map(json.dumps, label)) == sorted(map(json.dumps, model)):
@@ -276,11 +276,40 @@ def sources(value: Any, acc: set[float]) -> set[float]:
     return acc
 
 
+# What follows a number that counts things rather than measuring food: "1 bolsa", "2 rebanadas",
+# "30 piezas", "3 días". A count is not a nutrient, energy or stock figure (R6.10).
+COUNTED = re.compile(
+    r"\s*(?:bolsas?|cajas?|sobres?|piezas?|pzas?|rebanadas?|cartones|cart[oó]n|paquetes?|"
+    r"huevos?|scoops?|d[ií]as?|semanas?|veces|vez|min|minutos|h|horas?|porci[oó]n|porciones|"
+    r"trozos?|cubitos?|unidades|tortillas|botellas?|vasos?|cucharadas?|cucharaditas?)\b",
+    re.IGNORECASE,
+)
+UNIT = re.compile(r"\s*(?:kcal|cal|g|gr|gramos|ml|l|kg|%|litros?)\b", re.IGNORECASE)
+
+
+def _is_figure(reply: str, start: int, end: int, value: float) -> bool:
+    """A number that could be a nutrient, energy or stock figure: not a list number at the start
+    of a line, a year, a count of things, or a small bare integer."""
+    after = reply[end:]
+    if COUNTED.match(after):
+        return False
+    line_start = reply.rfind("\n", 0, start) + 1
+    if re.fullmatch(r"\s*", reply[line_start:start]) and after.startswith((".", ")")):
+        return False  # "1. " or "2) " opening a list item
+    if value.is_integer() and 2000 <= value <= 2100:
+        return False  # a year
+    return not (value.is_integer() and value < 10 and not UNIT.match(after))
+
+
 def unsourced(reply: str, known: set[float]) -> list[str]:
     """Figures in the reply that no tool result or user message holds, within display rounding
-    (R6.10). The report lists them for review; a count, a time or a date may be among them."""
+    (R6.10). Counts, years and list numbers are left out (_is_figure); the report lists the rest
+    for review."""
     missing = []
-    for value, decimals, text in figures(reply):
+    for m in NUMBER.finditer(reply):
+        value, decimals, text = figures(m[0])[0]
+        if not _is_figure(reply, m.start(), m.end(), value):
+            continue
         tolerance = 0.5 * 10 ** (-decimals) + 1e-9
         if not any(abs(abs(s) - value) <= tolerance for s in known):
             missing.append(text)
