@@ -12,7 +12,7 @@ from typing import Any
 import sqlalchemy as sa
 from mcp import Client
 
-from evaluation.labels import DayLabel, LabelError, Write, resolve
+from evaluation.labels import DayLabel, LabelError, Write, resolve, weigh_in_name
 from health_planner.config import Settings
 from health_planner.server import build_server
 
@@ -66,5 +66,6 @@ async def replay(
                 # it once confirmed. A correction keeps the name to the product it corrects.
                 ids.setdefault(data["product"]["name"], data["product"]["id"])
             if write.tool == "log_body_measurement":
-                # Named by its turn's time, for `update_day(counting_weigh_in=...)` (R1.13).
-                ids[f"weigh-in {turn.at:%H:%M}"] = data["measurement"]["id"]
+                # Named by when it was measured, for `update_day(counting_weigh_in=...)`.
+                name = weigh_in_name(write, turn.at, settings.time_zone)
+                ids[name] = data["measurement"]["id"]

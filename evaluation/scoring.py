@@ -14,7 +14,7 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 MEASURED = frozenset({"weighed", "label_portion"})
@@ -82,6 +82,14 @@ def _element_key(item: Any) -> Any:
     return None
 
 
+def _close_moments(a: Any, b: Any, minutes: float = 5) -> bool:
+    try:
+        x, y = datetime.fromisoformat(str(a)), datetime.fromisoformat(str(b))
+        return abs((x - y).total_seconds()) <= minutes * 60
+    except (TypeError, ValueError):  # a naive time against an aware one, or no time at all
+        return False
+
+
 def _folded(name: str) -> str:
     plain = unicodedata.normalize("NFKD", name.casefold())
     return " ".join("".join(c for c in plain if not unicodedata.combining(c)).split())
@@ -129,6 +137,13 @@ def compare(label: Any, model: Any, path: str, turn_day: date, out: list[str]) -
                     matched += 1
                 else:
                     out.append(f"{here}: an estimate without a confidence")
+                continue
+            if k == "measured_at":
+                total += 1  # the same moment, within a few minutes of the label's
+                if _close_moments(v, model.get(k)):
+                    matched += 1
+                else:
+                    out.append(f"{here}: {model.get(k)!r} instead of {v!r}")
                 continue
             if k == "confidence" and estimated:
                 total += 1  # its value is the model's own judgement, like the estimate

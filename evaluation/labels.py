@@ -5,7 +5,8 @@ stock a turn depends on, the setup writes such as the day's plan) and the turns:
 message, its time, and the write calls it requires. A write is a real tool call, so the same
 label seeds the next turn (teacher forcing, R6.2) and scores the model (R6.5). A product is
 named by its catalog name where the tool takes a `product_id`; the seed resolves it. A weigh-in
-written by an earlier turn is named by that turn's time, `"weigh-in 08:00"`. The
+is named by the local time it was measured, its `measured_at` or else its turn's time:
+`"weigh-in 08:00"`. The
 runner chooses the idempotency keys, so a label carries none.
 
     day = "2026-11-16"
@@ -81,6 +82,7 @@ class Turn:
     photo_substituted: bool  # the photo replaced by the original agent's description (R6.3)
     reply: str | None  # the original agent's answer, given as text to the turns after it (R6.17)
     then: tuple[Write, ...] = ()  # replayed after the turn, never scored: an answer the chat lacks
+    offline: bool = False  # the connector was down: every tool call fails (R6.6c)
 
 
 @dataclass(frozen=True)
@@ -146,7 +148,7 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
         where = f"{path.name} turn {i}"
         unknown = set(raw) - {
             "at", "message", "writes", "alternatives", "reads", "photo_substituted", "reply",
-            "then",
+            "then", "offline",
         }  # fmt: skip
         if unknown:
             raise LabelError(f"{where}: unknown keys {sorted(unknown)}")
@@ -170,6 +172,8 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
                     for j, w in enumerate(alt.get("writes", []))
                 )
             )
+        if raw.get("offline") and (writes or alternatives or raw.get("then") or reads):
+            raise LabelError(f"{where}: an offline turn can write or read nothing")
         turns.append(
             Turn(
                 id=f"{day.isoformat()}/{i}",
@@ -183,6 +187,7 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
                 then=tuple(
                     _write(w, f"{where} then {j}") for j, w in enumerate(raw.get("then", []))
                 ),
+                offline=bool(raw.get("offline", False)),
             )
         )
     if not turns:
@@ -201,9 +206,13 @@ def resolve(value: Any, ids: dict[str, int], where: str) -> Any:
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():
-            if k in ("product_id", "supersedes", "counting_weigh_in") and isinstance(v, str):
+            if k == "counting_weigh_in" and isinstance(v, str):
+                # Written by an earlier turn, it has an id; written in the same turn, the runner
+                # compares it by its weight (run.py), and the server refuses a name left as is.
+                out[k] = ids.get(v, v)
+            elif k in ("product_id", "supersedes") and isinstance(v, str):
                 if v not in ids:
-                    raise LabelError(f"{where}: no product or weigh-in named {v!r}")
+                    raise LabelError(f"{where}: no product named {v!r} in the seeded catalog")
                 out[k] = ids[v]
             else:
                 out[k] = resolve(v, ids, where)
@@ -211,3 +220,20 @@ def resolve(value: Any, ids: dict[str, int], where: str) -> Any:
     if isinstance(value, list):
         return [resolve(v, ids, where) for v in value]
     return value
+
+
+def weigh_in_name(write: Write, turn_at: datetime, time_zone: ZoneInfo) -> str:
+    """The name a label gives a weigh-in: the local time it was measured."""
+    raw = write.args.get("measured_at")
+    at = datetime.fromisoformat(str(raw)) if raw else turn_at
+    return f"weigh-in {at.astimezone(time_zone):%H:%M}"
+
+
+def weigh_in_weights(label: DayLabel, time_zone: ZoneInfo) -> dict[str, float]:
+    """Each labelled weigh-in's weight by its name, for comparing a choice of weigh-in."""
+    out = {}
+    for turn in label.turns:
+        for write in turn.writes:
+            if write.tool == "log_body_measurement":
+                out[weigh_in_name(write, turn.at, time_zone)] = float(write.args["weight_kg"])
+    return out

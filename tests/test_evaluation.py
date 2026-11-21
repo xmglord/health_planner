@@ -266,4 +266,4 @@ def test_the_check_reports_a_write_the_server_refuses(
         encoding="utf-8",
     )  # fmt: skip
     assert main([*good[:3], str(bad)]) == 1
-    assert "no product or weigh-in named 'Pastel prueba'" in capsys.readouterr().out
+    assert "no product named 'Pastel prueba'" in capsys.readouterr().out

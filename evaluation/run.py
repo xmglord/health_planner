@@ -28,7 +28,15 @@ import sqlalchemy as sa
 from mcp import Client
 
 from evaluation.check import CUTOFF, TIME_ZONE, fresh_database, settings_for
-from evaluation.labels import WRITE_TOOLS, DayLabel, LabelError, Turn, load, resolve
+from evaluation.labels import (
+    WRITE_TOOLS,
+    DayLabel,
+    LabelError,
+    Turn,
+    load,
+    resolve,
+    weigh_in_weights,
+)
 from evaluation.replay import replay
 from evaluation.scoring import Call, TurnScore, by_product, score_turn, sources
 from evaluation.seed import seed
@@ -42,6 +50,8 @@ in Spanish; answer in Spanish, briefly. Each user message starts with its local 
 brackets. Every figure (totals, what remains, stock) comes from a tool result: never add up or \
 estimate numbers yourself. Log what the user reports; a question alone writes nothing."""
 MAX_STEPS = 16
+# What a call returns in an offline turn: the connector outage of 2026-11-13 (R6.6c).
+OFFLINE = "connector unreachable: 503 Service Unavailable"
 # Per million tokens: input, output, cache read, cache write (5 minutes). From the claude-api
 # reference read on 2026-11-21; a cache write costs 1.25 times the input.
 PRICES = {
@@ -215,6 +225,8 @@ async def run_turn(
             system = SYSTEM + "\n\nThe server's instructions:\n" + (client.instructions or "")
 
             async def call(tool: str, args: dict[str, Any]) -> Call:
+                if turn.offline:  # the connector is down: nothing reaches the server (R6.6c)
+                    return Call(tool, args, True, OFFLINE)
                 result = await client.call_tool(tool, args)
                 body: Any = result.structured_content
                 if body is None:
@@ -231,6 +243,7 @@ async def run_turn(
     try:
         with engine.connect() as conn:
             plan_items = {r.id: r.product_id for r in conn.execute(sa.select(schema.plan_item))}
+            weighed = {r.id: r.weight_kg for r in conn.execute(sa.select(schema.body_measurement))}
     finally:
         engine.dispose()
     known: set[float] = set()
@@ -244,9 +257,26 @@ async def run_turn(
         tuple({"tool": w.tool, "args": resolve(w.args, ids, where)} for w in alt)
         for alt in turn.alternatives
     )
+    by_name = weigh_in_weights(label, TIME_ZONE)
+
+    def weigh_in(v: Any) -> Any:  # a chosen weigh-in, compared by its weight, not its id
+        w = by_name.get(v) if isinstance(v, str) else weighed.get(v)
+        return f"{w} kg" if w is not None else v
+
+    def by_weight(args: dict[str, Any]) -> dict[str, Any]:
+        if "counting_weigh_in" not in args:
+            return args
+        return args | {"counting_weigh_in": weigh_in(args["counting_weigh_in"])}
+
+    resolved = tuple({**w, "args": by_weight(w["args"])} for w in resolved)
+    alternatives = tuple(
+        tuple({**w, "args": by_weight(w["args"])} for w in a) for a in alternatives
+    )
+    calls = [Call(c.tool, by_weight(c.args), c.is_error, c.result)
+             for c in by_product(run.calls, plan_items)]  # fmt: skip
     turn_day = label.day
-    score = score_turn(resolved, alternatives, by_product(run.calls, plan_items), run.reply,
-                       known, turn_day, WRITE_TOOLS, turn.reads)  # fmt: skip
+    score = score_turn(resolved, alternatives, calls, run.reply, known, turn_day, WRITE_TOOLS,
+                       turn.reads)  # fmt: skip
     return run, score
 
 

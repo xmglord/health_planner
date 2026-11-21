@@ -8,8 +8,16 @@ from typing import Any
 import pytest
 
 from evaluation.check import CUTOFF, TIME_ZONE
-from evaluation.labels import WRITE_TOOLS, load
-from evaluation.run import ScriptedBackend, conversation, report, run_day
+from evaluation.labels import WRITE_TOOLS, LabelError, load
+from evaluation.run import (
+    OFFLINE,
+    ScriptedBackend,
+    TurnRun,
+    Usage,
+    conversation,
+    report,
+    run_day,
+)
 from evaluation.scoring import Call, by_product, figures, score_turn, unsourced
 from health_planner.importer.run import plan
 from tests.import_data.make_workbooks import write
@@ -68,6 +76,79 @@ async def test_a_day_runs_turn_by_turn_and_is_scored(tmp_path: Path) -> None:
     # Teacher forcing: turn 3's waste never reached turn 4, which starts from the labels.
     text = report(records, "scripted", "medium", __import__("datetime").datetime(2026, 11, 21))
     assert "Tool choice (R6.7) | 4/5 = 80.0%" in text
+
+
+OUTAGE = """
+day = "2026-08-17"
+new_products = []
+
+[[turns]]
+at = "07:40"
+message = "88.0 kg"
+offline = true
+
+[[turns]]
+at = "08:00"
+message = "Me volví a pesar: 87.6 kg, esa es la buena"
+offline = true
+
+[[turns]]
+at = "10:00"
+message = "Ya volvieron los conectores"
+[[turns.writes]]
+tool = "log_body_measurement"
+args = { weight_kg = 88.0, measured_at = "2026-08-17T07:40:00-06:00" }
+[[turns.writes]]
+tool = "log_body_measurement"
+args = { weight_kg = 87.6, measured_at = "2026-08-17T08:00:00-06:00" }
+[[turns.writes]]
+tool = "update_day"
+args = { counting_weigh_in = "weigh-in 08:00" }
+"""
+
+
+class CatchUp(ScriptedBackend):
+    """Tries to write while offline, then logs late in its own order and picks by the id."""
+
+    async def turn(self, system: str, tools: list[dict[str, Any]],
+                   messages: list[dict[str, Any]], call: Any) -> Any:  # fmt: skip
+        if self.current != "2026-08-17/3":
+            c = await call("log_body_measurement", {"weight_kg": 88.0, "key": "early-weigh"})
+            return TurnRun([c], "No me pude conectar.", Usage(), "end_turn")
+        later = await call(
+            "log_body_measurement",
+            {"weight_kg": 87.6, "key": "late-weigh-2", "measured_at": "2026-08-17T14:02:00Z"},
+        )  # 08:02 local: close enough
+        first = await call("log_body_measurement", {"weight_kg": 88.0, "key": "late-weigh-1",
+                           "measured_at": "2026-08-17T07:40:00-06:00"})  # fmt: skip
+        assert not later.is_error, later.result
+        pick = await call("update_day", {"key": "pick-weigh", "counting_weigh_in":
+                                         later.result["measurement"]["id"]})  # fmt: skip
+        return TurnRun([later, first, pick], "Listo, todo registrado.", Usage(), "end_turn")
+
+
+@pytest.mark.anyio
+async def test_an_outage_refuses_every_call_and_the_late_log_is_scored(tmp_path: Path) -> None:
+    despensa, registro = write(tmp_path / "wb")
+    path = tmp_path / "day.toml"
+    path.write_text(OUTAGE, encoding="utf-8")
+    label = load(path, TIME_ZONE, CUTOFF)
+    records = await run_day(plan(despensa, registro, OVERRIDES), label, CatchUp({}),
+                            tmp_path / "work")  # fmt: skip
+    s = [r.score for r in records]
+    assert [x["refused"] for x in s[:2]] == [[f"log_body_measurement: {OFFLINE}"]] * 2
+    assert not s[0]["no_write_violation"]  # a refused call wrote nothing
+    # Another order and another id than the label's, the same weigh-in chosen by its weight.
+    assert s[2]["tool_choice"]
+    assert s[2]["args_matched"] == s[2]["args_total"], s[2]["mismatches"]
+
+
+def test_an_offline_turn_cannot_hold_writes(tmp_path: Path) -> None:
+    path = tmp_path / "day.toml"
+    path.write_text(OUTAGE.replace('at = "10:00"', 'at = "10:00"\noffline = true'),
+                    encoding="utf-8")  # fmt: skip
+    with pytest.raises(LabelError, match="an offline turn can write or read nothing"):
+        load(path, TIME_ZONE, CUTOFF)
 
 
 def test_earlier_turns_are_given_as_text() -> None:

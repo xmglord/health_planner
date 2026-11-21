@@ -981,6 +981,13 @@ names, not the images.
   to the sheet without asking, so the user never confirmed them; without that confirmation
   (R1.8) every later turn that buys, plans or logs them would be refused. The proposal is scored
   in its turn; the confirmation, and what the user's yes would have led to, is not.
+- **R6.6c** *(2026-11-21, labelling 2026-11-13, decided by the user)* A turn may be **offline**:
+  the connector was down, as on 2026-11-13 from about 07:30 to 10:40. The model sees the same
+  tools, and every call it makes fails as the outage did (`503`), so nothing is written. Such a
+  turn labels no writes; what it reported is written in the first turn back online, with the
+  times it happened (a weigh-in's `measured_at`, matched within five minutes), which is S3
+  step 2's late logging. A weigh-in chosen to count is compared by its weight, since its id
+  depends on the order the model writes in.
 
 ### 6.3 Metrics and pass thresholds
 
