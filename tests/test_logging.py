@@ -270,6 +270,12 @@ async def test_energy_the_macros_cannot_explain_warns(engine: sa.Engine) -> None
 
 
 async def test_a_transcription_error_fixes_history(engine: sa.Engine, ids: dict[str, int]) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            sa.insert(t.inventory_movement).values(
+                product_id=ids["egg"], kind="purchase", quantity=1800, occurred_at=NOW
+            )
+        )
     await ok(engine, "log_intake", meal="breakfast", items=[egg(100, product_id=ids["egg"])],
              key="hist-1-key", day=DAY.isoformat())  # fmt: skip
     fixed = await ok(
@@ -281,6 +287,9 @@ async def test_a_transcription_error_fixes_history(engine: sa.Engine, ids: dict[
     assert confirmed["days_changed"] == [DAY.isoformat()]
     day = await ok(engine, "get_day", day=DAY.isoformat())
     assert day["totals"]["kcal"]["value"] == pytest.approx(155)  # past entries resolve to the fix
+    # What is on hand moves too: it was always the corrected product (2026-10-31's rib eye).
+    assert stock(engine, ids["egg"]) == pytest.approx(0)
+    assert stock(engine, fixed["product"]["id"]) == pytest.approx(1700)
 
 
 async def test_a_changed_label_keeps_history_and_moves_stock(

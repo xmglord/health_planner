@@ -392,8 +392,10 @@ R2.13)
 - Marks it `confirmed`; from then on it can be planned, logged and bought. Returns the product.
 - For a correction, it also supersedes the old product. With `transcription_error`, past entries
   resolve to the corrected values, closed days included, and the result lists the days whose
-  totals changed. With `label_changed`, past entries keep the old values, and stock, plans and
-  templates move to the new product.
+  totals changed. With `label_changed`, past entries keep the old values. Whatever the reason,
+  stock, pending plans and templates move to the new product *(2026-11-21, labelling
+  2026-10-31: a transcription error left the stock on the old row, so the corrected product
+  read negative)*.
 
 ### 2.6 Inventory
 

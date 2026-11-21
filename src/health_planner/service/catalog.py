@@ -204,7 +204,7 @@ def _move_stock(conn: sa.Connection, old: sa.Row[Any], new: sa.Row[Any], now: da
         grams = mass.mass_g
         moved = convert(to_product(new).conversions, Quantity(grams, "g", "as_sold")).stock_quantity
         moved = moved if on_hand > 0 else -moved
-    note = f"label changed: product {old.id} superseded by {new.id}"
+    note = f"corrected ({new.correction_reason}): product {old.id} superseded by {new.id}"
     conn.execute(
         sa.insert(t.inventory_movement).values(
             product_id=old.id, kind="adjustment", quantity=-on_hand, occurred_at=now, note=note
@@ -272,11 +272,13 @@ def confirm_product(
             .values(superseded_by=product_id, supersede_reason=row.correction_reason)
         )
         new = conn.execute(sa.select(t.product).where(t.product.c.id == product_id)).one()
-        if row.correction_reason in FIXES_HISTORY:
+        if row.correction_reason in FIXES_HISTORY:  # history resolves to the corrected row
             days_changed = _days_resolving_to(conn, product_id)
-        else:  # label_changed or recategorized: history keeps the old row
-            _move_stock(conn, old, new, now)
-            _move_plans(conn, old.id, product_id, today)
+        # Whatever the reason, what is on hand and what is planned is the corrected product: a
+        # cut taken for a New York was a rib eye all along (2026-10-31), and stock left on the
+        # old row would read as a negative stock on the new one.
+        _move_stock(conn, old, new, now)
+        _move_plans(conn, old.id, product_id, today)
     final = conn.execute(sa.select(t.product).where(t.product.c.id == product_id)).one()
     return models.ConfirmResult(
         product=product_out(final),
