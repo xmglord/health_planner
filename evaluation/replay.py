@@ -41,8 +41,10 @@ async def replay(
     label: DayLabel,
     ids: dict[str, int],
     turns: Iterable[int] | None = None,
+    instead: tuple[int, tuple[Write, ...]] | None = None,
 ) -> None:
-    """The setup, then the writes of the given turns (1-based; every turn when None)."""
+    """The setup, then the writes of the given turns (1-based; every turn when None). With
+    `instead`, turn n applies those writes, one of its alternatives, in place of its own."""
     start = label.start(settings.time_zone, settings.day_cutoff)
     for i, write in enumerate(label.setup):
         where = f"{label.day} setup {i}"
@@ -51,6 +53,7 @@ async def replay(
     for n, turn in enumerate(label.turns, start=1):
         if chosen is not None and n not in chosen:
             continue
-        for i, write in enumerate(turn.writes):
+        writes = instead[1] if instead is not None and instead[0] == n else turn.writes
+        for i, write in enumerate(writes):
             where = f"{turn.id} write {i}"
             await call(engine, settings, turn.at, write, ids, key_for(turn.id, i), where)

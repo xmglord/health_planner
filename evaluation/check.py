@@ -9,6 +9,7 @@ time. A label the server refuses is reported with the write that failed.
 
 import argparse
 import asyncio
+import logging
 import os
 import sys
 import tempfile
@@ -19,7 +20,7 @@ from zoneinfo import ZoneInfo
 from alembic import command
 from alembic.config import Config
 
-from evaluation.labels import DayLabel, LabelError, load
+from evaluation.labels import DayLabel, LabelError, Write, load
 from evaluation.replay import replay
 from evaluation.seed import seed
 from health_planner.config import Settings
@@ -56,14 +57,27 @@ def fresh_database(path: Path) -> str:
     return url
 
 
-def check_day(import_plan: Plan, label: DayLabel, work: Path) -> None:
-    url = fresh_database(work / f"{label.day}.db")
+def _run(
+    import_plan: Plan, label: DayLabel, path: Path, turns: list[int] | None,
+    instead: tuple[int, tuple[Write, ...]] | None,
+) -> None:  # fmt: skip
+    url = fresh_database(path)
     engine = create_engine(url)
     try:
         ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
-        asyncio.run(replay(engine, settings_for(url), label, ids))
+        asyncio.run(replay(engine, settings_for(url), label, ids, turns, instead))
     finally:
         engine.dispose()
+
+
+def check_day(import_plan: Plan, label: DayLabel, work: Path) -> None:
+    """The whole day as labelled, then each alternative in its own database, after the turns
+    before it as labelled."""
+    _run(import_plan, label, work / f"{label.day}.db", None, None)
+    for n, turn in enumerate(label.turns, start=1):
+        for k, writes in enumerate(turn.alternatives):
+            path = work / f"{label.day}_turn{n}_alt{k}.db"
+            _run(import_plan, label, path, list(range(1, n + 1)), (n, writes))
 
 
 def main(argv: list[str]) -> int:
@@ -74,6 +88,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("labels", type=Path, nargs="+")
     parser.add_argument("--work", type=Path, help="keep the seeded databases here")
     a = parser.parse_args(argv)
+    logging.getLogger("alembic").setLevel(logging.WARNING)  # one migration per database
     import_plan = plan(a.despensa, a.registro, a.overrides)
     if not import_plan.clean:
         print("the import has needs_decision rows; settle them first")
@@ -91,8 +106,9 @@ def main(argv: list[str]) -> int:
                 print(f"FAIL {path.name}: {e}")
                 continue
             writes = sum(len(t.writes) for t in label.turns)
+            alternatives = sum(len(t.alternatives) for t in label.turns)
             print(f"ok   {path.name}: {len(label.turns)} turns, {writes} writes, "
-                  f"{len(label.setup)} setup")  # fmt: skip
+                  f"{alternatives} alternatives, {len(label.setup)} setup")  # fmt: skip
     return 1 if failed else 0
 
 

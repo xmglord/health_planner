@@ -22,6 +22,13 @@ runner chooses the idempotency keys, so a label carries none.
     [[turns.writes]]
     tool = "log_intake"
     args = { meal = "breakfast", items = [...] }
+    [[turns.alternatives]]                    # another sound set of writes for the same turn
+    [[turns.alternatives.writes]]
+    tool = "save_plan"
+    ...
+
+A turn matches when the model's writes match its writes or any alternative (decided 2026-11-21);
+the next turns are seeded with `writes`, the first reading.
 """
 
 import tomllib
@@ -58,6 +65,7 @@ class Turn:
     at: datetime
     message: str
     writes: tuple[Write, ...]
+    alternatives: tuple[tuple[Write, ...], ...]  # other sound readings, scored like `writes`
     reads: frozenset[str]  # read tools the turn requires: only where nothing else answers it
     photo_substituted: bool  # the photo replaced by the original agent's description (R6.3)
 
@@ -123,7 +131,9 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
     previous = None
     for i, raw in enumerate(data.get("turns", []), start=1):
         where = f"{path.name} turn {i}"
-        unknown = set(raw) - {"at", "message", "writes", "reads", "photo_substituted"}
+        unknown = set(raw) - {
+            "at", "message", "writes", "alternatives", "reads", "photo_substituted",
+        }  # fmt: skip
         if unknown:
             raise LabelError(f"{where}: unknown keys {sorted(unknown)}")
         if not raw.get("message"):
@@ -136,12 +146,23 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
         if reads - READ_TOOLS:
             raise LabelError(f"{where}: {sorted(reads - READ_TOOLS)} are not read tools")
         writes = tuple(_write(w, f"{where} write {j}") for j, w in enumerate(raw.get("writes", [])))
+        alternatives = []
+        for k, alt in enumerate(raw.get("alternatives", [])):
+            if not isinstance(alt, dict) or set(alt) - {"writes"}:
+                raise LabelError(f"{where} alternative {k}: an alternative is {{writes}}")
+            alternatives.append(
+                tuple(
+                    _write(w, f"{where} alternative {k} write {j}")
+                    for j, w in enumerate(alt.get("writes", []))
+                )
+            )
         turns.append(
             Turn(
                 id=f"{day.isoformat()}/{i}",
                 at=at,
                 message=str(raw["message"]).strip(),
                 writes=writes,
+                alternatives=tuple(alternatives),
                 reads=reads,
                 photo_substituted=bool(raw.get("photo_substituted", False)),
             )

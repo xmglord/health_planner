@@ -401,6 +401,8 @@ All four write movements (I7) and return the product's new stock (R1.4).
 
 **`recount(product_id, counted, key)`** (R1.5)
 - An `adjustment` movement for the difference, with `recount_difference` past the threshold.
+- `counted` may be 0, "none left", the commonest count ("se acabó"); a negative count is
+  `invalid_argument` *(2026-11-21, slice 7a: the pilot's label of 2026-11-16 needed it)*.
   Used in S2 step 8 and at cutover.
 
 **`record_stock_out(product_id, quantity | all, reason, key)`**
@@ -560,7 +562,7 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
 | `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
 | `solver` | 8 | 0 | S1 step 2 both ways, energy scaling a meal by one factor, a bound taking over, and the four `no_solution` reasons (added 2026-11-20, slice 3) |
-| `stock` | 15 | 2 | S5's purchase with a stated total and one off by a piece, a prepared purchase, a purchase with no state taken as sold (R3.16), the movement bound, S2's recount at +1 piece and one at +2, recounts in grams within and over 10%, S1's and S2's stock-outs, all of nothing, stock below zero, and two shopping lists (added 2026-11-20, slice 4) |
+| `stock` | 16 | 2 | S5's purchase with a stated total and one off by a piece, a prepared purchase, a purchase with no state taken as sold (R3.16), the movement bound, S2's recount at +1 piece and one at +2, a recount to zero (added 2026-11-21), recounts in grams within and over 10%, S1's and S2's stock-outs, all of nothing, stock below zero, and two shopping lists (added 2026-11-20, slice 4) |
 
 Not yet covered, and added with the work that needs them: the day boundary at the cutoff (I11).
 
@@ -958,8 +960,14 @@ names, not the images.
   only a read can answer.
 - **R6.6** Labels are drafted from the chat, where the original agent's actions and the user's
   corrections show what was meant, and reviewed by the user day by day, as the scenarios were
-  (decided 2026-11-20). No label carries a number that is not in the user's message or the
-  catalog.
+  (decided 2026-11-20). No label carries a number that is not in the user's message, the
+  catalog, or a tool result the model can read in that turn, such as the plan's 46 g scoop
+  (widened 2026-11-21 by the user, on the pilot's labels).
+- **R6.6a** *(2026-11-21)* A turn may list **alternatives**: other sets of writes that are just as
+  sound, such as logging an unplanned item directly or adding it to the plan and confirming it.
+  The turn matches when the model's writes match its writes or any alternative (R6.7 applies per
+  set); the next turns are seeded with the first reading. Each alternative is checked against
+  the server like the main writes.
 
 ### 6.3 Metrics and pass thresholds
 
