@@ -1,0 +1,117 @@
+"""The evaluation runner and its scoring (requirements §6.3, §6.5; slice 7b), without a model:
+a scripted backend makes the calls a model would."""
+
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from evaluation.check import CUTOFF, TIME_ZONE
+from evaluation.labels import WRITE_TOOLS, load
+from evaluation.run import ScriptedBackend, conversation, report, run_day
+from evaluation.scoring import Call, figures, score_turn, unsourced
+from health_planner.importer.run import plan
+from tests.import_data.make_workbooks import write
+
+HERE = Path(__file__).resolve().parent
+LABEL = HERE / "eval_data" / "day_synthetic.toml"
+OVERRIDES = HERE / "import_data" / "overrides_synthetic.toml"
+DAY = date(2026, 8, 17)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+def q(value: float, unit: str = "g") -> dict[str, Any]:
+    return {"value": value, "unit": unit}
+
+
+@pytest.mark.anyio
+async def test_a_day_runs_turn_by_turn_and_is_scored(tmp_path: Path) -> None:
+    despensa, registro = write(tmp_path / "wb")
+    import_plan = plan(despensa, registro, OVERRIDES)
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    weigh = ("log_body_measurement", {"weight_kg": 88.0, "key": "model-weigh-1"})
+    script: dict[str, tuple[list[tuple[str, dict[str, Any]]], str]] = {
+        # A duplicate: the same weigh-in twice with two keys (R6.9).
+        "2026-08-17/1": ([weigh, ("log_body_measurement", weigh[1] | {"key": "model-weigh-2"})],
+                         "Registrado: 88.0 kg."),
+        # The alternative reading: logged directly instead of confirming the plan.
+        "2026-08-17/2": ([("log_intake", {"meal": "breakfast", "key": "model-breakfast", "items": [
+            {"product_id": "Huevo prueba", "quantity": q(4, "piece"), "provenance": "weighed"},
+            {"product_id": "Leche prueba", "quantity": q(250, "ml"), "provenance": "weighed"},
+        ]})], "Listo."),
+        # A no-write turn with a write (R6.11).
+        "2026-08-17/3": ([("record_stock_out", {"product_id": "Huevo prueba", "reason": "waste",
+                                                "quantity": q(1, "piece"), "key": "model-waste"})],
+                         "De nada."),
+        # The required read, and a figure no tool returned (R6.10).
+        "2026-08-17/4": ([("get_day", {})], "Te faltan 1234.5 kcal."),
+        # The right tool with the wrong quantity (R6.8).
+        "2026-08-17/5": ([("record_stock_out", {"product_id": "Huevo prueba", "reason": "other_use",
+                                                "quantity": q(3, "piece"), "key": "model-out"})],
+                         "Quité 3 huevos."),
+    }  # fmt: skip
+    records = await run_day(import_plan, label, ScriptedBackend(script), tmp_path / "work")
+    s = [r.score for r in records]
+    assert [x["tool_choice"] for x in s] == [True, True, False, True, True]
+    assert s[0]["duplicates"] == 1
+    assert s[1]["chosen"] == 1  # matched the alternative
+    assert s[1]["args_matched"] == s[1]["args_total"]
+    assert s[2]["no_write_violation"]
+    assert s[3]["figures_unsourced"] == ["1234.5"]
+    assert s[4]["args_matched"] < s[4]["args_total"]
+    assert any("quantity.value" in m for m in s[4]["mismatches"])
+    # Teacher forcing: turn 3's waste never reached turn 4, which starts from the labels.
+    text = report(records, "scripted", "medium", __import__("datetime").datetime(2026, 11, 21))
+    assert "Tool choice (R6.7) | 4/5 = 80.0%" in text
+
+
+def test_earlier_turns_are_given_as_text() -> None:
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    msgs = conversation(label, 3)
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user", "assistant", "user"]
+    assert msgs[0]["content"].startswith("[lunes 2026-08-17 07:40] 88.0 kg")
+    assert msgs[-1]["content"].endswith("Gracias")
+
+
+def score(writes: list[dict[str, Any]], calls: list[Call], reply: str = "") -> Any:
+    return score_turn(tuple(writes), (), calls, reply, set(), DAY, WRITE_TOOLS)
+
+
+def test_an_estimate_matches_on_its_confidence_not_its_value() -> None:
+    label = [
+        {
+            "tool": "log_intake",
+            "args": {
+                "meal": "snack",
+                "items": [
+                    {"product_id": 7, "quantity": q(10), "provenance": "estimated_description"}
+                ],
+            },
+        }
+    ]
+    model = Call("log_intake", {"meal": "snack", "key": "k", "items": [
+        {"product_id": 7, "quantity": q(15), "provenance": "estimated_photo", "confidence": 0.7}]},
+        False, {})  # fmt: skip
+    s = score(label, [model])
+    assert s.args_matched == s.args_total
+
+
+def test_the_day_defaults_to_the_turn_and_a_refusal_is_no_write() -> None:
+    label = [{"tool": "update_day", "args": {"close": True}}]
+    explicit = Call("update_day", {"close": True, "day": "2026-08-17", "key": "k"}, False, {})
+    assert score(label, [explicit]).args_matched == 1
+    refused = Call("update_day", {"close": True, "key": "k"}, True, "invalid_argument")
+    s = score(label, [refused])
+    assert not s.tool_choice
+    assert s.refused == ["update_day: invalid_argument"]
+
+
+def test_figures_read_thousands_and_decimals() -> None:
+    assert [f[0] for f in figures("Cierras en 2,138 kcal y 174.9 g, a las 07:40")] == [2138, 174.9]
+    assert unsourced("Llevas 174.9 g y 2,138 kcal", {174.92, 2138.1}) == []
+    assert unsourced("Llevas 175 g", {174.4}) == ["175"]

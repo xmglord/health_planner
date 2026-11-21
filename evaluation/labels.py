@@ -68,6 +68,7 @@ class Turn:
     alternatives: tuple[tuple[Write, ...], ...]  # other sound readings, scored like `writes`
     reads: frozenset[str]  # read tools the turn requires: only where nothing else answers it
     photo_substituted: bool  # the photo replaced by the original agent's description (R6.3)
+    reply: str | None  # the original agent's answer, given as text to the turns after it (R6.17)
 
 
 @dataclass(frozen=True)
@@ -132,7 +133,7 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
     for i, raw in enumerate(data.get("turns", []), start=1):
         where = f"{path.name} turn {i}"
         unknown = set(raw) - {
-            "at", "message", "writes", "alternatives", "reads", "photo_substituted",
+            "at", "message", "writes", "alternatives", "reads", "photo_substituted", "reply",
         }  # fmt: skip
         if unknown:
             raise LabelError(f"{where}: unknown keys {sorted(unknown)}")
@@ -165,6 +166,7 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
                 alternatives=tuple(alternatives),
                 reads=reads,
                 photo_substituted=bool(raw.get("photo_substituted", False)),
+                reply=str(raw["reply"]).strip() if raw.get("reply") else None,
             )
         )
     if not turns:

@@ -5,3 +5,5 @@ ruff==0.17.5
 mypy==2.4.1
 pip-tools==7.6.2
 types-openpyxl==3.1.5.20261017
+# The evaluation runner's API backend (requirements R6.17); dev only, never in the image.
+anthropic==2.8.0
