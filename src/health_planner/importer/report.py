@@ -43,7 +43,7 @@ def _fmt(value: Any) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
-def render(sections: dict[str, list[Line]], extra: list[str]) -> str:
+def render(sections: dict[str, list[Line]], extra: list[str], tail: tuple[str, ...] = ()) -> str:
     lines = ["# Import review report", ""]
     every = [line for group in sections.values() for line in group]
     actions = Counter(line.action for line in every)
@@ -63,4 +63,5 @@ def render(sections: dict[str, list[Line]], extra: list[str]) -> str:
                 f"| {line.ref} | {_fmt(line.subject)} | {line.action} | {', '.join(line.defects)} "
                 f"| {changes} | {'<br>'.join(_fmt(d) for d in line.decisions)} |"
             )
+    lines += list(tail)
     return "\n".join(lines) + "\n"

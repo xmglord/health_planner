@@ -30,7 +30,9 @@
 - 6 days with a legacy summary each (D9)
 - 2 target sets
 - 5 body measurements
+- 3 opening balances (R4.7)
 - Clean: yes
+- Recount: ready
 
 ## Products (Despensa, Productos)
 
@@ -73,3 +75,20 @@
 | Composición Corporal!4 | 2026-08-15 | dropped | D4 |  |  |
 | Composición Corporal!5 | 2026-08-16 | transformed | D15, D18 | condition: Ayunas post-baño (otra superficie) → morning, after the bathroom, another floor<br>measurements: 1 → 2 |  |
 | Composición Corporal!6 | 2026-08-17 | transformed | D15 | condition: Ayunas post-baño → morning, after the bathroom |  |
+
+## Recount (Despensa, Inventario; R4.7)
+
+The sheet column is a reminder, never a value (D10). Opening balances are in the product's unit, as sold.
+
+| Product | Unit | Sheet | Count | Opening balance | Status |
+|---|---|---|---|---|---|
+| Leche prueba | ml | 2000 ml (2 cartones) | 1 package | 1000 | counted |
+| Huevo prueba | piece | 12 pza (12 piezas) | 10 piece | 10 | counted |
+| Camarón prueba | g | 0 g (Se acabó) |  | 0 | blank: zero |
+| Tilapia prueba | g |  | 400 g | 400 | counted |
+| Gelatina prueba | g |  |  | 0 | blank: zero |
+| Pan prueba | g | 300 g (Medio paquete); 610 g (Paquete cerrado) | 0 g | 0 | counted |
+| Limón prueba | piece |  |  | 0 | blank: zero |
+| Pastel prueba | g | 0 g |  | 0 | blank: zero |
+
+Inventario rows that name no imported product (not imported, D10): Arroz prueba

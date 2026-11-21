@@ -3,11 +3,13 @@
 python -m health_planner              # migrate and serve on port 8000
 python -m health_planner revoke-all   # revoke every token (R5.9)
 python -m health_planner ops-check daily|weekly   # run one replication check now and ping
-python -m health_planner import DESPENSA REGISTRO [OVERRIDES] --report PATH   # dry run (§4.2)
+python -m health_planner import DESPENSA REGISTRO [OVERRIDES] --report PATH [--recount CSV]
+    # the dry run (§4.2); with --apply --cutover YYYY-MM-DD it writes to DATABASE_URL
 """
 
 import asyncio
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -26,20 +28,56 @@ ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
 def import_command(args: list[str]) -> int:
+    import argparse
+    from datetime import UTC, date, datetime, time
+    from zoneinfo import ZoneInfo
+
+    from alembic.runtime.migration import MigrationContext
+    from alembic.script import ScriptDirectory
+
+    from health_planner.domain.errors import DomainError
+    from health_planner.importer.apply import ApplyError, apply
     from health_planner.importer.run import dry_run
 
-    if "--report" not in args:
-        print(__doc__)
-        return 2
-    i = args.index("--report")
-    report = Path(args[i + 1])
-    paths = [Path(a) for a in args[:i] + args[i + 2 :]]
-    if len(paths) not in (2, 3):
-        print(__doc__)
-        return 2
-    plan = dry_run(paths[0], paths[1], paths[2] if len(paths) == 3 else None, report)
-    print(f"report written to {report}; clean: {plan.clean}")
-    return 0 if plan.clean else 1
+    parser = argparse.ArgumentParser(prog="python -m health_planner import")
+    parser.add_argument("despensa", type=Path)
+    parser.add_argument("registro", type=Path)
+    parser.add_argument("overrides", type=Path, nargs="?")
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--recount", type=Path, help="the recount list (R4.7)")
+    parser.add_argument("--apply", action="store_true", help="write to DATABASE_URL (R4.2)")
+    parser.add_argument("--cutover", type=date.fromisoformat, help="day D, YYYY-MM-DD (§4.3)")
+    a = parser.parse_args(args)
+    if a.apply and (a.recount is None or a.cutover is None):
+        parser.error("--apply needs --recount and --cutover")
+    if a.apply and not a.recount.exists():
+        parser.error(f"{a.recount} does not exist: run the dry run first and fill it in")
+    plan = dry_run(a.despensa, a.registro, a.overrides, a.report, a.recount)
+    print(f"report written to {a.report}; clean: {plan.clean}; recount: {plan.recount.ready}")
+    if not a.apply:
+        return 0 if plan.clean and (a.recount is None or plan.recount.ready) else 1
+    engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:////data/health_planner.db"))
+    head = ScriptDirectory.from_config(Config(str(ALEMBIC_INI))).get_current_head()
+    with engine.connect() as conn:
+        current = MigrationContext.configure(conn).get_current_revision()
+    if current != head:
+        print(f"refused: the database is at revision {current}, not {head}; migrate it first")
+        return 1
+    try:
+        done = apply(
+            engine,
+            plan,
+            plan.recount,
+            a.cutover,
+            ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City")),
+            time.fromisoformat(os.environ.get("DAY_CUTOFF", "04:00")),
+            datetime.now(UTC),
+        )
+    except (ApplyError, DomainError) as e:
+        print(f"refused, nothing written: {e}")
+        return 1
+    print(f"applied: {done}")
+    return 0
 
 
 def main(argv: list[str]) -> int:

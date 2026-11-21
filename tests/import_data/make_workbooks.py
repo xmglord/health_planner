@@ -5,12 +5,14 @@ D4 (a 0 kcal day, a day without a weigh-in), D5 (a target change shown by one ty
 later), D7, D9, D11 (a yield with a stated thawed basis, one without, and a product valued
 prepared), D12 (blank carbohydrates), D13 (a source qualifier), D14 (an approximate
 presentation), D15 (a brand spelling and condition wordings), D16 (a blank row), D18 (a second
-weight in a note) and D19 (products counted in pieces).
+weight in a note) and D19 (products counted in pieces). Inventario, a reminder for the recount
+only (D10, R4.7), has a product on two rows, one sold out and a row naming no product.
 
     python tests/import_data/make_workbooks.py OUT_DIR
 
 After changing the importer on purpose, regenerate expected_report.md with a dry run of these
-workbooks and overrides_synthetic.toml, and review the diff like a vector change.
+workbooks, overrides_synthetic.toml and a copy of recount_synthetic.csv (the user's counts, filled
+in), and review the diff like a vector change.
 """
 
 import sys
@@ -20,7 +22,12 @@ from typing import Any
 
 import openpyxl
 
-from health_planner.importer.workbook import BODY_COLUMNS, DIET_COLUMNS, PRODUCT_COLUMNS
+from health_planner.importer.workbook import (
+    BODY_COLUMNS,
+    DIET_COLUMNS,
+    INVENTORY_COLUMNS,
+    PRODUCT_COLUMNS,
+)
 
 PRODUCTS: list[list[Any]] = [
     ["Leche prueba", "Marca A", "Base", "ml", "100 ml", 47, 5.4, 5.1, "Etiqueta", "1000 ml", 1, ""],
@@ -39,6 +46,16 @@ PRODUCTS: list[list[Any]] = [
     ["Pastel prueba", "Marca D de San Mateo", "Ocasional", "g", "100 g", 380, 5, None, "Estimado",
      None, 1, ""],
 ]  # fmt: skip
+
+INVENTORY: list[list[Any]] = [  # product, quantity, unit, detail
+    ["Leche prueba", 2000, "ml", "2 cartones"],
+    ["Huevo prueba", 12, "pza", "12 piezas"],
+    ["Camarón prueba", 0, "g", "Se acabó"],
+    ["Pan prueba", 300, "g", "Medio paquete"],
+    ["Pan prueba", 610, "g", "Paquete cerrado"],
+    ["Pastel prueba", 0, "g", None],
+    ["Arroz prueba", 1000, "g", "1 kg"],
+]
 
 DIET = [  # date, type, kcal, meta kcal, protein, meta protein
     ("2026-08-13", "Cardio", 2214, 2500, 181, 170),
@@ -72,6 +89,10 @@ def write(out: Path) -> tuple[Path, Path]:
     ws.append(list(PRODUCT_COLUMNS))
     for row in PRODUCTS:
         ws.append(row)
+    inventory = despensa.create_sheet("Inventario")
+    inventory.append(list(INVENTORY_COLUMNS))
+    for product, quantity, unit, detail in INVENTORY:
+        inventory.append([product, quantity, unit, detail, None, None, None])
     despensa_path = out / "despensa_synthetic.xlsx"
     despensa.save(despensa_path)
 
