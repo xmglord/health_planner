@@ -16,6 +16,7 @@ from health_planner.importer import recount
 from health_planner.importer.apply import Applied, ApplyError, apply, domain_rows
 from health_planner.importer.products import ProductRecord, _without_brand
 from health_planner.importer.run import Plan, dry_run
+from health_planner.service.day_view import day_view
 from tests.import_data.make_workbooks import write
 
 HERE = Path(__file__).resolve().parent / "import_data"
@@ -257,6 +258,25 @@ def test_apply_writes_everything(tmp_path: Path, engine: sa.Engine) -> None:
         assert [d.date for d in days if d.flag_atypical] == [date(2026, 8, 15)]
         weigh = conn.execute(sa.select(t.body_measurement)).all()
         assert all(m.measured_at is None for m in weigh)
+
+
+def test_an_imported_day_shows_its_legacy_summary(tmp_path: Path, engine: sa.Engine) -> None:
+    plan = _counted(tmp_path)
+    apply(engine, plan, plan.recount, CUTOVER, TZ, CUTOFF, NOW)
+    with engine.connect() as conn:
+        view = day_view(conn, date(2026, 8, 14))
+        after = day_view(conn, CUTOVER)
+    assert view.legacy_summary is not None
+    assert (view.legacy_summary.kcal, view.legacy_summary.protein_g) == (2468, 174)
+    assert view.totals["kcal"].value == 0  # entries only: the summary is not mixed in (D9)
+    assert view.remaining.model_dump() == {
+        "kcal": None,
+        "protein_g": None,
+        "protein_g_to_max": None,
+    }
+    assert view.target is not None
+    assert view.target.kcal == 2600
+    assert after.legacy_summary is None  # a backend day
 
 
 def test_apply_refuses_a_database_with_domain_rows(tmp_path: Path, engine: sa.Engine) -> None:

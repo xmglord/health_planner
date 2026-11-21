@@ -82,7 +82,8 @@ def build_server(
         day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
     ) -> DayView:
         """Everything about one diet day: target, plan, entries, totals with coverage, and what
-        remains."""
+        remains. A day before the backend was in use has no entries: its intake is
+        legacy_summary, the total the old sheets recorded."""
         with engine.connect() as conn:
             return day_view(conn, day or current_day())
 

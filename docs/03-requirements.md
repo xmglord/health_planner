@@ -253,6 +253,7 @@ R1.1):
 | `remaining` | `{kcal, protein_g, protein_g_to_max}` against the target and the protein ceiling, negative when over |
 | `unconfirmed_plan` | Planned items neither confirmed nor replaced (R1.12) |
 | `assumptions` | Every default the computation used, as `{code, entry}`, e.g. `density_defaulted` for a free drink counted at 1 g/ml (R1.15, R3.4) |
+| `legacy_summary` | Only on a day imported from the sheets: `{kcal, protein_g, provenance}` with provenance `legacy_llm_total` (D9). It stays apart from `totals`, which count entries only, and `remaining` is null on such a day, since the target would be compared with entries the day never had (added 2026-11-21, slice 6d) |
 
 **Warnings and errors.** A result can carry `warnings`, a list of `{code, message, details}`: the
 write happened, and something deserves the user's attention. An error means nothing was written;

@@ -35,6 +35,16 @@ class Remaining(BaseModel):
     protein_g_to_max: float | None = Field(description="Room left under the protein ceiling")
 
 
+class LegacySummary(BaseModel):
+    """A day imported from the sheets: its intake as the old flow recorded it (D9)."""
+
+    kcal: float | None
+    protein_g: float | None
+    provenance: Literal["legacy_llm_total"] = Field(
+        description="Summed by the old flow's model: not auditable, and kept apart from totals"
+    )
+
+
 class Assumption(BaseModel):
     """A default the computation used, and what it applies to: an entry, a pending plan line in
     a projection, or an item of an alternative (its index)."""
@@ -99,6 +109,12 @@ class DayState(BaseModel):
         description="Planned items neither confirmed nor replaced"
     )
     assumptions: list[Assumption] = Field(description="Every default the computation used")
+    legacy_summary: LegacySummary | None = Field(
+        default=None,
+        description="Only on a day imported from the sheets: what was eaten that day, as the "
+        "old flow recorded it. Totals there count entries only, so they are empty, and "
+        "remaining is null",
+    )
 
 
 class DayView(DayState):

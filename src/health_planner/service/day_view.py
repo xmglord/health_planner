@@ -195,6 +195,21 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
         ).all()
     ]
 
+    legacy = conn.execute(
+        sa.select(t.legacy_daily_summary).where(t.legacy_daily_summary.c.day == day)
+    ).one_or_none()
+    # An imported day's intake is its legacy summary, kept apart from the computed totals (D9):
+    # what remains against the target would compare the target with entries the day never had.
+    remaining = (
+        models.Remaining(kcal=None, protein_g=None, protein_g_to_max=None)
+        if legacy is not None
+        else models.Remaining(
+            kcal=total.remaining_kcal,
+            protein_g=total.remaining_protein_g,
+            protein_g_to_max=total.remaining_protein_g_to_max,
+        )
+    )
+
     return models.DayView(
         day=day,
         closed=bool(day_row and day_row.closed_at is not None),
@@ -207,10 +222,13 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
         energy_split=models.EnergySplit(
             measured=total.energy_measured_kcal, estimated=total.energy_estimated_kcal
         ),
-        remaining=models.Remaining(
-            kcal=total.remaining_kcal,
-            protein_g=total.remaining_protein_g,
-            protein_g_to_max=total.remaining_protein_g_to_max,
+        remaining=remaining,
+        legacy_summary=(
+            models.LegacySummary(
+                kcal=legacy.kcal, protein_g=legacy.protein_g, provenance=legacy.provenance
+            )
+            if legacy is not None
+            else None
         ),
         unconfirmed_plan=[p for p in plan if p.status == "pending"],
         assumptions=[
