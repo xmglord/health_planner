@@ -372,6 +372,10 @@ supersede (I8).
 - `replacement` is a full `Item`; `remove: true` supersedes the entry with nothing.
 - The old row is kept with `superseded_by`; its consumption movement is reversed by a new
   movement, never edited.
+- *(2026-11-21, labelling 2026-11-12 and 11-17)* A correction of an entry that confirmed a plan
+  line keeps the line confirmed: the replacement takes the link, and a removal marks the line
+  removed, as `removed: true` does in `confirm_planned`. Before, the line fell back to pending,
+  so the close listed it and a model could log it twice.
 - Returns `DayState`, the new entry, and the superseded one. Used in S5 step 5.
 
 ### 2.5 Catalog

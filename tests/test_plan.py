@@ -147,6 +147,34 @@ async def test_s1_confirmations_reach_the_scenario_total(
     assert state["unconfirmed_plan"] == []  # the bread was removed, everything else confirmed
 
 
+async def test_a_corrected_confirmation_stays_confirmed(
+    engine: sa.Engine, ids: dict[str, int]
+) -> None:
+    """2026-11-12: part of the confirmed milk went to the cat, so the entry is corrected; and
+    2026-11-17: the shake confirmed the night before was never taken, so it is removed. Neither
+    may leave its plan line pending, or the close lists it and a model may log it again."""
+    await plan_s1_day(engine, ids)
+    dinner = await ok(engine, "confirm_planned", day=DAY.isoformat(), meal="dinner",
+                      key="conf-dinner")  # fmt: skip
+    lunch = await ok(
+        engine, "confirm_planned", day=DAY.isoformat(), meal="lunch", key="conf-lunch",
+        adjustments=[
+            {"product_id": ids["burger"], "quantity": {"value": 238, "unit": "g"}},
+            {"product_id": ids["monterey"], "quantity": {"value": 31, "unit": "g"}},
+            {"product_id": ids["bun"], "quantity": {"value": 125, "unit": "g"}},
+        ],
+    )  # fmt: skip
+    burger = next(e for e in lunch["entries"] if e["product_id"] == ids["burger"])
+    fixed = await ok(engine, "correct_entry", entry_id=burger["id"], key="fix-burger",
+                     replacement={"product_id": ids["burger"], "provenance": "weighed",
+                                  "quantity": {"value": 200, "unit": "g"}})  # fmt: skip
+    assert fixed["new_entry"]["plan_item_id"] == burger["plan_item_id"]
+    removed = await ok(engine, "correct_entry", entry_id=dinner["entries"][0]["id"], remove=True,
+                       key="drop-shake")  # fmt: skip
+    pending = {line["meal"] for line in removed["state"]["unconfirmed_plan"]}
+    assert pending == {"breakfast"}  # only what was never confirmed
+
+
 async def test_a_weighed_line_is_not_confirmed_without_its_weight(
     engine: sa.Engine, ids: dict[str, int]
 ) -> None:

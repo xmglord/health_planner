@@ -5,6 +5,7 @@ A free item writes only the entry: it has no stock. A correction never edits a r
 replacement, points the old entry at it, and reverses the old movement with a new one (I8, R2.5).
 """
 
+import dataclasses
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -243,6 +244,10 @@ def correct_entry(
 
     new_id = None
     if prepared is not None:
+        if old.plan_item_id is not None:  # still the plan line it confirmed (2026-11-12's milk)
+            prepared = dataclasses.replace(
+                prepared, entry=prepared.entry | {"plan_item_id": old.plan_item_id}
+            )
         new_id = write_prepared(conn, prepared, old.day, old.meal, now)
         conn.execute(
             sa.update(t.intake_entry)
@@ -253,6 +258,12 @@ def correct_entry(
         conn.execute(
             sa.update(t.intake_entry).where(t.intake_entry.c.id == entry_id).values(removed_at=now)
         )
+        if old.plan_item_id is not None:  # not eaten after all, as a confirmation's `removed`
+            conn.execute(
+                sa.update(t.plan_item)
+                .where(t.plan_item.c.id == old.plan_item_id)
+                .values(removed_at=now)
+            )
 
     view = day_view(conn, old.day)
     products = {pid for _, pid in old_movement}
