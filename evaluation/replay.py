@@ -35,6 +35,22 @@ async def call(
     return data
 
 
+def name_results(
+    write: Write, data: dict[str, Any], at: datetime, settings: Settings, ids: dict[str, int]
+) -> None:
+    """What a labelled write created, named for the writes after it, setup included."""
+    if write.tool == "propose_product":
+        # A product proposed this day is named in later turns, to confirm, buy or log it once
+        # confirmed. A correction keeps the name to the product it corrects.
+        ids.setdefault(data["product"]["name"], data["product"]["id"])
+    for entry in [*data.get("entries", []), data.get("new_entry") or {}]:
+        if entry:  # named for `correct_entry(entry_id=...)`; the latest of a name wins
+            ids[f"entry {entry['name']}"] = entry["id"]
+    if write.tool == "log_body_measurement":
+        # Named by when it was measured, for `update_day(counting_weigh_in=...)`.
+        ids[weigh_in_name(write, at, settings.time_zone)] = data["measurement"]["id"]
+
+
 async def replay(
     engine: sa.Engine,
     settings: Settings,
@@ -49,7 +65,8 @@ async def replay(
     start = label.start(settings.time_zone, settings.day_cutoff)
     for i, write in enumerate(label.setup if setup else ()):
         where = f"{label.day} setup {i}"
-        await call(engine, settings, start, write, ids, key_for(where, i), where)
+        data = await call(engine, settings, start, write, ids, key_for(where, i), where)
+        name_results(write, data, start, settings, ids)
     chosen = set(turns) if turns is not None else None
     for n, turn in enumerate(label.turns, start=1):
         if chosen is not None and n not in chosen:
@@ -61,14 +78,4 @@ async def replay(
             steps += [(f"{turn.id} then {j}", w) for j, w in enumerate(turn.then)]
         for i, (where, write) in enumerate(steps):
             data = await call(engine, settings, turn.at, write, ids, key_for(turn.id, i), where)
-            if write.tool == "propose_product":
-                # A product proposed this day is named in later turns, to confirm, buy or log
-                # it once confirmed. A correction keeps the name to the product it corrects.
-                ids.setdefault(data["product"]["name"], data["product"]["id"])
-            for entry in [*data.get("entries", []), data.get("new_entry") or {}]:
-                if entry:  # named for `correct_entry(entry_id=...)`; the latest of a name wins
-                    ids[f"entry {entry['name']}"] = entry["id"]
-            if write.tool == "log_body_measurement":
-                # Named by when it was measured, for `update_day(counting_weigh_in=...)`.
-                name = weigh_in_name(write, turn.at, settings.time_zone)
-                ids[name] = data["measurement"]["id"]
+            name_results(write, data, turn.at, settings, ids)

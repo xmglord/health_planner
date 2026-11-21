@@ -297,6 +297,41 @@ async def test_an_entry_is_named_for_its_correction(
     assert [e.nutrients["kcal"] for e in view.entries if e.name == "Pastelito"] == [200]
 
 
+@pytest.mark.anyio
+async def test_an_entry_written_by_the_setup_is_named(
+    engine: sa.Engine, import_plan: Plan, tmp_path: Path
+) -> None:
+    text = LABEL.read_text(encoding="utf-8")
+    setup = text.index("[[setup]]")
+    path = tmp_path / "day.toml"
+    path.write_text(text[:setup] + """[[setup]]
+tool = "log_intake"
+[setup.args]
+day = "2026-08-16"
+meal = "dinner"
+[[setup.args.items]]
+name = "Pan de anoche"
+quantity = { value = 60, unit = "g" }
+provenance = "estimated_description"
+confidence = 0.7
+nutrients = { kcal = 160 }
+
+""" + text[setup:] + """
+[[turns]]
+at = "02:30"
+message = "Ayer no me comí ese pan de la cena"
+[[turns.writes]]
+tool = "correct_entry"
+args = { entry_id = "entry Pan de anoche", remove = true }
+""", encoding="utf-8")  # fmt: skip
+    label = load(path, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    await replay(engine, settings_for(str(engine.url)), label, ids)
+    with engine.connect() as conn:
+        view = day_view(conn, date(2026, 8, 16))
+    assert view.entries == []  # the setup's entry, removed by the later turn
+
+
 def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:
     from health_planner.api.models import CountIn
     from health_planner.service.inventory import recount
