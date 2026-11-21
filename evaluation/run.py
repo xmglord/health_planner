@@ -213,37 +213,11 @@ class TurnRecord:
     score: dict[str, Any] = field(default_factory=dict)
 
 
-async def run_turn(
-    url: str, label: DayLabel, n: int, ids: dict[str, int], backend: Backend
-) -> tuple[TurnRun, TurnScore]:
+def score_run(label: DayLabel, n: int, ids: dict[str, int], run: TurnRun, url: str) -> TurnScore:
+    """Turn n scored from what the model called and replied, against the label as it stands; the
+    database at `url` is the turn's copy after the model's writes. Shared by the runner and by
+    rescoring a saved run (rescore.py)."""
     turn = label.turns[n - 1]
-    engine = create_engine(url)
-    try:
-        server = build_server(settings_for(url), engine, now=lambda: turn.at)
-        async with Client(server) as client:
-            listed = await client.list_tools()
-            tools = sorted(
-                ({"name": t.name, "description": t.description or "",
-                  "input_schema": t.input_schema} for t in listed.tools),
-                key=lambda t: str(t["name"]),
-            )  # fmt: skip
-            system = SYSTEM + "\n\nThe server's instructions:\n" + (client.instructions or "")
-
-            async def call(tool: str, args: dict[str, Any]) -> Call:
-                if turn.offline:  # the connector is down: nothing reaches the server (R6.6c)
-                    return Call(tool, args, True, OFFLINE)
-                result = await client.call_tool(tool, args)
-                body: Any = result.structured_content
-                if body is None:
-                    body = " ".join(getattr(c, "text", "") for c in result.content)
-                return Call(tool, args, bool(result.is_error), body)
-
-            if isinstance(backend, ScriptedBackend):
-                backend.current, backend.ids = turn.id, ids
-            run = await backend.turn(system, tools, conversation(label, n), call)
-    finally:
-        engine.dispose()
-
     engine = create_engine(url)
     try:
         with engine.connect() as conn:
@@ -280,8 +254,42 @@ async def run_turn(
     calls = [Call(c.tool, by_weight(c.args), c.is_error, c.result)
              for c in by_product(run.calls, plan_items)]  # fmt: skip
     turn_day = label.day
-    score = score_turn(resolved, alternatives, calls, run.reply, known, turn_day, WRITE_TOOLS,
-                       turn.reads)  # fmt: skip
+    return score_turn(resolved, alternatives, calls, run.reply, known, turn_day, WRITE_TOOLS,
+                      turn.reads)  # fmt: skip
+
+
+async def run_turn(
+    url: str, label: DayLabel, n: int, ids: dict[str, int], backend: Backend
+) -> tuple[TurnRun, TurnScore]:
+    turn = label.turns[n - 1]
+    engine = create_engine(url)
+    try:
+        server = build_server(settings_for(url), engine, now=lambda: turn.at)
+        async with Client(server) as client:
+            listed = await client.list_tools()
+            tools = sorted(
+                ({"name": t.name, "description": t.description or "",
+                  "input_schema": t.input_schema} for t in listed.tools),
+                key=lambda t: str(t["name"]),
+            )  # fmt: skip
+            system = SYSTEM + "\n\nThe server's instructions:\n" + (client.instructions or "")
+
+            async def call(tool: str, args: dict[str, Any]) -> Call:
+                if turn.offline:  # the connector is down: nothing reaches the server (R6.6c)
+                    return Call(tool, args, True, OFFLINE)
+                result = await client.call_tool(tool, args)
+                body: Any = result.structured_content
+                if body is None:
+                    body = " ".join(getattr(c, "text", "") for c in result.content)
+                return Call(tool, args, bool(result.is_error), body)
+
+            if isinstance(backend, ScriptedBackend):
+                backend.current, backend.ids = turn.id, ids
+            run = await backend.turn(system, tools, conversation(label, n), call)
+    finally:
+        engine.dispose()
+
+    score = score_run(label, n, ids, run, url)
     return run, score
 
 

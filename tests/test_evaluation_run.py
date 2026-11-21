@@ -63,7 +63,7 @@ async def test_a_day_runs_turn_by_turn_and_is_scored(tmp_path: Path) -> None:
                                                 "quantity": q(3, "piece"), "key": "model-out"})],
                          "Quité 3 huevos."),
     }  # fmt: skip
-    records = await run_day(import_plan, label, ScriptedBackend(script), tmp_path / "work")
+    records = await run_day(import_plan, label, ScriptedBackend(script), tmp_path / "databases")
     s = [r.score for r in records]
     assert [x["tool_choice"] for x in s] == [True, True, False, True, True]
     assert s[0]["duplicates"] == 1
@@ -76,6 +76,14 @@ async def test_a_day_runs_turn_by_turn_and_is_scored(tmp_path: Path) -> None:
     # Teacher forcing: turn 3's waste never reached turn 4, which starts from the labels.
     text = report(records, "scripted", "medium", __import__("datetime").datetime(2026, 11, 21))
     assert "Tool choice (R6.7) | 4/5 = 80.0%" in text
+    # Rescoring the saved run against the same labels gives the same scores.
+    from dataclasses import asdict
+
+    from evaluation.rescore import rescore_day
+
+    saved = {r.id: asdict(r) for r in records}
+    again = await rescore_day(import_plan, label, saved, tmp_path, tmp_path / "rescore")
+    assert [r.score for r in again] == s
 
 
 OUTAGE = """
