@@ -593,7 +593,10 @@ def stock_view(p: Product, on_hand: float) -> dict:
 
 
 def _as_stock(p: Product, q: dict) -> float:
-    return convert(p, q["value"], q["unit"], q.get("state"), MAX_MOVEMENT_G)["stock_quantity"]
+    """A pantry quantity: as sold unless stated, since a purchase or a stock-out is what the
+    package says, not the basis state an intake defaults to (R1.16 is about eating)."""
+    state = q.get("state") or "as_sold"
+    return convert(p, q["value"], q["unit"], state, MAX_MOVEMENT_G)["stock_quantity"]
 
 
 def _piece_in_stock_units(p: Product) -> float | None:

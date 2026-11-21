@@ -45,8 +45,12 @@ def stock_view(p: ProductConversions, on_hand: float) -> StockView:
 
 
 def as_stock(p: ProductConversions, q: Quantity) -> float:
-    """A quantity in the product's unit, as sold, under the movement bound (R3.14)."""
-    return convert(p, q, MAX_MOVEMENT_G).stock_quantity
+    """A pantry quantity in the product's unit, as sold, under the movement bound (R3.14).
+    Without a state it is as sold: a purchase or a stock-out is what the package says, not
+    the basis state an intake defaults to (R3.16)."""
+    return convert(
+        p, Quantity(q.value, q.unit, q.state or "as_sold"), MAX_MOVEMENT_G
+    ).stock_quantity
 
 
 def _piece(p: ProductConversions) -> float | None:

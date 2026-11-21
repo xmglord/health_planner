@@ -1002,6 +1002,15 @@ def stock() -> dict:
             {"kind": "purchase", "quantity": quantity(408, "g", "prepared")},
         ),
         move_case(
+            "purchase_without_a_state_is_as_sold",
+            "Frozen shrimp bought by the bag weight, no state said: as sold, not the thawed basis",
+            "shrimp",
+            0,
+            {"kind": "purchase", "quantity": g(1000)},
+            "1000 g as sold, stock 1000 g; read as thawed it would have been 1000 / 0.85 = 1176.5 g",
+            {"movement": 1000, "stock": 1000},
+        ),
+        move_case(
             "purchase_over_the_movement_bound",
             "A purchase beyond 50 kg is refused (R3.14)",
             "egg",

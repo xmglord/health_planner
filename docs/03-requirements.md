@@ -500,7 +500,7 @@ from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
 
 A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
 that the reference agrees with every derivation, so the vectors do more than restate the reference.
-52 of the 81 cases carry one.
+53 of the 82 cases carry one.
 
 ### 3.2 Rules every implementation follows
 
@@ -559,7 +559,7 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
 | `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
 | `solver` | 8 | 0 | S1 step 2 both ways, energy scaling a meal by one factor, a bound taking over, and the four `no_solution` reasons (added 2026-11-20, slice 3) |
-| `stock` | 14 | 2 | S5's purchase with a stated total and one off by a piece, a prepared purchase, the movement bound, S2's recount at +1 piece and one at +2, recounts in grams within and over 10%, S1's and S2's stock-outs, all of nothing, stock below zero, and two shopping lists (added 2026-11-20, slice 4) |
+| `stock` | 15 | 2 | S5's purchase with a stated total and one off by a piece, a prepared purchase, a purchase with no state taken as sold (R3.16), the movement bound, S2's recount at +1 piece and one at +2, recounts in grams within and over 10%, S1's and S2's stock-outs, all of nothing, stock below zero, and two shopping lists (added 2026-11-20, slice 4) |
 
 Not yet covered, and added with the work that needs them: the day boundary at the cutoff (I11).
 
@@ -578,6 +578,9 @@ Not yet covered, and added with the work that needs them: the day boundary at th
   difference surfaces (the recount's 1-piece threshold would hide it); otherwise past 10% of the
   stated amount. The shopping list leaves out products with enough stock (R1.3), and counts
   negative stock as none.
+- **R3.16** *(2026-11-20, slice 5)* A purchase or stock-out quantity without a state is as sold:
+  it is what the package says. R1.16's default, the basis state, is for what is eaten. Found by
+  S4: 1 kg of frozen shrimp, read as thawed, had become 1,176.5 g of stock.
 
 ### 3.5 Findings for the architecture
 

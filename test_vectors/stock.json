@@ -105,6 +105,32 @@
       }
     },
     {
+      "id": "purchase_without_a_state_is_as_sold",
+      "description": "Frozen shrimp bought by the bag weight, no state said: as sold, not the thawed basis",
+      "input": {
+        "move": {
+          "product": "shrimp",
+          "on_hand": 0,
+          "op": {
+            "kind": "purchase",
+            "quantity": {
+              "value": 1000,
+              "unit": "g",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": 1000,
+        "stock": 1000,
+        "pieces": null,
+        "packages": 1.1111111111111112,
+        "warnings": []
+      },
+      "derivation": "1000 g as sold, stock 1000 g; read as thawed it would have been 1000 / 0.85 = 1176.5 g"
+    },
+    {
       "id": "purchase_over_the_movement_bound",
       "description": "A purchase beyond 50 kg is refused (R3.14)",
       "input": {
