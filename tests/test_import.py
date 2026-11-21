@@ -14,7 +14,7 @@ from health_planner.__main__ import main
 from health_planner.db import schema as t
 from health_planner.importer import recount
 from health_planner.importer.apply import Applied, ApplyError, apply, domain_rows
-from health_planner.importer.products import ProductRecord
+from health_planner.importer.products import ProductRecord, _without_brand
 from health_planner.importer.run import Plan, dry_run
 from tests.import_data.make_workbooks import write
 
@@ -72,6 +72,24 @@ def test_with_the_overrides_the_report_is_clean_and_stable(tmp_path: Path) -> No
     counting = [m for m in plan.measurements if m.day.isoformat() == "2026-08-16"]
     assert [(m.weight_kg, m.counts_for_day) for m in counting] == [(87.8, True), (88.1, False)]
     assert len([m for m in plan.measurements if m.day.isoformat() == "2026-08-17"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "brands", "out"),
+    [
+        ("Tocino Chimex", ("Chimex",), "Tocino"),
+        ("Pan casero Horno Santa Ana", ("Horno Santa Ana", "Horno de Santa Ana"),
+         "Pan casero"),
+        ("Bollos Horno de Santa Ana", ("Horno Santa Ana", "Horno de Santa Ana"),
+         "Bollos"),
+        ("Palomitas Act II extra mantequilla", ("Act II",), "Palomitas extra mantequilla"),
+        ("Buenatole vainilla", ("Buenatole",), "Buenatole vainilla"),  # the brand is the name
+        ("Galletas Saladitas", ("Gamesa",), "Galletas Saladitas"),
+        ("Pan", (None,), "Pan"),
+    ],
+)  # fmt: skip
+def test_a_name_drops_the_brand_it_repeats(name: str, brands: tuple[str], out: str) -> None:
+    assert _without_brand(name, *brands) == out
 
 
 def _product(plan: Plan, name: str) -> ProductRecord:
@@ -161,7 +179,7 @@ def test_the_dry_run_writes_the_recount_list(tmp_path: Path) -> None:
     assert all(r["count"] == "" for r in rows)
     status = {e.product: e.status for e in plan.recount.entries}
     # Blank is zero, unless the sheet shows stock (R4.7).
-    assert status["Camarón prueba"] == "zero"
+    assert status["Camarón prueba Marca B"] == "zero"
     assert {k for k, v in status.items() if v == "missing"} == {
         "Leche prueba",
         "Huevo prueba",
@@ -178,7 +196,7 @@ def test_a_later_dry_run_keeps_the_counts(tmp_path: Path) -> None:
     assert stock["Leche prueba"] == ("counted", 1000.0)  # one package of 1000 ml
     assert stock["Huevo prueba"] == ("counted", 10.0)
     assert stock["Pan prueba"] == ("counted", 0.0)  # counted zero settles a sheet with stock
-    assert stock["Camarón prueba"] == ("zero", 0.0)
+    assert stock["Camarón prueba Marca B"] == ("zero", 0.0)
     rows = {r["product"]: r for r in csv.DictReader((tmp_path / "c.csv").open(encoding="utf-8"))}
     assert (rows["Leche prueba"]["count"], rows["Leche prueba"]["count_unit"]) == ("1", "package")
 

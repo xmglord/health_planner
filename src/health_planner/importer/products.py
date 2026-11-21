@@ -42,6 +42,21 @@ def _number(value: Any) -> float | None:
     return float(value) if isinstance(value, int | float) else None
 
 
+def _without_brand(name: str, *brands: Any) -> str:
+    """The brand lives in its own column, so a name that repeats it drops it (decided by the
+    user 2026-11-20): "Tocino Chimex" is "Tocino", brand Chimex. Both the sheet's spelling and
+    the normalized one are removed. A name that starts with its brand is the product's own name
+    ("Buenatole vainilla") and stays whole."""
+    found = sorted({str(b) for b in brands if b}, key=len, reverse=True)
+    if any(name.lower().startswith(b.lower()) for b in found):
+        return name
+    out = name
+    for brand in found:
+        out = re.sub(rf"(?i)\s{re.escape(brand)}(?=\s|$)", " ", out)
+    out = " ".join(out.split())
+    return out or name
+
+
 def _without_the_liquid(cols: dict[str, Any], liquid: dict[str, Any], line: Line) -> None:
     """A label valued per mass prepared with a liquid the user replaces with another (D11):
     the batch the label describes is one package plus `liquid_g`, and the package alone is that
@@ -97,14 +112,15 @@ def transform(rows: list[Row], overrides: Overrides) -> tuple[list[ProductRecord
             line.action = "dropped"
             line.decisions.append("dropped by the overrides")
             continue
-        cols: dict[str, Any] = {"name": decision.get("name", name)}
-        line.change("name", name, cols["name"])
-
         brand = v["Marca"]
         brand_out = None if brand is None or str(brand) in NO_BRAND else str(brand)
         if brand_out in overrides.brands:
             brand_out = overrides.brands[brand_out]
             line.defect("D15")
+        cols: dict[str, Any] = {
+            "name": decision.get("name", _without_brand(name, brand, brand_out))
+        }
+        line.change("name", name, cols["name"])
         cols["brand"] = brand_out
         line.change("brand", brand, brand_out)
 

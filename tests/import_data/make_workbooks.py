@@ -4,10 +4,10 @@ Invented values, the real column layout, and at least one row per defect class o
 D4 (a 0 kcal day, a day without a weigh-in), D5 (a target change shown by one type a day
 later), D7, D9, D11 (a yield with a stated thawed basis, one without, a product valued
 prepared, and one valued prepared with a liquid the user replaces), D12 (blank carbohydrates),
-D13 (a source qualifier), D14 (an approximate presentation), D15 (a brand spelling and
-condition wordings), D16 (a blank row), D18 (a second weight in a note) and D19 (products
-counted in pieces). Inventario, a reminder for the recount only (D10, R4.7), has a product on
-two rows, one sold out and a row naming no product.
+D13 (a source qualifier), D14 (an approximate presentation), D15 (a brand spelling, a name that
+repeats its brand, and condition wordings), D16 (a blank row), D18 (a second weight in a note)
+and D19 (products counted in pieces). Inventario, a reminder for the recount only (D10, R4.7),
+has a product on two rows, one sold out and a row naming no product.
 
     python tests/import_data/make_workbooks.py OUT_DIR
 
@@ -34,8 +34,8 @@ PRODUCTS: list[list[Any]] = [
     ["Leche prueba", "Marca A", "Base", "ml", "100 ml", 47, 5.4, 5.1, "Etiqueta", "1000 ml", 1, ""],
     ["Huevo prueba", None, "Base", "pza", "1 pza", 77, 6.8, 0.5, "Estimado (pesado)",
      "~16 pza por kg", 1, "~61 g c/u con cáscara"],
-    ["Camarón prueba", "Marca B", "Base", "g", "100 g", 68, 17, None, "Etiqueta", "454 g", "~50%",
-     "Los valores los aplico por 100 g descongelado"],
+    ["Camarón prueba Marca B", "Marca B", "Base", "g", "100 g", 68, 17, None, "Etiqueta", "454 g",
+     "~50%", "Los valores los aplico por 100 g descongelado"],
     ["Tilapia prueba", "Marca B", "Base", "g", "100 g", 70.8, 17.7, 0, "Etiqueta", "500 g", 0.8,
      "Congelada con agua"],
     ["Gelatina prueba", "Marca C", "Base", "g", "100 g", 41.3, 4.4, None, "Etiqueta", "20 g", 1,
@@ -53,7 +53,7 @@ PRODUCTS: list[list[Any]] = [
 INVENTORY: list[list[Any]] = [  # product, quantity, unit, detail
     ["Leche prueba", 2000, "ml", "2 cartones"],
     ["Huevo prueba", 12, "pza", "12 piezas"],
-    ["Camarón prueba", 0, "g", "Se acabó"],
+    ["Camarón prueba Marca B", 0, "g", "Se acabó"],
     ["Pan prueba", 300, "g", "Medio paquete"],
     ["Pan prueba", 610, "g", "Paquete cerrado"],
     ["Pastel prueba", 0, "g", None],

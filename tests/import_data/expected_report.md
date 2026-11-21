@@ -40,7 +40,7 @@
 |---|---|---|---|---|---|
 | Productos!2 | Leche prueba | transformed |  | category: Base → staple<br>basis: 100 ml → 100.0 ml<br>source: Etiqueta → label<br>package_quantity: 1000 ml → 1000 |  |
 | Productos!3 | Huevo prueba | transformed | D13, D19 | category: Base → staple<br>unit: pza → piece<br>basis: 1 pza → 1.0 piece<br>source: Estimado (pesado) → estimated (pesado)<br>package_quantity: ~16 pza por kg → ∅<br>piece_weight_g: ∅ → 61 |  |
-| Productos!4 | Camarón prueba | transformed | D12, D11 | category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta → label<br>package_quantity: 454 g → 454<br>basis_state/yield: ~50% → thawed / 0.5 |  |
+| Productos!4 | Camarón prueba Marca B | transformed | D12, D11 | name: Camarón prueba Marca B → Camarón prueba<br>category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta → label<br>package_quantity: 454 g → 454<br>basis_state/yield: ~50% → thawed / 0.5 |  |
 | Productos!5 | Tilapia prueba | transformed | D11 | category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta → label<br>package_quantity: 500 g → 500<br>basis_state/yield: 0.8 → thawed / 0.8 |  |
 | Productos!6 | Gelatina prueba | transformed | D12, D11 | category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta → label<br>package_quantity: 20 g → 20<br>basis_state/yield: 1 → prepared / 6.25 |  |
 | Productos!7 | Gelatina leche prueba | transformed | D12, D11 | category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta → estimated (label prepared with skim milk, less the milk)<br>package_quantity: 20 g → 20<br>kcal: 40 → 66.8<br>protein_g: 4 → 6.974<br>basis without the liquid: 100 g prepared → 20 g as sold |  |
@@ -85,7 +85,7 @@ The sheet column is a reminder, never a value (D10). Opening balances are in the
 |---|---|---|---|---|---|
 | Leche prueba | ml | 2000 ml (2 cartones) | 1 package | 1000 | counted |
 | Huevo prueba | piece | 12 pza (12 piezas) | 10 piece | 10 | counted |
-| Camarón prueba | g | 0 g (Se acabó) |  | 0 | blank: zero |
+| Camarón prueba Marca B | g | 0 g (Se acabó) |  | 0 | blank: zero |
 | Tilapia prueba | g |  | 400 g | 400 | counted |
 | Gelatina prueba | g |  |  | 0 | blank: zero |
 | Gelatina leche prueba | g |  |  | 0 | blank: zero |
