@@ -1,0 +1,32 @@
+# Decisions for the synthetic workbooks: every needs_decision of the bare run, settled.
+protein_ceiling_g = 200
+sign_off_all = true
+keep_proposed = ["Pastel prueba"]
+
+[brands]
+"Marca D de Mateo" = "Marca D de San Mateo"
+
+[products."Huevo prueba"]
+piece_weight_g = 61
+
+[products."Limón prueba"]
+piece_weight_g = 60
+
+[products."Tilapia prueba"]
+basis_state = "thawed"
+yield_ratio = 0.8
+
+[products."Gelatina prueba"]
+basis_state = "prepared"
+yield_ratio = 6.25
+
+[conditions]
+"Ayunas post-baño" = "morning, after the bathroom"
+"Ayunas post-baño, con resfriado" = "morning, after the bathroom"
+"Ayunas post-baño (otra superficie)" = "morning, after the bathroom, another floor"
+
+[extra_measurements]
+"2026-08-16" = [{ weight_kg = 87.8, condition = "morning, after the bathroom, second" }]
+
+[counting]
+"2026-08-16" = 1

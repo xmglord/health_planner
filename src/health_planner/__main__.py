@@ -3,6 +3,7 @@
 python -m health_planner              # migrate and serve on port 8000
 python -m health_planner revoke-all   # revoke every token (R5.9)
 python -m health_planner ops-check daily|weekly   # run one replication check now and ping
+python -m health_planner import DESPENSA REGISTRO [OVERRIDES] --report PATH   # dry run (§4.2)
 """
 
 import asyncio
@@ -24,8 +25,27 @@ from health_planner.ops import CHECKS, OpsSettings, run_job
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
+def import_command(args: list[str]) -> int:
+    from health_planner.importer.run import dry_run
+
+    if "--report" not in args:
+        print(__doc__)
+        return 2
+    i = args.index("--report")
+    report = Path(args[i + 1])
+    paths = [Path(a) for a in args[:i] + args[i + 2 :]]
+    if len(paths) not in (2, 3):
+        print(__doc__)
+        return 2
+    plan = dry_run(paths[0], paths[1], paths[2] if len(paths) == 3 else None, report)
+    print(f"report written to {report}; clean: {plan.clean}")
+    return 0 if plan.clean else 1
+
+
 def main(argv: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if argv[1:2] == ["import"]:
+        return import_command(argv[2:])
     # httpx2 logs every outgoing URL at INFO; the server needs none of them (R5.17).
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     settings = Settings.from_env()

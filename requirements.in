@@ -1,3 +1,4 @@
 mcp==2.3.0
 sqlalchemy==2.1.8
 alembic==1.20.1
+openpyxl==3.1.5
