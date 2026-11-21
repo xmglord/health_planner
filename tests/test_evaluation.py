@@ -252,6 +252,51 @@ def test_a_product_before_cannot_shadow_an_imported_one(tmp_path: Path) -> None:
     assert main([str(despensa), str(registro), str(OVERRIDES), str(path)]) == 1
 
 
+CORRECTED = """
+[[turns]]
+at = "02:20"
+message = "Me comí un pastelito, como 300 kcal"
+[[turns.writes]]
+tool = "log_intake"
+[turns.writes.args]
+meal = "dinner"
+[[turns.writes.args.items]]
+name = "Pastelito"
+quantity = { value = 80, unit = "g" }
+provenance = "estimated_description"
+confidence = 0.7
+nutrients = { kcal = 300 }
+
+[[turns]]
+at = "02:25"
+message = "Era más chico, como 200 kcal"
+[[turns.writes]]
+tool = "correct_entry"
+[turns.writes.args]
+entry_id = "entry Pastelito"
+[turns.writes.args.replacement]
+name = "Pastelito"
+quantity = { value = 55, unit = "g" }
+provenance = "estimated_description"
+confidence = 0.7
+nutrients = { kcal = 200 }
+"""
+
+
+@pytest.mark.anyio
+async def test_an_entry_is_named_for_its_correction(
+    engine: sa.Engine, import_plan: Plan, tmp_path: Path
+) -> None:
+    path = tmp_path / "day.toml"
+    path.write_text(LABEL.read_text(encoding="utf-8") + CORRECTED, encoding="utf-8")
+    label = load(path, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    await replay(engine, settings_for(str(engine.url)), label, ids)
+    with engine.connect() as conn:
+        view = day_view(conn, label.day)
+    assert [e.nutrients["kcal"] for e in view.entries if e.name == "Pastelito"] == [200]
+
+
 def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:
     from health_planner.api.models import CountIn
     from health_planner.service.inventory import recount

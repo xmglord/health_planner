@@ -6,7 +6,7 @@ message, its time, and the write calls it requires. A write is a real tool call,
 label seeds the next turn (teacher forcing, R6.2) and scores the model (R6.5). A product is
 named by its catalog name where the tool takes a `product_id`; the seed resolves it. A weigh-in
 is named by the local time it was measured, its `measured_at` or else its turn's time:
-`"weigh-in 08:00"`. The
+`"weigh-in 08:00"`, and an entry by its name, `"entry Paloma"` (the latest of that name). The
 runner chooses the idempotency keys, so a label carries none.
 
     day = "2026-11-16"
@@ -227,6 +227,10 @@ def resolve(value: Any, ids: dict[str, int], where: str) -> Any:
                 # Written by an earlier turn, it has an id; written in the same turn, the runner
                 # compares it by its weight (run.py), and the server refuses a name left as is.
                 out[k] = ids.get(v, v)
+            elif k == "entry_id" and isinstance(v, str):
+                if v not in ids:
+                    raise LabelError(f"{where}: no entry named {v!r} written before")
+                out[k] = ids[v]
             elif k in ("product_id", "supersedes") and isinstance(v, str):
                 if v not in ids:
                     raise LabelError(f"{where}: no product named {v!r} in the seeded catalog")
