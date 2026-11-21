@@ -65,6 +65,11 @@ class PlanItem(BaseModel):
     unit: str | None
     placeholder_text: str | None
     status: Literal["confirmed", "replaced", "pending"]
+    nutrients: dict[str, float | None] | None = Field(
+        default=None,
+        description="kcal, protein, fat and carbs of the planned quantity, computed; null for a "
+        "placeholder",
+    )
 
 
 class Entry(BaseModel):
@@ -93,6 +98,16 @@ class WeighIn(BaseModel):
     visceral_fat: float | None
     condition: str | None
     counts_for_day: bool
+
+
+class PreviousWeighIn(BaseModel):
+    """The last weigh-in that counted, on a day before this one."""
+
+    day: date
+    weight_kg: float
+    fat_pct: float | None
+    muscle_pct: float | None
+    visceral_fat: float | None
 
 
 class DayState(BaseModel):
@@ -124,7 +139,17 @@ class DayView(DayState):
     entries: list[Entry]
     subtotals_by_meal: dict[str, dict[str, float | None]]
     subtotals_by_occasion: dict[str, dict[str, float | None]]
+    planned_by_meal: dict[str, dict[str, float | None]] = Field(
+        description="Every product line planned for each meal, confirmed or pending, as planned"
+    )
     weigh_ins: list[WeighIn]
+    previous_weigh_in: PreviousWeighIn | None = Field(
+        description="The last counting weigh-in before this day"
+    )
+    change_since_previous: dict[str, float | None] | None = Field(
+        description="This day's counting weigh-in minus the previous one, per measure; null "
+        "until the day has one"
+    )
 
 
 # Inputs of the write tools (requirements §2.1) -------------------------------------------------

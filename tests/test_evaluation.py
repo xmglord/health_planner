@@ -45,6 +45,7 @@ def test_the_seed_is_the_import_cut_at_the_day(engine: sa.Engine, import_plan: P
         sets = [r.effective_from for r in conn.execute(sa.select(t.target_set))]
         assert sets == [date(2026, 8, 13), date(2026, 8, 16)]
         assert stock(conn, ids["Huevo prueba"]) == 12
+        assert stock(conn, ids["Leche prueba"]) == 250  # not stated: what the plan needs
         view = day_view(conn, label.day)
     assert view.legacy_summary is None
     assert not view.closed
@@ -64,6 +65,18 @@ async def test_the_labelled_writes_replay_at_their_time(
     assert {e.name for e in view.entries} == {"Huevo prueba", "Leche prueba"}
     assert [w.weight_kg for w in view.weigh_ins] == [88.0]
     assert eggs == 12 - 4 - 2  # the breakfast, then the stock-out after midnight
+    # get_day gives what is planned, computed, and the change since the last weigh-in.
+    assert view.planned_by_meal["breakfast"]["kcal"] is not None
+    assert all(line.nutrients is not None for line in view.plan)
+    assert view.previous_weigh_in is not None
+    assert view.previous_weigh_in.day == date(2026, 8, 16)
+    assert view.previous_weigh_in.weight_kg == 87.8  # the one that counted that day
+    assert view.change_since_previous == {
+        "weight_kg": 0.2,
+        "fat_pct": None,
+        "muscle_pct": None,
+        "visceral_fat": None,
+    }
 
 
 @pytest.mark.anyio

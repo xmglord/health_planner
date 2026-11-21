@@ -295,6 +295,12 @@ supersede (I8).
 - Returns `DayState`, plus `plan` (items per meal, each marked confirmed, replaced or pending),
   `entries` (each with its id, values, provenance and confidence), subtotals per meal and per
   `occasion`, and `weigh_ins` with the one that counts.
+- *(2026-11-21, after the evaluation's pilot)* Each plan line carries the kcal, protein, fat and
+  carbs of its planned quantity, and `planned_by_meal` subtotals every planned product line per
+  meal: asked for the next meal, the model copied an old agent's figures because the tool had
+  none. `previous_weigh_in` is the last counting weigh-in before the day, and
+  `change_since_previous` its difference with the day's counting one: the model had subtracted
+  two days' body fat itself (R6.10).
 - Used in S5 step 3; every write returns the same `DayState`.
 
 **`search_products(query, limit = 10, include_one_off = false, include_proposed = false)`**
@@ -940,8 +946,10 @@ names, not the images.
   *(2026-11-21, slice 7a)* "The database as it stood" is the import cut at the labelled day: the
   catalog without the products first seen that day, the target sets in effect, and the days,
   legacy summaries and weigh-ins before it, so the day starts empty and open. Stock is seeded
-  only where a turn depends on it, from what the chat said; the day's plan and other setup are
-  labelled writes applied before the first turn.
+  as the chat stated it, and any other product of the setup's plans opens with exactly what
+  those plans need (amended after the pilot, which showed the model chasing purchases for
+  products at zero); the day's plan and other setup are labelled writes applied before the
+  first turn.
 - **R6.3** A photo turn replaces the photo with the original agent's description of it, marked as
   substituted, unless the user still has the photo. Tool choice and provenance are scored;
   the estimate itself is not, because no weight exists to score it against.

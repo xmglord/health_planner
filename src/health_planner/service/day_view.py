@@ -18,7 +18,7 @@ from health_planner.domain.totals import (
     day_total,
     item_values,
 )
-from health_planner.domain.units import ProductConversions, Quantity
+from health_planner.domain.units import ProductConversions, Quantity, round_half_up
 
 SUBTOTAL_NUTRIENTS = ("kcal", "protein_g", "fat_g", "carbs_g")
 
@@ -148,7 +148,17 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
         )
         .order_by(t.plan_item.c.planned_time, t.plan_item.c.id)
     ).all()
+    planned_items: dict[str, list[Item]] = defaultdict(list)
     for p in plan_rows:
+        line_values: dict[str, float | None] | None = None
+        if p.product_id is not None and p.quantity is not None and p.unit is not None:
+            planned_item = ProductItem(
+                to_product(resolve_product(conn, p.product_id)),
+                Quantity(p.quantity, p.unit, None),
+                "weighed",
+            )
+            planned_items[p.meal].append(planned_item)
+            line_values = _subtotal([planned_item])
         status: Literal["confirmed", "replaced", "pending"]
         if p.id in confirmed_plan_ids:
             status = "confirmed"
@@ -167,6 +177,7 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
                 unit=p.unit,
                 placeholder_text=p.placeholder_text,
                 status=status,
+                nutrients=line_values,
             )
         )
 
@@ -194,6 +205,36 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
             .order_by(t.body_measurement.c.measured_at, t.body_measurement.c.id)
         ).all()
     ]
+
+    b = t.body_measurement
+    before = conn.execute(
+        sa.select(b)
+        .where(b.c.day < day, b.c.counts_for_day.is_(True))
+        .order_by(b.c.day.desc(), b.c.id.desc())
+        .limit(1)
+    ).one_or_none()
+    previous = (
+        models.PreviousWeighIn(
+            day=before.day,
+            weight_kg=before.weight_kg,
+            fat_pct=before.fat_pct,
+            muscle_pct=before.muscle_pct,
+            visceral_fat=before.visceral_fat,
+        )
+        if before is not None
+        else None
+    )
+    counting = next((w for w in weigh_ins if w.counts_for_day), None)
+    change = None
+    if previous is not None and counting is not None:
+        change = {
+            m: (
+                round_half_up(getattr(counting, m) - getattr(previous, m), 0.01)
+                if getattr(counting, m) is not None and getattr(previous, m) is not None
+                else None
+            )
+            for m in ("weight_kg", "fat_pct", "muscle_pct", "visceral_fat")
+        }
 
     legacy = conn.execute(
         sa.select(t.legacy_daily_summary).where(t.legacy_daily_summary.c.day == day)
@@ -240,5 +281,8 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
         subtotals_by_occasion={
             occasion: _subtotal(group) for occasion, group in by_occasion.items()
         },
+        planned_by_meal={meal: _subtotal(group) for meal, group in planned_items.items()},
         weigh_ins=weigh_ins,
+        previous_weigh_in=previous,
+        change_since_previous=change,
     )

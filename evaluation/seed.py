@@ -2,8 +2,10 @@
 
 The import is cut at that day: the catalog without the products first seen that day, the target
 sets in effect, and the days, legacy summaries and weigh-ins before it, so the day itself starts
-empty and open. Stock is only what the label says a turn depends on, as opening balances at the
-day's start; the rest is zero. The day's own plan and other setup are written by the runner
+empty and open. Stock opens at the day's start: what the label states, from the chat, and for
+any other product in the setup's plans exactly what those plans need, so the day can be eaten
+without a negative stock and no figure comes from outside the chat or the plan (decided
+2026-11-21 after the pilot). The day's own plan and other setup are written by the runner
 through the tools, like every labelled write.
 """
 
@@ -44,11 +46,15 @@ def seed(
         )
         ids = {r.columns["name"]: by_sheet[r.sheet_name] for r in plan.products
                if r.sheet_name in by_sheet}  # fmt: skip
+        opening: dict[str, float] = {}
         for name, (value, unit) in sorted(label.stock_before.items()):
             if name not in ids:
                 raise LabelError(f"{label.day}: stock_before names {name!r}, not in the catalog")
             row = conn.execute(sa.select(t.product).where(t.product.c.id == ids[name])).one()
-            quantity = as_stock(to_product(row).conversions, Quantity(value, unit, "as_sold"))
+            opening[name] = as_stock(to_product(row).conversions, Quantity(value, unit, "as_sold"))
+        for name, quantity in planned_need(conn, label, ids).items():
+            opening.setdefault(name, quantity)
+        for name, quantity in sorted(opening.items()):
             conn.execute(
                 sa.insert(t.inventory_movement).values(
                     product_id=ids[name],
@@ -59,3 +65,21 @@ def seed(
                 )
             )
     return ids
+
+
+def planned_need(conn: sa.Connection, label: DayLabel, ids: dict[str, int]) -> dict[str, float]:
+    """What the setup's plans take from the pantry, per product, in its stock unit as sold."""
+    need: dict[str, float] = {}
+    for write in label.setup:
+        if write.tool != "save_plan":
+            continue
+        for item in write.args.get("items", []):
+            name = item.get("product_id")
+            if not isinstance(name, str) or name not in ids:
+                continue
+            row = conn.execute(sa.select(t.product).where(t.product.c.id == ids[name])).one()
+            q = item["quantity"]
+            need[name] = need.get(name, 0.0) + as_stock(
+                to_product(row).conversions, Quantity(q["value"], q["unit"], q.get("state"))
+            )
+    return need
