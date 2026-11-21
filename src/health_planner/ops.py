@@ -62,7 +62,7 @@ class OpsSettings:
     def from_env(cls, time_zone: ZoneInfo) -> "OpsSettings | None":
         """Production sets both ping URLs; anywhere else the jobs stay off."""
         daily, weekly = os.environ.get("HC_PING_DAILY"), os.environ.get("HC_PING_WEEKLY")
-        if not (daily and weekly) or os.environ.get("REPLICATION", "on") == "off":
+        if not (daily and weekly) or os.environ.get("REPLICATION", "on") != "on":
             return None
         database_path = os.environ["DATABASE_PATH"]
         return cls(

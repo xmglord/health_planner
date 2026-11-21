@@ -31,3 +31,5 @@ jobs:
         run: docker build --target runtime -t hp-runtime .
       - name: Restore test (synthetic data, file replica)
         run: sh scripts/restore_test.sh hp-runtime
+      - name: Host move test (synthetic data, file replica)
+        run: sh scripts/host_move_test.sh hp-runtime

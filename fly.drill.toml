@@ -1,0 +1,38 @@
+# Restore drill (docs/runbook_restore.md): a throwaway app that restores the production replica
+# and never writes to it. Deploy with `scripts/fly.sh deploy -c fly.drill.toml`, then destroy it.
+app = "xmglord-health-drill"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+  build-target = "runtime"
+
+[env]
+  REPLICATION = "restore-only"
+  PUBLIC_URL = "https://xmglord-health-drill.fly.dev"
+  DATABASE_PATH = "/data/health_planner.db"
+  DATABASE_URL = "sqlite:////data/health_planner.db"
+  TIME_ZONE = "America/Mexico_City"
+  DAY_CUTOFF = "04:00"
+
+[[mounts]]
+  source = "hp_drill_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
