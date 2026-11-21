@@ -1,5 +1,6 @@
 # Fly.io deployment (ADR 0004). Everything Fly-specific lives here; the app reads only
-# environment variables. Secrets (R2, Google, OWNER_EMAIL) are set with `fly secrets`.
+# environment variables. Secrets (R2, Google, OWNER_EMAIL, the Healthchecks.io ping URLs
+# HC_PING_DAILY and HC_PING_WEEKLY) are set with `fly secrets`.
 app = "xmglord-health"
 primary_region = "iad"
 

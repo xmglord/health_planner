@@ -1,10 +1,12 @@
 """The HTTP application: the MCP server behind its authorization server (ADR 0005)."""
 
+import asyncio
 import html
 import json
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
@@ -29,6 +31,7 @@ from health_planner.auth import google
 from health_planner.auth.cimd import SCOPE, CimdRegistry, is_loopback
 from health_planner.auth.provider import OwnerAuthProvider
 from health_planner.config import AuthSettings, Settings
+from health_planner.ops import OpsSettings, run_forever
 from health_planner.request_log import RequestLog
 from health_planner.server import build_server
 
@@ -103,6 +106,7 @@ def build_app(
     engine: sa.Engine,
     http: httpx2.AsyncClient | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ops: OpsSettings | None = None,
 ) -> Starlette:
     auth = settings.auth
     if auth is None:
@@ -207,4 +211,21 @@ def build_app(
         ]
     )
     app.add_middleware(RequestLog)
+    if ops is not None:
+        app.router.lifespan_context = with_ops(app.router.lifespan_context, ops, http)
     return app
+
+
+def with_ops(inner: Callable, ops: OpsSettings, http: httpx2.AsyncClient) -> Callable:  # type: ignore[type-arg]
+    """Run the replication checks beside the server for as long as it lives (R5.15, R5.16)."""
+
+    @asynccontextmanager
+    async def lifespan(app: Starlette) -> AsyncIterator[object]:
+        async with inner(app) as state:
+            task = asyncio.create_task(run_forever(ops, http))
+            try:
+                yield state
+            finally:
+                task.cancel()
+
+    return lifespan
