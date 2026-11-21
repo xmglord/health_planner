@@ -24,13 +24,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+import sqlalchemy as sa
 from mcp import Client
 
 from evaluation.check import CUTOFF, TIME_ZONE, fresh_database, settings_for
 from evaluation.labels import WRITE_TOOLS, DayLabel, LabelError, Turn, load, resolve
 from evaluation.replay import replay
-from evaluation.scoring import Call, TurnScore, score_turn, sources
+from evaluation.scoring import Call, TurnScore, by_product, score_turn, sources
 from evaluation.seed import seed
+from health_planner.db import schema
 from health_planner.db.engine import create_engine
 from health_planner.importer.run import plan
 from health_planner.server import build_server
@@ -225,6 +227,12 @@ async def run_turn(
     finally:
         engine.dispose()
 
+    engine = create_engine(url)
+    try:
+        with engine.connect() as conn:
+            plan_items = {r.id: r.product_id for r in conn.execute(sa.select(schema.plan_item))}
+    finally:
+        engine.dispose()
     known: set[float] = set()
     for c in run.calls:
         sources(c.result, known)
@@ -237,8 +245,8 @@ async def run_turn(
         for alt in turn.alternatives
     )
     turn_day = label.day
-    score = score_turn(resolved, alternatives, run.calls, run.reply, known, turn_day,
-                       WRITE_TOOLS, turn.reads)  # fmt: skip
+    score = score_turn(resolved, alternatives, by_product(run.calls, plan_items), run.reply,
+                       known, turn_day, WRITE_TOOLS, turn.reads)  # fmt: skip
     return run, score
 
 
@@ -265,7 +273,10 @@ async def run_day(
                 id=turn.id,
                 message=turn.message,
                 labelled=[w.tool for w in turn.writes],
-                calls=[{"tool": c.tool, "args": c.args, "is_error": c.is_error} for c in run.calls],
+                calls=[
+                    {"tool": c.tool, "args": c.args, "is_error": c.is_error, "result": c.result}
+                    for c in run.calls
+                ],
                 reply=run.reply,
                 stop=run.stop,
                 usage=asdict(run.usage),

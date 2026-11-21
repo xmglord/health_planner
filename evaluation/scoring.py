@@ -169,14 +169,24 @@ def _canonical(call: Call) -> str:
                                   sort_keys=True, default=str)  # fmt: skip
 
 
-NUMBER = re.compile(r"(?<![\w.:/-])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(?![\w:/])")
+# "2,138" and "2,138.5" are thousands; "80,8" and "19,5" are Spanish decimals (a comma followed
+# by one or two digits); "174.9" is a decimal.
+NUMBER = re.compile(
+    r"(?<![\w.:/-])(?:(\d{1,3}(?:,\d{3})+)(?:\.(\d+))?|(\d+)[.,](\d{1,2})(?!\d)|(\d+)(?:\.(\d+))?)"
+    r"(?![\w:/])"
+)
 
 
 def figures(text: str) -> list[tuple[float, int, str]]:
-    """The numbers written in a reply, with their decimals: "2,138" is 2138, "174.9" has one."""
+    """The numbers written in a reply, with their decimals."""
     out = []
     for m in NUMBER.finditer(text):
-        whole, decimals = m[1].replace(",", ""), m[2] or ""
+        if m[1] is not None:
+            whole, decimals = m[1].replace(",", ""), m[2] or ""
+        elif m[3] is not None:
+            whole, decimals = m[3], m[4]
+        else:
+            whole, decimals = m[5], m[6] or ""
         out.append((float(f"{whole}.{decimals}" if decimals else whole), len(decimals), m[0]))
     return out
 
@@ -210,6 +220,24 @@ def unsourced(reply: str, known: set[float]) -> list[str]:
         if not any(abs(abs(s) - value) <= tolerance for s in known):
             missing.append(text)
     return missing
+
+
+def by_product(calls: list[Call], plan_items: dict[int, int | None]) -> list[Call]:
+    """The model's calls with each plan line it named by `plan_item_id` named by its product
+    instead, as labels do; the tool accepts either (Adjustment), so both must match."""
+
+    def fix(value: Any) -> Any:
+        if isinstance(value, dict):
+            out = {k: fix(v) for k, v in value.items()}
+            pid = out.get("plan_item_id")
+            if isinstance(pid, int) and "product_id" not in out and plan_items.get(pid):
+                out["product_id"] = plan_items[pid]
+            return out
+        if isinstance(value, list):
+            return [fix(v) for v in value]
+        return value
+
+    return [Call(c.tool, fix(c.args), c.is_error, c.result) for c in calls]
 
 
 def score_turn(

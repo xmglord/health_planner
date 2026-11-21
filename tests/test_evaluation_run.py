@@ -10,7 +10,7 @@ import pytest
 from evaluation.check import CUTOFF, TIME_ZONE
 from evaluation.labels import WRITE_TOOLS, load
 from evaluation.run import ScriptedBackend, conversation, report, run_day
-from evaluation.scoring import Call, figures, score_turn, unsourced
+from evaluation.scoring import Call, by_product, figures, score_turn, unsourced
 from health_planner.importer.run import plan
 from tests.import_data.make_workbooks import write
 
@@ -78,6 +78,23 @@ def test_earlier_turns_are_given_as_text() -> None:
     assert msgs[-1]["content"].endswith("Gracias")
 
 
+def test_a_plan_line_named_by_its_id_matches_its_product() -> None:
+    label = [
+        {
+            "tool": "confirm_planned",
+            "args": {"meal": "lunch", "adjustments": [{"product_id": 64, "quantity": q(238)}]},
+        }
+    ]
+    model = Call(
+        "confirm_planned",
+        {"meal": "lunch", "key": "k", "adjustments": [{"plan_item_id": 5, "quantity": q(238)}]},
+        False,
+        {},
+    )
+    s = score(label, by_product([model], {5: 64}))
+    assert s.args_matched == s.args_total == 4  # meal, product, value and unit
+
+
 def score(writes: list[dict[str, Any]], calls: list[Call], reply: str = "") -> Any:
     return score_turn(tuple(writes), (), calls, reply, set(), DAY, WRITE_TOOLS)
 
@@ -113,5 +130,6 @@ def test_the_day_defaults_to_the_turn_and_a_refusal_is_no_write() -> None:
 
 def test_figures_read_thousands_and_decimals() -> None:
     assert [f[0] for f in figures("Cierras en 2,138 kcal y 174.9 g, a las 07:40")] == [2138, 174.9]
+    assert [f[0] for f in figures("80,8 kg, 19,5 % de grasa y 1,157 kcal")] == [80.8, 19.5, 1157]
     assert unsourced("Llevas 174.9 g y 2,138 kcal", {174.92, 2138.1}) == []
     assert unsourced("Llevas 175 g", {174.4}) == ["175"]
