@@ -935,11 +935,17 @@ names, not the images.
 - **R6.2** A turn is the user's real message, the database as it stood before it and the day's
   earlier turns. Earlier turns are replayed as **labelled**, not as the model ran them (teacher
   forcing): each turn is scored on its own, and one mistake does not cascade through the day.
+  *(2026-11-21, slice 7a)* "The database as it stood" is the import cut at the labelled day: the
+  catalog without the products first seen that day, the target sets in effect, and the days,
+  legacy summaries and weigh-ins before it, so the day starts empty and open. Stock is seeded
+  only where a turn depends on it, from what the chat said; the day's plan and other setup are
+  labelled writes applied before the first turn.
 - **R6.3** A photo turn replaces the photo with the original agent's description of it, marked as
   substituted, unless the user still has the photo. Tool choice and provenance are scored;
   the estimate itself is not, because no weight exists to score it against.
 - **R6.4** The set, its labels and the seeded database are the user's data: they live in the
-  private data repository, and the database is the import's dry run on the real catalog. The
+  private data repository, and the database is the import of the real catalog, cut at each
+  labelled day as R6.2 says. The
   repository holds the runner, the label format and aggregate results only.
 
 ### 6.2 Labels

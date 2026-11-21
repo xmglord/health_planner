@@ -63,6 +63,79 @@ def check(plan: Plan, recount: Recount, cutover: date) -> None:
         raise ApplyError(f"the cutover {cutover} must come after the last imported day {last}")
 
 
+def write_rows(
+    conn: sa.Connection,
+    plan: Plan,
+    today: date,
+    now: datetime,
+    before: date | None = None,
+    exclude: frozenset[str] = frozenset(),
+) -> dict[str, int]:
+    """The plan's rows, each product's id by its sheet name. With `before`, only what the
+    database held at the start of that day: days and measurements before it and the target
+    sets in effect by then, without the products in `exclude` (the evaluation's seed, R6.2)."""
+    ids: dict[str, int] = {}
+    for record in plan.products:
+        if record.sheet_name in exclude:
+            continue
+        cols = record.columns
+        fields = models.ProductFields.model_validate(
+            {k: v for k, v in cols.items() if k in PRODUCT_FIELDS}
+        )
+        proposed = propose_product(conn, fields, cols["source"], cols["source_detail"], None, None)
+        ids[record.sheet_name] = proposed.product.id
+        if record.confirmed:
+            confirm_product(conn, proposed.product.id, today, now)
+
+    for d in plan.days:
+        if before is not None and d.day >= before:
+            continue
+        conn.execute(
+            sa.insert(t.day).values(
+                date=d.day, actual_type=d.actual_type, flag_atypical=d.atypical, closed_at=now
+            )
+        )
+        conn.execute(
+            sa.insert(t.legacy_daily_summary).values(
+                day=d.day, kcal=d.kcal, protein_g=d.protein_g, provenance="legacy_llm_total"
+            )
+        )
+
+    for s in plan.target_sets:
+        if before is not None and s.effective_from > before:
+            continue
+        set_id = inserted_id(
+            conn.execute(
+                sa.insert(t.target_set).values(
+                    effective_from=s.effective_from, method="imported", accepted_at=now
+                )
+            )
+        )
+        for day_type, values in sorted(s.bounded.items()):
+            conn.execute(
+                sa.insert(t.target_by_day_type).values(
+                    target_set_id=set_id, day_type=day_type, **values
+                )
+            )
+
+    for m in plan.measurements:
+        if before is not None and m.day >= before:
+            continue
+        conn.execute(
+            sa.insert(t.body_measurement).values(
+                day=m.day,
+                measured_at=None,  # the sheets have no times (R4.11)
+                weight_kg=m.weight_kg,
+                fat_pct=m.fat_pct,
+                muscle_pct=m.muscle_pct,
+                visceral_fat=m.visceral_fat,
+                condition=m.condition,
+                counts_for_day=m.counts_for_day,
+            )
+        )
+    return ids
+
+
 def apply(
     engine: sa.Engine,
     plan: Plan,
@@ -81,59 +154,7 @@ def apply(
             listed = ", ".join(f"{k} {v}" for k, v in sorted(present.items()))
             raise ApplyError(f"the database already holds domain rows ({listed}) (R4.2)")
 
-        ids: dict[str, int] = {}
-        for record in plan.products:
-            cols = record.columns
-            fields = models.ProductFields.model_validate(
-                {k: v for k, v in cols.items() if k in PRODUCT_FIELDS}
-            )
-            proposed = propose_product(
-                conn, fields, cols["source"], cols["source_detail"], None, None
-            )
-            ids[record.sheet_name] = proposed.product.id
-            if record.confirmed:
-                confirm_product(conn, proposed.product.id, cutover, now)
-
-        for d in plan.days:
-            conn.execute(
-                sa.insert(t.day).values(
-                    date=d.day, actual_type=d.actual_type, flag_atypical=d.atypical, closed_at=now
-                )
-            )
-            conn.execute(
-                sa.insert(t.legacy_daily_summary).values(
-                    day=d.day, kcal=d.kcal, protein_g=d.protein_g, provenance="legacy_llm_total"
-                )
-            )
-
-        for s in plan.target_sets:
-            set_id = inserted_id(
-                conn.execute(
-                    sa.insert(t.target_set).values(
-                        effective_from=s.effective_from, method="imported", accepted_at=now
-                    )
-                )
-            )
-            for day_type, values in sorted(s.bounded.items()):
-                conn.execute(
-                    sa.insert(t.target_by_day_type).values(
-                        target_set_id=set_id, day_type=day_type, **values
-                    )
-                )
-
-        for m in plan.measurements:
-            conn.execute(
-                sa.insert(t.body_measurement).values(
-                    day=m.day,
-                    measured_at=None,  # the sheets have no times (R4.11)
-                    weight_kg=m.weight_kg,
-                    fat_pct=m.fat_pct,
-                    muscle_pct=m.muscle_pct,
-                    visceral_fat=m.visceral_fat,
-                    condition=m.condition,
-                    counts_for_day=m.counts_for_day,
-                )
-            )
+        ids = write_rows(conn, plan, cutover, now)
 
         balances = 0
         for e in recount.entries:

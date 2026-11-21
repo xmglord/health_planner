@@ -1,0 +1,174 @@
+"""The labelled days of the agent evaluation (requirements §6.1, §6.2), one TOML file per day.
+
+A day file holds what the database needs beyond the import (products first seen that day, the
+stock a turn depends on, the setup writes such as the day's plan) and the turns: the user's real
+message, its time, and the write calls it requires. A write is a real tool call, so the same
+label seeds the next turn (teacher forcing, R6.2) and scores the model (R6.5). A product is
+named by its catalog name where the tool takes a `product_id`; the seed resolves it. The
+runner chooses the idempotency keys, so a label carries none.
+
+    day = "2026-11-16"
+    new_products = ["Buenatole vainilla"]     # imported names first proposed that day
+    [stock_before]
+    "Huevo" = { value = 20, unit = "piece" }  # only what a turn depends on
+
+    [[setup]]                                 # before the first turn, at the day's start
+    tool = "save_plan"
+    args = { planned_type = "rest", items = [...] }
+
+    [[turns]]
+    at = "08:10"                              # local time; after midnight it is the next date
+    message = "4 huevos 242g ..."
+    [[turns.writes]]
+    tool = "log_intake"
+    args = { meal = "breakfast", items = [...] }
+"""
+
+import tomllib
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+WRITE_TOOLS = frozenset({
+    "log_intake", "correct_entry", "propose_product", "confirm_product", "save_plan_template",
+    "save_plan", "confirm_planned", "record_purchase", "recount", "record_stock_out",
+    "log_body_measurement", "update_day",
+})  # fmt: skip
+READ_TOOLS = frozenset({
+    "get_day", "search_products", "propose_plan", "get_inventory", "get_shopping_list",
+})  # fmt: skip
+STOCK_UNITS = frozenset({"g", "ml", "piece", "package"})
+
+
+class LabelError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Write:
+    tool: str
+    args: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Turn:
+    id: str
+    at: datetime
+    message: str
+    writes: tuple[Write, ...]
+    reads: frozenset[str]  # read tools the turn requires: only where nothing else answers it
+    photo_substituted: bool  # the photo replaced by the original agent's description (R6.3)
+
+
+@dataclass(frozen=True)
+class DayLabel:
+    day: date
+    new_products: frozenset[str]
+    stock_before: dict[str, tuple[float, str]]
+    setup: tuple[Write, ...]
+    turns: tuple[Turn, ...]
+
+    def start(self, time_zone: ZoneInfo, cutoff: time) -> datetime:
+        return datetime.combine(self.day, cutoff, tzinfo=time_zone)
+
+
+def _write(raw: Any, where: str) -> Write:
+    if not isinstance(raw, dict) or set(raw) - {"tool", "args"} or "tool" not in raw:
+        raise LabelError(f"{where}: a write is {{tool, args}}")
+    tool, args = raw["tool"], raw.get("args", {})
+    if tool not in WRITE_TOOLS:
+        raise LabelError(f"{where}: {tool!r} is not a write tool")
+    if not isinstance(args, dict):
+        raise LabelError(f"{where}: args must be a table")
+    if "key" in args:
+        raise LabelError(f"{where}: the runner chooses the idempotency key; remove it")
+    return Write(tool, args)
+
+
+def _moment(day: date, at: str, time_zone: ZoneInfo, cutoff: time, where: str) -> datetime:
+    try:
+        clock = time.fromisoformat(at)
+    except ValueError as e:
+        raise LabelError(f"{where}: at {at!r} is not HH:MM") from e
+    # The diet day runs from the cutoff to the next cutoff (I11): an earlier clock time is
+    # after midnight, on the next calendar date.
+    calendar = day + timedelta(days=1) if clock < cutoff else day
+    return datetime.combine(calendar, clock, tzinfo=time_zone)
+
+
+def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    unknown = set(data) - {"day", "new_products", "stock_before", "setup", "turns"}
+    if unknown:
+        raise LabelError(f"{path.name}: unknown keys {sorted(unknown)}")
+    try:
+        day = date.fromisoformat(str(data["day"]))
+    except (KeyError, ValueError) as e:
+        raise LabelError(f"{path.name}: day must be YYYY-MM-DD") from e
+
+    stock: dict[str, tuple[float, str]] = {}
+    for name, q in data.get("stock_before", {}).items():
+        if not isinstance(q, dict) or q.get("unit") not in STOCK_UNITS:
+            raise LabelError(f"{path.name}: stock of {name!r} needs a value and a unit")
+        value = q.get("value")
+        if not isinstance(value, int | float) or value <= 0:
+            raise LabelError(f"{path.name}: stock of {name!r} must be a positive number")
+        stock[name] = (float(value), q["unit"])
+
+    setup = tuple(_write(w, f"{path.name} setup {i}") for i, w in enumerate(data.get("setup", [])))
+
+    turns = []
+    previous = None
+    for i, raw in enumerate(data.get("turns", []), start=1):
+        where = f"{path.name} turn {i}"
+        unknown = set(raw) - {"at", "message", "writes", "reads", "photo_substituted"}
+        if unknown:
+            raise LabelError(f"{where}: unknown keys {sorted(unknown)}")
+        if not raw.get("message"):
+            raise LabelError(f"{where}: no message")
+        at = _moment(day, str(raw.get("at", "")), time_zone, cutoff, where)
+        if previous is not None and at < previous:
+            raise LabelError(f"{where}: earlier than the turn before it")
+        previous = at
+        reads = frozenset(raw.get("reads", []))
+        if reads - READ_TOOLS:
+            raise LabelError(f"{where}: {sorted(reads - READ_TOOLS)} are not read tools")
+        writes = tuple(_write(w, f"{where} write {j}") for j, w in enumerate(raw.get("writes", [])))
+        turns.append(
+            Turn(
+                id=f"{day.isoformat()}/{i}",
+                at=at,
+                message=str(raw["message"]).strip(),
+                writes=writes,
+                reads=reads,
+                photo_substituted=bool(raw.get("photo_substituted", False)),
+            )
+        )
+    if not turns:
+        raise LabelError(f"{path.name}: no turns")
+    return DayLabel(
+        day=day,
+        new_products=frozenset(data.get("new_products", [])),
+        stock_before=stock,
+        setup=setup,
+        turns=tuple(turns),
+    )
+
+
+def resolve(value: Any, ids: dict[str, int], where: str) -> Any:
+    """The label's arguments with each product named by the catalog name turned into its id."""
+    if isinstance(value, dict):
+        out = {}
+        for k, v in value.items():
+            if k in ("product_id", "supersedes") and isinstance(v, str):
+                if v not in ids:
+                    raise LabelError(f"{where}: no product named {v!r} in the seeded catalog")
+                out[k] = ids[v]
+            else:
+                out[k] = resolve(v, ids, where)
+        return out
+    if isinstance(value, list):
+        return [resolve(v, ids, where) for v in value]
+    return value

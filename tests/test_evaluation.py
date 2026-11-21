@@ -1,0 +1,124 @@
+"""The evaluation's labelled days (requirements §6, slice 7a): the label format, the seed cut at
+the labelled day, and its writes replayed through the tools at their turn's time."""
+
+from datetime import date
+from pathlib import Path
+
+import pytest
+import sqlalchemy as sa
+
+from evaluation.check import CUTOFF, TIME_ZONE, main, settings_for
+from evaluation.labels import LabelError, load
+from evaluation.replay import replay
+from evaluation.seed import seed
+from health_planner.db import schema as t
+from health_planner.importer.run import Plan, plan
+from health_planner.service.day_view import day_view
+from health_planner.service.writes import stock
+from tests.import_data.make_workbooks import write
+
+HERE = Path(__file__).resolve().parent
+LABEL = HERE / "eval_data" / "day_synthetic.toml"
+OVERRIDES = HERE / "import_data" / "overrides_synthetic.toml"
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+def import_plan(tmp_path: Path) -> Plan:
+    despensa, registro = write(tmp_path)
+    return plan(despensa, registro, OVERRIDES)
+
+
+def test_the_seed_is_the_import_cut_at_the_day(engine: sa.Engine, import_plan: Plan) -> None:
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    assert "Pastel prueba" not in ids  # first seen that day
+    with engine.connect() as conn:
+        days = [r.date for r in conn.execute(sa.select(t.day).order_by(t.day.c.date))]
+        assert days == [date(2026, 8, d) for d in (13, 14, 15, 16)]
+        weighed = {r.day for r in conn.execute(sa.select(t.body_measurement))}
+        assert max(weighed) == date(2026, 8, 16)  # the day's own weigh-in is a turn
+        sets = [r.effective_from for r in conn.execute(sa.select(t.target_set))]
+        assert sets == [date(2026, 8, 13), date(2026, 8, 16)]
+        assert stock(conn, ids["Huevo prueba"]) == 12
+        view = day_view(conn, label.day)
+    assert view.legacy_summary is None
+    assert not view.closed
+    assert view.entries == []
+
+
+@pytest.mark.anyio
+async def test_the_labelled_writes_replay_at_their_time(
+    engine: sa.Engine, import_plan: Plan
+) -> None:
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    await replay(engine, settings_for(str(engine.url)), label, ids)
+    with engine.connect() as conn:
+        view = day_view(conn, label.day)
+        eggs = stock(conn, ids["Huevo prueba"])
+    assert {e.name for e in view.entries} == {"Huevo prueba", "Leche prueba"}
+    assert [w.weight_kg for w in view.weigh_ins] == [88.0]
+    assert eggs == 12 - 4 - 2  # the breakfast, then the stock-out after midnight
+
+
+@pytest.mark.anyio
+async def test_only_the_chosen_turns_replay(engine: sa.Engine, import_plan: Plan) -> None:
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    await replay(engine, settings_for(str(engine.url)), label, ids, turns=[1])
+    with engine.connect() as conn:
+        view = day_view(conn, label.day)
+    assert view.entries == []
+    assert len(view.unconfirmed_plan) == 2  # the setup's plan, still pending
+
+
+def test_a_turn_after_midnight_stays_on_its_day() -> None:
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    last = label.turns[-1]
+    assert last.at.date() == date(2026, 8, 18)
+    assert last.id == "2026-08-17/5"
+    assert [len(turn.writes) for turn in label.turns] == [1, 1, 0, 0, 1]
+    assert label.turns[3].reads == {"get_day"}
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ('tool = "record_stock_out"', "not a write tool"),
+        ("args = { weight_kg = 88.0 }", "the runner chooses the idempotency key"),
+        ('at = "08:12"', "earlier than the turn before it"),
+        ('reads = ["get_day"]', "are not read tools"),
+    ],
+)
+def test_a_malformed_label_is_refused(tmp_path: Path, change: str, message: str) -> None:
+    broken = {
+        'tool = "record_stock_out"': 'tool = "delete_everything"',
+        "args = { weight_kg = 88.0 }": 'args = { weight_kg = 88.0, key = "abcdefgh" }',
+        'at = "08:12"': 'at = "08:00"',
+        'reads = ["get_day"]': 'reads = ["log_intake"]',
+    }[change]
+    path = tmp_path / "day.toml"
+    path.write_text(LABEL.read_text(encoding="utf-8").replace(change, broken), encoding="utf-8")
+    with pytest.raises(LabelError, match=message):
+        load(path, TIME_ZONE, CUTOFF)
+
+
+def test_the_check_reports_a_write_the_server_refuses(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    despensa, registro = write(tmp_path / "wb")
+    good = [str(despensa), str(registro), str(OVERRIDES), str(LABEL)]
+    assert main(good) == 0
+    bad = tmp_path / "day.toml"
+    bad.write_text(  # the setup's plan names a product the seed leaves out
+        LABEL.read_text(encoding="utf-8").replace('product_id = "Leche prueba"',
+                                                  'product_id = "Pastel prueba"'),
+        encoding="utf-8",
+    )  # fmt: skip
+    assert main([*good[:3], str(bad)]) == 1
+    assert "no product named 'Pastel prueba'" in capsys.readouterr().out
