@@ -4,7 +4,8 @@ A day file holds what the database needs beyond the import (products first seen 
 stock a turn depends on, the setup writes such as the day's plan) and the turns: the user's real
 message, its time, and the write calls it requires. A write is a real tool call, so the same
 label seeds the next turn (teacher forcing, R6.2) and scores the model (R6.5). A product is
-named by its catalog name where the tool takes a `product_id`; the seed resolves it. The
+named by its catalog name where the tool takes a `product_id`; the seed resolves it. A weigh-in
+written by an earlier turn is named by that turn's time, `"weigh-in 08:00"`. The
 runner chooses the idempotency keys, so a label carries none.
 
     day = "2026-11-16"
@@ -200,9 +201,9 @@ def resolve(value: Any, ids: dict[str, int], where: str) -> Any:
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():
-            if k in ("product_id", "supersedes") and isinstance(v, str):
+            if k in ("product_id", "supersedes", "counting_weigh_in") and isinstance(v, str):
                 if v not in ids:
-                    raise LabelError(f"{where}: no product named {v!r} in the seeded catalog")
+                    raise LabelError(f"{where}: no product or weigh-in named {v!r}")
                 out[k] = ids[v]
             else:
                 out[k] = resolve(v, ids, where)

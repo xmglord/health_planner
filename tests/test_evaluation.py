@@ -186,6 +186,34 @@ async def test_a_proposed_product_is_named_later_and_then_confirms_it(
     assert "Pastel prueba" not in ids
 
 
+SECOND_WEIGH_IN = """
+[[turns]]
+at = "02:10"
+message = "Me volví a pesar después del baño: 87.6 kg, esa es la buena"
+[[turns.writes]]
+tool = "log_body_measurement"
+args = { weight_kg = 87.6 }
+[[turns.writes]]
+tool = "update_day"
+args = { counting_weigh_in = "weigh-in 02:10" }
+"""
+
+
+@pytest.mark.anyio
+async def test_a_weigh_in_is_named_by_its_turn_time(
+    engine: sa.Engine, import_plan: Plan, tmp_path: Path
+) -> None:
+    path = tmp_path / "day.toml"
+    path.write_text(LABEL.read_text(encoding="utf-8") + SECOND_WEIGH_IN, encoding="utf-8")
+    label = load(path, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    await replay(engine, settings_for(str(engine.url)), label, ids)
+    with engine.connect() as conn:
+        view = day_view(conn, label.day)
+    counting = [w.weight_kg for w in view.weigh_ins if w.counts_for_day]
+    assert counting == [87.6]  # the second, chosen by the user, not the first of the day
+
+
 def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:
     from health_planner.api.models import CountIn
     from health_planner.service.inventory import recount
@@ -238,4 +266,4 @@ def test_the_check_reports_a_write_the_server_refuses(
         encoding="utf-8",
     )  # fmt: skip
     assert main([*good[:3], str(bad)]) == 1
-    assert "no product named 'Pastel prueba'" in capsys.readouterr().out
+    assert "no product or weigh-in named 'Pastel prueba'" in capsys.readouterr().out

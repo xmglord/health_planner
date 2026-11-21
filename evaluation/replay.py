@@ -65,3 +65,6 @@ async def replay(
                 # A product proposed this day is named in later turns, to confirm, buy or log
                 # it once confirmed. A correction keeps the name to the product it corrects.
                 ids.setdefault(data["product"]["name"], data["product"]["id"])
+            if write.tool == "log_body_measurement":
+                # Named by its turn's time, for `update_day(counting_weigh_in=...)` (R1.13).
+                ids[f"weigh-in {turn.at:%H:%M}"] = data["measurement"]["id"]
