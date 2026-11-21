@@ -1,8 +1,10 @@
 """One structured log line per request, and nothing from the request's content (R5.17).
 
 Logged: time, method, path without its query string (which can carry authorization codes),
-status, duration, the MCP method header and the OAuth client. Never bodies, arguments, results,
-tokens or the email.
+status, duration, the MCP method header, the tool name of a `tools/call` (its `Mcp-Name` header,
+which the SDK checks against the body) and the OAuth client. Never bodies, arguments, results,
+tokens or the email; `Mcp-Name` is logged only for `tools/call`, since other methods put a
+resource URI there.
 """
 
 import json
@@ -38,6 +40,10 @@ class RequestLog:
             headers = dict(scope.get("headers") or [])
             user: Any = scope.get("user")
             token = getattr(user, "access_token", None)
+            mcp_method = headers.get(b"mcp-method", b"").decode() or None
+            tool = None
+            if mcp_method == "tools/call":
+                tool = headers.get(b"mcp-name", b"").decode() or None
             log.info(
                 json.dumps(
                     {
@@ -46,7 +52,8 @@ class RequestLog:
                         "path": scope["path"],
                         "status": status,
                         "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                        "mcp_method": headers.get(b"mcp-method", b"").decode() or None,
+                        "mcp_method": mcp_method,
+                        "tool": tool,
                         "client_id": getattr(token, "client_id", None),
                     }
                 )

@@ -47,7 +47,9 @@ sh scripts/deploy.sh
 ```
 
 It deploys `origin/main` to Fly only when the tree is clean and CI passed on that exact commit
-(requirements D7). The restore runbook, `docs/runbook_restore.md`, is the only place that calls
+(requirements D7). After a deploy that adds or changes tools, use "Refresh tool list" in the
+connector's settings in Claude: Claude caches the list and does not ask the server again by
+itself (seen 2026-11-20). The restore runbook, `docs/runbook_restore.md`, is the only place that calls
 `scripts/fly.sh deploy` directly.
 
 ## Pinned versions
