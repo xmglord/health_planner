@@ -33,7 +33,13 @@ tolerates a held-open subscription stream and restarts. Task 5 compared hosts on
 ## Consequences
 
 - Expected cost: **~$4.70/month** (Fly $3.84 + domain ~$0.90; R2 $0 at this size), budgeted
-  without counting on the waiver.
+  without counting on the waiver. *(2026-11-20: the account is on Fly's **Free** plan, card on
+  file, which includes $5 of usage a month and moves to Pay As You Go without stopping above it,
+  per `fly.io/pricing`; Fly's docs page on pricing still says new organizations have no free
+  allowance, so the first invoice settles it. The budget above stays as the planning figure.)*
+- The trial without a card stops every Machine **5 minutes after it starts**, whatever
+  `auto_stop_machines` says (measured three times on 2026-11-20, `requested_stop=true`; the
+  documented trial rule). It ended once the card was added: the next start stayed up.
 - Each deploy restarts the only machine, so there are a few seconds without service. Claude's
   client reconnects within a second of a restart (measured in task 4), so this is acceptable for
   one user. Zero-downtime deploys are not a goal.
