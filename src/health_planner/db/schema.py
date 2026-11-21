@@ -84,12 +84,12 @@ product = sa.Table(
     sa.CheckConstraint("status IN ('proposed', 'confirmed')", name="status"),
     sa.CheckConstraint(
         "supersede_reason IS NULL OR supersede_reason IN "
-        "('transcription_error', 'label_changed', 'missing_value')",
+        "('transcription_error', 'label_changed', 'missing_value', 'recategorized')",
         name="supersede_reason",
     ),
     sa.CheckConstraint(
         "correction_reason IS NULL OR correction_reason IN "
-        "('transcription_error', 'label_changed', 'missing_value')",
+        "('transcription_error', 'label_changed', 'missing_value', 'recategorized')",
         name="correction_reason",
     ),
     sa.CheckConstraint("(corrects_id IS NULL) = (correction_reason IS NULL)", name="correction"),

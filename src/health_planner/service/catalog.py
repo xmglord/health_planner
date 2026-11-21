@@ -143,6 +143,15 @@ def propose_product(
             raise DomainError(
                 "invalid_argument", f"product {supersedes} is not a current confirmed product"
             )
+        if reason == "recategorized":
+            changed = [
+                f for f in FIELDS if f != "category" and getattr(fields, f) != getattr(old, f)
+            ]
+            if changed:
+                raise DomainError(
+                    "invalid_argument",
+                    f"recategorized changes only the category; these differ: {', '.join(changed)}",
+                )
     new_id = inserted_id(
         conn.execute(
             sa.insert(t.product).values(
@@ -265,7 +274,7 @@ def confirm_product(
         new = conn.execute(sa.select(t.product).where(t.product.c.id == product_id)).one()
         if row.correction_reason in FIXES_HISTORY:
             days_changed = _days_resolving_to(conn, product_id)
-        else:  # label_changed: history keeps the old values
+        else:  # label_changed or recategorized: history keeps the old row
             _move_stock(conn, old, new, now)
             _move_plans(conn, old.id, product_id, today)
     final = conn.execute(sa.select(t.product).where(t.product.c.id == product_id)).one()

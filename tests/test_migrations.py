@@ -72,3 +72,20 @@ def test_0003_and_0004_keep_rows_and_foreign_keys(
         assert tuple(line) == (1, None)
         assert conn.execute(sa.text("SELECT count(*) FROM inventory_movement")).scalar_one() == 1
     engine.dispose()
+
+
+def test_downgrades_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every migration after the first can be undone and redone, so a bad deploy can roll back."""
+    url = f"sqlite:///{tmp_path / 'trip.db'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(ROOT / "alembic.ini"))
+    command.upgrade(config, "head")
+    command.downgrade(config, "0002")
+    command.upgrade(config, "head")
+    engine = sa.create_engine(url)
+    with engine.connect() as conn:
+        assert conn.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
+            "0005"
+        )
+        assert conn.execute(sa.text("PRAGMA integrity_check")).scalar_one() == "ok"
+    engine.dispose()

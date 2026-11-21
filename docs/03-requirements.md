@@ -466,6 +466,11 @@ condition?, key)`**
   (I8); totals are computed on read (I1), so fixing history rewrites no entry.
 - **R2.14** A different flavour or variety is a different product, even with identical nutrition
   facts. A new package size of the same product is a `label_changed` correction.
+- **R2.17** *(2026-11-20, slice 5)* A category change, such as marking a product the user can no
+  longer buy as `one_off` (S2 step 5), is a correction with the reason `recategorized`, decided
+  with the user over a separate write tool. It changes nothing but the category (anything else is
+  `invalid_argument`), keeps history, and moves stock and pending plans to the new row like
+  `label_changed`.
 - **R2.15** Trends and charts are a separate view, not a side effect of logging: a weigh-in
   returns only what was stored. The view comes with `get_trends` (after increment 1) and a charts
   surface, MCP Apps in the chat or the Android client.

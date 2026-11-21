@@ -16,7 +16,7 @@ from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
-from health_planner.service import catalog, intake, inventory, plan
+from health_planner.service import body, catalog, intake, inventory, plan
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
 
@@ -168,7 +168,8 @@ def build_server(
             models.CorrectionReason | None,
             Field(
                 description="Required with supersedes: transcription_error or missing_value fix "
-                "history; label_changed keeps it (a new recipe or package size)"
+                "history; label_changed keeps it (a new recipe or package size); recategorized "
+                "changes only the category, e.g. one_off for a product no longer bought"
             ),
         ] = None,
     ) -> models.ProposeResult:
@@ -392,6 +393,94 @@ def build_server(
             payload(product_id=product_id, reason=reason, quantity=quantity, all=all),
             models.MovementResult,
             lambda conn: inventory.record_stock_out(conn, product_id, quantity, reason, now()),
+        )
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def log_body_measurement(
+        weight_kg: Annotated[float, Field(description="30-300 kg")],
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        measured_at: Annotated[
+            datetime | None, Field(description="With its time zone; omit for now")
+        ] = None,
+        fat_pct: Annotated[float | None, Field(description="2-70 %")] = None,
+        muscle_pct: float | None = None,
+        visceral_fat: float | None = None,
+        condition: Annotated[
+            str | None,
+            Field(description="Only when it differs from the user's usual weigh-in condition"),
+        ] = None,
+    ) -> models.BodyResult:
+        """Store a weigh-in for the diet day it was taken on. The first of a day counts; a later
+        one comes back with a warning naming which counts, so ask the user. Returns only what was
+        stored."""
+        at = measured_at or now()
+        if at.tzinfo is None:
+            return cast(
+                models.BodyResult,
+                refusal(DomainError("invalid_argument", "measured_at needs its time zone")),
+            )
+        day = diet_day(at, settings.time_zone, settings.day_cutoff)
+        return idempotent(
+            engine,
+            "log_body_measurement",
+            key,
+            payload(
+                weight_kg=weight_kg,
+                measured_at=measured_at,
+                fat_pct=fat_pct,
+                muscle_pct=muscle_pct,
+                visceral_fat=visceral_fat,
+                condition=condition,
+            ),
+            models.BodyResult,
+            lambda conn: body.log_body_measurement(
+                conn,
+                day,
+                at,
+                weight_kg,
+                fat_pct,
+                muscle_pct,
+                visceral_fat,
+                condition or settings.usual_weigh_in_condition,
+            ),
+        )
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def update_day(
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
+        actual_type: Annotated[
+            models.DayTypeName | None,
+            Field(description="What the day turned out to be; the target follows it at once"),
+        ] = None,
+        flags: Annotated[
+            models.Flags | None, Field(description="travel or atypical; nothing clinical")
+        ] = None,
+        close: Annotated[bool, Field(description="Close the day; later writes still work")] = False,
+        counting_weigh_in: Annotated[
+            int | None, Field(description="The weigh-in id the user chose to count")
+        ] = None,
+    ) -> models.DayResult:
+        """Change what a day turned out to be, choose its counting weigh-in, or close it.
+        Closing returns the final state, with anything still pending in unconfirmed_plan."""
+        target_day = day or current_day()
+        return idempotent(
+            engine,
+            "update_day",
+            key,
+            payload(
+                day=day,
+                actual_type=actual_type,
+                flags=flags,
+                close=close,
+                counting_weigh_in=counting_weigh_in,
+            ),
+            models.DayResult,
+            lambda conn: body.update_day(
+                conn, target_day, actual_type, flags, close, counting_weigh_in, now()
+            ),
         )
 
     return server

@@ -46,6 +46,7 @@ class Settings:
     day_cutoff: time  # a write before it belongs to the previous diet day (I11)
     auth: AuthSettings | None = field(default=None)
     confidence_threshold: float = 0.6  # an estimate below it is refused unless kept (R2.11)
+    usual_weigh_in_condition: str = "morning, after waking"  # stated only when different (§2.7)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -55,4 +56,7 @@ class Settings:
             day_cutoff=time.fromisoformat(os.environ.get("DAY_CUTOFF", "04:00")),
             auth=AuthSettings.from_env(),
             confidence_threshold=float(os.environ.get("CONFIDENCE_THRESHOLD", "0.6")),
+            usual_weigh_in_condition=os.environ.get(
+                "USUAL_WEIGH_IN_CONDITION", "morning, after waking"
+            ),
         )

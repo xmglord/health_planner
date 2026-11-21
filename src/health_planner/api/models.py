@@ -196,7 +196,7 @@ class CorrectResult(BaseModel):
 
 Category = Literal["staple", "occasional", "one_off", "candidate"]
 Source = Literal["label", "generic", "third_party_db", "estimated"]
-CorrectionReason = Literal["transcription_error", "label_changed", "missing_value"]
+CorrectionReason = Literal["transcription_error", "label_changed", "missing_value", "recategorized"]
 
 
 class ProductFields(BaseModel):
@@ -417,3 +417,24 @@ class ShoppingListResult(BaseModel):
     from_day: date
     to_day: date
     items: list[ShoppingItem] = Field(description="Only products whose stock falls short (R1.3)")
+
+
+# Body and day (requirements §2.7) -------------------------------------------------------------
+
+
+class BodyResult(BaseModel):
+    """Only what was stored, no trend: the user does not want one after every weigh-in (R2.15)."""
+
+    measurement: WeighIn
+    counting_weigh_in_id: int = Field(description="The weigh-in that counts for the day")
+    warnings: list[Notice]
+
+
+class Flags(BaseModel):
+    travel: bool | None = None
+    atypical: bool | None = None
+
+
+class DayResult(BaseModel):
+    state: DayState
+    warnings: list[Notice]

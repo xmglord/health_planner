@@ -48,11 +48,11 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     with op.batch_alter_table("intake_entry", schema=None) as batch_op:
-        batch_op.drop_constraint("ck_intake_entry_superseded_or_removed", type_="check")
+        batch_op.drop_constraint(op.f("ck_intake_entry_superseded_or_removed"), type_="check")
         batch_op.drop_column("removed_at")
     with op.batch_alter_table("product", schema=None) as batch_op:
-        batch_op.drop_constraint("ck_product_correction", type_="check")
-        batch_op.drop_constraint("ck_product_correction_reason", type_="check")
-        batch_op.drop_constraint("fk_product_corrects_id_product", type_="foreignkey")
+        batch_op.drop_constraint(op.f("ck_product_correction"), type_="check")
+        batch_op.drop_constraint(op.f("ck_product_correction_reason"), type_="check")
+        batch_op.drop_constraint(op.f("fk_product_corrects_id_product"), type_="foreignkey")
         batch_op.drop_column("correction_reason")
         batch_op.drop_column("corrects_id")
