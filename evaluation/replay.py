@@ -57,4 +57,8 @@ async def replay(
         writes = instead[1] if instead is not None and instead[0] == n else turn.writes
         for i, write in enumerate(writes):
             where = f"{turn.id} write {i}"
-            await call(engine, settings, turn.at, write, ids, key_for(turn.id, i), where)
+            data = await call(engine, settings, turn.at, write, ids, key_for(turn.id, i), where)
+            if write.tool == "propose_product":
+                # A product proposed this day is named in later turns, to confirm, buy or log
+                # it once confirmed. A correction keeps the name to the product it corrects.
+                ids.setdefault(data["product"]["name"], data["product"]["id"])

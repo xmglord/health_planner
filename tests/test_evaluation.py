@@ -114,6 +114,53 @@ async def test_an_alternative_replays_in_place_of_the_turn(
     assert len(view.unconfirmed_plan) == 2  # logged, so the plan stays pending
 
 
+PROPOSED_LATER = """
+[[turns]]
+at = "02:00"
+message = "Compré un pastel, esta es la etiqueta"
+[[turns.writes]]
+tool = "propose_product"
+[turns.writes.args]
+source = "label"
+[turns.writes.args.fields]
+name = "Pastel prueba"
+category = "occasional"
+unit = "g"
+basis_quantity = 100
+basis_unit = "g"
+kcal = 380
+protein_g = 5
+
+[[turns]]
+at = "02:05"
+message = "Sí, confírmalo; me comí 80 g"
+[[turns.writes]]
+tool = "confirm_product"
+args = { product_id = "Pastel prueba" }
+[[turns.writes]]
+tool = "log_intake"
+args = { meal = "dinner", items = [
+  { product_id = "Pastel prueba", quantity = { value = 80, unit = "g" }, provenance = "weighed" },
+] }
+"""
+
+
+@pytest.mark.anyio
+async def test_a_product_proposed_in_a_turn_is_named_in_later_turns(
+    engine: sa.Engine, import_plan: Plan, tmp_path: Path
+) -> None:
+    path = tmp_path / "day.toml"
+    path.write_text(LABEL.read_text(encoding="utf-8") + PROPOSED_LATER, encoding="utf-8")
+    label = load(path, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    assert "Pastel prueba" not in ids
+    await replay(engine, settings_for(str(engine.url)), label, ids)
+    assert "Pastel prueba" in ids
+    with engine.connect() as conn:
+        view = day_view(conn, label.day)
+    assert "Pastel prueba" in {e.name for e in view.entries}
+
+
 def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:
     from health_planner.api.models import CountIn
     from health_planner.service.inventory import recount
