@@ -730,7 +730,7 @@ The classes that touch the diet half. D1–D3 and D17 are training data and wait
 | D8 | Plan sheet layout | Not imported |
 | D9 | Daily totals not auditable | `legacy_daily_summary` with provenance `legacy_llm_total`; the estimator uses them as intake, and no accuracy claim includes them |
 | D10 | Inventory contradicts itself | Not imported; recount (R4.7) |
-| D11 | Mixed nutrient basis | Basis state and yield from the overrides; three products |
+| D11 | Mixed nutrient basis | Basis state and yield from the overrides; three products. A label valued prepared with a liquid the user replaces (D'Gari, skim milk) becomes the package alone: the importer subtracts the liquid, at reference-database values, from the label's batch (`prepared_with`, 2026-11-20) |
 | D12 | Missing macros | Blank carbohydrates are `NULL`, a typed 0 stays 0; fat is `NULL` everywhere (R4.10) |
 | D13 | Source as free text | Enum plus detail, from the overrides |
 | D14 | Conversions in notes | Parsed by fixed patterns, confirmed in the overrides; unparsed is a decision |
