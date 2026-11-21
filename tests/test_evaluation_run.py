@@ -140,6 +140,14 @@ def test_a_free_item_matches_by_a_close_name_and_not_by_its_values() -> None:
     ]
 
 
+def test_a_proposed_product_matches_by_a_close_name() -> None:
+    fields = {"name": "Jerky Teriyaki", "unit": "g", "kcal": 284}
+    label = [{"tool": "propose_product", "args": {"source": "label", "fields": fields}}]
+    model = {"source": "label", "key": "k", "fields": fields | {"name": "Beef jerky teriyaki"}}
+    s = score(label, [Call("propose_product", model, False, {})])
+    assert s.args_matched == s.args_total == 3  # source, name and unit; never the values
+
+
 def test_the_day_defaults_to_the_turn_and_a_refusal_is_no_write() -> None:
     label = [{"tool": "update_day", "args": {"close": True}}]
     explicit = Call("update_day", {"close": True, "day": "2026-08-17", "key": "k"}, False, {})

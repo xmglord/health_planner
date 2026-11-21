@@ -137,7 +137,11 @@ def compare(label: Any, model: Any, path: str, turn_day: date, out: list[str]) -
                 else:
                     out.append(f"{here}: missing")
                 continue
-            if k == "name" and isinstance(v, str) and isinstance(model.get(k), str):
+            if (
+                k in ("name", "fields.name")
+                and isinstance(v, str)
+                and isinstance(model.get(k), str)
+            ):
                 total += 1
                 if _close_names(v, model[k]):
                     matched += 1
