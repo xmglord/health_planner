@@ -404,24 +404,30 @@ def main(argv: list[str]) -> int:
     out = a.out / f"{started:%Y-%m-%dT%H%M}_{a.model}_{a.effort}"
     work = out / "databases"
     work.mkdir(parents=True)
+    try:  # every label loads before any paid call
+        labels = [load(path, TIME_ZONE, CUTOFF) for path in a.labels]
+    except LabelError as e:
+        print(f"FAIL {e}")
+        return 1
     backend = ApiBackend(a.model, a.effort)
     records: list[TurnRecord] = []
-    for path in a.labels:
+    failed = []
+    for label in labels:
         try:
-            label = load(path, TIME_ZONE, CUTOFF)
-        except LabelError as e:
-            print(f"FAIL {path.name}: {e}")
-            return 1
-        day = asyncio.run(run_day(import_plan, label, backend, work))
+            day = asyncio.run(run_day(import_plan, label, backend, work))
+        except Exception as e:  # an API outage loses one day, not the paid ones before it
+            failed.append(label.day)
+            print(f"FAIL {label.day}: {type(e).__name__}: {e}")
+            continue
         records += day
-        print(f"{path.name}: {len(day)} turns, ${sum(r.dollars for r in day):.2f}")
-    (out / "records.jsonl").write_text(
-        "".join(json.dumps(asdict(r), ensure_ascii=False, default=str) + "\n" for r in records),
-        encoding="utf-8",
-    )
+        print(f"{label.day}: {len(day)} turns, ${sum(r.dollars for r in day):.2f}", flush=True)
+        with (out / "records.jsonl").open("a", encoding="utf-8") as f:
+            f.writelines(json.dumps(asdict(r), ensure_ascii=False, default=str) + "\n" for r in day)
     (out / "report.md").write_text(report(records, a.model, a.effort, started), encoding="utf-8")
     print(f"report: {out / 'report.md'}")
-    return 0
+    if failed:
+        print(f"days that failed, to run again: {', '.join(map(str, failed))}")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
