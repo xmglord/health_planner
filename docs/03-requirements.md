@@ -950,7 +950,9 @@ names, not the images.
 - **R6.1** The set is about **120 turns from 12 real days**: the five days of the scenarios in
   section 1 and seven more, chosen so every action of the section 1 frequency table has at least
   five turns. About a fifth are turns that should write nothing, because a model that writes on
-  "ok, thanks" is as wrong as one that misses a meal.
+  "ok, thanks" is as wrong as one that misses a meal. *(2026-11-21, decided by the user: 12 whole
+  days, 168 turns, to spend the API credits on coverage; the counts per action are in the phase
+  plan, slice 7.)*
 - **R6.2** A turn is the user's real message, the database as it stood before it and the day's
   earlier turns. Earlier turns are replayed as **labelled**, not as the model ran them (teacher
   forcing): each turn is scored on its own, and one mistake does not cascade through the day.
