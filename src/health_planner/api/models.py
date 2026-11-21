@@ -104,3 +104,145 @@ class DayView(DayState):
     subtotals_by_meal: dict[str, dict[str, float | None]]
     subtotals_by_occasion: dict[str, dict[str, float | None]]
     weigh_ins: list[WeighIn]
+
+
+# Inputs of the write tools (requirements §2.1) -------------------------------------------------
+
+Unit = Literal["g", "ml", "piece", "package", "tbsp", "tsp", "cup"]
+State = Literal["as_sold", "thawed", "prepared"]
+Provenance = Literal["weighed", "label_portion", "estimated_photo", "estimated_description"]
+Meal = Literal["breakfast", "lunch", "dinner", "snack"]
+WarningCode = Literal[
+    "day_closed",
+    "negative_stock",
+    "over_protein_max",
+    "recount_difference",
+    "stated_total_mismatch",
+    "multiple_weigh_ins",
+    "macro_energy_mismatch",
+]
+
+
+class QuantityIn(BaseModel):
+    value: float = Field(gt=0)
+    unit: Unit
+    state: State | None = Field(
+        default=None,
+        description="Defaults to the product's basis state; name it only if it differs",
+    )
+
+
+class CoreNutrients(BaseModel):
+    """A free item's estimate: the core four only, null where unknown (I4)."""
+
+    kcal: float | None = Field(default=None, ge=0)
+    protein_g: float | None = Field(default=None, ge=0)
+    fat_g: float | None = Field(default=None, ge=0)
+    carbs_g: float | None = Field(default=None, ge=0)
+
+
+class ProductItemIn(BaseModel):
+    product_id: int
+    quantity: QuantityIn
+    provenance: Provenance
+    confidence: float | None = Field(
+        default=None, ge=0, le=1, description="Required when the provenance is an estimate"
+    )
+    occasion: str | None = Field(default=None, description="Groups items for a subtotal")
+
+
+class FreeItemIn(BaseModel):
+    """Last resort when no catalog product fits (R1.7): an estimate with its confidence."""
+
+    name: str = Field(min_length=1)
+    quantity: QuantityIn = Field(description="Grams, millilitres or a household measure (R3.6)")
+    nutrients: CoreNutrients
+    provenance: Literal["estimated_photo", "estimated_description"]
+    confidence: float = Field(ge=0, le=1)
+    price: float | None = Field(default=None, ge=0)
+    occasion: str | None = None
+
+
+ItemIn = ProductItemIn | FreeItemIn
+
+
+class Notice(BaseModel):
+    """A warning: the write happened, and something deserves the user's attention (§2.1)."""
+
+    code: WarningCode
+    message: str
+    details: dict[str, object] = Field(default_factory=dict)
+
+
+class LogResult(BaseModel):
+    state: DayState
+    entries: list[Entry] = Field(description="The entries this call wrote")
+    warnings: list[Notice]
+
+
+class CorrectResult(BaseModel):
+    state: DayState
+    new_entry: Entry | None = Field(description="Null when the entry was removed")
+    superseded_entry_id: int
+    warnings: list[Notice]
+
+
+# Catalog ------------------------------------------------------------------------------------
+
+Category = Literal["staple", "occasional", "one_off", "candidate"]
+Source = Literal["label", "generic", "third_party_db", "estimated"]
+CorrectionReason = Literal["transcription_error", "label_changed", "missing_value"]
+
+
+class ProductFields(BaseModel):
+    """The product columns of architecture §3. Nutrients are per basis, null where unknown."""
+
+    name: str = Field(min_length=1)
+    brand: str | None = None
+    category: Category
+    unit: Literal["g", "ml", "piece"] = Field(description="The unit its stock is counted in")
+    basis_quantity: float = Field(gt=0)
+    basis_unit: Literal["g", "ml", "piece"]
+    basis_state: State = "as_sold"
+    kcal: float | None = Field(default=None, ge=0)
+    protein_g: float | None = Field(default=None, ge=0)
+    fat_g: float | None = Field(default=None, ge=0)
+    carbs_g: float | None = Field(default=None, ge=0)
+    saturated_fat_g: float | None = Field(default=None, ge=0)
+    trans_fat_g: float | None = Field(default=None, ge=0)
+    sugars_g: float | None = Field(default=None, ge=0)
+    added_sugars_g: float | None = Field(default=None, ge=0)
+    fiber_g: float | None = Field(default=None, ge=0)
+    sodium_mg: float | None = Field(default=None, ge=0)
+    package_quantity: float | None = Field(default=None, gt=0)
+    yield_ratio: float | None = Field(default=None, gt=0)
+    density_g_per_ml: float | None = Field(default=None, gt=0)
+    piece_weight_g: float | None = Field(default=None, gt=0)
+
+
+class ProductOut(ProductFields):
+    id: int
+    source: Source
+    source_detail: str | None
+    status: Literal["proposed", "confirmed"]
+    superseded_by: int | None
+    supersede_reason: CorrectionReason | None
+
+
+class ProposeResult(BaseModel):
+    product: ProductOut
+    supersedes: int | None = Field(description="The confirmed product this proposal corrects")
+    reason: CorrectionReason | None
+    warnings: list[Notice]
+
+
+class ConfirmResult(BaseModel):
+    product: ProductOut
+    superseded_product_id: int | None
+    days_changed: list[date] = Field(
+        description="Days whose totals changed: a correction that fixes history (R2.13)"
+    )
+
+
+class SearchResult(BaseModel):
+    matches: list[ProductOut]

@@ -425,7 +425,10 @@ condition?, key)`**
 ### 2.8 Requirements from the contracts
 
 - **R2.1** Every tool's input and output is a typed schema published through MCP. A call that
-  does not match its input schema is `invalid_argument` and writes nothing.
+  does not match its input schema is `invalid_argument` and writes nothing. *(2026-11-20: such a
+  call is refused by the MCP SDK before the tool runs, as an error result whose text names the
+  failing fields; it writes nothing, but carries no structured `code`. Every refusal raised by
+  the tools themselves carries `{code, message, details}`.)*
 - **R2.2** Errors and warnings use only the codes in §2.1. An error writes nothing; a warning
   accompanies a completed write.
 - **R2.3** The sane bounds of §2.1 are enforced on every write, including the import.

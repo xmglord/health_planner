@@ -1,0 +1,61 @@
+"""Migrations against a database that already holds rows, as production does.
+
+SQLite alters a table by rebuilding it (render_as_batch), and other tables point at `product`
+and `intake_entry`. A migration must keep every row and leave no dangling foreign key.
+"""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_0003_keeps_rows_and_foreign_keys(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    url = f"sqlite:///{tmp_path / 'old.db'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(ROOT / "alembic.ini"))
+    command.upgrade(config, "0002")
+    engine = sa.create_engine(url)
+    now = datetime(2026, 11, 16, 20, tzinfo=UTC)
+    with engine.begin() as conn:
+        conn.execute(sa.text("PRAGMA foreign_keys=ON"))
+        conn.execute(
+            sa.text(
+                "INSERT INTO product (id, name, category, unit, basis_quantity, basis_unit, "
+                "basis_state, kcal, source, status) VALUES "
+                "(1, 'Egg', 'staple', 'g', 100, 'g', 'as_sold', 143, 'label', 'confirmed')"
+            )
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO intake_entry (id, day, meal, logged_at, product_id, quantity, unit, "
+                "provenance) VALUES (1, :day, 'lunch', :now, 1, 120, 'g', 'weighed')"
+            ),
+            {"day": "2026-11-16", "now": now.isoformat()},
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO inventory_movement (product_id, kind, quantity, occurred_at, "
+                "intake_entry_id) VALUES (1, 'consumption', -120, :now, 1)"
+            ),
+            {"now": now.isoformat()},
+        )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as conn:
+        assert conn.execute(sa.text("PRAGMA foreign_key_check")).all() == []
+        assert conn.execute(sa.text("PRAGMA integrity_check")).scalar_one() == "ok"
+        row = conn.execute(
+            sa.text("SELECT name, kcal, corrects_id, correction_reason FROM product")
+        ).one()
+        assert tuple(row) == ("Egg", 143, None, None)
+        entry = conn.execute(sa.text("SELECT product_id, removed_at FROM intake_entry")).one()
+        assert tuple(entry) == (1, None)
+        assert conn.execute(sa.text("SELECT count(*) FROM inventory_movement")).scalar_one() == 1
+    engine.dispose()

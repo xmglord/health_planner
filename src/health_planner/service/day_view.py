@@ -94,7 +94,11 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
 
     entry_rows = conn.execute(
         sa.select(t.intake_entry)
-        .where(t.intake_entry.c.day == day, t.intake_entry.c.superseded_by.is_(None))
+        .where(
+            t.intake_entry.c.day == day,
+            t.intake_entry.c.superseded_by.is_(None),
+            t.intake_entry.c.removed_at.is_(None),
+        )
         .order_by(t.intake_entry.c.logged_at, t.intake_entry.c.id)
     ).all()
     items: list[Item] = []

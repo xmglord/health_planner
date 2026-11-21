@@ -45,6 +45,7 @@ class Settings:
     time_zone: ZoneInfo
     day_cutoff: time  # a write before it belongs to the previous diet day (I11)
     auth: AuthSettings | None = field(default=None)
+    confidence_threshold: float = 0.6  # an estimate below it is refused unless kept (R2.11)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -53,4 +54,5 @@ class Settings:
             time_zone=ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City")),
             day_cutoff=time.fromisoformat(os.environ.get("DAY_CUTOFF", "04:00")),
             auth=AuthSettings.from_env(),
+            confidence_threshold=float(os.environ.get("CONFIDENCE_THRESHOLD", "0.6")),
         )

@@ -69,6 +69,9 @@ product = sa.Table(
     sa.Column("status", sa.Text, nullable=False),
     _superseded_by("product"),
     sa.Column("supersede_reason", sa.Text),
+    # A proposed correction: the confirmed product it corrects and why, until confirmed (0003).
+    sa.Column("corrects_id", sa.Integer, sa.ForeignKey("product.id")),
+    sa.Column("correction_reason", sa.Text),
     sa.CheckConstraint(
         "category IN ('staple', 'occasional', 'one_off', 'candidate')", name="category"
     ),
@@ -84,6 +87,12 @@ product = sa.Table(
         "('transcription_error', 'label_changed', 'missing_value')",
         name="supersede_reason",
     ),
+    sa.CheckConstraint(
+        "correction_reason IS NULL OR correction_reason IN "
+        "('transcription_error', 'label_changed', 'missing_value')",
+        name="correction_reason",
+    ),
+    sa.CheckConstraint("(corrects_id IS NULL) = (correction_reason IS NULL)", name="correction"),
     # A product logged in pieces needs a piece weight, or coverage cannot count it (R4.9).
     sa.CheckConstraint("unit <> 'piece' OR piece_weight_g IS NOT NULL", name="piece_weight"),
     sa.CheckConstraint("basis_quantity > 0", name="basis_quantity"),
@@ -165,7 +174,10 @@ intake_entry = sa.Table(
     sa.Column("occasion", sa.Text),
     sa.Column("plan_item_id", sa.Integer, sa.ForeignKey("plan_item.id")),
     _superseded_by("intake_entry"),
+    # correct_entry with `remove`: superseded by nothing, kept for audit (I8; migration 0003).
+    sa.Column("removed_at", sa.DateTime(timezone=True)),
     sa.CheckConstraint("meal IN ('breakfast', 'lunch', 'dinner', 'snack')", name="meal"),
+    sa.CheckConstraint("superseded_by IS NULL OR removed_at IS NULL", name="superseded_or_removed"),
     sa.CheckConstraint(
         "provenance IN ('weighed', 'label_portion', 'estimated_photo', 'estimated_description')",
         name="provenance",

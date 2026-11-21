@@ -80,6 +80,7 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 | `piece_weight_g` | REAL | nullable; slices, eggs |
 | `status` | TEXT | `proposed` or `confirmed` (I6) |
 | `supersede_reason` | TEXT | nullable; on a product superseded by a correction: `transcription_error` (entries resolve to the successor) or `label_changed` (entries keep this row); added 2026-11-19 |
+| `corrects_id`, `correction_reason` | INTEGER, TEXT | nullable; on a **proposed** correction: the confirmed product it corrects and why, kept until confirmation writes `superseded_by` and `supersede_reason` on the old row; added 2026-11-20 (migration 0003) |
 
 ### Inventory
 
@@ -113,7 +114,9 @@ defaults to the product's `basis_state`; added 2026-11-19), `provenance` (I5), `
 configured currency; added 2026-11-19 for eating out), `occasion` (nullable label grouping the
 dishes of one outing; added 2026-11-19). The `free_*` columns are
 used only when no product fits an estimate. `plan_item_id` (nullable) links an entry to the plan
-line it confirms. `idempotency_key` is unique (I9).
+line it confirms. `removed_at` (nullable; added 2026-11-20, migration 0003) marks an entry that
+`correct_entry` removed: it is superseded by nothing, so it cannot use `superseded_by`, and the
+row stays for audit (I8). Idempotency lives in `idempotency_record`, per tool and key (I9).
 
 **`legacy_daily_summary`** (import only): `day`, `kcal`, `protein_g`, `provenance` =
 `legacy_llm_total` (D9).
