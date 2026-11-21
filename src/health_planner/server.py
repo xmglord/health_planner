@@ -16,7 +16,7 @@ from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
-from health_planner.service import catalog, intake, plan
+from health_planner.service import catalog, intake, inventory, plan
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
 
@@ -302,6 +302,96 @@ def build_server(
             lambda conn: plan.confirm_planned(
                 conn, target_day, meal, adjustments or [], policy, now()
             ),
+        )
+
+    @server.tool(annotations=READ)
+    @refusals
+    def get_inventory(
+        product_ids: Annotated[
+            list[int] | None, Field(description="Omit for every product that has stock history")
+        ] = None,
+    ) -> models.InventoryResult:
+        """Stock per product, computed from its movements, in its unit and, where defined, in
+        pieces and packages. Never ask the user to weigh what is left; read it here."""
+        with engine.connect() as conn:
+            return inventory.get_inventory(conn, product_ids)
+
+    @server.tool(annotations=READ)
+    @refusals
+    def get_shopping_list(
+        from_day: date,
+        to_day: date,
+    ) -> models.ShoppingListResult:
+        """What to buy for the pending plan of a range of days: planned minus stock, packages
+        rounded up. Products with enough stock are left out."""
+        with engine.connect() as conn:
+            return inventory.get_shopping_list(conn, from_day, to_day)
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def record_purchase(
+        product_id: int,
+        quantity: models.QuantityIn,
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        stated_total: Annotated[
+            models.QuantityIn | None,
+            Field(description="The total the user says they now have, if they say it"),
+        ] = None,
+    ) -> models.MovementResult:
+        """Record a purchase as a movement and return the new stock. Pass stated_total when the
+        user states their total ("with the one left, that's 30"), so a mismatch surfaces."""
+        return idempotent(
+            engine,
+            "record_purchase",
+            key,
+            payload(product_id=product_id, quantity=quantity, stated_total=stated_total),
+            models.MovementResult,
+            lambda conn: inventory.record_purchase(conn, product_id, quantity, stated_total, now()),
+        )
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def recount(
+        product_id: int,
+        counted: Annotated[models.QuantityIn, Field(description="What the user counted")],
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+    ) -> models.MovementResult:
+        """Set stock to a counted amount by writing the difference as an adjustment; a large
+        difference comes back as a warning to ask about."""
+        return idempotent(
+            engine,
+            "recount",
+            key,
+            payload(product_id=product_id, counted=counted),
+            models.MovementResult,
+            lambda conn: inventory.recount(conn, product_id, counted, now()),
+        )
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def record_stock_out(
+        product_id: int,
+        reason: Literal["waste", "other_use"],
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        quantity: Annotated[
+            models.QuantityIn | None, Field(description="Omit with all: true")
+        ] = None,
+        all: Annotated[bool, Field(description="Take out everything on hand")] = False,
+    ) -> models.MovementResult:
+        """Take stock out without eating it: thrown away, or used for someone else. Writes a
+        movement, never an intake; the day's totals do not change."""
+        if all == (quantity is not None):
+            return cast(
+                models.MovementResult,
+                refusal(DomainError("invalid_argument", "give a quantity or all: true")),
+            )
+        return idempotent(
+            engine,
+            "record_stock_out",
+            key,
+            payload(product_id=product_id, reason=reason, quantity=quantity, all=all),
+            models.MovementResult,
+            lambda conn: inventory.record_stock_out(conn, product_id, quantity, reason, now()),
         )
 
     return server

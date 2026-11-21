@@ -941,6 +941,172 @@ def solver() -> dict:
     )
 
 
+# --- stock.json -----------------------------------------------------------------------------------
+
+
+def move_case(cid, description, product, on_hand, op, derivation=None, expect=None):
+    out = run(ref.stock_move, product, on_hand, op)
+    if expect is not None:
+        for k, x in expect.items():
+            got = out[k]
+            assert got == x if isinstance(x, (str, list)) or x is None else close(got, x), (
+                cid, k, got, x,
+            )  # fmt: skip
+    return case(
+        cid, description, {"move": {"product": product, "on_hand": on_hand, "op": op}}, out,
+        derivation,
+    )  # fmt: skip
+
+
+def list_case(cid, description, planned, on_hand, derivation=None, expect=None):
+    out = run(ref.shopping_list, planned, on_hand)
+    if expect is not None:
+        assert out == expect, (cid, out)
+    return case(
+        cid, description, {"shopping_list": {"planned": planned, "on_hand": on_hand}},
+        {"rows": out} if isinstance(out, list) else out, derivation,
+    )  # fmt: skip
+
+
+def stock() -> dict:
+    def g(value):
+        return quantity(value, "g")
+
+    def pcs(value):
+        return quantity(value, "piece")
+
+    cases = [
+        move_case(
+            "s5_purchase_matches_the_stated_total",
+            "S5 step 1: 'I bought 29 eggs; with the one left that's 30'",
+            "egg",
+            60,
+            {"kind": "purchase", "quantity": pcs(29), "stated_total": pcs(30)},
+            "29 x 60 g = 1740 g; 60 + 1740 = 1800 g = 30 pieces = 1 package of 1800 g; matches",
+            {"movement": 1740, "stock": 1800, "pieces": 30, "packages": 1, "warnings": []},
+        ),
+        move_case(
+            "purchase_stated_total_off_by_one",
+            "The same purchase with no egg left: the stated 30 is a whole piece off",
+            "egg",
+            0,
+            {"kind": "purchase", "quantity": pcs(29), "stated_total": pcs(30)},
+            "Stock 29 pieces against a stated 30: 1 piece > 0.5, reported",
+            {"stock": 1740, "warnings": ["stated_total_mismatch"]},
+        ),
+        move_case(
+            "s5_purchase_prepared",
+            "S5 step 6: rotisserie chicken bought prepared, the product's basis state",
+            "rotisserie",
+            0,
+            {"kind": "purchase", "quantity": quantity(408, "g", "prepared")},
+        ),
+        move_case(
+            "purchase_over_the_movement_bound",
+            "A purchase beyond 50 kg is refused (R3.14)",
+            "egg",
+            0,
+            {"kind": "purchase", "quantity": g(60000)},
+            expect={},
+        ),
+        move_case(
+            "s2_recount_one_piece",
+            "S2 step 8: 8 new buns and 5 left, recounted as 13 pieces against 12 computed",
+            "bun",
+            12 * 62,
+            {"kind": "recount", "counted": pcs(13)},
+            "13 x 62 = 806 g; 806 - 744 = +62 g = +1 piece, not over 1 piece: no warning",
+            {"movement": 62, "stock": 806, "pieces": 13, "warnings": []},
+        ),
+        move_case(
+            "recount_two_pieces",
+            "A recount 2 pieces off writes the adjustment and warns (R1.5)",
+            "bun",
+            12 * 62,
+            {"kind": "recount", "counted": pcs(14)},
+            "+124 g = +2 pieces > 1 piece",
+            {"movement": 124, "warnings": ["recount_difference"]},
+        ),
+        move_case(
+            "recount_grams_within_ten_percent",
+            "A cheese recount in grams, 8% under the computed stock",
+            "monterey",
+            250,
+            {"kind": "recount", "counted": g(230)},
+            "-20 g against 10% of 250 = 25 g: no warning",
+            {"movement": -20, "warnings": []},
+        ),
+        move_case(
+            "recount_grams_over_ten_percent",
+            "A cheese recount in grams, 20% under the computed stock",
+            "monterey",
+            250,
+            {"kind": "recount", "counted": g(200)},
+            "-50 g against 25 g: warns",
+            {"movement": -50, "warnings": ["recount_difference"]},
+        ),
+        move_case(
+            "s1_stock_out_for_someone_else",
+            "S1 step 4: 2 eggs out of the pantry for someone else; no intake",
+            "egg",
+            1500,
+            {"kind": "stock_out", "quantity": pcs(2), "reason": "other_use"},
+            "2 x 60 g = -120 g",
+            {"movement": -120, "stock": 1380, "pieces": 23},
+        ),
+        move_case(
+            "s2_stock_out_all",
+            "S2 step 5: the rib eye that cannot be bought again, all of it",
+            "ribeye",
+            450,
+            {"kind": "stock_out", "all": True, "reason": "other_use"},
+            "-450 g; stock 0",
+            {"movement": -450, "stock": 0},
+        ),
+        move_case(
+            "stock_out_all_with_nothing",
+            "Taking out 'all' of nothing is refused",
+            "ribeye",
+            0,
+            {"kind": "stock_out", "all": True, "reason": "waste"},
+        ),
+        move_case(
+            "stock_out_below_zero",
+            "Taking out more than the computed stock: written, with a warning (R2.7)",
+            "monterey",
+            50,
+            {"kind": "stock_out", "quantity": g(80), "reason": "waste"},
+            "50 - 80 = -30 g",
+            {"stock": -30, "warnings": ["negative_stock"]},
+        ),
+        list_case(
+            "s2_shopping_list",
+            "S2 step 6: the next three days' pending plan against the pantry",
+            [
+                {"product": k, "quantity": g(v)}
+                for k, v in {"egg": 720, "linseed_bread": 210, "monterey": 90, "bun": 372}.items()
+            ],
+            {"egg": 300, "linseed_bread": 400, "monterey": 60, "bun": 13 * 62},
+            "Egg 720 - 300 = 420 g -> 1 package of 1800 g; cheese 90 - 60 = 30 g -> 1 of 400 g; "
+            "bread and buns have enough and are left out",
+        ),
+        list_case(
+            "shopping_list_negative_stock_and_no_package",
+            "Negative stock counts as none; a product without a package size gets no package count",
+            [{"product": "ribeye", "quantity": g(300)}, {"product": "egg", "quantity": pcs(3)}],
+            {"ribeye": 0, "egg": -60},
+            "Rib eye short 300 g, no package size; eggs 180 g needed, -60 on hand counts as 0",
+        ),
+    ]
+    return suite(
+        "stock",
+        "Stock from movements: purchases, recounts and stock-outs with the stock they leave and "
+        "their warnings, and the shopping list.",
+        ["R1.3", "R1.4", "R1.5", "R2.7", "R3.14", "R3.15"],
+        cases,
+    )
+
+
 # --- main -----------------------------------------------------------------------------------------
 
 SUITES = {
@@ -951,6 +1117,7 @@ SUITES = {
     "expenditure": expenditure,
     "targets": targets,
     "solver": solver,
+    "stock": stock,
 }
 
 

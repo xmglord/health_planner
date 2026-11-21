@@ -1,0 +1,450 @@
+{
+  "format_version": 1,
+  "suite": "stock",
+  "description": "Stock from movements: purchases, recounts and stock-outs with the stock they leave and their warnings, and the shopping list.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R1.3",
+    "R1.4",
+    "R1.5",
+    "R2.7",
+    "R3.14",
+    "R3.15"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "s5_purchase_matches_the_stated_total",
+      "description": "S5 step 1: 'I bought 29 eggs; with the one left that's 30'",
+      "input": {
+        "move": {
+          "product": "egg",
+          "on_hand": 60,
+          "op": {
+            "kind": "purchase",
+            "quantity": {
+              "value": 29,
+              "unit": "piece",
+              "state": null
+            },
+            "stated_total": {
+              "value": 30,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": 1740,
+        "stock": 1800,
+        "pieces": 30.0,
+        "packages": 1.0,
+        "warnings": []
+      },
+      "derivation": "29 x 60 g = 1740 g; 60 + 1740 = 1800 g = 30 pieces = 1 package of 1800 g; matches"
+    },
+    {
+      "id": "purchase_stated_total_off_by_one",
+      "description": "The same purchase with no egg left: the stated 30 is a whole piece off",
+      "input": {
+        "move": {
+          "product": "egg",
+          "on_hand": 0,
+          "op": {
+            "kind": "purchase",
+            "quantity": {
+              "value": 29,
+              "unit": "piece",
+              "state": null
+            },
+            "stated_total": {
+              "value": 30,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": 1740,
+        "stock": 1740,
+        "pieces": 29.0,
+        "packages": 0.9666666666666667,
+        "warnings": [
+          "stated_total_mismatch"
+        ]
+      },
+      "derivation": "Stock 29 pieces against a stated 30: 1 piece > 0.5, reported"
+    },
+    {
+      "id": "s5_purchase_prepared",
+      "description": "S5 step 6: rotisserie chicken bought prepared, the product's basis state",
+      "input": {
+        "move": {
+          "product": "rotisserie",
+          "on_hand": 0,
+          "op": {
+            "kind": "purchase",
+            "quantity": {
+              "value": 408,
+              "unit": "g",
+              "state": "prepared"
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": 408.0,
+        "stock": 408.0,
+        "pieces": null,
+        "packages": null,
+        "warnings": []
+      }
+    },
+    {
+      "id": "purchase_over_the_movement_bound",
+      "description": "A purchase beyond 50 kg is refused (R3.14)",
+      "input": {
+        "move": {
+          "product": "egg",
+          "on_hand": 0,
+          "op": {
+            "kind": "purchase",
+            "quantity": {
+              "value": 60000,
+              "unit": "g",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    },
+    {
+      "id": "s2_recount_one_piece",
+      "description": "S2 step 8: 8 new buns and 5 left, recounted as 13 pieces against 12 computed",
+      "input": {
+        "move": {
+          "product": "bun",
+          "on_hand": 744,
+          "op": {
+            "kind": "recount",
+            "counted": {
+              "value": 13,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": 62,
+        "stock": 806,
+        "pieces": 13.0,
+        "packages": 1.625,
+        "warnings": []
+      },
+      "derivation": "13 x 62 = 806 g; 806 - 744 = +62 g = +1 piece, not over 1 piece: no warning"
+    },
+    {
+      "id": "recount_two_pieces",
+      "description": "A recount 2 pieces off writes the adjustment and warns (R1.5)",
+      "input": {
+        "move": {
+          "product": "bun",
+          "on_hand": 744,
+          "op": {
+            "kind": "recount",
+            "counted": {
+              "value": 14,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": 124,
+        "stock": 868,
+        "pieces": 14.0,
+        "packages": 1.75,
+        "warnings": [
+          "recount_difference"
+        ]
+      },
+      "derivation": "+124 g = +2 pieces > 1 piece"
+    },
+    {
+      "id": "recount_grams_within_ten_percent",
+      "description": "A cheese recount in grams, 8% under the computed stock",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 250,
+          "op": {
+            "kind": "recount",
+            "counted": {
+              "value": 230,
+              "unit": "g",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": -20,
+        "stock": 230,
+        "pieces": null,
+        "packages": 0.575,
+        "warnings": []
+      },
+      "derivation": "-20 g against 10% of 250 = 25 g: no warning"
+    },
+    {
+      "id": "recount_grams_over_ten_percent",
+      "description": "A cheese recount in grams, 20% under the computed stock",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 250,
+          "op": {
+            "kind": "recount",
+            "counted": {
+              "value": 200,
+              "unit": "g",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": -50,
+        "stock": 200,
+        "pieces": null,
+        "packages": 0.5,
+        "warnings": [
+          "recount_difference"
+        ]
+      },
+      "derivation": "-50 g against 25 g: warns"
+    },
+    {
+      "id": "s1_stock_out_for_someone_else",
+      "description": "S1 step 4: 2 eggs out of the pantry for someone else; no intake",
+      "input": {
+        "move": {
+          "product": "egg",
+          "on_hand": 1500,
+          "op": {
+            "kind": "stock_out",
+            "quantity": {
+              "value": 2,
+              "unit": "piece",
+              "state": null
+            },
+            "reason": "other_use"
+          }
+        }
+      },
+      "expected": {
+        "movement": -120,
+        "stock": 1380,
+        "pieces": 23.0,
+        "packages": 0.7666666666666667,
+        "warnings": []
+      },
+      "derivation": "2 x 60 g = -120 g"
+    },
+    {
+      "id": "s2_stock_out_all",
+      "description": "S2 step 5: the rib eye that cannot be bought again, all of it",
+      "input": {
+        "move": {
+          "product": "ribeye",
+          "on_hand": 450,
+          "op": {
+            "kind": "stock_out",
+            "all": true,
+            "reason": "other_use"
+          }
+        }
+      },
+      "expected": {
+        "movement": -450,
+        "stock": 0,
+        "pieces": null,
+        "packages": null,
+        "warnings": []
+      },
+      "derivation": "-450 g; stock 0"
+    },
+    {
+      "id": "stock_out_all_with_nothing",
+      "description": "Taking out 'all' of nothing is refused",
+      "input": {
+        "move": {
+          "product": "ribeye",
+          "on_hand": 0,
+          "op": {
+            "kind": "stock_out",
+            "all": true,
+            "reason": "waste"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "stock_out_below_zero",
+      "description": "Taking out more than the computed stock: written, with a warning (R2.7)",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 50,
+          "op": {
+            "kind": "stock_out",
+            "quantity": {
+              "value": 80,
+              "unit": "g",
+              "state": null
+            },
+            "reason": "waste"
+          }
+        }
+      },
+      "expected": {
+        "movement": -80,
+        "stock": -30,
+        "pieces": null,
+        "packages": -0.075,
+        "warnings": [
+          "negative_stock"
+        ]
+      },
+      "derivation": "50 - 80 = -30 g"
+    },
+    {
+      "id": "s2_shopping_list",
+      "description": "S2 step 6: the next three days' pending plan against the pantry",
+      "input": {
+        "shopping_list": {
+          "planned": [
+            {
+              "product": "egg",
+              "quantity": {
+                "value": 720,
+                "unit": "g",
+                "state": null
+              }
+            },
+            {
+              "product": "linseed_bread",
+              "quantity": {
+                "value": 210,
+                "unit": "g",
+                "state": null
+              }
+            },
+            {
+              "product": "monterey",
+              "quantity": {
+                "value": 90,
+                "unit": "g",
+                "state": null
+              }
+            },
+            {
+              "product": "bun",
+              "quantity": {
+                "value": 372,
+                "unit": "g",
+                "state": null
+              }
+            }
+          ],
+          "on_hand": {
+            "egg": 300,
+            "linseed_bread": 400,
+            "monterey": 60,
+            "bun": 806
+          }
+        }
+      },
+      "expected": {
+        "rows": [
+          {
+            "product": "egg",
+            "planned": 720.0,
+            "on_hand": 300,
+            "short": 420.0,
+            "packages_to_buy": 1
+          },
+          {
+            "product": "monterey",
+            "planned": 90.0,
+            "on_hand": 60,
+            "short": 30.0,
+            "packages_to_buy": 1
+          }
+        ]
+      },
+      "derivation": "Egg 720 - 300 = 420 g -> 1 package of 1800 g; cheese 90 - 60 = 30 g -> 1 of 400 g; bread and buns have enough and are left out"
+    },
+    {
+      "id": "shopping_list_negative_stock_and_no_package",
+      "description": "Negative stock counts as none; a product without a package size gets no package count",
+      "input": {
+        "shopping_list": {
+          "planned": [
+            {
+              "product": "ribeye",
+              "quantity": {
+                "value": 300,
+                "unit": "g",
+                "state": null
+              }
+            },
+            {
+              "product": "egg",
+              "quantity": {
+                "value": 3,
+                "unit": "piece",
+                "state": null
+              }
+            }
+          ],
+          "on_hand": {
+            "ribeye": 0,
+            "egg": -60
+          }
+        }
+      },
+      "expected": {
+        "rows": [
+          {
+            "product": "egg",
+            "planned": 180.0,
+            "on_hand": -60,
+            "short": 180.0,
+            "packages_to_buy": 1
+          },
+          {
+            "product": "ribeye",
+            "planned": 300.0,
+            "on_hand": 0,
+            "short": 300.0,
+            "packages_to_buy": null
+          }
+        ]
+      },
+      "derivation": "Rib eye short 300 g, no package size; eggs 180 g needed, -60 on hand counts as 0"
+    }
+  ]
+}

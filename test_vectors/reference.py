@@ -37,6 +37,9 @@ STATES = ("as_sold", "thawed", "prepared")
 # Household measures are fixed conversions to millilitres (architecture section 3, I3).
 HOUSEHOLD_ML = {"tbsp": 15, "tsp": 5, "cup": 240}
 MAX_ITEM_G = 5000  # sane bound for one item, in grams or millilitres (section 2.1)
+MAX_MOVEMENT_G = 50000  # sane bound for one stock movement: a purchase can be a 10 kg sack (R3.14)
+RECOUNT_SHARE = 0.10  # R1.5: a recount difference over 10% of computed stock, or over 1 piece
+STATED_PIECE_TOLERANCE = 0.5  # R3.15: a stated count off by a whole piece is reported
 
 # Target estimation (architecture section 5).
 TREND_SMOOTHING = 0.10
@@ -324,7 +327,9 @@ def _check_quantity(qty: float, unit: str, state: str | None) -> None:
         raise RuleError("invalid_argument", f"unknown state {state}")
 
 
-def convert(p: Product, qty: float, unit: str, state: str | None = None) -> dict:
+def convert(
+    p: Product, qty: float, unit: str, state: str | None = None, max_g: float = MAX_ITEM_G
+) -> dict:
     """Everything the system derives from one logged quantity of a catalog product.
 
     basis_quantity: in the basis unit and basis state, the quantity nutrients scale by.
@@ -338,8 +343,8 @@ def convert(p: Product, qty: float, unit: str, state: str | None = None) -> dict
         raise RuleError("unit_not_convertible", f"no conversion {state} -> {p.basis_state}")
     n_qty, n_unit = _normalize(p, qty, unit)
     mass = _to_g(p, n_qty, n_unit, assumptions)
-    if mass > MAX_ITEM_G:
-        raise RuleError("out_of_range", f"one item at most {MAX_ITEM_G} g or ml")
+    if mass > max_g:
+        raise RuleError("out_of_range", f"at most {max_g:g} g or ml")
     in_basis_unit = _convert_unit(p, n_qty, n_unit, p.basis_unit, assumptions)
     # yield_ratio converts as sold to the basis state; nothing else converts between states.
     if state == p.basis_state:
@@ -570,6 +575,109 @@ def solve_meal(fixed: list[Entry], solve: list[Entry], goal: dict, bounds: dict)
             meal[n] += a_full[j][i] * rounded
         items.append({"product": e.product, "unit": e.unit, "exact": exact[j], "rounded": rounded})
     return {"items": items, "residual": {n: goal[n] - meal[n] for n in goals}}
+
+
+# --- Stock from movements (requirements section 2.6, R1.3-R1.5, I7) ---------------------------
+
+
+def stock_view(p: Product, on_hand: float) -> dict:
+    """Stock in the product's unit, as sold, and in pieces and packages where defined (R1.15)."""
+    pieces = None
+    if p.unit == "piece":
+        pieces = on_hand
+    elif p.piece_weight_g is not None:
+        grams = on_hand if p.unit == "g" else on_hand * (p.density_g_per_ml or 1.0)
+        pieces = grams / p.piece_weight_g
+    packages = on_hand / p.package_quantity if p.package_quantity else None
+    return {"stock": on_hand, "pieces": pieces, "packages": packages}
+
+
+def _as_stock(p: Product, q: dict) -> float:
+    return convert(p, q["value"], q["unit"], q.get("state"), MAX_MOVEMENT_G)["stock_quantity"]
+
+
+def _piece_in_stock_units(p: Product) -> float | None:
+    if p.unit == "piece":
+        return 1.0
+    if p.piece_weight_g is None:
+        return None
+    return p.piece_weight_g if p.unit == "g" else p.piece_weight_g / (p.density_g_per_ml or 1.0)
+
+
+def stock_move(product: str, on_hand: float, op: dict) -> dict:
+    """One inventory write: the movement it records and the stock it leaves (I7, R1.4).
+
+    op is {kind: purchase, quantity, stated_total?}, {kind: recount, counted} or
+    {kind: stock_out, quantity | all: true, reason}. Quantities are {value, unit, state?}; stock
+    is in the product's unit, as sold. Warnings: a recount difference over 1 piece (counted in
+    pieces) or over 10% of the computed stock (R1.5); a stated total off by more than half a
+    piece (stated in pieces) or 10% of itself (R3.15).
+    """
+    p = CATALOG[product]
+    kind = op["kind"]
+    warnings = []
+    if kind == "purchase":
+        movement = _as_stock(p, op["quantity"])
+    elif kind == "recount":
+        counted = op["counted"]
+        movement = _as_stock(p, counted | {"state": "as_sold"}) - on_hand
+        piece = _piece_in_stock_units(p)
+        if (counted["unit"] == "piece" or p.unit == "piece") and piece is not None:
+            threshold = piece
+        else:
+            threshold = RECOUNT_SHARE * abs(on_hand)
+        if abs(movement) > threshold + 1e-9:
+            warnings.append("recount_difference")
+    elif kind == "stock_out":
+        if op["reason"] not in ("waste", "other_use"):
+            raise RuleError("invalid_argument", "a stock-out is waste or other_use")
+        if op.get("all"):
+            if on_hand <= 0:
+                raise RuleError("invalid_argument", "nothing on hand to take out")
+            movement = -on_hand
+        else:
+            movement = -_as_stock(p, op["quantity"])
+    else:
+        raise RuleError("invalid_argument", f"unknown movement {kind!r}")
+    after = on_hand + movement
+    stated = op.get("stated_total")
+    if kind == "purchase" and stated is not None:
+        stated_stock = _as_stock(p, stated | {"state": "as_sold"})
+        piece = _piece_in_stock_units(p)
+        if stated["unit"] == "piece" and piece is not None:
+            tolerance = STATED_PIECE_TOLERANCE * piece
+        else:
+            tolerance = RECOUNT_SHARE * abs(stated_stock)
+        if abs(stated_stock - after) > tolerance + 1e-9:
+            warnings.append("stated_total_mismatch")
+    if after < 0:
+        warnings.append("negative_stock")
+    return {"movement": movement, **stock_view(p, after), "warnings": warnings}
+
+
+def shopping_list(planned: list[dict], on_hand: dict) -> list[dict]:
+    """What to buy for pending plan lines: planned minus stock per product, packages rounded up.
+
+    planned: [{product, quantity}] for the range; on_hand: product -> stock. Products with
+    enough stock are left out (R1.3). Negative stock counts as none.
+    """
+    needed: dict[str, float] = {}
+    for line in planned:
+        p = CATALOG[line["product"]]
+        needed[line["product"]] = needed.get(line["product"], 0.0) + _as_stock(p, line["quantity"])
+    out = []
+    for key in sorted(needed):
+        p = CATALOG[key]
+        have = on_hand.get(key, 0.0)
+        short = needed[key] - max(have, 0.0)
+        if short <= 1e-9:
+            continue
+        packages = math.ceil(short / p.package_quantity - 1e-9) if p.package_quantity else None
+        out.append(
+            {"product": key, "planned": needed[key], "on_hand": have, "short": short,
+             "packages_to_buy": packages}
+        )  # fmt: skip
+    return out
 
 
 # --- Weight trend and expenditure (architecture section 5, rules 1-3) ---------------------------
@@ -961,16 +1069,6 @@ def solve_two(a: str, b: str, kcal: float, protein: float) -> tuple[float, float
     return qa, qb
 
 
-def shopping_list(planned: dict, stock: dict) -> list:
-    out = []
-    for key, need in planned.items():
-        p = CATALOG[key]
-        short = max(0.0, need - stock.get(key, 0.0))
-        packages = math.ceil(short / p.package_quantity) if short and p.package_quantity else None
-        out.append((key, need, stock.get(key, 0.0), short, packages))
-    return out
-
-
 def show(title: str, entries: list[Entry], day_type: str) -> None:
     print(f"\n## {title} ({day_type})")
     for e in entries:
@@ -1032,7 +1130,10 @@ if __name__ == "__main__":
     )
     print("  shopping list (next 3 days):")
     for row in shopping_list(
-        {"egg": 720, "linseed_bread": 210, "monterey": 90, "bun": 372},
+        [
+            {"product": k, "quantity": {"value": g, "unit": "g"}}
+            for k, g in {"egg": 720, "linseed_bread": 210, "monterey": 90, "bun": 372}.items()
+        ],
         {"egg": 300, "linseed_bread": 400, "monterey": 60, "bun": 13 * 62},
     ):
         print("   ", row)

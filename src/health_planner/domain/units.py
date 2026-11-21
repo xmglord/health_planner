@@ -19,6 +19,7 @@ UNITS: frozenset[str] = frozenset({"g", "ml", "piece", "package", "tbsp", "tsp",
 STATES: frozenset[str] = frozenset({"as_sold", "thawed", "prepared"})
 HOUSEHOLD_ML: dict[str, float] = {"tbsp": 15.0, "tsp": 5.0, "cup": 240.0}
 MAX_ITEM_G = 5000.0
+MAX_MOVEMENT_G = 50000.0  # one stock movement: a purchase can be a 10 kg sack (R3.14)
 
 
 def round_half_up(x: float, step: float = 1.0) -> float:
@@ -136,7 +137,7 @@ def _yield(p: ProductConversions, notes: _Assumptions) -> float:
     return DEFAULT_YIELD
 
 
-def convert(p: ProductConversions, q: Quantity) -> Conversion:
+def convert(p: ProductConversions, q: Quantity, max_g: float = MAX_ITEM_G) -> Conversion:
     """One logged quantity of a product, in the three forms the system needs (R3.5)."""
     _validate(q)
     notes = _Assumptions()
@@ -146,8 +147,8 @@ def convert(p: ProductConversions, q: Quantity) -> Conversion:
 
     value, unit = _normalize(p, q.value, q.unit)
     mass_g = _grams(p, value, unit, notes)
-    if mass_g > MAX_ITEM_G:
-        raise DomainError("out_of_range", f"one item is at most {MAX_ITEM_G:g} g or ml")
+    if mass_g > max_g:
+        raise DomainError("out_of_range", f"at most {max_g:g} g or ml")
 
     in_basis_unit = _to_unit(p, value, unit, p.basis_unit, notes)
     if state == p.basis_state:

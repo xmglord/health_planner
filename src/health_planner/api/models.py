@@ -373,3 +373,47 @@ class Adjustment(BaseModel):
     product_id: int | None = None
     quantity: QuantityIn | None = None
     removed: bool = False
+
+
+# Inventory (requirements §2.2, §2.6) ----------------------------------------------------------
+
+
+class StockLevel(BaseModel):
+    product_id: int
+    name: str
+    unit: str = Field(description="The unit stock is counted in, as sold")
+    stock: float = Field(
+        description="Negative when a purchase was not logged; a recount settles it"
+    )
+    pieces: float | None
+    packages: float | None
+
+
+class InventoryResult(BaseModel):
+    products: list[StockLevel]
+
+
+class MovementResult(BaseModel):
+    """What an inventory write recorded and the stock it left (R1.4)."""
+
+    movement_id: int
+    kind: str
+    quantity: float = Field(description="Signed, in the product's unit, as sold")
+    stock: StockLevel
+    warnings: list[Notice]
+
+
+class ShoppingItem(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    planned: float
+    on_hand: float
+    short: float
+    packages_to_buy: int | None = Field(description="Rounded up; null without a package size")
+
+
+class ShoppingListResult(BaseModel):
+    from_day: date
+    to_day: date
+    items: list[ShoppingItem] = Field(description="Only products whose stock falls short (R1.3)")

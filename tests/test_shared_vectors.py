@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from health_planner.domain import stock as stock_rules
 from health_planner.domain.errors import DomainError
 from health_planner.domain.solver import SolveItem, solve_meal
 from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
@@ -151,4 +152,57 @@ def test_solver(case: dict[str, Any], tolerance: float) -> None:
             ],
             "residual": r.residual,
         }  # fmt: skip
+    assert_matches(got, case["expected"], tolerance)
+
+
+def q_or_none(q: dict[str, Any] | None) -> Quantity | None:
+    return None if q is None else Quantity(q["value"], q["unit"], q.get("state"))
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("stock"))
+def test_stock(case: dict[str, Any], tolerance: float) -> None:
+    i = case["input"]
+    try:
+        if "move" in i:
+            m = i["move"]
+            p = product(m["product"]).conversions
+            op = m["op"]
+            if op["kind"] == "purchase":
+                move = stock_rules.purchase(
+                    p, m["on_hand"], quantity(op["quantity"]), q_or_none(op.get("stated_total"))
+                )
+            elif op["kind"] == "recount":
+                move = stock_rules.recount(p, m["on_hand"], quantity(op["counted"]))
+            else:
+                q = None if op.get("all") else quantity(op["quantity"])
+                move = stock_rules.stock_out(p, m["on_hand"], q)
+            got: dict[str, Any] = {
+                "movement": move.movement,
+                "stock": move.after.stock,
+                "pieces": move.after.pieces,
+                "packages": move.after.packages,
+                "warnings": list(move.warnings),
+            }
+        else:
+            sl = i["shopping_list"]
+            needed: dict[int | str, float] = {}
+            for line in sl["planned"]:
+                key = line["product"]
+                needed[key] = needed.get(key, 0.0) + stock_rules.as_stock(
+                    product(key).conversions, quantity(line["quantity"])
+                )
+            rows = stock_rules.shopping_list(
+                needed,
+                dict(sl["on_hand"]),
+                {k: product(str(k)).conversions.package_quantity for k in needed},
+            )
+            got = {
+                "rows": [
+                    {"product": r.key, "planned": r.planned, "on_hand": r.on_hand,
+                     "short": r.short, "packages_to_buy": r.packages_to_buy}
+                    for r in rows
+                ]
+            }  # fmt: skip
+    except DomainError as e:
+        got = {"error": e.code}
     assert_matches(got, case["expected"], tolerance)

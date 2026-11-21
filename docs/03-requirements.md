@@ -495,7 +495,7 @@ from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
 
 A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
 that the reference agrees with every derivation, so the vectors do more than restate the reference.
-41 of the 67 cases carry one.
+52 of the 81 cases carry one.
 
 ### 3.2 Rules every implementation follows
 
@@ -554,9 +554,9 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
 | `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
 | `solver` | 8 | 0 | S1 step 2 both ways, energy scaling a meal by one factor, a bound taking over, and the four `no_solution` reasons (added 2026-11-20, slice 3) |
+| `stock` | 14 | 2 | S5's purchase with a stated total and one off by a piece, a prepared purchase, the movement bound, S2's recount at +1 piece and one at +2, recounts in grams within and over 10%, S1's and S2's stock-outs, all of nothing, stock below zero, and two shopping lists (added 2026-11-20, slice 4) |
 
-Not yet covered, and added with the work that needs them: the shopping list (from the numbers
-`reference.py` already prints), stock from movements, and the day boundary at the cutoff (I11).
+Not yet covered, and added with the work that needs them: the day boundary at the cutoff (I11).
 
 - **R3.13** *(2026-11-20, slice 3)* The solver changes the plan least: it minimises
   Σ e_j·((q_j − q0_j)/q0_j)², with e_j the item's planned energy (equal weights if any is unknown
@@ -565,6 +565,14 @@ Not yet covered, and added with the work that needs them: the shopping list (fro
   range is fixed at the bound it crossed and the rest are solved again. `no_solution` gives one
   reason: `fewer_items_than_goals`, `unknown_value`, `dependent_goals`, `bound_in_the_way` (a
   bound the user gave) or `no_non_negative_solution`.
+- **R3.14** *(2026-11-20, slice 4)* One stock movement is at most 50 kg: the 5 kg bound of §2.1 is
+  for one item eaten, and a purchase can be a 10 kg sack. Taking out "all" of a stock at or below
+  zero is `invalid_argument`.
+- **R3.15** *(2026-11-20, slice 4)* A stated total is compared with the stock after the purchase.
+  Stated in pieces, it is reported when it is more than half a piece off, so one egg of
+  difference surfaces (the recount's 1-piece threshold would hide it); otherwise past 10% of the
+  stated amount. The shopping list leaves out products with enough stock (R1.3), and counts
+  negative stock as none.
 
 ### 3.5 Findings for the architecture
 
