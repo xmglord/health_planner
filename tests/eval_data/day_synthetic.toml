@@ -28,6 +28,14 @@ args = { meal = "breakfast", adjustments = [
   { product_id = "Leche prueba", quantity = { value = 250, unit = "ml" } },
 ] }
 
+[[turns.alternatives]]  # logged directly instead of confirming the plan: also sound
+[[turns.alternatives.writes]]
+tool = "log_intake"
+args = { meal = "breakfast", items = [
+  { product_id = "Huevo prueba", quantity = { value = 4, unit = "piece" }, provenance = "weighed" },
+  { product_id = "Leche prueba", quantity = { value = 250, unit = "ml" }, provenance = "weighed" },
+] }
+
 [[turns]]
 at = "08:12"
 message = "Gracias"

@@ -153,6 +153,12 @@ class QuantityIn(BaseModel):
     )
 
 
+class CountIn(QuantityIn):
+    """A recount: zero is a real count, "none left" (R1.5, 2026-11-21)."""
+
+    value: float = Field(ge=0)
+
+
 class CoreNutrients(BaseModel):
     """A free item's estimate: the core four only, null where unknown (I4)."""
 

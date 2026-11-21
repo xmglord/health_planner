@@ -355,7 +355,9 @@ def build_server(
     @refusals
     def recount(
         product_id: int,
-        counted: Annotated[models.QuantityIn, Field(description="What the user counted")],
+        counted: Annotated[
+            models.CountIn, Field(description="What the user counted; 0 when none is left")
+        ],
         key: Annotated[str, Field(description=KEY_DESCRIPTION)],
     ) -> models.MovementResult:
         """Set stock to a counted amount by writing the difference as an adjustment; a large

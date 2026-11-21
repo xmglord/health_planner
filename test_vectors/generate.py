@@ -1028,6 +1028,15 @@ def stock() -> dict:
             {"movement": 62, "stock": 806, "pieces": 13, "warnings": []},
         ),
         move_case(
+            "recount_to_zero",
+            "Nothing left: a count of zero takes the computed stock out (R1.5, 2026-11-21)",
+            "bun",
+            12 * 62,
+            {"kind": "recount", "counted": pcs(0)},
+            "0 - 744 = -744 g, 12 pieces off: over 1 piece, so it warns",
+            {"movement": -744, "stock": 0, "pieces": 0, "warnings": ["recount_difference"]},
+        ),
+        move_case(
             "recount_two_pieces",
             "A recount 2 pieces off writes the adjustment and warns (R1.5)",
             "bun",

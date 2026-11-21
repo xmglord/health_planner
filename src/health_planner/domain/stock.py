@@ -88,7 +88,13 @@ def purchase(
 
 
 def recount(p: ProductConversions, on_hand: float, counted: Quantity) -> Move:
-    movement = as_stock(p, Quantity(counted.value, counted.unit, "as_sold")) - on_hand
+    if counted.value < 0:
+        raise DomainError("invalid_argument", "a count cannot be negative")
+    # Zero is a real count, "none left" (R1.5, 2026-11-21): no conversion is needed for it.
+    found = (
+        0.0 if counted.value == 0 else as_stock(p, Quantity(counted.value, counted.unit, "as_sold"))
+    )
+    movement = found - on_hand
     piece = _piece(p)
     if (counted.unit == "piece" or p.unit == "piece") and piece is not None:
         threshold = piece

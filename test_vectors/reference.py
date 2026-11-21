@@ -623,7 +623,11 @@ def stock_move(product: str, on_hand: float, op: dict) -> dict:
         movement = _as_stock(p, op["quantity"])
     elif kind == "recount":
         counted = op["counted"]
-        movement = _as_stock(p, counted | {"state": "as_sold"}) - on_hand
+        if counted["value"] < 0:
+            raise RuleError("invalid_argument", "a count cannot be negative")
+        # Zero is a real count, "none left" (R1.5, 2026-11-21): no conversion is needed for it.
+        found = 0.0 if counted["value"] == 0 else _as_stock(p, counted | {"state": "as_sold"})
+        movement = found - on_hand
         piece = _piece_in_stock_units(p)
         if (counted["unit"] == "piece" or p.unit == "piece") and piece is not None:
             threshold = piece

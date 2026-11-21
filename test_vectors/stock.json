@@ -178,6 +178,34 @@
       "derivation": "13 x 62 = 806 g; 806 - 744 = +62 g = +1 piece, not over 1 piece: no warning"
     },
     {
+      "id": "recount_to_zero",
+      "description": "Nothing left: a count of zero takes the computed stock out (R1.5, 2026-11-21)",
+      "input": {
+        "move": {
+          "product": "bun",
+          "on_hand": 744,
+          "op": {
+            "kind": "recount",
+            "counted": {
+              "value": 0,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        }
+      },
+      "expected": {
+        "movement": -744.0,
+        "stock": 0.0,
+        "pieces": 0.0,
+        "packages": 0.0,
+        "warnings": [
+          "recount_difference"
+        ]
+      },
+      "derivation": "0 - 744 = -744 g, 12 pieces off: over 1 piece, so it warns"
+    },
+    {
       "id": "recount_two_pieces",
       "description": "A recount 2 pieces off writes the adjustment and warns (R1.5)",
       "input": {

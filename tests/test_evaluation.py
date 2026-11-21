@@ -84,6 +84,38 @@ def test_a_turn_after_midnight_stays_on_its_day() -> None:
     assert last.id == "2026-08-17/5"
     assert [len(turn.writes) for turn in label.turns] == [1, 1, 0, 0, 1]
     assert label.turns[3].reads == {"get_day"}
+    assert [w.tool for w in label.turns[1].alternatives[0]] == ["log_intake"]
+
+
+@pytest.mark.anyio
+async def test_an_alternative_replays_in_place_of_the_turn(
+    engine: sa.Engine, import_plan: Plan
+) -> None:
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    await replay(engine, settings_for(str(engine.url)), label, ids, [1, 2],
+                 (2, label.turns[1].alternatives[0]))  # fmt: skip
+    with engine.connect() as conn:
+        view = day_view(conn, label.day)
+    assert {e.name for e in view.entries} == {"Huevo prueba", "Leche prueba"}
+    assert len(view.unconfirmed_plan) == 2  # logged, so the plan stays pending
+
+
+def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:
+    from health_planner.api.models import CountIn
+    from health_planner.service.inventory import recount
+
+    label = load(LABEL, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    with engine.begin() as conn:
+        result = recount(
+            conn,
+            ids["Huevo prueba"],
+            CountIn(value=0, unit="piece"),
+            label.start(TIME_ZONE, CUTOFF),
+        )
+    assert result.stock.stock == 0
+    assert result.quantity == -12
 
 
 @pytest.mark.parametrize(
