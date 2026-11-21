@@ -1,22 +1,13 @@
 """Configuration from environment variables only (rule 3)."""
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import time
+from typing import Any
 from zoneinfo import ZoneInfo
 
-# Claude's published client metadata documents, read from spike 4a (docs/01-research.md).
-CLAUDE_CLIENT_IDS = (
-    "https://claude.ai/oauth/mcp-oauth-client-metadata",
-    "https://claude.ai/oauth/claude-code-client-metadata",
-)
-
-
-def _list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
-    raw = os.environ.get(name)
-    if raw is None:
-        return default
-    return tuple(v.strip() for v in raw.split(",") if v.strip())
+from health_planner.auth.cimd import load_pinned_documents
 
 
 @dataclass(frozen=True)
@@ -27,12 +18,12 @@ class AuthSettings:
     owner_email: str
     google_client_id: str
     google_client_secret: str
-    cimd_allowlist: tuple[str, ...] = CLAUDE_CLIENT_IDS
+    # Allowlisted client ID -> its pinned metadata document (ADR 0005, amended 2026-11-20).
+    cimd_documents: Mapping[str, Any] = field(default_factory=load_pinned_documents)
     google_authorization_endpoint: str = "https://accounts.google.com/o/oauth2/v2/auth"
     google_token_endpoint: str = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL
     access_token_ttl_s: int = 3600
     refresh_token_idle_s: int = 30 * 24 * 3600
-    cimd_allow_http_loopback: bool = False  # local tests only
 
     @property
     def resource(self) -> str:
@@ -45,7 +36,6 @@ class AuthSettings:
             owner_email=os.environ["OWNER_EMAIL"].strip().lower(),
             google_client_id=os.environ["GOOGLE_CLIENT_ID"],
             google_client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
-            cimd_allowlist=_list("CIMD_ALLOWLIST", CLAUDE_CLIENT_IDS),
         )
 
 

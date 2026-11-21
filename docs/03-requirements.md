@@ -738,12 +738,13 @@ ADR 0005 decides the design; this section turns it and the carry-overs of spikes
   the first entry of `authorization_servers` are the same string, byte for byte (RFC 9207; spike
   4a failed on a trailing slash).
 - **R5.2** Client registration is CIMD only, with no `registration_endpoint`. A client ID that is
-  not on the configured allowlist is refused before anything is fetched, and the refusal is
-  logged as a `client_rejected` event with the client ID, so a new Claude surface shows up in the
-  logs. The allowlist starts with the two URLs of spike 4a.
-- **R5.3** A client document is fetched with a timeout of 3 s and a size limit of 64 KB, cached as
-  its `Cache-Control` says (300 s today) and never longer than an hour. Every `redirect_uri`
-  must match the document; a loopback redirect matches on any port.
+  not on the allowlist is refused, and the refusal is logged as a `client_rejected` event with
+  the client ID, so a new Claude surface shows up in the logs. The allowlist is the two clients
+  of spike 4a.
+- **R5.3** Client documents are pinned in the repository and never fetched by the server (ADR
+  0005, amendment of 2026-11-20: `claude.ai` challenges requests from Fly). Every pinned document
+  is validated at startup, and an invalid one stops the server. Every `redirect_uri` must match
+  the document; a loopback redirect matches on any port.
 - **R5.4** `/authorize` and `/token` refuse a `resource` other than the connector URL (the SDK
   only checks it at `/mcp`; spike 4a), and `/mcp` rejects tokens issued for another audience.
 - **R5.5** Access tokens live 1 hour. Refresh tokens rotate; presenting a used one returns
@@ -769,7 +770,8 @@ mostly on the model, so the budgets keep the server negligible next to it.
 
 - **R5.10** Server time per tool call, from request to response: **p95 under 300 ms**, none over
   2 s, measured from the request log (R5.18) over the real-use period of task 7. The OAuth
-  endpoints: p95 under 1 s, including a document fetch (spike 4a measured 104–410 ms).
+  endpoints: p95 under 1 s (spike 4a measured 104–410 ms for a document fetch, which the server
+  no longer does).
 - **R5.11** No tool result exceeds 25,000 characters. `search_products` returns at most 50
   matches; a `get_day` of the busiest real day stays well under the limit, which the agent
   evaluation (task 6) checks with real days.

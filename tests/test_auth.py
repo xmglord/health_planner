@@ -1,5 +1,5 @@
-"""The authorization server end to end (ADR 0005; R5.1-R5.9), with Google and the client
-documents served by a fake, so no request leaves the test.
+"""The authorization server end to end (ADR 0005; R5.1-R5.9), with Google served by a fake, so
+no request leaves the test. Client documents are pinned, never fetched.
 
 Grows out of the scripted client of spikes/mcp_cimd/test_flow.py.
 """
@@ -22,14 +22,16 @@ import sqlalchemy as sa
 from starlette.testclient import TestClient
 
 from health_planner.app import build_app
+from health_planner.auth.cimd import CimdError, CimdRegistry, load_pinned_documents
 from health_planner.auth.provider import revoke_all
-from health_planner.config import CLAUDE_CLIENT_IDS, AuthSettings, Settings
+from health_planner.config import AuthSettings, Settings
 from health_planner.db import schema as t
 
 PUBLIC_URL = "https://health.example.test"
 RESOURCE = f"{PUBLIC_URL}/mcp"
 OWNER = "owner@example.test"
-WEB, CODE = CLAUDE_CLIENT_IDS
+WEB = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+CODE = "https://claude.ai/oauth/claude-code-client-metadata"
 WEB_REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 UNLISTED = "https://unlisted.example.test/client.json"
 GOOGLE_AUTHORIZE = "https://google.example.test/auth"
@@ -48,26 +50,19 @@ DOCUMENTS = {
         "redirect_uris": ["http://localhost/callback", "http://127.0.0.1/callback"],
         "token_endpoint_auth_method": "none",
     },
-    UNLISTED: {"client_id": UNLISTED, "redirect_uris": [WEB_REDIRECT]},
 }
 
 
 @dataclass
 class FakeWorld:
-    """Claude's client documents and Google's token endpoint."""
+    """Google's token endpoint."""
 
     email: str = OWNER
     email_verified: bool = True
-    fetched: list[str] = field(default_factory=list)
     nonces: dict[str, str] = field(default_factory=dict)  # Google code -> nonce
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         url = str(request.url)
-        if url in DOCUMENTS:
-            self.fetched.append(url)
-            return httpx2.Response(
-                200, json=DOCUMENTS[url], headers={"Cache-Control": "public, max-age=300"}
-            )
         if url == GOOGLE_TOKEN:
             form = parse_qs(request.content.decode())
             nonce = self.nonces[form["code"][0]]
@@ -100,6 +95,7 @@ def client(engine: sa.Engine, world: FakeWorld) -> Iterator[TestClient]:
         google_client_secret="google-secret",  # noqa: S106 - a test value
         google_authorization_endpoint=GOOGLE_AUTHORIZE,
         google_token_endpoint=GOOGLE_TOKEN,
+        cimd_documents=DOCUMENTS,
     )
     settings = Settings("unused", ZoneInfo("America/Mexico_City"), clock(4), auth)
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(world.handle))
@@ -283,10 +279,16 @@ def test_refresh_rotates_and_reuse_revokes_the_login(client: TestClient, world: 
     assert refresh(client, new["refresh_token"]).json()["error"] == "invalid_grant"
 
 
-def test_unlisted_client_is_refused_without_a_fetch(client: TestClient, world: FakeWorld) -> None:
+def test_unlisted_client_is_refused_and_logged(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO")
     r = authorize(client, client_id=UNLISTED)
     assert r.status_code == 400
-    assert UNLISTED not in world.fetched
+    assert any(
+        '"client_rejected"' in rec.getMessage() and UNLISTED in rec.getMessage()
+        for rec in caplog.records
+    )
 
 
 def test_foreign_resource_is_refused_at_authorize(client: TestClient) -> None:
@@ -321,10 +323,41 @@ def test_revoke_all(client: TestClient, world: FakeWorld, engine: sa.Engine) -> 
     assert call_mcp(client, body["access_token"]).status_code == 401
 
 
-def test_client_documents_are_cached(client: TestClient, world: FakeWorld) -> None:
-    tokens(client, world)
-    tokens(client, world)
-    assert world.fetched.count(WEB) == 1  # max-age=300 honoured (R5.3)
+def test_pinned_documents_are_claudes_and_valid() -> None:
+    """The shipped file holds exactly the two Claude clients, and each passes validation."""
+    documents = load_pinned_documents()
+    assert set(documents) == {WEB, CODE}
+    registry = CimdRegistry(documents)
+    web = registry.get(WEB)
+    assert web is not None
+    assert [str(u) for u in web.redirect_uris or []] == [WEB_REDIRECT]
+    assert web.scope == "health"  # the document cannot widen the scope
+
+
+@pytest.mark.parametrize(
+    ("client_id", "document", "message"),
+    [
+        ("http://claude.example.test/c", {}, "https"),
+        (WEB, {"client_id": CODE, "redirect_uris": [WEB_REDIRECT]}, "does not match"),
+        (WEB, {"client_id": WEB, "redirect_uris": [WEB_REDIRECT], "client_secret": "x"}, "secret"),
+        (
+            WEB,
+            {
+                "client_id": WEB,
+                "redirect_uris": [WEB_REDIRECT],
+                "token_endpoint_auth_method": "client_secret_post",
+            },
+            "'none'",
+        ),
+        (WEB, {"client_id": WEB}, "redirect_uris"),
+        (WEB, ["not", "an", "object"], "JSON object"),
+    ],
+)
+def test_an_invalid_pinned_document_stops_startup(
+    client_id: str, document: Any, message: str
+) -> None:
+    with pytest.raises(CimdError, match=message):
+        CimdRegistry({client_id: document})
 
 
 def test_logs_carry_no_data(

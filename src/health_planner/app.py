@@ -108,7 +108,7 @@ def build_app(
     if auth is None:
         raise ValueError("the HTTP application needs its authorization settings")
     http = http or httpx2.AsyncClient(headers={"Accept": "application/json"})
-    clients = CimdRegistry(auth.cimd_allowlist, http, auth.cimd_allow_http_loopback)
+    clients = CimdRegistry(auth.cimd_documents)
     provider = OwnerAuthProvider(auth, engine, clients)
     google_config = google.GoogleConfig(
         client_id=auth.google_client_id,
@@ -140,7 +140,7 @@ def build_app(
         pending = provider.pending_request(request_id)
         if pending is None:
             return page("<p>Unknown or expired authorization request.</p>", 400)
-        client = clients.cached(pending.client_id)
+        client = clients.clients.get(pending.client_id)
         redirect = str(pending.params.redirect_uri)
         host = urlsplit(redirect).hostname or ""
         name = (client.client_name if client else None) or pending.client_id

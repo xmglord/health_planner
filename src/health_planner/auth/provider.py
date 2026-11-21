@@ -61,7 +61,7 @@ class OwnerAuthProvider:
     # Clients --------------------------------------------------------------------------------
 
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
-        return await self.clients.get(client_id)
+        return self.clients.get(client_id)
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
         raise NotImplementedError("dynamic client registration is disabled (ADR 0005)")

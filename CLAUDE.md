@@ -58,7 +58,8 @@ estructurado por serie.
   detrás de un subdominio propio; ~4.70 USD/mes. El plan de salida es Render.
 - **Autorización (ADR 0005, 2026-11-18):** servidor OAuth dentro del proceso; clientes por CIMD con
   lista blanca de los de Claude y DCR apagado (confirmado por el spike 4a, 2026-11-19); login con
-  Google para una sola cuenta.
+  Google para una sola cuenta. Los documentos CIMD van **fijados en el repo**, no se descargan:
+  `claude.ai` le pone challenge de Cloudflare a Fly (enmienda del 2026-11-20).
 - **Arquitectura del incremento 1 (2026-11-18):** invariantes, esquema, herramientas MCP y
   estimación de metas en `docs/02-architecture.md`.
 - **Tooling de desarrollo (ADR 0006, 2026-11-20):** pip + pip-tools con hashes, Ruff, mypy
