@@ -61,7 +61,7 @@ def to_item(entry: sa.Row[Any], product: sa.Row[Any] | None) -> Item:
     return FreeItem(quantity, entry.provenance, nutrients)
 
 
-def _target(conn: sa.Connection, day: date, day_type: str | None) -> models.Target | None:
+def target_for(conn: sa.Connection, day: date, day_type: str | None) -> models.Target | None:
     if day_type is None:
         return None
     row = conn.execute(
@@ -127,7 +127,7 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
             )
         )
 
-    target = _target(conn, day, effective)
+    target = target_for(conn, day, effective)
     domain_target = None
     if target is not None:
         kcal, protein, protein_max = target.kcal, target.protein_g, target.protein_g_max
@@ -141,7 +141,11 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
     plan_rows = conn.execute(
         sa.select(t.plan_item, t.product.c.name.label("product_name"))
         .outerjoin(t.product, t.product.c.id == t.plan_item.c.product_id)
-        .where(t.plan_item.c.day == day, t.plan_item.c.superseded_by.is_(None))
+        .where(
+            t.plan_item.c.day == day,
+            t.plan_item.c.superseded_by.is_(None),
+            t.plan_item.c.removed_at.is_(None),
+        )
         .order_by(t.plan_item.c.planned_time, t.plan_item.c.id)
     ).all()
     for p in plan_rows:

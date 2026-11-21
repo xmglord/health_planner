@@ -16,7 +16,7 @@ from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
-from health_planner.service import catalog, intake
+from health_planner.service import catalog, intake, plan
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
 
@@ -207,6 +207,101 @@ def build_server(
             payload(product_id=product_id),
             models.ConfirmResult,
             lambda conn: catalog.confirm_product(conn, product_id, current_day(), now()),
+        )
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def save_plan_template(
+        day_type: models.DayTypeName,
+        items: list[models.PlanLineIn],
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+    ) -> models.TemplateResult:
+        """Store or replace the menu of a day type: product lines per meal and placeholders.
+        save_plan with only a planned_type fills a day from it. Returns the menu's totals against
+        that type's target."""
+        return idempotent(
+            engine,
+            "save_plan_template",
+            key,
+            payload(day_type=day_type, items=items),
+            models.TemplateResult,
+            lambda conn: plan.save_plan_template(conn, day_type, items, current_day(), now()),
+        )
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def save_plan(
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
+        items: Annotated[
+            list[models.PlanLineIn] | None,
+            Field(description="Product lines or placeholders; omit to fill from the template"),
+        ] = None,
+        meal: Annotated[
+            models.Meal | None, Field(description="Replace only this meal's plan")
+        ] = None,
+        planned_type: models.DayTypeName | None = None,
+    ) -> models.PlanResult:
+        """Store a day's plan, replacing its pending lines (or one meal's); confirmed lines stay.
+        With planned_type and no items, the day is filled from that type's template. One day per
+        call. Returns the plan and the day projected as planned."""
+        target_day = day or current_day()
+        return idempotent(
+            engine,
+            "save_plan",
+            key,
+            payload(day=day, items=items, meal=meal, planned_type=planned_type),
+            models.PlanResult,
+            lambda conn: plan.save_plan(conn, target_day, items, meal, planned_type, now()),
+        )
+
+    @server.tool(annotations=READ)
+    @refusals
+    def propose_plan(
+        alternatives: Annotated[list[models.Alternative], Field(min_length=1)],
+        day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
+        meal: Annotated[
+            models.Meal | None,
+            Field(description="The meal the alternatives replace in the projection"),
+        ] = None,
+        solve: Annotated[
+            models.Solve | None,
+            Field(description="Compute the quantities of some items instead of guessing them"),
+        ] = None,
+    ) -> models.ProposePlanResult:
+        """Evaluate one or more candidate meals without writing: totals, the projected day,
+        stock that would run short, and price when every item has one. With solve, the tool
+        computes quantities so the meal meets its planned energy (and protein); never estimate
+        them yourself."""
+        with engine.connect() as conn:
+            return plan.propose_plan(conn, day or current_day(), meal, alternatives, solve)
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def confirm_planned(
+        meal: models.Meal,
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
+        adjustments: Annotated[
+            list[models.Adjustment] | None,
+            Field(
+                description="Measured quantities or removed lines. Lines planned in pieces or "
+                "packages are confirmed as planned when not mentioned; grams and millilitres "
+                "need their measured quantity"
+            ),
+        ] = None,
+    ) -> models.LogResult:
+        """Log a planned meal as eaten: the common case. Returns the recomputed day."""
+        target_day = day or current_day()
+        return idempotent(
+            engine,
+            "confirm_planned",
+            key,
+            payload(meal=meal, day=day, adjustments=adjustments or []),
+            models.LogResult,
+            lambda conn: plan.confirm_planned(
+                conn, target_day, meal, adjustments or [], policy, now()
+            ),
         )
 
     return server

@@ -126,6 +126,8 @@ plan_template_item = sa.Table(
     sa.Column("placeholder_text", sa.Text),
     sa.Column("note", sa.Text),
     _superseded_by("plan_template_item"),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),  # replaced with no successor (0004)
+    sa.CheckConstraint("superseded_by IS NULL OR removed_at IS NULL", name="superseded_or_removed"),
     sa.CheckConstraint(
         "(product_id IS NULL) <> (placeholder_text IS NULL)", name="product_or_placeholder"
     ),
@@ -145,6 +147,8 @@ plan_item = sa.Table(
     sa.Column("placeholder_text", sa.Text),
     sa.Column("note", sa.Text),
     _superseded_by("plan_item"),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),  # replaced with no successor (0004)
+    sa.CheckConstraint("superseded_by IS NULL OR removed_at IS NULL", name="superseded_or_removed"),
     sa.CheckConstraint("meal IN ('breakfast', 'lunch', 'dinner', 'snack')", name="meal"),
     sa.CheckConstraint(
         "(product_id IS NULL) <> (placeholder_text IS NULL)", name="product_or_placeholder"

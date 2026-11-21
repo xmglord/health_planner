@@ -98,6 +98,11 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 `product_id` (nullable), `quantity`, `placeholder_text` (nullable, for "eating out, log the real
 thing"; it carries no numbers), `note`. The planned day type lives on **`day`**.
 
+Both plan tables gain `removed_at` (added 2026-11-20, migration 0004): replacing a plan or a menu,
+or dropping a line at confirmation ("the bread line is dropped"), has no one-to-one successor, so
+the row is marked and kept for audit (I8). A plan line is pending until a live entry links to it
+through `plan_item_id`.
+
 ### Log
 
 **`day`**: `date` (unique), `planned_type` (set by the plan), `actual_type` (`strength`, `cardio`,

@@ -126,7 +126,9 @@ def prepare(
     return Prepared(entry, product.id, conversion.stock_quantity)
 
 
-def _write(conn: sa.Connection, prepared: Prepared, day: date, meal: str, now: datetime) -> int:
+def write_prepared(
+    conn: sa.Connection, prepared: Prepared, day: date, meal: str, now: datetime
+) -> int:
     entry_id = inserted_id(
         conn.execute(
             sa.insert(t.intake_entry).values(day=day, meal=meal, logged_at=now, **prepared.entry)
@@ -145,7 +147,7 @@ def _write(conn: sa.Connection, prepared: Prepared, day: date, meal: str, now: d
     return entry_id
 
 
-def _warnings(
+def write_warnings(
     conn: sa.Connection, view: models.DayView, product_ids: set[int]
 ) -> list[models.Notice]:
     warnings = []
@@ -185,13 +187,13 @@ def log_intake(
     prepared = [
         prepare(conn, item, policy, accept_low_confidence, i) for i, item in enumerate(items)
     ]
-    written = [_write(conn, p, day, meal, now) for p in prepared]
+    written = [write_prepared(conn, p, day, meal, now) for p in prepared]
     view = day_view(conn, day)
     products = {p.product_id for p in prepared if p.product_id is not None}
     return models.LogResult(
         state=day_state(view),
         entries=[e for e in view.entries if e.id in set(written)],
-        warnings=_warnings(conn, view, products),
+        warnings=write_warnings(conn, view, products),
     )
 
 
@@ -241,7 +243,7 @@ def correct_entry(
 
     new_id = None
     if prepared is not None:
-        new_id = _write(conn, prepared, old.day, old.meal, now)
+        new_id = write_prepared(conn, prepared, old.day, old.meal, now)
         conn.execute(
             sa.update(t.intake_entry)
             .where(t.intake_entry.c.id == entry_id)
@@ -260,5 +262,5 @@ def correct_entry(
         state=day_state(view),
         new_entry=next((e for e in view.entries if e.id == new_id), None),
         superseded_entry_id=entry_id,
-        warnings=_warnings(conn, view, products),
+        warnings=write_warnings(conn, view, products),
     )

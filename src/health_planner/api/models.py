@@ -36,8 +36,13 @@ class Remaining(BaseModel):
 
 
 class Assumption(BaseModel):
+    """A default the computation used, and what it applies to: an entry, a pending plan line in
+    a projection, or an item of an alternative (its index)."""
+
     code: Literal["density_defaulted", "yield_defaulted"]
-    entry_id: int
+    entry_id: int | None = None
+    plan_item_id: int | None = None
+    item_index: int | None = None
 
 
 class PlanItem(BaseModel):
@@ -246,3 +251,125 @@ class ConfirmResult(BaseModel):
 
 class SearchResult(BaseModel):
     matches: list[ProductOut]
+
+
+# Plan (requirements §2.3, §2.4) -------------------------------------------------------------
+
+DayTypeName = Literal["strength", "cardio", "rest", "strength_cardio"]
+
+
+class PlannedProduct(BaseModel):
+    meal: Meal
+    product_id: int
+    quantity: QuantityIn
+    planned_time: time | None = None
+    note: str | None = None
+
+
+class Placeholder(BaseModel):
+    """'Eating out, log the real thing': a line with no numbers."""
+
+    meal: Meal
+    text: str = Field(min_length=1)
+    planned_time: time | None = None
+
+
+PlanLineIn = PlannedProduct | Placeholder
+
+
+class PlanResult(BaseModel):
+    plan: list[PlanItem]
+    projected: DayState = Field(description="The day if the pending plan is eaten as planned")
+    warnings: list[Notice]
+
+
+class TemplateItem(BaseModel):
+    id: int
+    meal: str
+    planned_time: time | None
+    product_id: int | None
+    product_name: str | None
+    quantity: float | None
+    unit: str | None
+    placeholder_text: str | None
+    note: str | None
+
+
+class TemplateResult(BaseModel):
+    day_type: str
+    items: list[TemplateItem]
+    totals: dict[str, NutrientTotal] = Field(description="The menu's totals")
+    target: Target | None = Field(description="That day type's target in force today")
+    remaining: Remaining
+
+
+class AlternativeProduct(BaseModel):
+    product_id: int
+    quantity: QuantityIn = Field(description="For an item to solve, the starting quantity and unit")
+
+
+AlternativeItem = AlternativeProduct | FreeItemIn
+
+
+class Alternative(BaseModel):
+    label: str = Field(min_length=1)
+    items: list[AlternativeItem] = Field(min_length=1)
+
+
+class Bound(BaseModel):
+    min: float | None = Field(default=None, ge=0)
+    max: float | None = Field(default=None, gt=0)
+
+
+class Solve(BaseModel):
+    items: list[int] = Field(min_length=1, description="Product ids of the items to solve")
+    goal: Literal["energy", "energy_and_protein"] | dict[str, float] = Field(
+        description="energy or energy_and_protein of the meal as planned, or explicit meal totals"
+    )
+    bounds: dict[int, Bound] = Field(default_factory=dict, description="Per product id")
+
+
+class SolvedItem(BaseModel):
+    product_id: int
+    unit: str
+    exact: float
+    rounded: float
+
+
+class Solution(BaseModel):
+    items: list[SolvedItem] | None
+    residual: dict[str, float] = Field(description="Goal minus the rounded meal, per nutrient")
+    no_solution: str | None
+
+
+class StockShort(BaseModel):
+    product_id: int
+    needed: float = Field(description="This day's pending plan plus the alternative, as sold")
+    on_hand: float
+    short: float
+
+
+class AlternativeResult(BaseModel):
+    label: str
+    meal_totals: dict[str, float | None] = Field(
+        description="With solved items at their rounded quantity"
+    )
+    projected: DayState
+    stock_short: list[StockShort]
+    price: float | None = Field(description="Only when every item carries a price")
+    price_vs_cheapest: float | None
+    solution: Solution | None
+
+
+class ProposePlanResult(BaseModel):
+    alternatives: list[AlternativeResult]
+
+
+class Adjustment(BaseModel):
+    """Per planned line: a measured quantity, or removed. Name the line by plan_item_id, or by
+    product_id when the product appears once in the meal."""
+
+    plan_item_id: int | None = None
+    product_id: int | None = None
+    quantity: QuantityIn | None = None
+    removed: bool = False

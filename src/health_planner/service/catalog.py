@@ -221,7 +221,10 @@ def _move_plans(conn: sa.Connection, old_id: int, new_id: int, today: date) -> N
     ):
         rows = conn.execute(
             sa.select(table).where(
-                table.c.product_id == old_id, table.c.superseded_by.is_(None), *extra
+                table.c.product_id == old_id,
+                table.c.superseded_by.is_(None),
+                table.c.removed_at.is_(None),
+                *extra,
             )
         ).all()
         for row in rows:

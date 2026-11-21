@@ -15,7 +15,9 @@ from alembic.config import Config
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_0003_keeps_rows_and_foreign_keys(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_0003_and_0004_keep_rows_and_foreign_keys(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     url = f"sqlite:///{tmp_path / 'old.db'}"
     monkeypatch.setenv("DATABASE_URL", url)
     config = Config(str(ROOT / "alembic.ini"))
@@ -33,8 +35,15 @@ def test_0003_keeps_rows_and_foreign_keys(tmp_path: Path, monkeypatch: pytest.Mo
         )
         conn.execute(
             sa.text(
+                "INSERT INTO plan_item (id, day, meal, product_id, quantity, unit) "
+                "VALUES (1, '2026-11-16', 'lunch', 1, 120, 'g')"
+            )
+        )
+        conn.execute(
+            sa.text(
                 "INSERT INTO intake_entry (id, day, meal, logged_at, product_id, quantity, unit, "
-                "provenance) VALUES (1, :day, 'lunch', :now, 1, 120, 'g', 'weighed')"
+                "provenance, plan_item_id) VALUES (1, :day, 'lunch', :now, 1, 120, 'g', "
+                "'weighed', 1)"
             ),
             {"day": "2026-11-16", "now": now.isoformat()},
         )
@@ -55,7 +64,11 @@ def test_0003_keeps_rows_and_foreign_keys(tmp_path: Path, monkeypatch: pytest.Mo
             sa.text("SELECT name, kcal, corrects_id, correction_reason FROM product")
         ).one()
         assert tuple(row) == ("Egg", 143, None, None)
-        entry = conn.execute(sa.text("SELECT product_id, removed_at FROM intake_entry")).one()
-        assert tuple(entry) == (1, None)
+        entry = conn.execute(
+            sa.text("SELECT product_id, plan_item_id, removed_at FROM intake_entry")
+        ).one()
+        assert tuple(entry) == (1, 1, None)
+        line = conn.execute(sa.text("SELECT product_id, removed_at FROM plan_item")).one()
+        assert tuple(line) == (1, None)
         assert conn.execute(sa.text("SELECT count(*) FROM inventory_movement")).scalar_one() == 1
     engine.dispose()
