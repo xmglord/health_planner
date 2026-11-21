@@ -498,10 +498,12 @@ condition?, key)`**
   that a label shown for a one-off eaten out stays a free item (2026-11-13's jerky).
 - **R2.16b** *(2026-11-21, after the first full pass, decided by the user)* The server's
   instructions add three rules of the user's own workflow, which the model broke in that pass:
-  weights given before eating update the plan, and a meal is logged once the user says it was
-  eaten; a day is closed only when the user asks; a plan the assistant showed and the user
-  accepted is saved. Tuning instructions against the set risks fitting it; the acceptance run
-  judges.
+  weights the user reports are of food being eaten and are logged, and only when the user says
+  they will eat later do they update the plan; a day is closed only when the user asks; a plan
+  the assistant showed and the user accepted is saved. Tuning instructions against the set risks
+  fitting it; the acceptance run judges. *(Amended after the second pass: the first wording,
+  "weights given before eating update the plan", made the model put every reported weight in
+  the plan and cost about 7 points of tool choice.)*
 ---
 
 ## 3. Shared test vectors

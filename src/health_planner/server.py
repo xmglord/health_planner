@@ -34,9 +34,10 @@ INSTRUCTIONS = (
     "over a free item. Food eaten out is a free item, because a product takes stock from the "
     "pantry. A label the user shows you for something they buy becomes a proposed product, which "
     "the user confirms before it can be logged; a one-off eaten out stays a free item with the "
-    "label's values. Weights the user gives before eating update the plan; log a meal once the "
-    "user says it was eaten. Close a day only when the user asks. When the user accepts a plan "
-    "you showed, save it."
+    "label's values. Weights the user reports are of food they are eating: log them, confirming "
+    "the plan. Only when the user says they will eat later do the weights update the plan "
+    "instead. Close a day only when the user asks. When the user accepts a plan you showed, save "
+    "it."
 )
 READ = ToolAnnotations(read_only_hint=True)
 WRITE = ToolAnnotations(idempotent_hint=True, destructive_hint=False)
