@@ -11,6 +11,9 @@ runner chooses the idempotency keys, so a label carries none.
 
     day = "2026-11-16"
     new_products = ["Buenatole vainilla"]     # imported names first proposed that day
+    [[products_before]]                       # on hand that day, lost from the sheets since
+    source = "generic"
+    fields = { name = "Corte New York", category = "staple", unit = "g", ... }
     [stock_before]
     "Huevo" = { value = 20, unit = "piece" }  # only what a turn depends on
 
@@ -89,12 +92,21 @@ class Turn:
 class DayLabel:
     day: date
     new_products: frozenset[str]
+    products_before: tuple[dict[str, Any], ...]  # {source, source_detail?, fields}
     stock_before: dict[str, tuple[float, str]]
     setup: tuple[Write, ...]
     turns: tuple[Turn, ...]
 
     def start(self, time_zone: ZoneInfo, cutoff: time) -> datetime:
         return datetime.combine(self.day, cutoff, tzinfo=time_zone)
+
+
+def _product_before(raw: Any, where: str) -> dict[str, Any]:
+    if not isinstance(raw, dict) or set(raw) - {"source", "source_detail", "fields"}:
+        raise LabelError(f"{where}: a product before is {{source, source_detail?, fields}}")
+    if not isinstance(raw.get("fields"), dict) or "name" not in raw["fields"]:
+        raise LabelError(f"{where}: a product before needs its fields, with a name")
+    return raw
 
 
 def _write(raw: Any, where: str) -> Write:
@@ -123,7 +135,9 @@ def _moment(day: date, at: str, time_zone: ZoneInfo, cutoff: time, where: str) -
 
 def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
-    unknown = set(data) - {"day", "new_products", "stock_before", "setup", "turns"}
+    unknown = set(data) - {
+        "day", "new_products", "products_before", "stock_before", "setup", "turns",
+    }  # fmt: skip
     if unknown:
         raise LabelError(f"{path.name}: unknown keys {sorted(unknown)}")
     try:
@@ -195,6 +209,9 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
     return DayLabel(
         day=day,
         new_products=frozenset(data.get("new_products", [])),
+        products_before=tuple(
+            _product_before(p, path.name) for p in data.get("products_before", [])
+        ),
         stock_before=stock,
         setup=setup,
         turns=tuple(turns),

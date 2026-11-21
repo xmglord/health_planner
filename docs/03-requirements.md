@@ -949,7 +949,9 @@ names, not the images.
   as the chat stated it, and any other product of the setup's plans opens with exactly what
   those plans need (amended after the pilot, which showed the model chasing purchases for
   products at zero); the day's plan and other setup are labelled writes applied before the
-  first turn.
+  first turn. *(2026-11-21, labelling 2026-10-31, decided by the user)* A product on hand that
+  day that the sheets have lost since (the old agent deleted rows of products used up) is
+  seeded from the label, with the values the chat gives, through the catalog's own checks.
 - **R6.3** A photo turn replaces the photo with the original agent's description of it, marked as
   substituted, unless the user still has the photo. Tool choice and provenance are scored;
   the estimate itself is not, because no weight exists to score it against.

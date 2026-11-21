@@ -214,6 +214,44 @@ async def test_a_weigh_in_is_named_by_its_turn_time(
     assert counting == [87.6]  # the second, chosen by the user, not the first of the day
 
 
+LOST_PRODUCT = """
+[[products_before]]  # on hand that day, deleted from the sheet since
+source = "label"
+[products_before.fields]
+name = "Queso perdido"
+category = "staple"
+unit = "g"
+basis_quantity = 100
+basis_unit = "g"
+kcal = 355
+protein_g = 18
+
+[stock_before]
+"Queso perdido" = { value = 201, unit = "g" }"""
+
+
+def test_a_product_lost_from_the_sheets_is_seeded_from_the_label(
+    engine: sa.Engine, import_plan: Plan, tmp_path: Path
+) -> None:
+    head, rest = LABEL.read_text(encoding="utf-8").split("[stock_before]", 1)
+    path = tmp_path / "day.toml"
+    path.write_text(head + LOST_PRODUCT + rest, encoding="utf-8")
+    label = load(path, TIME_ZONE, CUTOFF)
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    with engine.connect() as conn:
+        row = conn.execute(sa.select(t.product).where(t.product.c.id == ids["Queso perdido"])).one()
+        assert (row.status, row.kcal, stock(conn, row.id)) == ("confirmed", 355, 201)
+
+
+def test_a_product_before_cannot_shadow_an_imported_one(tmp_path: Path) -> None:
+    head, rest = LABEL.read_text(encoding="utf-8").split("[stock_before]", 1)
+    path = tmp_path / "day.toml"
+    lost = LOST_PRODUCT.split("[stock_before]")[0].replace("Queso perdido", "Huevo prueba")
+    path.write_text(head + lost + "[stock_before]" + rest, encoding="utf-8")
+    despensa, registro = write(tmp_path / "wb")
+    assert main([str(despensa), str(registro), str(OVERRIDES), str(path)]) == 1
+
+
 def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:
     from health_planner.api.models import CountIn
     from health_planner.service.inventory import recount
