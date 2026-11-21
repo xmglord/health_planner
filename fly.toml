@@ -14,6 +14,8 @@ primary_region = "iad"
   DATABASE_URL = "sqlite:////data/health_planner.db"
   TIME_ZONE = "America/Mexico_City"
   DAY_CUTOFF = "04:00"
+  # The usual weigh-in, stored when a weigh-in states none; it matches the imported rows.
+  USUAL_WEIGH_IN_CONDITION = "morning, after the bathroom"
 
 [[mounts]]
   source = "hp_data"
