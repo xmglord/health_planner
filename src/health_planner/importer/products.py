@@ -176,6 +176,13 @@ def transform(rows: list[Row], overrides: Overrides) -> tuple[list[ProductRecord
             else:
                 line.change("piece_weight_g", None, cols["piece_weight_g"])
 
+        # A decision must be a usable value: a yield, weight or size of 0 would lose quantities.
+        for key in ("yield_ratio", "piece_weight_g", "density_g_per_ml", "package_quantity",
+                    "basis_quantity"):  # fmt: skip
+            value = cols.get(key)
+            if value is not None and not (isinstance(value, int | float) and value > 0):
+                line.decide(f"{key} must be a positive number, not {value!r}")
+
         # Sane bounds per 100 g (R4.5).
         mass = None
         if cols["basis_unit"] == "g":
