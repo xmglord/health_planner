@@ -490,7 +490,12 @@ condition?, key)`**
   returns only what was stored. The view comes with `get_trends` (after increment 1) and a charts
   surface, MCP Apps in the chat or the Android client.
 - **R2.16** Day flags are `atypical` and `travel`. They mark days the target estimator treats with
-  care; no flag names a clinical state (rule 4).
+  care; no flag names a clinical state (rule 4). *(2026-11-21: stored, and read by
+  no code yet.)*
+- **R2.16a** *(2026-11-21, labelling 2026-11-07)* Food eaten out is a free item even when the
+  catalog holds the same product: a product item writes a consumption movement, and the
+  restaurant's tortillas never left the user's pantry. The server's instructions say so, and
+  that a label shown for a one-off eaten out stays a free item (2026-11-13's jerky).
 ---
 
 ## 3. Shared test vectors

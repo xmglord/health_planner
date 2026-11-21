@@ -29,9 +29,12 @@ KEY_DESCRIPTION = (
 )
 INSTRUCTIONS = (
     "Diet backend. Every figure (totals, remaining, stock) comes from these tools; never add "
-    "numbers up yourself. A day ends at the configured cutoff, not at midnight. Prefer a catalog "
-    "product with an estimated quantity over a free item. A label the user shows you becomes a "
-    "proposed product, which the user confirms before it can be logged."
+    "numbers up yourself. A day ends at the configured cutoff, not at midnight. For food from the "
+    "user's pantry, prefer a catalog product, with an estimated quantity if it was not weighed, "
+    "over a free item. Food eaten out is a free item, because a product takes stock from the "
+    "pantry. A label the user shows you for something they buy becomes a proposed product, which "
+    "the user confirms before it can be logged; a one-off eaten out stays a free item with the "
+    "label's values."
 )
 READ = ToolAnnotations(read_only_hint=True)
 WRITE = ToolAnnotations(idempotent_hint=True, destructive_hint=False)
