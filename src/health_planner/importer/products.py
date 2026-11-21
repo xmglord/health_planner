@@ -121,8 +121,8 @@ def transform(rows: list[Row], overrides: Overrides) -> tuple[list[ProductRecord
             "name": decision.get("name", _without_brand(name, brand, brand_out))
         }
         line.change("name", name, cols["name"])
-        cols["brand"] = brand_out
-        line.change("brand", brand, brand_out)
+        cols["brand"] = decision.get("brand", brand_out)  # a brand the sheet lacked
+        line.change("brand", brand, cols["brand"])
 
         category = CATEGORY.get(v["Categoría"])
         if category is None:

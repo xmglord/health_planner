@@ -46,7 +46,7 @@
 | Productos!7 | Gelatina leche prueba | transformed | D12, D11 | category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta → estimated (label prepared with skim milk, less the milk)<br>package_quantity: 20 g → 20<br>kcal: 40 → 66.8<br>protein_g: 4 → 6.974<br>basis without the liquid: 100 g prepared → 20 g as sold |  |
 | Productos!8 | Pan prueba | transformed | D15, D12, D13, D14 | brand: Marca D de Mateo → Marca D de San Mateo<br>category: Base → staple<br>basis: 100 g → 100.0 g<br>source: Etiqueta (por rebanada) → label (por rebanada)<br>package_quantity: ~610 g → 610 |  |
 | Productos!9 | (blank row) | dropped | D16 |  |  |
-| Productos!10 | Limón prueba | transformed | D13, D19 | category: Base → staple<br>unit: pza → piece<br>basis: 1 pza → 1.0 piece<br>source: Genérico (jugo) → generic (jugo)<br>piece_weight_g: ∅ → 60 |  |
+| Productos!10 | Limón prueba | transformed | D13, D19 | brand: ∅ → Marca E<br>category: Base → staple<br>unit: pza → piece<br>basis: 1 pza → 1.0 piece<br>source: Genérico (jugo) → generic (jugo)<br>piece_weight_g: ∅ → 60 |  |
 | Productos!11 | Pastel prueba | transformed | D12 | category: Ocasional → occasional<br>basis: 100 g → 100.0 g<br>source: Estimado → estimated |  |
 
 ## Target sets (Registro, Dieta)

@@ -12,7 +12,7 @@ from typing import Any
 PRODUCT_KEYS = {
     "source", "source_detail", "category", "unit", "basis_quantity", "basis_unit", "basis_state",
     "package_quantity", "piece_weight_g", "density_g_per_ml", "yield_ratio", "name", "drop",
-    "prepared_with",
+    "prepared_with", "brand",
 }  # fmt: skip
 
 

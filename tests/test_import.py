@@ -69,6 +69,7 @@ def test_with_the_overrides_the_report_is_clean_and_stable(tmp_path: Path) -> No
     rest = sets[0].bounded["rest"]
     assert rest["protein_g_max"] == 192  # 35% of 2200 kcal / 4, below the 200 g ceiling
     assert {r.sheet_name: r.confirmed for r in plan.products}["Pastel prueba"] is False
+    assert _product(plan, "Limón prueba").columns["brand"] == "Marca E"
     counting = [m for m in plan.measurements if m.day.isoformat() == "2026-08-16"]
     assert [(m.weight_kg, m.counts_for_day) for m in counting] == [(87.8, True), (88.1, False)]
     assert len([m for m in plan.measurements if m.day.isoformat() == "2026-08-17"]) == 1

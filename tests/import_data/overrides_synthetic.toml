@@ -11,6 +11,7 @@ piece_weight_g = 61
 
 [products."Limón prueba"]
 piece_weight_g = 60
+brand = "Marca E"  # a brand the sheet lacked
 
 [products."Tilapia prueba"]
 basis_state = "thawed"
