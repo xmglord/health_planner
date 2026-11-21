@@ -14,6 +14,7 @@ from health_planner.__main__ import main
 from health_planner.db import schema as t
 from health_planner.importer import recount
 from health_planner.importer.apply import Applied, ApplyError, apply, domain_rows
+from health_planner.importer.products import ProductRecord
 from health_planner.importer.run import Plan, dry_run
 from tests.import_data.make_workbooks import write
 
@@ -30,7 +31,8 @@ def test_without_overrides_every_decision_is_listed(tmp_path: Path) -> None:
         for line in group
         if line.action == "needs_decision"
     }
-    assert {"Huevo prueba", "Limón prueba", "Tilapia prueba", "Gelatina prueba"} <= pending
+    assert {"Huevo prueba", "Limón prueba", "Tilapia prueba", "Gelatina prueba",
+            "Gelatina leche prueba"} <= pending  # fmt: skip
     assert {"2026-08-16", "2026-08-17"} <= pending  # weights in notes (D18), both forms
     assert "target set" in pending  # the protein ceiling
 
@@ -70,6 +72,37 @@ def test_with_the_overrides_the_report_is_clean_and_stable(tmp_path: Path) -> No
     counting = [m for m in plan.measurements if m.day.isoformat() == "2026-08-16"]
     assert [(m.weight_kg, m.counts_for_day) for m in counting] == [(87.8, True), (88.1, False)]
     assert len([m for m in plan.measurements if m.day.isoformat() == "2026-08-17"]) == 1
+
+
+def _product(plan: Plan, name: str) -> ProductRecord:
+    return next(r for r in plan.products if r.sheet_name == name)
+
+
+def test_a_label_prepared_with_a_liquid_becomes_the_package_alone(tmp_path: Path) -> None:
+    despensa, registro = write(tmp_path)
+    plan = dry_run(despensa, registro, HERE / "overrides_synthetic.toml", tmp_path / "r.md")
+    cols = _product(plan, "Gelatina leche prueba").columns
+    # The batch is 20 + 980 = 1000 g; the label gives 400 kcal and 40 g of protein for it.
+    assert cols["kcal"] == pytest.approx(400 - 980 * 0.34)
+    assert cols["protein_g"] == pytest.approx(40 - 980 * 0.0337)
+    assert cols["carbs_g"] is None  # blank on the label, still unknown (D12)
+    assert (cols["basis_quantity"], cols["basis_unit"]) == (20, "g")
+    assert (cols["basis_state"], cols["yield_ratio"]) == ("as_sold", None)
+    assert cols["source"] == "estimated"
+
+
+def test_a_liquid_the_label_cannot_hold_is_a_decision(tmp_path: Path) -> None:
+    despensa, registro = write(tmp_path)
+    path = tmp_path / "overrides.toml"
+    path.write_text(
+        (HERE / "overrides_synthetic.toml").read_text().replace("kcal = 34,", "kcal = 50,")
+    )
+    plan = dry_run(despensa, registro, path, tmp_path / "r.md")
+    line = next(
+        line for line in plan.sections["Products (Despensa, Productos)"]
+        if line.subject == "Gelatina leche prueba"
+    )  # fmt: skip
+    assert any("the label cannot include" in d for d in line.decisions)
 
 
 # The recount list (R4.7) and --apply (R4.2).
@@ -173,9 +206,9 @@ def test_a_count_for_a_product_not_imported_stays_and_blocks(tmp_path: Path) -> 
 def test_apply_writes_everything(tmp_path: Path, engine: sa.Engine) -> None:
     plan = _counted(tmp_path)
     done = apply(engine, plan, plan.recount, CUTOVER, TZ, CUTOFF, NOW)
-    assert done == Applied(8, 7, 6, 2, 5, 3)  # the blank row dropped, Pastel kept proposed
+    assert done == Applied(9, 8, 6, 2, 5, 3)  # the blank row dropped, Pastel kept proposed
     assert _rows(engine) == {
-        "product": 8,
+        "product": 9,
         "day": 6,
         "legacy_daily_summary": 6,
         "target_set": 2,
@@ -272,5 +305,5 @@ def test_the_command_applies_to_database_url(tmp_path: Path, engine: sa.Engine) 
     assert main(args) == 1  # the recount is not filled in yet
     _fill(tmp_path / "c.csv", COUNTS)
     assert main([*args, "--apply", "--cutover", "2026-08-19"]) == 0
-    assert _rows(engine)["product"] == 8
+    assert _rows(engine)["product"] == 9
     assert main([*args, "--apply", "--cutover", "2026-08-19"]) == 1  # it runs once

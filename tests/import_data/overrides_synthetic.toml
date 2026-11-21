@@ -20,6 +20,13 @@ yield_ratio = 0.8
 basis_state = "prepared"
 yield_ratio = 6.25
 
+# The label's batch is one 20 g sachet plus 980 g of skim milk; the user makes it with another
+# milk, so the product is the sachet alone and the milk is logged on its own.
+[products."Gelatina leche prueba"]
+source = "estimated"
+source_detail = "label prepared with skim milk, less the milk"
+prepared_with = { liquid_g = 980, kcal = 34, protein_g = 3.37 }
+
 [conditions]
 "Ayunas post-baño" = "morning, after the bathroom"
 "Ayunas post-baño, con resfriado" = "morning, after the bathroom"

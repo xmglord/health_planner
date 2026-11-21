@@ -2,11 +2,12 @@
 
 Invented values, the real column layout, and at least one row per defect class of §4.5:
 D4 (a 0 kcal day, a day without a weigh-in), D5 (a target change shown by one type a day
-later), D7, D9, D11 (a yield with a stated thawed basis, one without, and a product valued
-prepared), D12 (blank carbohydrates), D13 (a source qualifier), D14 (an approximate
-presentation), D15 (a brand spelling and condition wordings), D16 (a blank row), D18 (a second
-weight in a note) and D19 (products counted in pieces). Inventario, a reminder for the recount
-only (D10, R4.7), has a product on two rows, one sold out and a row naming no product.
+later), D7, D9, D11 (a yield with a stated thawed basis, one without, a product valued
+prepared, and one valued prepared with a liquid the user replaces), D12 (blank carbohydrates),
+D13 (a source qualifier), D14 (an approximate presentation), D15 (a brand spelling and
+condition wordings), D16 (a blank row), D18 (a second weight in a note) and D19 (products
+counted in pieces). Inventario, a reminder for the recount only (D10, R4.7), has a product on
+two rows, one sold out and a row naming no product.
 
     python tests/import_data/make_workbooks.py OUT_DIR
 
@@ -39,6 +40,8 @@ PRODUCTS: list[list[Any]] = [
      "Congelada con agua"],
     ["Gelatina prueba", "Marca C", "Base", "g", "100 g", 41.3, 4.4, None, "Etiqueta", "20 g", 1,
      "Dato de la porción preparada"],
+    ["Gelatina leche prueba", "Marca C", "Base", "g", "100 g", 40, 4, None, "Etiqueta", "20 g", 1,
+     "Dato de la porción preparada con leche descremada"],
     ["Pan prueba", "Marca D de Mateo", "Base", "g", "100 g", 265.5, 9.76, None,
      "Etiqueta (por rebanada)", "~610 g", 1, ""],
     [None, None, None, None, None, None, None, None, None, None, None, None],

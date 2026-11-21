@@ -42,6 +42,44 @@ def _number(value: Any) -> float | None:
     return float(value) if isinstance(value, int | float) else None
 
 
+def _without_the_liquid(cols: dict[str, Any], liquid: dict[str, Any], line: Line) -> None:
+    """A label valued per mass prepared with a liquid the user replaces with another (D11):
+    the batch the label describes is one package plus `liquid_g`, and the package alone is that
+    batch less the liquid, at the liquid's values per 100 g from a reference database. The
+    product becomes the package as sold, and the user logs the real liquid as its own intake."""
+    unknown = set(liquid) - {"liquid_g", "kcal", "protein_g", "carbs_g"}
+    if unknown:
+        line.decide(f"prepared_with: unknown keys {sorted(unknown)}")
+        return
+    package = cols["package_quantity"]
+    if cols["basis_unit"] != "g" or not isinstance(package, int | float) or package <= 0:
+        line.decide("prepared_with needs a label basis in g and a package_quantity in g")
+        return
+    liquid_g = liquid.get("liquid_g")
+    if not isinstance(liquid_g, int | float) or liquid_g <= 0:
+        line.decide("prepared_with needs liquid_g, a positive mass")
+        return
+    batch_g = package + liquid_g
+    for n in ("kcal", "protein_g", "carbs_g"):
+        label = cols[n]
+        if label is None:
+            continue
+        per_100 = liquid.get(n)
+        if not isinstance(per_100, int | float) or per_100 < 0:
+            line.decide(f"prepared_with needs the liquid's {n} per 100 g")
+            return
+        alone = label * batch_g / cols["basis_quantity"] - liquid_g * per_100 / 100
+        if alone < 0:
+            line.decide(f"{n} of the package alone is {alone:.1f}: the label cannot include "
+                        "that much liquid")  # fmt: skip
+            return
+        line.change(n, label, alone)
+        cols[n] = alone
+    line.change("basis without the liquid", f"{cols['basis_quantity']:g} g prepared",
+                f"{package:g} g as sold")  # fmt: skip
+    cols["basis_quantity"], cols["basis_state"], cols["yield_ratio"] = package, "as_sold", None
+
+
 def transform(rows: list[Row], overrides: Overrides) -> tuple[list[ProductRecord], list[Line]]:
     records: list[ProductRecord] = []
     lines: list[Line] = []
@@ -142,9 +180,12 @@ def transform(rows: list[Row], overrides: Overrides) -> tuple[list[ProductRecord
             elif "basis_state" not in decision:
                 line.decide(f"yield {rendimiento!r} without a stated basis: give basis_state "
                             "(thawed or prepared) and confirm yield_ratio")  # fmt: skip
+        prepared_with = decision.get("prepared_with")
         if PREPARED.search(notes) or PREPARED.search(str(v["Base"] or "")):
             line.defect("D11")
-            if "basis_state" not in decision or "yield_ratio" not in decision:
+            if prepared_with is None and (
+                "basis_state" not in decision or "yield_ratio" not in decision
+            ):
                 line.decide("valued prepared but stocked dry: give basis_state = prepared and "
                             "yield_ratio (prepared per as sold)")  # fmt: skip
         cols["basis_state"] = decision.get("basis_state", state)
@@ -154,6 +195,8 @@ def transform(rows: list[Row], overrides: Overrides) -> tuple[list[ProductRecord
                         f"{cols['basis_state']} / {cols['yield_ratio']}")  # fmt: skip
 
         cols["density_g_per_ml"] = decision.get("density_g_per_ml")
+        if prepared_with is not None:
+            _without_the_liquid(cols, prepared_with, line)
 
         # A product counted in pieces needs a piece weight (R4.9): always the user's to confirm.
         suggested = None
