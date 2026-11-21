@@ -4,6 +4,7 @@ Pure functions over plain values, so the same rules can be checked against the s
 vectors and, later, implemented again in the Android client.
 """
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
@@ -18,6 +19,14 @@ UNITS: frozenset[str] = frozenset({"g", "ml", "piece", "package", "tbsp", "tsp",
 STATES: frozenset[str] = frozenset({"as_sold", "thawed", "prepared"})
 HOUSEHOLD_ML: dict[str, float] = {"tbsp": 15.0, "tsp": 5.0, "cup": 240.0}
 MAX_ITEM_G = 5000.0
+
+
+def round_half_up(x: float, step: float = 1.0) -> float:
+    """Half up to a multiple of step, the same in every language: floor(x / step + 0.5) * step.
+    Python's round() sends ties to the even neighbour, so it is not used (R3.2)."""
+    return math.floor(x / step + 0.5) * step
+
+
 DEFAULT_DENSITY_G_PER_ML = 1.0
 DEFAULT_YIELD = 1.0
 

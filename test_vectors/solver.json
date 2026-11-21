@@ -1,0 +1,344 @@
+{
+  "format_version": 1,
+  "suite": "solver",
+  "description": "The meal solver of propose_plan: quantities of the items to solve so the meal meets a goal, least relative change when items outnumber goals, bounds as an active set, rounding half up to whole grams, millilitres and pieces.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R1.2",
+    "R2.8",
+    "R3.2"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "s1_eggs_fixed_energy",
+      "description": "S1 step 2: bread dropped, 4 eggs fixed, boneless solved for the planned energy",
+      "input": {
+        "fixed": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            },
+            "provenance": "weighed"
+          }
+        ],
+        "solve": [
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2
+        },
+        "bounds": {}
+      },
+      "expected": {
+        "items": [
+          {
+            "product": "boneless",
+            "unit": "g",
+            "exact": 179.13043478260875,
+            "rounded": 179
+          }
+        ],
+        "residual": {
+          "kcal": 0.3000000000000682
+        }
+      },
+      "derivation": "Planned breakfast 755.2 kcal. 4 eggs = 240 g = 343.2 kcal; boneless (755.2 - 343.2) / 2.3 = 179.13 g, rounded to 179 g = 411.7 kcal; residual 755.2 - 754.9 = 0.3 kcal"
+    },
+    {
+      "id": "s1_energy_and_protein",
+      "description": "S1 step 2, the alternative: eggs and boneless both solved for energy and protein",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          },
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2,
+          "protein_g": 52.94
+        },
+        "bounds": {}
+      },
+      "expected": {
+        "items": [
+          {
+            "product": "egg",
+            "unit": "piece",
+            "exact": 1.8773793714032543,
+            "rounded": 2
+          },
+          {
+            "product": "boneless",
+            "unit": "g",
+            "exact": 258.31341301460895,
+            "rounded": 258
+          }
+        ],
+        "residual": {
+          "kcal": -9.799999999999955,
+          "protein_g": -0.8799999999999955
+        }
+      },
+      "derivation": "Two goals, two items: the exact 2 x 2 system. Eggs 1.88 pieces -> 2, boneless 258.3 g -> 258"
+    },
+    {
+      "id": "energy_scales_evenly",
+      "description": "Two items, energy only: weighted by planned energy, both move by the same factor",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          },
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2
+        },
+        "bounds": {}
+      },
+      "expected": {
+        "items": [
+          {
+            "product": "egg",
+            "unit": "piece",
+            "exact": 5.27006280530356,
+            "rounded": 5
+          },
+          {
+            "product": "boneless",
+            "unit": "g",
+            "exact": 131.751570132589,
+            "rounded": 132
+          }
+        ],
+        "residual": {
+          "kcal": 22.600000000000136
+        }
+      },
+      "derivation": "Planned 4 eggs = 343.2 kcal and 100 g boneless = 230 kcal, 573.2 kcal. Factor 755.2 / 573.2 = 1.3175: eggs 5.270 pieces -> 5, boneless 131.75 g -> 132"
+    },
+    {
+      "id": "bound_takes_over",
+      "description": "A maximum on the boneless: it stays at the bound and the eggs make up the rest",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          },
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2
+        },
+        "bounds": {
+          "boneless": {
+            "max": 110
+          }
+        }
+      },
+      "expected": {
+        "items": [
+          {
+            "product": "egg",
+            "unit": "piece",
+            "exact": 5.853146853146854,
+            "rounded": 6
+          },
+          {
+            "product": "boneless",
+            "unit": "g",
+            "exact": 110,
+            "rounded": 110
+          }
+        ],
+        "residual": {
+          "kcal": -12.599999999999909
+        }
+      },
+      "derivation": "Unbounded, boneless would be 131.75 g > 110: fixed at 110 g = 253 kcal; eggs (755.2 - 253) / 85.8 = 5.853 pieces -> 6"
+    },
+    {
+      "id": "bound_in_the_way",
+      "description": "Energy and protein with the boneless capped: one free item cannot meet two goals",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          },
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2,
+          "protein_g": 52.94
+        },
+        "bounds": {
+          "boneless": {
+            "max": 200
+          }
+        }
+      },
+      "expected": {
+        "no_solution": "bound_in_the_way"
+      },
+      "derivation": "Exact boneless 258.3 g > 200; with it fixed, the eggs alone cannot meet two goals"
+    },
+    {
+      "id": "no_non_negative_solution",
+      "description": "A goal no non-negative mix reaches: much energy, almost no protein",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          },
+          {
+            "product": "boneless",
+            "quantity": {
+              "value": 100,
+              "unit": "g",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 900,
+          "protein_g": 10
+        },
+        "bounds": {}
+      },
+      "expected": {
+        "no_solution": "no_non_negative_solution"
+      },
+      "derivation": "Both products carry more protein per kcal than 10 / 900; the exact system needs a negative quantity"
+    },
+    {
+      "id": "fewer_items_than_goals",
+      "description": "One item to solve and two goals",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2,
+          "protein_g": 52.94
+        },
+        "bounds": {}
+      },
+      "expected": {
+        "no_solution": "fewer_items_than_goals"
+      }
+    },
+    {
+      "id": "dependent_goals",
+      "description": "The same product twice: its columns are proportional, so two goals cannot be split",
+      "input": {
+        "fixed": [],
+        "solve": [
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 240,
+              "unit": "g",
+              "state": null
+            }
+          },
+          {
+            "product": "egg",
+            "quantity": {
+              "value": 4,
+              "unit": "piece",
+              "state": null
+            }
+          }
+        ],
+        "goal": {
+          "kcal": 755.2,
+          "protein_g": 52.94
+        },
+        "bounds": {}
+      },
+      "expected": {
+        "no_solution": "dependent_goals"
+      }
+    }
+  ]
+}

@@ -803,6 +803,144 @@ def targets() -> dict:
     )
 
 
+# --- solver.json ----------------------------------------------------------------------------------
+
+
+def solver_case(cid, description, fixed, solve, goal, bounds, derivation=None, expect=None):
+    out = run(ref.solve_meal, fixed, solve, goal, bounds)
+    if expect is not None:
+        for path, x in expect.items():
+            got = out
+            for k in path.split("."):
+                got = got[int(k)] if k.isdigit() else got[k]
+            assert got == x if isinstance(x, str) else close(got, x), (cid, path, got, x)
+    return case(
+        cid,
+        description,
+        {
+            "fixed": [entry_json(e) for e in fixed],
+            "solve": [
+                {"product": e.product, "quantity": quantity(e.quantity, e.unit)} for e in solve
+            ],
+            "goal": goal,
+            "bounds": bounds,
+        },
+        out,
+        derivation,
+    )
+
+
+def solver() -> dict:
+    E = ref.Entry
+    planned = ref.day_total(ref.S1_PLANNED_BREAKFAST, ref.TARGETS["rest"])["totals"]
+    energy = {"kcal": planned["kcal"]["value"]}
+    both = energy | {"protein_g": planned["protein_g"]["value"]}
+
+    def egg(n=4):
+        return E("breakfast", "egg", n, "piece", "weighed")
+
+    def boneless(g=100):
+        return E("breakfast", "boneless", g, "g", "weighed")
+
+    cases = [
+        solver_case(
+            "s1_eggs_fixed_energy",
+            "S1 step 2: bread dropped, 4 eggs fixed, boneless solved for the planned energy",
+            [egg()],
+            [boneless()],
+            energy,
+            {},
+            "Planned breakfast 755.2 kcal. 4 eggs = 240 g = 343.2 kcal; boneless (755.2 - 343.2) / 2.3 "
+            "= 179.13 g, rounded to 179 g = 411.7 kcal; residual 755.2 - 754.9 = 0.3 kcal",
+            {"items.0.exact": 412 / 2.3, "items.0.rounded": 179, "residual.kcal": 0.3},
+        ),
+        solver_case(
+            "s1_energy_and_protein",
+            "S1 step 2, the alternative: eggs and boneless both solved for energy and protein",
+            [],
+            [egg(), boneless()],
+            both,
+            {},
+            "Two goals, two items: the exact 2 x 2 system. Eggs 1.88 pieces -> 2, boneless 258.3 g -> 258",
+            {"items.0.rounded": 2, "items.1.rounded": 258},
+        ),
+        solver_case(
+            "energy_scales_evenly",
+            "Two items, energy only: weighted by planned energy, both move by the same factor",
+            [],
+            [egg(), boneless()],
+            energy,
+            {},
+            "Planned 4 eggs = 343.2 kcal and 100 g boneless = 230 kcal, 573.2 kcal. Factor "
+            "755.2 / 573.2 = 1.3175: eggs 5.270 pieces -> 5, boneless 131.75 g -> 132",
+            {
+                "items.0.exact": 4 * 755.2 / 573.2,
+                "items.1.exact": 100 * 755.2 / 573.2,
+                "items.0.rounded": 5,
+                "items.1.rounded": 132,
+            },
+        ),
+        solver_case(
+            "bound_takes_over",
+            "A maximum on the boneless: it stays at the bound and the eggs make up the rest",
+            [],
+            [egg(), boneless()],
+            energy,
+            {"boneless": {"max": 110}},
+            "Unbounded, boneless would be 131.75 g > 110: fixed at 110 g = 253 kcal; eggs "
+            "(755.2 - 253) / 85.8 = 5.853 pieces -> 6",
+            {"items.1.exact": 110, "items.0.exact": (755.2 - 253) / 85.8, "items.0.rounded": 6},
+        ),
+        solver_case(
+            "bound_in_the_way",
+            "Energy and protein with the boneless capped: one free item cannot meet two goals",
+            [],
+            [egg(), boneless()],
+            both,
+            {"boneless": {"max": 200}},
+            "Exact boneless 258.3 g > 200; with it fixed, the eggs alone cannot meet two goals",
+            {"no_solution": "bound_in_the_way"},
+        ),
+        solver_case(
+            "no_non_negative_solution",
+            "A goal no non-negative mix reaches: much energy, almost no protein",
+            [],
+            [egg(), boneless()],
+            {"kcal": 900, "protein_g": 10},
+            {},
+            "Both products carry more protein per kcal than 10 / 900; the exact system needs a negative "
+            "quantity",
+            {"no_solution": "no_non_negative_solution"},
+        ),
+        solver_case(
+            "fewer_items_than_goals",
+            "One item to solve and two goals",
+            [],
+            [egg()],
+            both,
+            {},
+            expect={"no_solution": "fewer_items_than_goals"},
+        ),
+        solver_case(
+            "dependent_goals",
+            "The same product twice: its columns are proportional, so two goals cannot be split",
+            [],
+            [E("breakfast", "egg", 240, "g", "weighed"), egg()],
+            both,
+            {},
+            expect={"no_solution": "dependent_goals"},
+        ),
+    ]
+    return suite(
+        "solver",
+        "The meal solver of propose_plan: quantities of the items to solve so the meal meets a goal, "
+        "least relative change when items outnumber goals, bounds as an active set, rounding half up "
+        "to whole grams, millilitres and pieces.",
+        ["R1.2", "R2.8", "R3.2"],
+        cases,
+    )
+
+
 # --- main -----------------------------------------------------------------------------------------
 
 SUITES = {
@@ -812,6 +950,7 @@ SUITES = {
     "weight_trend": weight_trend,
     "expenditure": expenditure,
     "targets": targets,
+    "solver": solver,
 }
 
 

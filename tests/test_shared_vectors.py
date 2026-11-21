@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from health_planner.domain.errors import DomainError
+from health_planner.domain.solver import SolveItem, solve_meal
 from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
 from health_planner.domain.units import ProductConversions, Quantity, convert
 
@@ -122,4 +123,32 @@ def test_day_total(case: dict[str, Any], tolerance: float) -> None:
         }
     except DomainError as e:
         got = {"error": e.code}
+    assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("solver"))
+def test_solver(case: dict[str, Any], tolerance: float) -> None:
+    i = case["input"]
+    solve = [
+        SolveItem(
+            product(s["product"]),
+            s["quantity"]["value"],
+            s["quantity"]["unit"],
+            i["bounds"].get(s["product"], {}).get("min"),
+            i["bounds"].get(s["product"], {}).get("max"),
+        )
+        for s in i["solve"]
+    ]
+    r = solve_meal([item(e) for e in i["fixed"]], solve, i["goal"])
+    if r.items is None:
+        got: dict[str, Any] = {"no_solution": r.no_solution}
+    else:
+        got = {
+            "items": [
+                {"product": s["product"], "unit": s["quantity"]["unit"], "exact": x.exact,
+                 "rounded": x.rounded}
+                for s, x in zip(i["solve"], r.items, strict=True)
+            ],
+            "residual": r.residual,
+        }  # fmt: skip
     assert_matches(got, case["expected"], tolerance)

@@ -451,6 +451,127 @@ def day_total(entries: list[Entry], target: dict) -> dict:
     }
 
 
+# --- The meal solver of propose_plan (requirements section 2.3, R1.2, R2.8) ---------------------
+
+SOLVE_STEP = {"g": 1, "ml": 1, "piece": 1}  # whole grams, millilitres and pieces (R2.8)
+
+
+def per_unit(product: str, unit: str) -> dict:
+    """Nutrients of one unit of a product (one gram, millilitre or piece); None where unknown."""
+    vals, _ = entry_values(Entry("", product, 1, unit, "weighed"))
+    return vals
+
+
+def _solve_linear(m: list[list[float]], b: list[float]) -> list[float] | None:
+    """Gaussian elimination with partial pivoting; None when the system is singular."""
+    n = len(b)
+    a = [row[:] + [b[i]] for i, row in enumerate(m)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda r: abs(a[r][col]))
+        if abs(a[pivot][col]) < 1e-12:
+            return None
+        a[col], a[pivot] = a[pivot], a[col]
+        for r in range(n):
+            if r != col:
+                f = a[r][col] / a[col][col]
+                a[r] = [x - f * y for x, y in zip(a[r], a[col], strict=True)]
+    return [a[i][n] / a[i][i] for i in range(n)]
+
+
+def _least_change(
+    a: list[list[float]], q0: list[float], e: list[float], r: list[float]
+) -> list[float] | None:
+    """The q with A q = r that changes the plan least: minimise sum(e_j * ((q_j - q0_j) / q0_j)^2).
+
+    e_j is item j's planned energy, so a large item costs more to move, and with energy as the
+    only goal every item moves by the same factor: the meal is scaled. With W = diag(e / q0^2):
+    q = q0 + W^-1 A^T (A W^-1 A^T)^-1 (r - A q0). With as many items as goals the result is
+    the exact solution of A q = r, whatever the weights.
+    """
+    k, n = len(a), len(q0)
+    winv = [q0[j] * q0[j] / e[j] for j in range(n)]
+    m = [[sum(a[i][j] * winv[j] * a[c][j] for j in range(n)) for c in range(k)] for i in range(k)]
+    d = [r[i] - sum(a[i][j] * q0[j] for j in range(n)) for i in range(k)]
+    y = _solve_linear(m, d)
+    if y is None:
+        return None
+    return [q0[j] + winv[j] * sum(a[i][j] * y[i] for i in range(k)) for j in range(n)]
+
+
+def solve_meal(fixed: list[Entry], solve: list[Entry], goal: dict, bounds: dict) -> dict:
+    """Quantities of the `solve` items so the meal meets `goal` (meal totals per nutrient).
+
+    `solve` entries carry the planned quantity and the unit to solve in; `bounds` maps a product
+    to {min?, max?} in that unit. A quantity outside [max(0, min), max] is fixed at the bound it
+    crossed and the rest are solved again (an active set). Rounding is half up to the unit's
+    step; the residual is the goal minus the rounded meal, per goal nutrient.
+    """
+    goals = list(goal)
+    if len(solve) < len(goals):
+        return {"no_solution": "fewer_items_than_goals"}
+    fixed_vals = {n: 0.0 for n in goals}
+    for e in fixed:
+        vals, _ = entry_values(e)
+        for n in goals:
+            if vals[n] is None:
+                return {"no_solution": "unknown_value"}
+            fixed_vals[n] += vals[n]
+    a_full = []
+    for e in solve:
+        vals = per_unit(e.product, e.unit)
+        if any(vals[n] is None for n in goals):
+            return {"no_solution": "unknown_value"}
+        a_full.append([vals[n] for n in goals])
+    # Weights: each item's planned energy; equal weights if any is unknown or not positive.
+    energy = [(per_unit(e.product, e.unit)["kcal"] or 0.0) * e.quantity for e in solve]
+    weight = energy if all(x > 0 for x in energy) else [1.0] * len(solve)
+    lo = [max(0.0, bounds.get(e.product, {}).get("min", 0.0)) for e in solve]
+    hi = [bounds.get(e.product, {}).get("max", math.inf) for e in solve]
+    at_bound: dict[int, float] = {}  # item index -> the bound it was fixed at
+    by_user = False  # whether a bound the user gave (not non-negativity) was ever hit
+    while True:
+        free = [j for j in range(len(solve)) if j not in at_bound]
+        if len(free) < len(goals):
+            return {"no_solution": "bound_in_the_way" if by_user else "no_non_negative_solution"}
+        r = [
+            goal[n] - fixed_vals[n] - sum(a_full[j][i] * v for j, v in at_bound.items())
+            for i, n in enumerate(goals)
+        ]
+        a = [[a_full[j][i] for j in free] for i in range(len(goals))]
+        q = _least_change(a, [solve[j].quantity for j in free], [weight[j] for j in free], r)
+        if q is None:
+            return {"no_solution": "dependent_goals"}
+        # The item furthest outside its range, relative to its planned quantity, goes to its bound.
+        worst, worst_gap = None, 0.0
+        for idx, j in enumerate(free):
+            gap = max(lo[j] - q[idx], q[idx] - hi[j], 0.0) / solve[j].quantity
+            if gap > worst_gap:
+                worst, worst_gap = idx, gap
+        if worst is None:
+            break
+        j = free[worst]
+        below = q[worst] < lo[j]
+        at_bound[j] = lo[j] if below else hi[j]
+        by_user = by_user or not below or lo[j] > 0
+    exact = (
+        dict(zip([j for j in range(len(solve)) if j not in at_bound], q, strict=True)) | at_bound
+    )
+    items = []
+    meal = dict(fixed_vals)
+    for j, e in enumerate(solve):
+        step = SOLVE_STEP[e.unit]
+        rounded = round_half_up(exact[j], step)
+        # Rounding never leaves the range: step back inside a bound it crossed.
+        if rounded < lo[j]:
+            rounded = math.ceil(lo[j] / step) * step
+        if rounded > hi[j]:
+            rounded = math.floor(hi[j] / step) * step
+        for i, n in enumerate(goals):
+            meal[n] += a_full[j][i] * rounded
+        items.append({"product": e.product, "unit": e.unit, "exact": exact[j], "rounded": rounded})
+    return {"items": items, "residual": {n: goal[n] - meal[n] for n in goals}}
+
+
 # --- Weight trend and expenditure (architecture section 5, rules 1-3) ---------------------------
 
 

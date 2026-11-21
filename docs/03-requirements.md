@@ -50,7 +50,7 @@ stock used for someone else, closing the day, and eating after midnight once it 
 | # | The user says | Tools | Required result |
 |---|---|---|---|
 | 1 | Morning weight and body fat | `log_body_measurement` | Stored, and it counts for the day |
-| 2 | "Drop the bread from breakfast; how many eggs and grams of boneless then?" | `propose_plan` with the bread removed, the eggs fixed at 4 and the boneless marked to solve for energy | The planned breakfast is 755.2 kcal and 52.9 g protein. **The tool returns the quantity**: boneless 179.1 g, rounded to **180 g**, so the meal is 757.2 kcal and 57.2 g protein. Solving both eggs and boneless for energy *and* protein gives 2 eggs and 260 g instead (769.6 kcal), which is why the user's constraints matter. The model neither guesses quantities nor iterates |
+| 2 | "Drop the bread from breakfast; how many eggs and grams of boneless then?" | `propose_plan` with the bread removed, the eggs fixed at 4 and the boneless marked to solve for energy | The planned breakfast is 755.2 kcal and 52.9 g protein. **The tool returns the quantity**: boneless 179.1 g, rounded to **179 g**, so the meal is 754.9 kcal and 57.1 g protein. Solving both eggs and boneless for energy *and* protein gives 2 eggs and 258 g instead (765.0 kcal), which is why the user's constraints matter. *(2026-11-20: rounded to the gram per R2.8; first written with 5 g steps, 180 g and 260 g.)* The model neither guesses quantities nor iterates |
 | 3 | "4 eggs 242 g, boneless 106 g" | `confirm_planned` with adjustments; the bread line is dropped | Two weighed entries, two consumption movements; returns the day's totals |
 | 4 | "Take 2 more eggs out of the pantry; they were for someone else" | `record_stock_out(egg, 2 piece, other_use)` | One movement of −120 g; no intake entry, and the day's totals do not change |
 | 5 | Lunch weights: burger 238 g, cheese 31 g, bun 125 g | `confirm_planned` | Three weighed entries |
@@ -132,7 +132,8 @@ and a meal confirmed the next morning.
   the gap to the target for each candidate, so the model compares options without arithmetic.
   Given items marked to solve, optional bounds or fixed quantities for the others, and a goal
   (energy only, or energy and protein; by default the meal's planned values), it computes their
-  quantities, rounded to practical steps (whole pieces, 5 g), and reports how far the rounded
+  quantities, rounded to practical steps (whole pieces, whole grams; R2.8), and reports how far
+  the rounded
   result lands from the goal, or that no solution within the bounds exists. Verified by S1
   step 2 and S3 step 4.
 - **R1.3** `get_shopping_list` computes planned quantity minus stock per product, rounds up to
@@ -494,7 +495,7 @@ from section 2.1. Dates are ISO strings; an unknown value is `null` (I4).
 
 A case can carry a `derivation`: the expected values worked out by hand. `generate.py` asserts
 that the reference agrees with every derivation, so the vectors do more than restate the reference.
-35 of the 59 cases carry one.
+41 of the 67 cases carry one.
 
 ### 3.2 Rules every implementation follows
 
@@ -552,10 +553,18 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | `weight_trend` | 5 | 0 | Start, step, gap, leading gap, two noisy weeks |
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
 | `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
+| `solver` | 8 | 0 | S1 step 2 both ways, energy scaling a meal by one factor, a bound taking over, and the four `no_solution` reasons (added 2026-11-20, slice 3) |
 
-Not yet covered, and added with the work that needs them: the solver of `propose_plan` and the
-shopping list (both Phase 4, from the numbers `reference.py` already prints), stock from movements,
-and the day boundary at the cutoff (I11).
+Not yet covered, and added with the work that needs them: the shopping list (from the numbers
+`reference.py` already prints), stock from movements, and the day boundary at the cutoff (I11).
+
+- **R3.13** *(2026-11-20, slice 3)* The solver changes the plan least: it minimises
+  Σ e_j·((q_j − q0_j)/q0_j)², with e_j the item's planned energy (equal weights if any is unknown
+  or not positive). With energy as the only goal, every solved item moves by the same factor, so
+  the meal is scaled; with as many items as goals, the solution is exact. An item outside its
+  range is fixed at the bound it crossed and the rest are solved again. `no_solution` gives one
+  reason: `fewer_items_than_goals`, `unknown_value`, `dependent_goals`, `bound_in_the_way` (a
+  bound the user gave) or `no_non_negative_solution`.
 
 ### 3.5 Findings for the architecture
 
