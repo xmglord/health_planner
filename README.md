@@ -40,6 +40,18 @@ docker compose run --rm dev pip-compile --generate-hashes --strip-extras --no-he
 python3 scripts/check_pin_age.py requirements.txt requirements-dev.txt
 ```
 
+## Deploy
+
+```sh
+sh scripts/deploy.sh
+```
+
+It deploys `origin/main` to Fly only when the tree is clean and CI passed on that exact commit
+(requirements D7). The restore runbook, `docs/runbook_restore.md`, is the only place that calls
+`scripts/fly.sh deploy` directly.
+
+## Pinned versions
+
 A version is pinned only once it has been published for at least seven days (ADR 0006):
 `--uploaded-prior-to=P7D` makes the resolver ignore newer releases, and `check_pin_age.py`
 checks every pin against PyPI in pre-commit and CI.

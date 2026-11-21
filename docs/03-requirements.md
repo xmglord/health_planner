@@ -1026,12 +1026,15 @@ are part of the definition, exercised by the real code.
 
 - **D7** CI on GitHub Actions runs on every push: lint and type checks, unit tests, the vector
   suites and `generate.py --check`, the scenario tests, the authorization suite of R5.1–R5.9, the
-  log test of R5.20, the import test, the CI restore test of R5.15, and the image build. Deploys go
-  out from CI only after all of it is green.
+  log test of R5.20, the import test, the CI restore test of R5.15, and the image build. A deploy
+  goes out only for a commit whose CI run is green: CI holds no production credentials (R5.17), so
+  `scripts/deploy.sh` deploys from a workstation and refuses unless the tree is clean, HEAD is
+  `origin/main` and that commit's CI succeeded (decided 2026-11-20 over a deploy job holding a Fly
+  token). The gate is a discipline, not a barrier: `scripts/fly.sh deploy` skips it, and only the
+  restore runbook uses it.
 - **D8** pre-commit runs the fast part of the same checks locally (formatting, lint, the vector
-  check, a secret scan). Which tools fill each role (dependency manager, linter, type checker) is
-  chosen in Phase 4 as ADR 0002 left it, each with its short comparison, and all of them run in
-  containers.
+  check, a secret scan). The tools are those of ADR 0006, which runs everything in containers
+  except pre-commit and its hooks.
 - **D9** CI stays within the free allowance: the account is on GitHub Free, whose private
   repositories get 2,000 minutes a month (checked 2026-11-20); at a few minutes per push this is a
   fraction of it. Exceeding it is a cost decision under R5.21.
