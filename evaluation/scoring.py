@@ -11,6 +11,7 @@ and a missing `day` read as the turn's own diet day.
 import json
 import math
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
@@ -81,6 +82,27 @@ def _element_key(item: Any) -> Any:
     return None
 
 
+def _folded(name: str) -> str:
+    plain = unicodedata.normalize("NFKD", name.casefold())
+    return " ".join("".join(c for c in plain if not unicodedata.combining(c)).split())
+
+
+def _close_names(a: str, b: str) -> bool:
+    """A free item has no id, only the name the model gave it: "Melón" matches "melon chino" or
+    "Melón (2 cubitos)", ignoring case, accents and punctuation, when one name holds the other
+    as whole words."""
+    x = " " + " ".join(re.findall(r"\w+", _folded(a))) + " "
+    y = " " + " ".join(re.findall(r"\w+", _folded(b))) + " "
+    return x in y or y in x
+
+
+def _same_name(key: tuple[Any, ...], by_key: dict[Any, Any]) -> tuple[Any, ...] | None:
+    """The model's free item for the label's, when exactly one has a close name."""
+    found = [k for k in by_key if isinstance(k, tuple) and k[0] == "name"
+             and _close_names(str(key[1]), str(k[1]))]  # fmt: skip
+    return found[0] if len(found) == 1 else None
+
+
 def compare(label: Any, model: Any, path: str, turn_day: date, out: list[str]) -> tuple[int, int]:
     """(matched, total) leaves of `label` found in `model`; mismatches are appended to out."""
     if isinstance(label, dict):
@@ -108,6 +130,28 @@ def compare(label: Any, model: Any, path: str, turn_day: date, out: list[str]) -
                 else:
                     out.append(f"{here}: an estimate without a confidence")
                 continue
+            if k == "confidence" and estimated:
+                total += 1  # its value is the model's own judgement, like the estimate
+                if model.get(k) is not None:
+                    matched += 1
+                else:
+                    out.append(f"{here}: missing")
+                continue
+            if k == "name" and isinstance(v, str) and isinstance(model.get(k), str):
+                total += 1
+                if _close_names(v, model[k]):
+                    matched += 1
+                else:
+                    out.append(f"{here}: {model[k]!r} instead of {v!r}")
+                continue
+            if k == "nutrients" and estimated:
+                total += 1  # a free item's values are an estimate too: present, not equal (R6.3)
+                got = model.get(k)
+                if isinstance(got, dict) and got.get("kcal") is not None:
+                    matched += 1
+                else:
+                    out.append(f"{here}: a free item without its energy")
+                continue
             if k == "provenance":
                 total += 1
                 if provenance_class(model.get(k)) == provenance_class(v):
@@ -127,6 +171,8 @@ def compare(label: Any, model: Any, path: str, turn_day: date, out: list[str]) -
             matched = total = 0
             for item in label:
                 key = _element_key(item)
+                if key not in by_key and key[0] == "name":
+                    key = _same_name(key, by_key) or key
                 if key not in by_key:
                     out.append(f"{path}: missing {key}")
                     total += _leaves(item)

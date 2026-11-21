@@ -118,6 +118,28 @@ def test_an_estimate_matches_on_its_confidence_not_its_value() -> None:
     assert s.args_matched == s.args_total
 
 
+def test_a_free_item_matches_by_a_close_name_and_not_by_its_values() -> None:
+    melon = {"name": "Melón", "quantity": q(30), "provenance": "estimated_description",
+             "confidence": 0.7, "nutrients": {"kcal": 10, "protein_g": 0.3}}  # fmt: skip
+    label = [{"tool": "log_intake", "args": {"meal": "lunch", "items": [melon]}}]
+
+    def item(name: str) -> dict[str, Any]:
+        return {"name": name, "quantity": q(40), "provenance": "estimated_description",
+                "confidence": 0.8, "nutrients": {"kcal": 14, "protein_g": None}}  # fmt: skip
+
+    for name in ("melon chino", "Melón (2 cubitos)", "MELÓN"):
+        call = Call("log_intake", {"meal": "lunch", "key": "k", "items": [item(name)]}, False, {})
+        s = score(label, [call])
+        assert s.args_matched == s.args_total, (name, s.mismatches)
+    other = Call("log_intake", {"meal": "lunch", "key": "k", "items": [item("Sandía")]}, False, {})
+    assert score(label, [other]).args_matched < score(label, [other]).args_total
+    no_energy = item("Melón") | {"nutrients": {"kcal": None}}
+    call = Call("log_intake", {"meal": "lunch", "key": "k", "items": [no_energy]}, False, {})
+    assert score(label, [call]).mismatches == [
+        "log_intake: items[melón].nutrients: a free item without its energy"
+    ]
+
+
 def test_the_day_defaults_to_the_turn_and_a_refusal_is_no_write() -> None:
     label = [{"tool": "update_day", "args": {"close": True}}]
     explicit = Call("update_day", {"close": True, "day": "2026-08-17", "key": "k"}, False, {})
