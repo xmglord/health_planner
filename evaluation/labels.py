@@ -26,9 +26,19 @@ runner chooses the idempotency keys, so a label carries none.
     [[turns.alternatives.writes]]
     tool = "save_plan"
     ...
+    [[turns.then]]                            # replayed after the turn, never scored
+    tool = "confirm_product"
+    args = { product_id = "Tartaleta de frutos rojos" }
 
 A turn matches when the model's writes match its writes or any alternative (decided 2026-11-21);
 the next turns are seeded with `writes`, the first reading.
+
+`then` stands in for an answer the chat lacks (decided 2026-11-21, labelling 2026-11-10): the
+old agent added new products to the sheet without asking, so the user never confirmed them, and
+without a confirmation (R1.8) every later turn that buys, plans or logs them would be refused.
+Its writes are replayed after the turn's own writes, as if the user had said yes to them, and
+no model is asked for them; an alternative is checked without them, since the yes answers the
+first reading.
 """
 
 import tomllib
@@ -69,6 +79,7 @@ class Turn:
     reads: frozenset[str]  # read tools the turn requires: only where nothing else answers it
     photo_substituted: bool  # the photo replaced by the original agent's description (R6.3)
     reply: str | None  # the original agent's answer, given as text to the turns after it (R6.17)
+    then: tuple[Write, ...] = ()  # replayed after the turn, never scored: an answer the chat lacks
 
 
 @dataclass(frozen=True)
@@ -134,6 +145,7 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
         where = f"{path.name} turn {i}"
         unknown = set(raw) - {
             "at", "message", "writes", "alternatives", "reads", "photo_substituted", "reply",
+            "then",
         }  # fmt: skip
         if unknown:
             raise LabelError(f"{where}: unknown keys {sorted(unknown)}")
@@ -167,6 +179,9 @@ def load(path: Path, time_zone: ZoneInfo, cutoff: time) -> DayLabel:
                 reads=reads,
                 photo_substituted=bool(raw.get("photo_substituted", False)),
                 reply=str(raw["reply"]).strip() if raw.get("reply") else None,
+                then=tuple(
+                    _write(w, f"{where} then {j}") for j, w in enumerate(raw.get("then", []))
+                ),
             )
         )
     if not turns:

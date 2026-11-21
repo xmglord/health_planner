@@ -54,9 +54,12 @@ async def replay(
     for n, turn in enumerate(label.turns, start=1):
         if chosen is not None and n not in chosen:
             continue
-        writes = instead[1] if instead is not None and instead[0] == n else turn.writes
-        for i, write in enumerate(writes):
-            where = f"{turn.id} write {i}"
+        alternative = instead is not None and instead[0] == n
+        writes = instead[1] if instead is not None and alternative else turn.writes
+        steps = [(f"{turn.id} write {i}", w) for i, w in enumerate(writes)]
+        if not alternative:  # the user's yes to what the first reading did, never scored
+            steps += [(f"{turn.id} then {j}", w) for j, w in enumerate(turn.then)]
+        for i, (where, write) in enumerate(steps):
             data = await call(engine, settings, turn.at, write, ids, key_for(turn.id, i), where)
             if write.tool == "propose_product":
                 # A product proposed this day is named in later turns, to confirm, buy or log

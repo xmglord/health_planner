@@ -131,12 +131,24 @@ basis_unit = "g"
 kcal = 380
 protein_g = 5
 
-[[turns]]
-at = "02:05"
-message = "Sí, confírmalo; me comí 80 g"
-[[turns.writes]]
+[[turns.alternatives]]  # the cake as an estimated free item: nothing for `then` to confirm
+[[turns.alternatives.writes]]
+tool = "log_intake"
+[turns.alternatives.writes.args]
+meal = "dinner"
+[[turns.alternatives.writes.args.items]]
+name = "Pastel"
+quantity = { value = 80, unit = "g" }
+provenance = "estimated_photo"
+confidence = 0.7
+nutrients = { kcal = 300 }
+[[turns.then]]  # the user's yes, which the chat lacks: replayed, never scored
 tool = "confirm_product"
 args = { product_id = "Pastel prueba" }
+
+[[turns]]
+at = "02:05"
+message = "Me comí 80 g"
 [[turns.writes]]
 tool = "log_intake"
 args = { meal = "dinner", items = [
@@ -146,7 +158,7 @@ args = { meal = "dinner", items = [
 
 
 @pytest.mark.anyio
-async def test_a_product_proposed_in_a_turn_is_named_in_later_turns(
+async def test_a_proposed_product_is_named_later_and_then_confirms_it(
     engine: sa.Engine, import_plan: Plan, tmp_path: Path
 ) -> None:
     path = tmp_path / "day.toml"
@@ -158,7 +170,20 @@ async def test_a_product_proposed_in_a_turn_is_named_in_later_turns(
     assert "Pastel prueba" in ids
     with engine.connect() as conn:
         view = day_view(conn, label.day)
-    assert "Pastel prueba" in {e.name for e in view.entries}
+    assert "Pastel prueba" in {e.name for e in view.entries}  # confirmed by `then`
+    assert [w.tool for w in label.turns[-2].writes] == ["propose_product"]  # what is scored
+    assert [w.tool for w in label.turns[-2].then] == ["confirm_product"]
+    # The alternative replays without `then`: the yes answers the first reading.
+    engine.dispose()
+    with engine.begin() as conn:
+        for table in reversed(t.metadata.sorted_tables):
+            if table.name != "alembic_version":
+                conn.execute(table.delete())
+    ids = seed(engine, import_plan, label, TIME_ZONE, CUTOFF)
+    n = len(label.turns) - 1
+    await replay(engine, settings_for(str(engine.url)), label, ids, list(range(1, n + 1)),
+                 (n, label.turns[n - 1].alternatives[0]))  # fmt: skip
+    assert "Pastel prueba" not in ids
 
 
 def test_a_recount_can_be_zero(engine: sa.Engine, import_plan: Plan) -> None:

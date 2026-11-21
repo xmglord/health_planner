@@ -976,6 +976,11 @@ names, not the images.
   The turn matches when the model's writes match its writes or any alternative (R6.7 applies per
   set); the next turns are seeded with the first reading. Each alternative is checked against
   the server like the main writes.
+- **R6.6b** *(2026-11-21, labelling 2026-11-10)* A turn may list writes to replay **after** it
+  that no model is asked for: the user's answer the chat lacks. The old agent added new products
+  to the sheet without asking, so the user never confirmed them; without that confirmation
+  (R1.8) every later turn that buys, plans or logs them would be refused. The proposal is scored
+  in its turn; the confirmation, and what the user's yes would have led to, is not.
 
 ### 6.3 Metrics and pass thresholds
 
