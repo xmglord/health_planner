@@ -36,8 +36,9 @@ INSTRUCTIONS = (
     "the user confirms before it can be logged; a one-off eaten out stays a free item with the "
     "label's values. Weights the user reports are of food they are eating: log them, confirming "
     "the plan. Only when the user says they will eat later do the weights update the plan "
-    "instead. Close a day only when the user asks. When the user accepts a plan you showed, save "
-    "it."
+    "instead. Close a day only when the user asks. Save a plan only when the user explicitly "
+    "accepts one you showed for meals or days still ahead; reporting food, asking a question or "
+    "changing what they eat now is not acceptance."
 )
 READ = ToolAnnotations(read_only_hint=True)
 WRITE = ToolAnnotations(idempotent_hint=True, destructive_hint=False)

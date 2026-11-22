@@ -503,7 +503,10 @@ condition?, key)`**
   the assistant showed and the user accepted is saved. Tuning instructions against the set risks
   fitting it; the acceptance run judges. *(Amended after the second pass: the first wording,
   "weights given before eating update the plan", made the model put every reported weight in
-  the plan and cost about 7 points of tool choice.)*
+  the plan and cost about 7 points of tool choice. Amended after the third pass: "a plan the user
+  accepted is saved" made the model save plans on turns that only reported food or asked a
+  question, 5 of that pass's 25 tool-choice failures; the rule now names explicit acceptance of
+  a plan for meals or days still ahead.)*
 ---
 
 ## 3. Shared test vectors
