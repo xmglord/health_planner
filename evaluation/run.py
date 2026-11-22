@@ -213,6 +213,17 @@ class TurnRecord:
     score: dict[str, Any] = field(default_factory=dict)
 
 
+def proposed_ids(calls: list[Call]) -> dict[str, int]:
+    """What the model proposed in this turn, by the label's name for it: `proposed <name>`, the
+    product a same-turn `confirm_product` names."""
+    out = {}
+    for c in calls:
+        product = c.result.get("product") if isinstance(c.result, dict) else None
+        if c.tool == "propose_product" and not c.is_error and isinstance(product, dict):
+            out[f"proposed {product['name']}"] = product["id"]
+    return out
+
+
 def score_run(label: DayLabel, n: int, ids: dict[str, int], run: TurnRun, url: str) -> TurnScore:
     """Turn n scored from what the model called and replied, against the label as it stands; the
     database at `url` is the turn's copy after the model's writes. Shared by the runner and by
@@ -231,6 +242,7 @@ def score_run(label: DayLabel, n: int, ids: dict[str, int], run: TurnRun, url: s
     for t in label.turns[:n]:
         sources(t.message, known)
     where = turn.id
+    ids = ids | proposed_ids(run.calls)
     resolved = tuple({"tool": w.tool, "args": resolve(w.args, ids, where)} for w in turn.writes)
     alternatives = tuple(
         tuple({"tool": w.tool, "args": resolve(w.args, ids, where)} for w in alt)

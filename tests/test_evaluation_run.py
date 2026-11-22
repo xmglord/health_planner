@@ -15,6 +15,7 @@ from evaluation.run import (
     TurnRun,
     Usage,
     conversation,
+    proposed_ids,
     report,
     run_day,
 )
@@ -235,6 +236,16 @@ def test_a_proposed_product_matches_by_a_close_name() -> None:
     model = {"source": "label", "key": "k", "fields": fields | {"name": "Beef jerky teriyaki"}}
     s = score(label, [Call("propose_product", model, False, {})])
     assert s.args_matched == s.args_total == 3  # source, name and unit; never the values
+
+
+def test_a_same_turn_confirmation_names_what_the_model_proposed() -> None:
+    made = {"product": {"id": 76, "name": "Imitación de manchego"}}
+    calls = [
+        Call("propose_product", {"key": "a"}, True, {"code": "invalid_argument"}),
+        Call("propose_product", {"key": "b"}, False, made),
+        Call("confirm_product", {"product_id": 76}, False, {}),
+    ]
+    assert proposed_ids(calls) == {"proposed Imitación de manchego": 76}
 
 
 def test_one_product_in_two_meals_is_two_plan_lines() -> None:

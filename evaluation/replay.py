@@ -43,6 +43,8 @@ def name_results(
         # A product proposed this day is named in later turns, to confirm, buy or log it once
         # confirmed. A correction keeps the name to the product it corrects.
         ids.setdefault(data["product"]["name"], data["product"]["id"])
+        # The product itself, a correction included, for a confirmation in the same turn.
+        ids[f"proposed {data['product']['name']}"] = data["product"]["id"]
     for entry in [*data.get("entries", []), data.get("new_entry") or {}]:
         if entry:  # named for `correct_entry(entry_id=...)`; the latest of a name wins
             ids[f"entry {entry['name']}"] = entry["id"]

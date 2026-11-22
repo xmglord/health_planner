@@ -168,6 +168,7 @@ async def test_a_proposed_product_is_named_later_and_then_confirms_it(
     assert "Pastel prueba" not in ids
     await replay(engine, settings_for(str(engine.url)), label, ids)
     assert "Pastel prueba" in ids
+    assert ids["proposed Pastel prueba"] == ids["Pastel prueba"]
     with engine.connect() as conn:
         view = day_view(conn, label.day)
     assert "Pastel prueba" in {e.name for e in view.entries}  # confirmed by `then`

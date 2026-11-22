@@ -35,6 +35,10 @@ runner chooses the idempotency keys, so a label carries none.
     tool = "confirm_product"
     args = { product_id = "Tartaleta de frutos rojos" }
 
+A product proposed in a turn is named in later turns by its name; within the same turn, for a
+confirmation the user asked for at once, it is `proposed <name>`, which the runner resolves to
+what the model itself proposed in that turn (a correction keeps the old product's name).
+
 A turn matches when the model's writes match its writes or any alternative (decided 2026-11-21);
 the next turns are seeded with `writes`, the first reading.
 
