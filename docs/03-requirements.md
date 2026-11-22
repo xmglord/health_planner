@@ -1147,6 +1147,16 @@ are part of the definition, exercised by the real code.
   instructions are retired.
 - **D11** The acceptance run of the agent evaluation passes every threshold of section 6.3
   (R6.12), before the cutover.
+  *(Amended 2026-11-21, decided by the user: **measured, not passed**. The acceptance run of
+  2026-11-21, rescored after the user approved eight alternatives, gives tool choice 93.5%,
+  94.6% and 94.0% (worst 93.5%, threshold 95%), arguments 78.3-80.7% (82.6-86.0% without the
+  two largest turns), no duplicate writes, writes on no-write turns 1, 2 and 0 of 58 (worst
+  3.4%, threshold 2%), and 71-80 figures per pass to review for R6.10, of which a sample holds
+  real arithmetic. The increment goes to the cutover with that gap recorded; the errors that
+  repeat in every pass are watched in D12 (`docs/00-phase-plan.md`, slice 7), and a pattern
+  that repeats in real use is fixed in the tool or the instructions. Iterating further was
+  weighed against cost: a pass is about $13 of API credit, and the subscription's `claude -p`
+  measures another client.)*
 - **D12** A **real-use period of 14 consecutive days** passes, two full weeks of the user's
   pattern (shopping, eating out, a recount), judged from the system's own records:
 
