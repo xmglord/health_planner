@@ -7,8 +7,13 @@ replica before the server starts, then keeps replicating to the same place.
 
 ## The one rule: never two writers
 
-Only one machine may replicate to the replica at a time. Before starting a replacement, make sure
-the old machine is **stopped or gone** (`scripts/fly.sh machine list -a xmglord-health`). A drill
+Only one machine may replicate to the replica at a time. Before starting a replacement, the old
+machine must be **gone, not just stopped**: stop it first, so Litestream uploads what is pending
+(SIGINT), then destroy it at once (`scripts/fly.sh machine destroy ID -a APP --force`). Fly's
+proxy starts a stopped machine again as soon as a request arrives, and `--autostart=false` did
+not prevent it (seen twice in the rehearsal of 2026-11-21, the event log reading `start │
+proxy`): while DNS still points at the old app, Claude's clients keep sending requests. Its
+volume stays, a copy to fall back on until the new host is verified. A drill
 that must run beside production uses `REPLICATION=restore-only` (below), which reads the replica
 once and never writes to it.
 
@@ -30,9 +35,12 @@ connections working.
 
 ## A. The machine or its volume is lost, the Fly app is fine
 
-1. Stop or destroy the broken machine; if the volume is damaged, destroy it.
+1. Stop the machine, then destroy it (the one rule, above); destroy the volume too, since a
+   volume that holds a database is not restored over (`-restore-if-db-not-exists`).
 2. `scripts/fly.sh volumes create hp_data -r iad -s 1 -a xmglord-health -y`
-3. `scripts/fly.sh deploy -a xmglord-health`. The new machine restores at startup.
+3. `scripts/fly.sh deploy -a xmglord-health --image registry.fly.io/xmglord-health:git-SHORT`,
+   the image CI passed (`scripts/fly.sh releases -a xmglord-health --image` lists them). The
+   new machine restores at startup.
 4. Verify (below).
 
 ## B. A new Fly app (the app, the region or the account is lost)
@@ -107,3 +115,11 @@ production. The weekly check on production passed afterwards. Not part of the dr
 repoint and certificate, which were done for the first time on the same day and took minutes.
 The host-move path itself (restore at startup, then keep replicating to the same replica) runs in
 CI on a file replica, `scripts/host_move_test.sh`.
+
+**Host move rehearsed 2026-11-21, before the cutover, on test data (18 rows):** section B to a new
+app, `xmglord-health-b`, with the DNS repoint, then back by section A. 39 minutes in all, most
+of them waiting for the two DNS edits in Cloudflare; each restore took about 3 s, the
+certificate on the new app was issued within a minute of the CNAME change, and Claude Code
+called `get_day` on each host without a new sign-in (the restored OAuth tokens). Found: a
+stopped machine restarts on traffic (the one rule now says destroy); `OWNER_EMAIL` is in no
+password entry, so it was typed in.
