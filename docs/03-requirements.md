@@ -692,8 +692,10 @@ removes.
    user recounts the pantry (R4.7).
 3. **Before breakfast on D:** fresh export, dry run (it must still be clean), `--apply` against
    the deployed database, then a backup and a restore check (ADR 0003).
-4. **First conversation on D:** the menus of each day type are entered with
-   `save_plan_template`, and D is planned with `save_plan`.
+4. **First conversation on D:** D is planned with `save_plan`. *(Amended 2026-11-23, decided by
+   the user: no plan templates, since one menu per day type would repeat the same food too often;
+   each day is planned in the chat from the pantry. The plans the sheet already holds for D and
+   D+1 are entered as they are.)*
 5. **From D on:** the Despensa sheet and the two Registro tabs are made read-only, and the diet
    chat's instructions are retired. The training agent keeps its own tabs; when it needs the
    user's weight, which is occasional, the user gives it (decided 2026-11-20), so increment 1
