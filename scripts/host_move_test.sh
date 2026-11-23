@@ -45,6 +45,13 @@ stop() {  # SIGINT, as Fly sends it; the entry point must exit cleanly
   code=$(docker wait "$1")
   [ "$code" = 0 ] || { echo "host exited with $code" >&2; docker logs "$1" >&2; exit 1; }
 }
+diagnose() {  # $1: message; both hosts' logs and the replica's files, to tell a lost upload apart
+  echo "$1" >&2
+  for c in $A $B; do echo "--- logs of $c" >&2; docker logs "$c" >&2 2>&1 || true; done
+  echo "--- replica" >&2
+  ls -lR "$WORK/replica" >&2 || true
+  exit 1
+}
 sql() {  # $1: container, $2: one SQL statement or query on the live database
   docker exec "$1" python -c "import sqlite3, sys
 c = sqlite3.connect('/data/hp.db'); r = c.execute(sys.argv[1]).fetchone(); c.commit()
@@ -59,7 +66,7 @@ stop "$A"
 B=$(host "$WORK/b")
 ready "$B"
 products=$(sql "$B" "SELECT count(*) FROM product")
-[ "$products" -gt 0 ] || { echo "host B did not restore at startup" >&2; exit 1; }
+[ "$products" -gt 0 ] || diagnose "host B did not restore at startup"
 sql "$B" "INSERT INTO day (date, planned_type) VALUES ('2026-11-17', 'rest')" >/dev/null
 stop "$B"
 
@@ -74,4 +81,4 @@ products, days = (c.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in 
 ok = products == $products and days == 2
 print(f'host move {\\\"ok\\\" if ok else \\\"FAILED\\\"}: {products} products, {days} days')
 sys.exit(0 if ok else 1)
-\""
+\"" || diagnose "the final restore lacks a write"
