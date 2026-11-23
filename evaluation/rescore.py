@@ -72,13 +72,15 @@ def main(argv: list[str]) -> int:
     lines = (a.run_dir / "records.jsonl").read_text(encoding="utf-8").splitlines()
     saved = {r["id"]: r for r in map(json.loads, lines)}
     model, effort = a.run_dir.name.split("_")[1:3]
+    # A run made with --instructions says so in its name; the file it used is in its report.
+    source = "project instructions" if a.run_dir.name.endswith("_instructions") else None
     import_plan = plan(a.despensa, a.registro, a.overrides)
     records: list[TurnRecord] = []
     with tempfile.TemporaryDirectory() as tmp:
         for path in a.labels:
             label = load(path, TIME_ZONE, CUTOFF)
             records += asyncio.run(rescore_day(import_plan, label, saved, a.run_dir, Path(tmp)))
-    text = report(records, model, effort, datetime.now(UTC)).replace(
+    text = report(records, model, effort, datetime.now(UTC), source or "the runner's own").replace(
         "# Evaluation run", "# Rescored run", 1
     )
     (a.run_dir / "rescore.md").write_text(text, encoding="utf-8")

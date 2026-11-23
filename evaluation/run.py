@@ -54,6 +54,14 @@ The earlier assistant replies in this conversation were written by a previous as
 kept its records elsewhere: what they say was saved, logged or changed may not be in these tools. \
 The tools hold what is recorded. Do not apologise for or correct those earlier replies; act on \
 the user's current message, and record what it requires."""
+# With --instructions, the project's instructions take the place of the runner's own prompt, and
+# only what the evaluation itself needs is added: the bracketed time and the earlier replies.
+EVAL_CONTEXT = """Each user message starts with its local date and time in brackets.
+
+The earlier assistant replies in this conversation were written by a previous assistant that \
+kept its records elsewhere: what they say was saved, logged or changed may not be in these tools. \
+The tools hold what is recorded. Do not apologise for or correct those earlier replies; act on \
+the user's current message, and record what it requires."""
 MAX_STEPS = 16
 # What a call returns in an offline turn: the connector outage of 2026-11-13 (R6.6c).
 OFFLINE = "connector unreachable: 503 Service Unavailable"
@@ -270,8 +278,22 @@ def score_run(label: DayLabel, n: int, ids: dict[str, int], run: TurnRun, url: s
                       turn.reads)  # fmt: skip
 
 
+def project_instructions(path: Path) -> str:
+    """The text between the first two lines that are a bare `---`, as pasted into the project."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    rules = [i for i, line in enumerate(lines) if line.strip() == "---"]
+    if len(rules) < 2:
+        raise ValueError(f"{path}: no text between two --- lines")
+    return "\n".join(lines[rules[0] + 1 : rules[1]]).strip() + "\n\n" + EVAL_CONTEXT
+
+
 async def run_turn(
-    url: str, label: DayLabel, n: int, ids: dict[str, int], backend: Backend
+    url: str,
+    label: DayLabel,
+    n: int,
+    ids: dict[str, int],
+    backend: Backend,
+    prompt: str = SYSTEM,
 ) -> tuple[TurnRun, TurnScore]:
     turn = label.turns[n - 1]
     engine = create_engine(url)
@@ -284,7 +306,7 @@ async def run_turn(
                   "input_schema": t.input_schema} for t in listed.tools),
                 key=lambda t: str(t["name"]),
             )  # fmt: skip
-            system = SYSTEM + "\n\nThe server's instructions:\n" + (client.instructions or "")
+            system = prompt + "\n\nThe server's instructions:\n" + (client.instructions or "")
 
             async def call(tool: str, args: dict[str, Any]) -> Call:
                 if turn.offline:  # the connector is down: nothing reaches the server (R6.6c)
@@ -306,7 +328,7 @@ async def run_turn(
 
 
 async def run_day(
-    import_plan: Any, label: DayLabel, backend: Backend, work: Path
+    import_plan: Any, label: DayLabel, backend: Backend, work: Path, prompt: str = SYSTEM
 ) -> list[TurnRecord]:
     work.mkdir(parents=True, exist_ok=True)
     base = work / f"{label.day}_base.db"
@@ -321,7 +343,7 @@ async def run_day(
     for n, turn in enumerate(label.turns, start=1):
         path = work / f"{label.day}_turn{n}.db"
         copy_database(base, path)
-        run, score = await run_turn(f"sqlite:///{path}", label, n, ids, backend)
+        run, score = await run_turn(f"sqlite:///{path}", label, n, ids, backend, prompt)
         model = getattr(backend, "model", "scripted")
         records.append(
             TurnRecord(
@@ -347,7 +369,13 @@ async def run_day(
     return records
 
 
-def report(records: list[TurnRecord], model: str, effort: str, started: datetime) -> str:
+def report(
+    records: list[TurnRecord],
+    model: str,
+    effort: str,
+    started: datetime,
+    prompt_source: str = "the runner's own",
+) -> str:
     n = len(records)
     choice = sum(1 for r in records if r.score["tool_choice"])
     matched = sum(r.score["args_matched"] for r in records)
@@ -367,7 +395,7 @@ def report(records: list[TurnRecord], model: str, effort: str, started: datetime
     lines = [
         f"# Evaluation run, {started:%Y-%m-%d %H:%M} UTC",
         "",
-        f"Model `{model}`, effort `{effort}`, {n} turns.",
+        f"Model `{model}`, effort `{effort}`, {n} turns. System prompt: {prompt_source}.",
         "",
         "| Metric | Result | Pass |",
         "|---|---|---|",
@@ -420,13 +448,21 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--model", default="claude-opus-5-5", choices=sorted(PRICES))
     parser.add_argument("--effort", default="medium", choices=("low", "medium", "high"))
+    parser.add_argument(
+        "--instructions",
+        type=Path,
+        help="a project instructions file, in place of the runner's own prompt",
+    )
     a = parser.parse_args(argv)
     import logging
 
     logging.getLogger("alembic").setLevel(logging.WARNING)
+    prompt = project_instructions(a.instructions) if a.instructions else SYSTEM
+    source = f"`{a.instructions}`" if a.instructions else "the runner's own"
     import_plan = plan(a.despensa, a.registro, a.overrides)
     started = datetime.now(UTC)
-    out = a.out / f"{started:%Y-%m-%dT%H%M}_{a.model}_{a.effort}"
+    suffix = "_instructions" if a.instructions else ""
+    out = a.out / f"{started:%Y-%m-%dT%H%M}_{a.model}_{a.effort}{suffix}"
     work = out / "databases"
     work.mkdir(parents=True)
     try:  # every label loads before any paid call
@@ -439,7 +475,7 @@ def main(argv: list[str]) -> int:
     failed = []
     for label in labels:
         try:
-            day = asyncio.run(run_day(import_plan, label, backend, work))
+            day = asyncio.run(run_day(import_plan, label, backend, work, prompt))
         except Exception as e:  # an API outage loses one day, not the paid ones before it
             failed.append(label.day)
             print(f"FAIL {label.day}: {type(e).__name__}: {e}")
@@ -448,7 +484,9 @@ def main(argv: list[str]) -> int:
         print(f"{label.day}: {len(day)} turns, ${sum(r.dollars for r in day):.2f}", flush=True)
         with (out / "records.jsonl").open("a", encoding="utf-8") as f:
             f.writelines(json.dumps(asdict(r), ensure_ascii=False, default=str) + "\n" for r in day)
-    (out / "report.md").write_text(report(records, a.model, a.effort, started), encoding="utf-8")
+    (out / "report.md").write_text(
+        report(records, a.model, a.effort, started, source), encoding="utf-8"
+    )
     print(f"report: {out / 'report.md'}")
     if failed:
         print(f"days that failed, to run again: {', '.join(map(str, failed))}")

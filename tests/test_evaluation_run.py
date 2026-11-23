@@ -10,11 +10,14 @@ import pytest
 from evaluation.check import CUTOFF, TIME_ZONE
 from evaluation.labels import WRITE_TOOLS, LabelError, load
 from evaluation.run import (
+    EVAL_CONTEXT,
     OFFLINE,
+    SYSTEM,
     ScriptedBackend,
     TurnRun,
     Usage,
     conversation,
+    project_instructions,
     proposed_ids,
     report,
     run_day,
@@ -24,6 +27,7 @@ from health_planner.importer.run import plan
 from tests.import_data.make_workbooks import write
 
 HERE = Path(__file__).resolve().parent
+INSTRUCTIONS = HERE.parent / "docs" / "diet_chat_instructions.md"
 LABEL = HERE / "eval_data" / "day_synthetic.toml"
 OVERRIDES = HERE / "import_data" / "overrides_synthetic.toml"
 DAY = date(2026, 8, 17)
@@ -150,6 +154,37 @@ async def test_an_outage_refuses_every_call_and_the_late_log_is_scored(tmp_path:
     # Another order and another id than the label's, the same weigh-in chosen by its weight.
     assert s[2]["tool_choice"]
     assert s[2]["args_matched"] == s[2]["args_total"], s[2]["mismatches"]
+
+
+def test_project_instructions_are_the_pasted_text_and_the_evaluation_context() -> None:
+    prompt = project_instructions(INSTRUCTIONS)
+    assert prompt.startswith("You are the user's diet assistant.")
+    assert prompt.endswith(EVAL_CONTEXT)
+    assert "## Notes" not in prompt
+    assert "---" not in prompt
+
+
+class Capture(ScriptedBackend):
+    def __init__(self) -> None:
+        super().__init__({})
+        self.systems: list[str] = []
+
+    async def turn(self, system: str, *rest: Any) -> TurnRun:
+        self.systems.append(system)
+        return await super().turn(system, *rest)
+
+
+@pytest.mark.anyio
+async def test_the_model_gets_the_prompt_given_then_the_servers_instructions(
+    tmp_path: Path,
+) -> None:
+    despensa, registro = write(tmp_path / "wb")
+    import_plan, label = plan(despensa, registro, OVERRIDES), load(LABEL, TIME_ZONE, CUTOFF)
+    default, given = Capture(), Capture()
+    await run_day(import_plan, label, default, tmp_path / "a")
+    await run_day(import_plan, label, given, tmp_path / "b", "Given prompt.")
+    assert all(x.startswith(SYSTEM + "\n\nThe server's instructions:\n") for x in default.systems)
+    assert all(x.startswith("Given prompt.\n\nThe server's instructions:\n") for x in given.systems)
 
 
 def test_an_offline_turn_cannot_hold_writes(tmp_path: Path) -> None:
