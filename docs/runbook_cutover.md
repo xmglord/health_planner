@@ -79,3 +79,6 @@ The commands below set `DATA=~/health_planner_data` and `D=2026-11-26`.
   report and the recount list came back byte for byte equal to a dry run on the laptop, and the
   scratch directory was gone afterwards. `--apply` has run only on a throwaway local database
   (2026-11-20); on the machine it runs for the first time on D.
+- **2026-11-26, D:** `--apply` on the machine, after both dry runs printed `clean: True;
+  recount: True`; both checks passed. Exports through the Drive connector (download with the
+  xlsx export type) work as well as a manual download.
