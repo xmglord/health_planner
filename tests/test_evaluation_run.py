@@ -23,6 +23,7 @@ from evaluation.run import (
     run_day,
 )
 from evaluation.scoring import Call, by_product, figures, score_turn, unsourced
+from health_planner import server
 from health_planner.importer.run import plan
 from tests.import_data.make_workbooks import write
 
@@ -162,6 +163,12 @@ def test_project_instructions_are_the_pasted_text_and_the_evaluation_context() -
     assert prompt.endswith(EVAL_CONTEXT)
     assert "## Notes" not in prompt
     assert "---" not in prompt
+
+
+def test_project_instructions_repeat_the_server_instructions_word_for_word() -> None:
+    # claude.ai on the web does not pass the server's instructions to the model (2026-11-25).
+    pasted = " ".join(project_instructions(INSTRUCTIONS).split())
+    assert " ".join(server.INSTRUCTIONS.split()) in pasted
 
 
 class Capture(ScriptedBackend):
