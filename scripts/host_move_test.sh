@@ -6,6 +6,11 @@
 # the replica at startup, writes one more row and is stopped the same way. A final restore must
 # hold both writes. Measured on 2026-11-20 (five runs): Litestream uploads pending writes on
 # SIGINT; only an -exec child that exits at once leaves them behind (scripts/restore_test.sh).
+#
+# Known limit (Litestream 0.5.18, read in its source on 2026-11-28): if its first initialization
+# meets the migrations' write lock (SQLITE_BUSY), it retries about two seconds later, and a stop
+# before that retry uploads nothing (DB.Close syncs only an initialized database). Host A therefore
+# waits for its first upload before the write, so the test measures the stop, not that window.
 set -eu
 IMAGE="${1:-hp-runtime}"
 WORK="$(mktemp -d)"
@@ -52,6 +57,13 @@ diagnose() {  # $1: message; both hosts' logs and the replica's files, to tell a
   ls -lR "$WORK/replica" >&2 || true
   exit 1
 }
+replicated() {  # $1: container; waits until Litestream has uploaded its first snapshot
+  for _ in $(seq 1 60); do
+    [ -n "$(find "$WORK/replica" -name '*.ltx' 2>/dev/null)" ] && return 0
+    sleep 0.5
+  done
+  diagnose "host $1 never replicated"
+}
 sql() {  # $1: container, $2: one SQL statement or query on the live database
   docker exec "$1" python -c "import sqlite3, sys
 c = sqlite3.connect('/data/hp.db'); r = c.execute(sys.argv[1]).fetchone(); c.commit()
@@ -60,6 +72,7 @@ print(r[0] if r else '')" "$2"
 
 A=$(host "$WORK/a")
 ready "$A"
+replicated "$A"
 docker exec "$A" python /restore/seed.py
 stop "$A"
 

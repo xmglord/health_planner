@@ -114,7 +114,10 @@ the image already built; integrity `ok`, revision `0002`, and all twelve tables 
 production. The weekly check on production passed afterwards. Not part of the drill: the DNS
 repoint and certificate, which were done for the first time on the same day and took minutes.
 The host-move path itself (restore at startup, then keep replicating to the same replica) runs in
-CI on a file replica, `scripts/host_move_test.sh`.
+CI on a file replica, `scripts/host_move_test.sh`. Known limit (Litestream 0.5.18, read in its
+source on 2026-11-28): when a start's first initialization meets the migrations' write lock, it
+retries about 2 s later, and a stop before that retry uploads nothing. Do not stop a machine
+within seconds of starting it; one that has run longer uploads its pending writes on SIGINT.
 
 **Host move rehearsed 2026-11-21, before the cutover, on test data (18 rows):** section B to a new
 app, `xmglord-health-b`, with the DNS repoint, then back by section A. 39 minutes in all, most
