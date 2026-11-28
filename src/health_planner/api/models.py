@@ -1,9 +1,32 @@
 """Tool outputs (requirements section 2). The MCP SDK publishes them as each tool's outputSchema."""
 
-from datetime import date, datetime, time
-from typing import Literal
+from datetime import UTC, date, datetime, time
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, PlainSerializer, WithJsonSchema
+
+
+def _as_utc(moment: datetime) -> datetime:
+    # SQLite keeps no offset: every stored moment is UTC, so a naive one read back is UTC.
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+
+
+# Clients check outputs against outputSchema, whose date-time format requires an offset.
+Moment = Annotated[datetime, AfterValidator(_as_utc)]
+
+# A planned time is a wall-clock time in the user's time zone, not a moment, so it carries no
+# offset; JSON Schema's time format requires one, so it is published as a plain pattern.
+LocalTime = Annotated[
+    time,
+    PlainSerializer(lambda t: t.strftime("%H:%M"), return_type=str),
+    WithJsonSchema(
+        {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "Wall-clock time in the user's time zone, HH:MM",
+        }
+    ),
+]
 
 
 class NutrientTotal(BaseModel):
@@ -58,7 +81,7 @@ class Assumption(BaseModel):
 class PlanItem(BaseModel):
     id: int
     meal: str
-    planned_time: time | None
+    planned_time: LocalTime | None
     product_id: int | None
     product_name: str | None
     quantity: float | None
@@ -75,7 +98,7 @@ class PlanItem(BaseModel):
 class Entry(BaseModel):
     id: int
     meal: str
-    logged_at: datetime
+    logged_at: Moment
     product_id: int | None
     name: str
     quantity: float
@@ -91,7 +114,7 @@ class Entry(BaseModel):
 
 class WeighIn(BaseModel):
     id: int
-    measured_at: datetime | None
+    measured_at: Moment | None
     weight_kg: float
     fat_pct: float | None
     muscle_pct: float | None
@@ -333,7 +356,7 @@ class PlanResult(BaseModel):
 class TemplateItem(BaseModel):
     id: int
     meal: str
-    planned_time: time | None
+    planned_time: LocalTime | None
     product_id: int | None
     product_name: str | None
     quantity: float | None

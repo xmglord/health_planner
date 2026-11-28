@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import jsonschema  # type: ignore[import-untyped]  # via mcp; no stubs pinned
 import pytest
 import sqlalchemy as sa
 from mcp import Client
@@ -187,3 +188,69 @@ def test_diet_day_cutoff() -> None:
     assert diet_day(datetime(2026, 11, 17, 4, 0, tzinfo=TZ), TZ, time(4)) == date(2026, 11, 17)
     # A UTC moment converts to local time first: 09:30 UTC is 03:30 in Mexico City.
     assert diet_day(datetime(2026, 11, 17, 9, 30, tzinfo=UTC), TZ, time(4)) == date(2026, 11, 16)
+
+
+def _format_checker() -> jsonschema.FormatChecker:
+    """RFC 3339 formats as Claude Code checks them: date-time and time need an offset.
+    jsonschema skips these formats unless an optional package is installed, so they are here."""
+    checker = jsonschema.FormatChecker(formats=())
+
+    def date_time(value: object) -> bool:
+        return not isinstance(value, str) or datetime.fromisoformat(value).tzinfo is not None
+
+    def time_of_day(value: object) -> bool:
+        return not isinstance(value, str) or time.fromisoformat(value).tzinfo is not None
+
+    checker.checks("date-time", raises=ValueError)(date_time)
+    checker.checks("time", raises=ValueError)(time_of_day)
+    return checker
+
+
+async def test_output_passes_its_schema_formats(engine: sa.Engine) -> None:
+    # Rows as SQLite gives them back after a restart: naive moments that are UTC (2026-11-26).
+    with engine.begin() as conn:
+        ids = seed_catalog(conn)
+        conn.execute(
+            sa.insert(t.plan_item).values(
+                day=DAY,
+                meal="breakfast",
+                planned_time=time(8, 30),
+                product_id=ids["egg"],
+                quantity=240,
+                unit="g",
+            )
+        )
+        conn.execute(
+            sa.insert(t.intake_entry).values(
+                day=DAY,
+                meal="breakfast",
+                logged_at=datetime(2026, 11, 16, 14, 38, 27, 310718),
+                product_id=ids["egg"],
+                quantity=242,
+                unit="g",
+                provenance="weighed",
+            )
+        )
+        conn.execute(
+            sa.insert(t.body_measurement).values(
+                day=DAY,
+                measured_at=datetime(2026, 11, 16, 13, 5),
+                weight_kg=80,
+                counts_for_day=True,
+            )
+        )
+        conn.execute(
+            sa.insert(t.body_measurement).values(day=DAY, weight_kg=80.5, counts_for_day=False)
+        )
+
+    server = build_server(SETTINGS, engine, now=lambda: datetime(2026, 11, 16, 18, tzinfo=UTC))
+    async with Client(server) as client:
+        tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+        result = await client.call_tool("get_day", {"day": DAY.isoformat()})
+    assert not result.is_error, result.content
+    data = result.structured_content
+    assert data is not None
+
+    jsonschema.validate(data, tools["get_day"].output_schema, format_checker=_format_checker())
+    assert data["entries"][0]["logged_at"] == "2026-11-16T14:38:27.310718Z"
+    assert data["plan"][0]["planned_time"] == "08:30"
