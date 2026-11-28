@@ -95,6 +95,23 @@ async def test_the_target_follows_the_actual_type(engine: sa.Engine, ids: dict[s
     assert data["state"]["target"]["kcal"] == 2000
 
 
+async def test_a_planned_type_needs_no_plan_and_survives_the_actual_one(
+    engine: sa.Engine, ids: dict[str, int]
+) -> None:
+    # Planning starts from a target, before any plan is saved and with no template (2026-11-28).
+    planned = await ok(engine, "update_day", day=DAY.isoformat(), planned_type="rest",
+                       key="plan-rest")  # fmt: skip
+    assert planned["state"]["day_type"] == {"planned": "rest", "actual": None,
+                                            "effective": "rest"}  # fmt: skip
+    assert planned["state"]["target"]["kcal"] == 2000
+    # The session turned out to be strength: the target follows, the plan is not forgotten.
+    done = await ok(engine, "update_day", day=DAY.isoformat(), actual_type="strength",
+                    key="did-strength")  # fmt: skip
+    assert done["state"]["day_type"] == {"planned": "rest", "actual": "strength",
+                                         "effective": "strength"}  # fmt: skip
+    assert done["state"]["target"]["kcal"] == 2450
+
+
 async def test_closing_lists_what_is_pending_and_later_writes_warn(
     engine: sa.Engine, ids: dict[str, int]
 ) -> None:
@@ -139,3 +156,26 @@ async def test_s2_step_5_a_product_no_longer_bought_becomes_one_off(
     assert (await ok(engine, "search_products", query="egg"))["matches"] == []
     found = await ok(engine, "search_products", query="egg", include_one_off=True)
     assert [m["id"] for m in found["matches"]] == [new_id]
+
+
+async def test_a_label_per_portion_is_stored_per_100_by_the_server(
+    engine: sa.Engine, ids: dict[str, int]
+) -> None:
+    # An imported label prints per 14 g; the model passes it as printed (R4.12, 2026-11-28).
+    fields = {"name": "Marshmallows", "category": "one_off", "unit": "g", "basis_quantity": 14,
+              "basis_unit": "g", "kcal": 45, "protein_g": 0, "fat_g": 0, "carbs_g": 11}  # fmt: skip
+    proposed = await ok(
+        engine, "propose_product", fields=fields, source="label", key="marshmallows"
+    )
+    product = proposed["product"]
+    assert product["basis_quantity"] == 100
+    assert product["kcal"] == pytest.approx(45 * 100 / 14)
+    assert product["carbs_g"] == pytest.approx(11 * 100 / 14)
+    assert (product["printed_basis_quantity"], product["printed_basis_unit"]) == (14, "g")
+    # A basis in pieces, as a generic egg has, stays per piece.
+    piece = {"name": "Egg", "category": "staple", "unit": "piece", "basis_quantity": 1,
+             "basis_unit": "piece", "piece_weight_g": 61, "kcal": 77,
+             "protein_g": 6.8}  # fmt: skip
+    egg = await ok(engine, "propose_product", fields=piece, source="generic", key="egg-per-piece")
+    assert egg["product"]["basis_quantity"] == 1
+    assert egg["product"]["printed_basis_quantity"] is None

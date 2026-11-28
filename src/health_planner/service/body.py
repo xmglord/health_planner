@@ -84,13 +84,20 @@ def log_body_measurement(
 def update_day(
     conn: sa.Connection,
     day: date,
+    planned_type: str | None,
     actual_type: str | None,
     flags: models.Flags | None,
     close: bool,
     counting_weigh_in: int | None,
     now: datetime,
 ) -> models.DayResult:
-    if actual_type is None and flags is None and not close and counting_weigh_in is None:
+    if (
+        planned_type is None
+        and actual_type is None
+        and flags is None
+        and not close
+        and counting_weigh_in is None
+    ):
         raise DomainError("invalid_argument", "nothing to update")
     b = t.body_measurement
     if counting_weigh_in is not None:
@@ -108,6 +115,8 @@ def update_day(
     else:
         was_closed = existing.closed_at is not None
     values: dict[str, object] = {}
+    if planned_type is not None:
+        values["planned_type"] = planned_type
     if actual_type is not None:
         values["actual_type"] = actual_type
     if flags is not None:

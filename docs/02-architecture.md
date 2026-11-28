@@ -68,7 +68,8 @@ Tables for increment 1. Types are SQLite affinities, written portably (ADR 0003)
 | `name`, `brand` | TEXT | brand nullable; normalized at import (D15) |
 | `category` | TEXT | `staple`, `occasional`, `one_off`, `candidate` |
 | `unit` | TEXT | `g`, `ml`, `piece`: how quantities of this product are logged |
-| `basis_quantity`, `basis_unit` | REAL, TEXT | e.g. 100 g, 100 ml, 1 piece |
+| `basis_quantity`, `basis_unit` | REAL, TEXT | 100 g, 100 ml or 1 piece: a label printed on another g or ml basis is rescaled to 100 by the server (2026-11-28) |
+| `printed_basis_quantity`, `printed_basis_unit` | REAL, TEXT | nullable; the label's own basis when it was not 100 (0006) |
 | `basis_state` | TEXT | `as_sold`, `thawed`, `prepared` (D11) |
 | `kcal`, `protein_g`, `fat_g`, `carbs_g` | REAL | per basis; **nullable** (I4); fat is new (task 8); carbohydrates are the label's available carbohydrates |
 | `saturated_fat_g`, `trans_fat_g`, `sugars_g`, `added_sugars_g`, `fiber_g`, `sodium_mg` | REAL | per basis; nullable; the rest of the NOM-051 label, totalled with coverage, never targeted (added 2026-11-20) |
@@ -176,7 +177,7 @@ are a summary; the contracts in `docs/03-requirements.md` §2 are authoritative.
 | `record_stock_out(product_id, quantity, reason, key)` | yes | Stock that leaves without being eaten by the user: `waste`, or `other_use` (cooked for someone else, a one-off product written off). Writes a movement, never an intake entry |
 | `get_shopping_list(from_day, to_day)` | no | Planned quantities minus stock on hand per product, rounded up to whole packages where the package size is known |
 | `log_body_measurement(fields, key)` | yes | Morning weigh-in; returns the updated trend |
-| `update_day(day, actual_type, flags, close, key)` | yes | What the day turned out to be, at any time (plans change: an illness cancels a workout), and closing it. Returns the day's totals against the target of its type |
+| `update_day(day, planned_type, actual_type, flags, close, key)` | yes | What the day is planned to be, with no plan or template needed (2026-11-28), and what it turned out to be, at any time (plans change: an illness cancels a workout), and closing it. Returns the day's totals against the target of its type |
 | `propose_targets()` | no | Runs the estimator (section 5) and returns new targets, checked against the bounds and the cadence |
 | `accept_targets(key)` | yes | Stores the proposed set (I10) |
 | `correct_entry(entry_id, fields, key)` | yes | Supersedes an entry (I8) |

@@ -183,7 +183,8 @@ def build_server(
     ) -> models.ProposeResult:
         """Propose a product from a label, a reference table or a photo. It stays proposed
         until the user confirms it, so show the user the values first. A different flavour is a
-        different product."""
+        different product. Transcribe the label as printed, on its own basis: the result shows
+        the product per 100 g or 100 ml, converted here."""
         return idempotent(
             engine,
             "propose_product",
@@ -461,9 +462,19 @@ def build_server(
     def update_day(
         key: Annotated[str, Field(description=KEY_DESCRIPTION)],
         day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
+        planned_type: Annotated[
+            models.DayTypeName | None,
+            Field(
+                description="What the day is planned to be, set when planning it; the target "
+                "follows it until there is an actual type"
+            ),
+        ] = None,
         actual_type: Annotated[
             models.DayTypeName | None,
-            Field(description="What the day turned out to be; the target follows it at once"),
+            Field(
+                description="What the day turned out to be, set only when the user says what was "
+                "done; the target follows it at once"
+            ),
         ] = None,
         flags: Annotated[
             models.Flags | None, Field(description="travel or atypical; nothing clinical")
@@ -473,7 +484,8 @@ def build_server(
             int | None, Field(description="The weigh-in id the user chose to count")
         ] = None,
     ) -> models.DayResult:
-        """Change what a day turned out to be, choose its counting weigh-in, or close it.
+        """Set what a day is planned to be or turned out to be, choose its counting weigh-in,
+        or close it.
         Closing returns the final state, with anything still pending in unconfirmed_plan."""
         target_day = day or current_day()
         return idempotent(
@@ -482,6 +494,7 @@ def build_server(
             key,
             payload(
                 day=day,
+                planned_type=planned_type,
                 actual_type=actual_type,
                 flags=flags,
                 close=close,
@@ -489,7 +502,7 @@ def build_server(
             ),
             models.DayResult,
             lambda conn: body.update_day(
-                conn, target_day, actual_type, flags, close, counting_weigh_in, now()
+                conn, target_day, planned_type, actual_type, flags, close, counting_weigh_in, now()
             ),
         )
 

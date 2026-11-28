@@ -16,6 +16,7 @@ import sqlalchemy as sa
 
 from health_planner.api import models
 from health_planner.db import schema as t
+from health_planner.db.schema import NUTRIENT_COLUMNS
 from health_planner.domain.errors import DomainError
 from health_planner.domain.units import Quantity, convert
 from health_planner.service.day_view import resolve_product, to_product
@@ -87,6 +88,22 @@ def _basis_mass(fields: models.ProductFields) -> float:
     return fields.basis_quantity * fields.piece_weight_g
 
 
+def _per_100(fields: models.ProductFields) -> tuple[models.ProductFields, dict[str, Any]]:
+    """A label on a g or ml basis other than 100, rescaled to 100 by code, never by the model
+    (R4.12, decided 2026-11-28), with the printed basis kept. A basis in pieces stays."""
+    if fields.basis_unit == "piece" or fields.basis_quantity == 100:
+        return fields, {"printed_basis_quantity": None, "printed_basis_unit": None}
+    factor = 100 / fields.basis_quantity
+    scaled: dict[str, Any] = {
+        n: getattr(fields, n) * factor for n in NUTRIENT_COLUMNS if getattr(fields, n) is not None
+    }
+    printed = {
+        "printed_basis_quantity": fields.basis_quantity,
+        "printed_basis_unit": fields.basis_unit,
+    }
+    return fields.model_copy(update=scaled | {"basis_quantity": 100.0}), printed
+
+
 def _check_fields(fields: models.ProductFields) -> None:
     if "piece" in (fields.unit, fields.basis_unit) and fields.piece_weight_g is None:
         raise DomainError(
@@ -133,6 +150,7 @@ def propose_product(
     reason: str | None,
 ) -> models.ProposeResult:
     _check_fields(fields)
+    fields, printed = _per_100(fields)
     if (supersedes is None) != (reason is None):
         raise DomainError("invalid_argument", "a correction needs both supersedes and reason")
     if supersedes is not None:
@@ -156,6 +174,7 @@ def propose_product(
         conn.execute(
             sa.insert(t.product).values(
                 **fields.model_dump(),
+                **printed,
                 source=source,
                 source_detail=source_detail,
                 status="proposed",

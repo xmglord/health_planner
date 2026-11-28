@@ -66,6 +66,9 @@ product = sa.Table(
     sa.Column("yield_ratio", sa.Float),
     sa.Column("density_g_per_ml", sa.Float),
     sa.Column("piece_weight_g", sa.Float),
+    # The label's own basis when it was not 100 g or 100 ml; the row is stored per 100 (0006).
+    sa.Column("printed_basis_quantity", sa.Float),
+    sa.Column("printed_basis_unit", sa.Text),
     sa.Column("status", sa.Text, nullable=False),
     _superseded_by("product"),
     sa.Column("supersede_reason", sa.Text),

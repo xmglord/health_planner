@@ -276,7 +276,11 @@ class ProductFields(BaseModel):
     brand: str | None = None
     category: Category
     unit: Literal["g", "ml", "piece"] = Field(description="The unit its stock is counted in")
-    basis_quantity: float = Field(gt=0)
+    basis_quantity: float = Field(
+        gt=0,
+        description="The basis the label prints its values on, as printed (100, or a portion "
+        "such as 14). Never rescale a label: the server stores a g or ml basis per 100",
+    )
     basis_unit: Literal["g", "ml", "piece"]
     basis_state: State = "as_sold"
     kcal: float | None = Field(default=None, ge=0)
@@ -299,6 +303,10 @@ class ProductOut(ProductFields):
     id: int
     source: Source
     source_detail: str | None
+    printed_basis_quantity: float | None = Field(
+        description="The label's basis when it was not 100; the values are stored per 100"
+    )
+    printed_basis_unit: Literal["g", "ml"] | None
     status: Literal["proposed", "confirmed"]
     superseded_by: int | None
     supersede_reason: CorrectionReason | None

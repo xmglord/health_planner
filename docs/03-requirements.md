@@ -176,7 +176,9 @@ and a meal confirmed the next morning.
 - **R1.13** A single weigh-in counts for its day on its own. When another one arrives, the first
   keeps counting until the user chooses, and the result says so, so the model asks. Two weigh-ins
   are rare and the reason for preferring one is the user's. Verified by S3 step 1.
-- **R1.14** A day's type comes from the plan for its date. `update_day` changes it at any time,
+- **R1.14** A day's type comes from the plan for its date. `update_day` sets the planned type
+  without a plan or a template, which planning needs before anything is saved (2026-11-28), and
+  the actual type at any time,
   as when an illness cancels a workout, and the target and remaining follow at once. Closing the
   day returns its final totals. A write after closing is still accepted, and its result says the
   day had been closed. Verified by S1 steps 6–7 and the last step of S2–S5.
@@ -431,7 +433,9 @@ condition?, key)`**
 - Returns the stored measurement and whether it counts, nothing more: the user does not want a
   trend update after every weigh-in (R2.15). Used in S1 step 1 and S3 step 1.
 
-**`update_day(day?, actual_type?, flags?, close?, counting_weigh_in?, key)`** (R1.14)
+**`update_day(day?, planned_type?, actual_type?, flags?, close?, counting_weigh_in?, key)`** (R1.14)
+- `planned_type` sets what the day is planned to be, so its target exists before a plan is
+  saved; the actual type, once set, wins, and the planned one stays for comparison.
 - Changes what the day turned out to be, at any time; `close: true` closes it; reopening is not
   needed, because writes after closing are accepted with `day_closed`.
 - `counting_weigh_in` picks which weigh-in counts (R1.13, S3 step 1).
@@ -749,6 +753,10 @@ the overrides file, keyed by the sheet's product name or date.
   is what "Etiqueta (por rebanada)" in the sheet records it doing today (rule 1). A free item
   estimates only the first four, because a photo cannot tell sugars or sodium. The list of fields
   was written from memory of the 2020 revision and is checked against a real label in Phase 4.
+  *(2026-11-28, decided by the user: the catalog stores a label per 100 g, or per 100 ml for a
+  liquid, as NOM-051 prints it; the server rescales a portion basis on proposal and keeps the
+  printed one. A generic product counted by the piece, such as the egg, stays per piece. The
+  diet chat had rescaled two imported labels itself, with code execution, on 11-27.)*
 
 ### 4.5 Handling per defect class
 

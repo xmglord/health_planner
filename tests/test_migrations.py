@@ -85,7 +85,52 @@ def test_downgrades_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     engine = sa.create_engine(url)
     with engine.connect() as conn:
         assert conn.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0005"
+            "0006"
         )
         assert conn.execute(sa.text("PRAGMA integrity_check")).scalar_one() == "ok"
+    engine.dispose()
+
+
+def test_0006_stores_a_portion_basis_per_100(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A row on a 14 g basis is rescaled to 100 g and keeps its printed basis; 100 ml and a piece
+    basis are left alone, and the downgrade restores the printed values."""
+    url = f"sqlite:///{tmp_path / 'per100.db'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(ROOT / "alembic.ini"))
+    command.upgrade(config, "0005")
+    engine = sa.create_engine(url)
+    columns = (
+        "INSERT INTO product (id, name, category, unit, basis_quantity, basis_unit, basis_state, "
+        "kcal, fat_g, carbs_g, piece_weight_g, source, status) VALUES "
+    )
+    rows = (
+        "(1, 'Marshmallows', 'one_off', 'g', 14, 'g', 'as_sold', 45, 0, 11, NULL, 'label', "
+        "'confirmed')",
+        "(2, 'Milk', 'staple', 'ml', 100, 'ml', 'as_sold', 47, 0.5, 5.1, NULL, 'label', "
+        "'confirmed')",
+        "(3, 'Egg', 'staple', 'piece', 1, 'piece', 'as_sold', 77, NULL, 0.5, 61, 'generic', "
+        "'confirmed')",
+    )
+    with engine.begin() as conn:
+        for row in rows:
+            conn.execute(sa.text(columns + row))
+    command.upgrade(config, "head")
+    query = sa.text(
+        "SELECT basis_quantity, kcal, fat_g, carbs_g, printed_basis_quantity, printed_basis_unit "
+        "FROM product ORDER BY id"
+    )
+    with engine.connect() as conn:
+        got = conn.execute(query).all()
+    assert got[0][0] == 100
+    assert got[0][1:4] == pytest.approx((45 * 100 / 14, 0, 11 * 100 / 14))
+    assert got[0][4:] == (14, "g")
+    assert tuple(got[1]) == (100, 47, 0.5, 5.1, None, None)
+    assert tuple(got[2]) == (1, 77, None, 0.5, None, None)
+    command.downgrade(config, "0005")
+    with engine.connect() as conn:
+        back = conn.execute(sa.text("SELECT basis_quantity, kcal, carbs_g FROM product")).first()
+    assert back is not None
+    assert tuple(back) == pytest.approx((14, 45, 11))
     engine.dispose()
