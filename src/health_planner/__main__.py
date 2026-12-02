@@ -5,15 +5,21 @@ python -m health_planner revoke-all   # revoke every token (R5.9)
 python -m health_planner ops-check daily|weekly   # run one replication check now and ping
 python -m health_planner import DESPENSA REGISTRO [OVERRIDES] --report PATH [--recount CSV]
     # the dry run (§4.2); with --apply --cutover YYYY-MM-DD it writes to DATABASE_URL
+python -m health_planner targets protein --from YYYY-MM-DD --per-kg X --reason TEXT [--apply]
+python -m health_planner targets restore --from YYYY-MM-DD --like YYYY-MM-DD --reason TEXT [--apply]
+    # a manual target set from a future day: protein per kg of trend weight under R5.23, or the
+    # values in force on an earlier day; prints the change, and writes it only with --apply
 """
 
 import asyncio
 import logging
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import httpx2
+import sqlalchemy as sa
 import uvicorn
 from alembic import command
 from alembic.config import Config
@@ -27,13 +33,74 @@ from health_planner.ops import CHECKS, OpsSettings, run_job
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
+def at_head(engine: sa.Engine) -> bool:
+    from alembic.runtime.migration import MigrationContext
+    from alembic.script import ScriptDirectory
+
+    head = ScriptDirectory.from_config(Config(str(ALEMBIC_INI))).get_current_head()
+    with engine.connect() as conn:
+        current = MigrationContext.configure(conn).get_current_revision()
+    if current != head:
+        print(f"refused: the database is at revision {current}, not {head}; migrate it first")
+    return current == head
+
+
+def targets_command(args: list[str], now: datetime | None = None) -> int:
+    import argparse
+    from datetime import UTC, date
+    from zoneinfo import ZoneInfo
+
+    from health_planner.domain.errors import DomainError
+    from health_planner.service import targets
+
+    parser = argparse.ArgumentParser(prog="python -m health_planner targets")
+    parser.add_argument("action", choices=["protein", "restore"])
+    parser.add_argument("--from", dest="effective_from", type=date.fromisoformat, required=True)
+    parser.add_argument("--per-kg", type=float, help="protein, g/kg of trend weight (protein)")
+    parser.add_argument("--like", type=date.fromisoformat, help="the day to copy (restore)")
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--apply", action="store_true", help="write to DATABASE_URL")
+    a = parser.parse_args(args)
+    if a.action == "protein" and a.per_kg is None:
+        parser.error("protein needs --per-kg")
+    if a.action == "restore" and a.like is None:
+        parser.error("restore needs --like")
+    now = now or datetime.now(UTC)
+    zone = ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City"))
+    today = now.astimezone(zone).date()
+    engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:////data/health_planner.db"))
+    if not at_head(engine):
+        return 1
+    try:
+        with engine.begin() as conn:
+            if a.action == "protein":
+                planned = targets.plan_protein(conn, a.effective_from, a.per_kg, today)
+            else:
+                planned = targets.plan_restore(conn, a.effective_from, a.like, today)
+            print(f"from {a.effective_from}: {planned['inputs']}")
+            for day_type, after in sorted(planned["after"].items()):
+                before = planned["before"].get(day_type, {})
+                print(
+                    f"  {day_type}: protein {before.get('protein_g')} -> {after['protein_g']} g, "
+                    f"max {before.get('protein_g_max')} -> {after['protein_g_max']}, "
+                    f"kcal {after['kcal']}"
+                )
+            print(f"  adjustments: {planned['adjustments']}")
+            if not a.apply:
+                print("dry run: nothing written (add --apply)")
+                return 0
+            set_id = targets.write_set(conn, a.effective_from, planned, a.reason, now)
+    except DomainError as e:
+        print(f"refused, nothing written: {e.code}: {e}")
+        return 1
+    print(f"written: target set {set_id}")
+    return 0
+
+
 def import_command(args: list[str]) -> int:
     import argparse
     from datetime import UTC, date, datetime, time
     from zoneinfo import ZoneInfo
-
-    from alembic.runtime.migration import MigrationContext
-    from alembic.script import ScriptDirectory
 
     from health_planner.domain.errors import DomainError
     from health_planner.importer.apply import ApplyError, apply
@@ -57,11 +124,7 @@ def import_command(args: list[str]) -> int:
     if not a.apply:
         return 0 if plan.clean and (a.recount is None or plan.recount.ready) else 1
     engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:////data/health_planner.db"))
-    head = ScriptDirectory.from_config(Config(str(ALEMBIC_INI))).get_current_head()
-    with engine.connect() as conn:
-        current = MigrationContext.configure(conn).get_current_revision()
-    if current != head:
-        print(f"refused: the database is at revision {current}, not {head}; migrate it first")
+    if not at_head(engine):
         return 1
     try:
         done = apply(
@@ -84,6 +147,8 @@ def main(argv: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     if argv[1:2] == ["import"]:
         return import_command(argv[2:])
+    if argv[1:2] == ["targets"]:
+        return targets_command(argv[2:])
     # httpx2 logs every outgoing URL at INFO; the server needs none of them (R5.17).
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     settings = Settings.from_env()

@@ -134,9 +134,10 @@ row stays for audit (I8). Idempotency lives in `idempotency_record`, per tool an
 
 **`target_set`**: `effective_from` (date), per day type `kcal`, `protein_g`, `fat_g_min`, and
 `protein_g_max`, the user's protein ceiling (added 2026-11-19; at or above `protein_g`),
-`method` (`imported`, `estimated`, `respread`), the `weekly_pattern` it was spread with (added
-2026-11-20), the estimator inputs it was computed from (window, trend slope, mean intake, energy
-density), `accepted_at`. A day's target is the latest set with
+`method` (`imported`, `estimated`, `respread`, or `manual` for a set the operator writes with a
+reason, added 2026-12-02), the `weekly_pattern` it was spread with (added 2026-11-20), the
+estimator inputs it was computed from (window, trend slope, mean intake, energy density) or a
+manual set's reason and inputs, `accepted_at`. A day's target is the latest set with
 `effective_from <= day` (D5).
 
 ### What a day's total is

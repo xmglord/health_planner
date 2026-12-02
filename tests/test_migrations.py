@@ -85,9 +85,30 @@ def test_downgrades_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     engine = sa.create_engine(url)
     with engine.connect() as conn:
         assert conn.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0006"
+            "0007"
         )
         assert conn.execute(sa.text("PRAGMA integrity_check")).scalar_one() == "ok"
+    engine.dispose()
+
+
+def test_0007_admits_manual_sets_and_refuses_to_drop_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = f"sqlite:///{tmp_path / 'manual.db'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(ROOT / "alembic.ini"))
+    command.upgrade(config, "0006")
+    engine = sa.create_engine(url)
+    insert = sa.text("INSERT INTO target_set (effective_from, method) VALUES ('2027-03-06', :m)")
+    with engine.begin() as conn, pytest.raises(sa.exc.IntegrityError):
+        conn.execute(insert, {"m": "manual"})
+    command.upgrade(config, "0007")
+    with engine.begin() as conn:
+        conn.execute(insert, {"m": "manual"})
+    with pytest.raises(RuntimeError, match="manual target sets exist"):
+        command.downgrade(config, "0006")
+    with engine.connect() as conn:
+        assert conn.execute(sa.text("SELECT count(*) FROM target_set")).scalar_one() == 1
     engine.dispose()
 
 

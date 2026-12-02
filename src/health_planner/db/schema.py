@@ -250,9 +250,10 @@ target_set = sa.Table(
     sa.Column("effective_from", sa.Date, nullable=False, index=True),
     sa.Column("method", sa.Text, nullable=False),
     sa.Column("weekly_pattern", sa.JSON),
-    sa.Column("inputs", sa.JSON),  # estimator inputs: window, slope, mean intake, energy density
+    # estimator inputs (window, slope, mean intake, energy density), or a manual set's reason
+    sa.Column("inputs", sa.JSON),
     sa.Column("accepted_at", sa.DateTime(timezone=True)),
-    sa.CheckConstraint("method IN ('imported', 'estimated', 'respread')", name="method"),
+    sa.CheckConstraint("method IN ('imported', 'estimated', 'respread', 'manual')", name="method"),
 )
 
 target_by_day_type = sa.Table(

@@ -219,3 +219,38 @@ def respread_targets(
         "targets": targets,
         "adjustments": adjustments,
     }
+
+
+def manual_protein(
+    current: dict[str, dict[str, float | None]], per_kg: float, trend_weight_kg: float
+) -> dict[str, Any]:
+    """The set in force with protein moved to per_kg of trend weight, for a reason the operator
+    states (a temporary block, 2026-12-02). It may leave the 1.6-2.2 g/kg range of propose_targets,
+    but never R5.23: each type stays under its ceiling and 2.5 g/kg and 35% of its energy. Energy
+    and the fat floor are kept as they are."""
+    if not PROTEIN_G_PER_KG_MIN <= per_kg <= PROTEIN_MAX_G_PER_KG:
+        raise DomainError(
+            "out_of_range",
+            f"protein must be {PROTEIN_G_PER_KG_MIN}-{PROTEIN_MAX_G_PER_KG} g/kg, not {per_kg}",
+        )
+    protein = round_half_up(per_kg * trend_weight_kg)
+    adjustments: list[str] = []
+    targets: dict[str, dict[str, float | None]] = {}
+    for day_type, values in sorted(current.items()):
+        kcal = values["kcal"]
+        if kcal is None:
+            raise DomainError("invalid_argument", f"{day_type} has no energy target to bound with")
+        bound = protein_bound(kcal, trend_weight_kg)
+        ceiling = values["protein_g_max"]
+        protein_max = bound if ceiling is None else min(ceiling, bound)
+        if (
+            ceiling is not None
+            and protein_max < ceiling
+            and "protein_max_bounded" not in adjustments
+        ):
+            adjustments.append("protein_max_bounded")
+        protein_t = min(protein, protein_max)
+        if protein_t < protein and "protein_bounded" not in adjustments:
+            adjustments.append("protein_bounded")
+        targets[day_type] = values | {"protein_g": protein_t, "protein_g_max": protein_max}
+    return {"protein_g": protein, "targets": targets, "adjustments": adjustments}
