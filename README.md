@@ -95,6 +95,8 @@ into a fresh container and a move to a new host.
 
 ## Deploy
 
+For the owner only: it needs the owner's Fly login, the `xmglord-health` app and the domain.
+
 ```sh
 sh scripts/deploy.sh
 ```
