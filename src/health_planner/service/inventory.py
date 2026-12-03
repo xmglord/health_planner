@@ -14,13 +14,54 @@ from health_planner.api import models
 from health_planner.db import schema as t
 from health_planner.domain import stock as rules
 from health_planner.domain.errors import DomainError
-from health_planner.domain.units import Quantity
+from health_planner.domain.units import Quantity, round_half_up
 from health_planner.service.day_view import resolve_product, to_product
 from health_planner.service.intake import current_product
 from health_planner.service.plan import pending_lines
 from health_planner.service.writes import inserted_id, notice, stock
 
 MAX_LIST_DAYS = 31
+
+
+def _latest(conn: sa.Connection, product_id: int) -> int:
+    """The end of a product's correction chain, whatever the reasons along it."""
+    while True:
+        nxt = conn.execute(
+            sa.select(t.product.c.superseded_by).where(t.product.c.id == product_id)
+        ).scalar_one()
+        if nxt is None:
+            return product_id
+        product_id = nxt
+
+
+def measured_piece_weight(
+    conn: sa.Connection, product_id: int
+) -> models.MeasuredPieceWeight | None:
+    """Grams over pieces of the live entries logged with both, across the product's corrections
+    (R2.19). Reported only: a new piece weight is a correction the user confirms, because it
+    changes past days logged in pieces and every plan in pieces."""
+    e = t.intake_entry
+    rows = conn.execute(
+        sa.select(e.c.product_id, e.c.quantity, e.c.pieces).where(
+            e.c.pieces.is_not(None),
+            e.c.unit == "g",
+            e.c.superseded_by.is_(None),
+            e.c.removed_at.is_(None),
+        )
+    ).all()
+    latest: dict[int, int] = {}
+    grams = pieces = 0.0
+    entries = 0
+    for pid, quantity, count in rows:
+        if pid not in latest:
+            latest[pid] = _latest(conn, pid)
+        if latest[pid] == product_id:
+            grams, pieces, entries = grams + quantity, pieces + count, entries + 1
+    if not entries:
+        return None
+    return models.MeasuredPieceWeight(
+        grams_per_piece=round_half_up(grams / pieces, 0.1), pieces=pieces, entries=entries
+    )
 
 
 def level(conn: sa.Connection, product: sa.Row[Any]) -> models.StockLevel:
@@ -32,6 +73,10 @@ def level(conn: sa.Connection, product: sa.Row[Any]) -> models.StockLevel:
         stock=view.stock,
         pieces=view.pieces,
         packages=view.packages,
+        piece_weight_g=product.piece_weight_g,
+        measured_piece_weight=(
+            measured_piece_weight(conn, product.id) if product.unit == "piece" else None
+        ),
     )
 
 

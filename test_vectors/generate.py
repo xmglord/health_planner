@@ -236,6 +236,119 @@ def unit_conversion() -> dict:
     )
 
 
+# --- measured_pieces.json -------------------------------------------------------------------------
+
+
+def pieces_case(cid, description, product, q, pieces, derivation=None, expect=None):
+    out = run(
+        ref.convert_measured_pieces, ref.CATALOG[product], q["value"], q["unit"], q["state"], pieces
+    )
+    if expect is not None:
+        for k, x in expect.items():
+            assert (out[k] == x) if isinstance(x, (str, list)) or x is None else close(out[k], x), (
+                cid,
+                k,
+                out[k],
+                x,
+            )
+    return case(
+        cid, description, {"product": product, "quantity": q, "pieces": pieces}, out, derivation
+    )
+
+
+def measured_pieces() -> dict:
+    cases = [
+        pieces_case(
+            "weight_for_values_pieces_for_stock",
+            "Four tortillas weighed together: values from 131 g, four pieces leave the pantry",
+            "tortilla",
+            quantity(131, "g"),
+            4,
+            "basis 131 g (100 g basis), mass 131 g; stock 4 pieces, not 131 / 30 = 4.37",
+            {"basis_quantity": 131, "mass_g": 131, "stock_quantity": 4, "stock_pieces": 4},
+        ),
+        pieces_case(
+            "half_a_piece",
+            "Half a piece weighed: the pantry loses half",
+            "tortilla",
+            quantity(16, "g"),
+            0.5,
+            "16 g is 32 g a piece, within 15-60; stock 0.5",
+            {"basis_quantity": 16, "stock_quantity": 0.5},
+        ),
+        pieces_case(
+            "piece_basis",
+            "A product based in pieces: the basis still follows the weight",
+            "shake",
+            quantity(300, "g"),
+            1,
+            "300 / 330 = 0.909 of the basis piece; stock 1",
+            {"basis_quantity": 300 / 330, "stock_quantity": 1},
+        ),
+        pieces_case(
+            "at_the_lower_ratio",
+            "Exactly half the piece weight a piece is accepted",
+            "tortilla",
+            quantity(30, "g"),
+            2,
+            "15 g a piece = 0.5 x 30",
+            {"stock_quantity": 2},
+        ),
+        pieces_case(
+            "slipped_digit",
+            "40 pieces for 131 g is 3.3 g a piece: refused",
+            "tortilla",
+            quantity(131, "g"),
+            40,
+            "3.275 g < 15 g",
+            {"error": "out_of_range"},
+        ),
+        pieces_case(
+            "too_heavy_a_piece",
+            "One piece of 61 g is more than twice 30 g: refused",
+            "tortilla",
+            quantity(61, "g"),
+            1,
+            "61 > 60",
+            {"error": "out_of_range"},
+        ),
+        pieces_case(
+            "product_in_grams",
+            "Stock kept in grams has no whole pieces to count",
+            "egg",
+            quantity(120, "g"),
+            2,
+            None,
+            {"error": "invalid_argument"},
+        ),
+        pieces_case(
+            "weight_in_pieces",
+            "Pieces with a quantity in pieces say nothing measured",
+            "tortilla",
+            quantity(4, "piece"),
+            4,
+            None,
+            {"error": "invalid_argument"},
+        ),
+        pieces_case(
+            "no_pieces",
+            "Zero pieces is not a consumption",
+            "tortilla",
+            quantity(30, "g"),
+            0,
+            None,
+            {"error": "invalid_argument"},
+        ),
+    ]
+    return suite(
+        "measured_pieces",
+        "Whole pieces of a product counted in pieces, eaten and weighed: nutrients and mass from "
+        "the weight, stock from the pieces.",
+        ["R2.18"],
+        cases,
+    )
+
+
 # --- day_total.json -------------------------------------------------------------------------------
 
 
@@ -476,6 +589,110 @@ def weight_trend() -> dict:
         "Daily weights, one per consecutive diet day (null when none counts), to the smoothed trend "
         "at 10%.",
         ["Architecture section 5, rule 1", "R1.13"],
+        cases,
+    )
+
+
+# --- weight_average.json --------------------------------------------------------------------------
+
+
+def average_case(cid, description, values, window, derivation=None, expect=None):
+    out = {
+        "moving_average": run(ref.moving_average, values, window),
+        "window_change": run(ref.window_change, values, window),
+    }
+    if expect is not None:
+        for k, x in expect.items():
+            assert same(out[k], x), (cid, k, out[k])
+    return case(cid, description, {"values": values, "window_days": window}, out, derivation)
+
+
+def same(a, b) -> bool:
+    """Equal, with numbers within the tolerance at any depth."""
+    if isinstance(b, dict):
+        return isinstance(a, dict) and a.keys() == b.keys() and all(same(a[k], b[k]) for k in b)
+    if isinstance(b, list):
+        return isinstance(a, list) and len(a) == len(b) and all(map(same, a, b))
+    if isinstance(b, float) and not isinstance(a, bool) and isinstance(a, (int, float)):
+        return close(a, b)
+    return a == b
+
+
+def weight_average() -> dict:
+    two_weeks = [80.0, 80.4, None, 79.8, 80.2, 80.0, 79.6, 79.9, 79.5, None, 79.7, 79.3, 79.6, 79.1]
+    cases = [
+        average_case(
+            "gaps_average_what_is_there",
+            "Days without a weigh-in leave the mean to the rest, and say how many entered",
+            [80.0, None, 81.0, None],
+            3,
+            "80 (1); 80 (1); 80.5 (2); 81 (1). Fewer than 6 days: no window change",
+            {
+                "moving_average": [
+                    {"mean": 80.0, "n": 1},
+                    {"mean": 80.0, "n": 1},
+                    {"mean": 80.5, "n": 2},
+                    {"mean": 81.0, "n": 1},
+                ],
+                "window_change": {"error": "invalid_argument"},
+            },
+        ),
+        average_case(
+            "two_weeks_rate",
+            "Two 7-day windows: the rate is their difference per week",
+            two_weeks,
+            7,
+            "previous 80.0, 80.4, 79.8, 80.2, 80.0, 79.6 = 480.0 / 6 = 80.0; current 79.9, 79.5, "
+            "79.7, 79.3, 79.6, 79.1 = 477.1 / 6 = 79.5167; -0.4833 over 7 days = -0.4833 kg a week",
+            {
+                "window_change": {
+                    "current": {"mean": 477.1 / 6, "n": 6},
+                    "previous": {"mean": 80.0, "n": 6},
+                    "difference": 477.1 / 6 - 80.0,
+                    "per_week": 477.1 / 6 - 80.0,
+                }
+            },
+        ),
+        average_case(
+            "too_few_for_a_rate",
+            "A window with two weigh-ins has a mean but no rate",
+            [80.0, None, None, 80.5, 79.0, 79.5, 79.2],
+            3,
+            "current 79.0, 79.5, 79.2 (3); previous null, null, 80.5 (1): "
+            "difference 79.2333 - 80.5, rate null",
+            {
+                "window_change": {
+                    "current": {"mean": 237.7 / 3, "n": 3},
+                    "previous": {"mean": 80.5, "n": 1},
+                    "difference": 237.7 / 3 - 80.5,
+                    "per_week": None,
+                }
+            },
+        ),
+        average_case(
+            "empty_window",
+            "A window without weigh-ins has no mean",
+            [None, None, None, 80.0, 80.2, 80.4],
+            3,
+            "previous mean null, n 0; difference and rate null",
+        ),
+        average_case(
+            "window_out_of_bounds",
+            "A window of 2 days is refused",
+            [80.0, 80.1, 80.2, 80.3],
+            2,
+            None,
+            {
+                "moving_average": {"error": "invalid_argument"},
+                "window_change": {"error": "invalid_argument"},
+            },
+        ),
+    ]
+    return suite(
+        "weight_average",
+        "Counting weigh-ins, one value per consecutive diet day (null when none counts), to the "
+        "trailing mean of a window with its count, and the last window against the one before.",
+        ["R2.20"],
         cases,
     )
 
@@ -1130,8 +1347,10 @@ def stock() -> dict:
 SUITES = {
     "catalog": catalog,
     "unit_conversion": unit_conversion,
+    "measured_pieces": measured_pieces,
     "day_total": day_total,
     "weight_trend": weight_trend,
+    "weight_average": weight_average,
     "expenditure": expenditure,
     "targets": targets,
     "solver": solver,

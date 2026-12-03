@@ -1,0 +1,180 @@
+{
+  "format_version": 1,
+  "suite": "measured_pieces",
+  "description": "Whole pieces of a product counted in pieces, eaten and weighed: nutrients and mass from the weight, stock from the pieces.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R2.18"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "weight_for_values_pieces_for_stock",
+      "description": "Four tortillas weighed together: values from 131 g, four pieces leave the pantry",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 131,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 4
+      },
+      "expected": {
+        "basis_quantity": 131,
+        "mass_g": 131,
+        "stock_quantity": 4,
+        "stock_pieces": 4,
+        "assumptions": []
+      },
+      "derivation": "basis 131 g (100 g basis), mass 131 g; stock 4 pieces, not 131 / 30 = 4.37"
+    },
+    {
+      "id": "half_a_piece",
+      "description": "Half a piece weighed: the pantry loses half",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 16,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 0.5
+      },
+      "expected": {
+        "basis_quantity": 16,
+        "mass_g": 16,
+        "stock_quantity": 0.5,
+        "stock_pieces": 0.5,
+        "assumptions": []
+      },
+      "derivation": "16 g is 32 g a piece, within 15-60; stock 0.5"
+    },
+    {
+      "id": "piece_basis",
+      "description": "A product based in pieces: the basis still follows the weight",
+      "input": {
+        "product": "shake",
+        "quantity": {
+          "value": 300,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 1
+      },
+      "expected": {
+        "basis_quantity": 0.9090909090909091,
+        "mass_g": 300,
+        "stock_quantity": 1,
+        "stock_pieces": 1,
+        "assumptions": []
+      },
+      "derivation": "300 / 330 = 0.909 of the basis piece; stock 1"
+    },
+    {
+      "id": "at_the_lower_ratio",
+      "description": "Exactly half the piece weight a piece is accepted",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 30,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 2
+      },
+      "expected": {
+        "basis_quantity": 30,
+        "mass_g": 30,
+        "stock_quantity": 2,
+        "stock_pieces": 2,
+        "assumptions": []
+      },
+      "derivation": "15 g a piece = 0.5 x 30"
+    },
+    {
+      "id": "slipped_digit",
+      "description": "40 pieces for 131 g is 3.3 g a piece: refused",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 131,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 40
+      },
+      "expected": {
+        "error": "out_of_range"
+      },
+      "derivation": "3.275 g < 15 g"
+    },
+    {
+      "id": "too_heavy_a_piece",
+      "description": "One piece of 61 g is more than twice 30 g: refused",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 61,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 1
+      },
+      "expected": {
+        "error": "out_of_range"
+      },
+      "derivation": "61 > 60"
+    },
+    {
+      "id": "product_in_grams",
+      "description": "Stock kept in grams has no whole pieces to count",
+      "input": {
+        "product": "egg",
+        "quantity": {
+          "value": 120,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 2
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "weight_in_pieces",
+      "description": "Pieces with a quantity in pieces say nothing measured",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 4,
+          "unit": "piece",
+          "state": null
+        },
+        "pieces": 4
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "no_pieces",
+      "description": "Zero pieces is not a consumption",
+      "input": {
+        "product": "tortilla",
+        "quantity": {
+          "value": 30,
+          "unit": "g",
+          "state": null
+        },
+        "pieces": 0
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    }
+  ]
+}

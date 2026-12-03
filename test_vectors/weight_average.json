@@ -1,0 +1,285 @@
+{
+  "format_version": 1,
+  "suite": "weight_average",
+  "description": "Counting weigh-ins, one value per consecutive diet day (null when none counts), to the trailing mean of a window with its count, and the last window against the one before.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R2.20"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "gaps_average_what_is_there",
+      "description": "Days without a weigh-in leave the mean to the rest, and say how many entered",
+      "input": {
+        "values": [
+          80.0,
+          null,
+          81.0,
+          null
+        ],
+        "window_days": 3
+      },
+      "expected": {
+        "moving_average": [
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.5,
+            "n": 2
+          },
+          {
+            "mean": 81.0,
+            "n": 1
+          }
+        ],
+        "window_change": {
+          "error": "invalid_argument"
+        }
+      },
+      "derivation": "80 (1); 80 (1); 80.5 (2); 81 (1). Fewer than 6 days: no window change"
+    },
+    {
+      "id": "two_weeks_rate",
+      "description": "Two 7-day windows: the rate is their difference per week",
+      "input": {
+        "values": [
+          80.0,
+          80.4,
+          null,
+          79.8,
+          80.2,
+          80.0,
+          79.6,
+          79.9,
+          79.5,
+          null,
+          79.7,
+          79.3,
+          79.6,
+          79.1
+        ],
+        "window_days": 7
+      },
+      "expected": {
+        "moving_average": [
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.2,
+            "n": 2
+          },
+          {
+            "mean": 80.2,
+            "n": 2
+          },
+          {
+            "mean": 80.06666666666666,
+            "n": 3
+          },
+          {
+            "mean": 80.1,
+            "n": 4
+          },
+          {
+            "mean": 80.08,
+            "n": 5
+          },
+          {
+            "mean": 80.0,
+            "n": 6
+          },
+          {
+            "mean": 79.98333333333333,
+            "n": 6
+          },
+          {
+            "mean": 79.83333333333333,
+            "n": 6
+          },
+          {
+            "mean": 79.83333333333333,
+            "n": 6
+          },
+          {
+            "mean": 79.81666666666666,
+            "n": 6
+          },
+          {
+            "mean": 79.66666666666667,
+            "n": 6
+          },
+          {
+            "mean": 79.60000000000001,
+            "n": 6
+          },
+          {
+            "mean": 79.51666666666667,
+            "n": 6
+          }
+        ],
+        "window_change": {
+          "current": {
+            "mean": 79.51666666666667,
+            "n": 6
+          },
+          "previous": {
+            "mean": 80.0,
+            "n": 6
+          },
+          "difference": -0.4833333333333343,
+          "per_week": -0.4833333333333342
+        }
+      },
+      "derivation": "previous 80.0, 80.4, 79.8, 80.2, 80.0, 79.6 = 480.0 / 6 = 80.0; current 79.9, 79.5, 79.7, 79.3, 79.6, 79.1 = 477.1 / 6 = 79.5167; -0.4833 over 7 days = -0.4833 kg a week"
+    },
+    {
+      "id": "too_few_for_a_rate",
+      "description": "A window with two weigh-ins has a mean but no rate",
+      "input": {
+        "values": [
+          80.0,
+          null,
+          null,
+          80.5,
+          79.0,
+          79.5,
+          79.2
+        ],
+        "window_days": 3
+      },
+      "expected": {
+        "moving_average": [
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.5,
+            "n": 1
+          },
+          {
+            "mean": 79.75,
+            "n": 2
+          },
+          {
+            "mean": 79.66666666666667,
+            "n": 3
+          },
+          {
+            "mean": 79.23333333333333,
+            "n": 3
+          }
+        ],
+        "window_change": {
+          "current": {
+            "mean": 79.23333333333333,
+            "n": 3
+          },
+          "previous": {
+            "mean": 80.5,
+            "n": 1
+          },
+          "difference": -1.2666666666666657,
+          "per_week": null
+        }
+      },
+      "derivation": "current 79.0, 79.5, 79.2 (3); previous null, null, 80.5 (1): difference 79.2333 - 80.5, rate null"
+    },
+    {
+      "id": "empty_window",
+      "description": "A window without weigh-ins has no mean",
+      "input": {
+        "values": [
+          null,
+          null,
+          null,
+          80.0,
+          80.2,
+          80.4
+        ],
+        "window_days": 3
+      },
+      "expected": {
+        "moving_average": [
+          {
+            "mean": null,
+            "n": 0
+          },
+          {
+            "mean": null,
+            "n": 0
+          },
+          {
+            "mean": null,
+            "n": 0
+          },
+          {
+            "mean": 80.0,
+            "n": 1
+          },
+          {
+            "mean": 80.1,
+            "n": 2
+          },
+          {
+            "mean": 80.2,
+            "n": 3
+          }
+        ],
+        "window_change": {
+          "current": {
+            "mean": 80.2,
+            "n": 3
+          },
+          "previous": {
+            "mean": null,
+            "n": 0
+          },
+          "difference": null,
+          "per_week": null
+        }
+      },
+      "derivation": "previous mean null, n 0; difference and rate null"
+    },
+    {
+      "id": "window_out_of_bounds",
+      "description": "A window of 2 days is refused",
+      "input": {
+        "values": [
+          80.0,
+          80.1,
+          80.2,
+          80.3
+        ],
+        "window_days": 2
+      },
+      "expected": {
+        "moving_average": {
+          "error": "invalid_argument"
+        },
+        "window_change": {
+          "error": "invalid_argument"
+        }
+      }
+    }
+  ]
+}

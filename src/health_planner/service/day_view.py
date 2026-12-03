@@ -19,6 +19,7 @@ from health_planner.domain.totals import (
     item_values,
 )
 from health_planner.domain.units import ProductConversions, Quantity, round_half_up
+from health_planner.service.weight_trend import moving_average
 
 SUBTOTAL_NUTRIENTS = ("kcal", "protein_g", "fat_g", "carbs_g")
 
@@ -118,6 +119,7 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
                 quantity=e.quantity,
                 unit=e.unit,
                 quantity_state=e.quantity_state,
+                pieces=e.pieces,
                 provenance=e.provenance,
                 confidence=e.confidence,
                 price=e.price,
@@ -285,4 +287,5 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
         weigh_ins=weigh_ins,
         previous_weigh_in=previous,
         change_since_previous=change,
+        moving_average=moving_average(conn, day),
     )

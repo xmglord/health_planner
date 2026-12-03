@@ -170,6 +170,8 @@ intake_entry = sa.Table(
     sa.Column("quantity", sa.Float, nullable=False),
     sa.Column("unit", sa.Text, nullable=False),
     sa.Column("quantity_state", sa.Text),
+    # Whole pieces eaten when the quantity is their measured weight: stock follows these (0008).
+    sa.Column("pieces", sa.Float),
     sa.Column("provenance", sa.Text, nullable=False),
     sa.Column("confidence", sa.Float),
     sa.Column("free_item_name", sa.Text),
@@ -194,6 +196,7 @@ intake_entry = sa.Table(
         "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)", name="confidence"
     ),
     sa.CheckConstraint("quantity > 0", name="quantity"),
+    sa.CheckConstraint("pieces IS NULL OR pieces > 0", name="pieces"),
 )
 
 inventory_movement = sa.Table(

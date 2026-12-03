@@ -8,6 +8,7 @@ rest after increment 1.
 """
 
 import math
+from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
@@ -28,6 +29,8 @@ PROTEIN_MAX_G_PER_KG = 2.5  # Bilsborough & Mann, 2006
 PROTEIN_MAX_ENERGY_SHARE = 0.35  # IOM acceptable range, 10-35% of energy
 KCAL_PER_G_PROTEIN = 4
 KCAL_STEP = 50
+AVERAGE_WINDOW_DAYS = (3, 28)  # R2.20
+RATE_MIN_WEIGH_INS = 3
 
 
 def weight_trend(weights: list[float | None]) -> list[float | None]:
@@ -39,6 +42,54 @@ def weight_trend(weights: list[float | None]) -> list[float | None]:
             trend = w if trend is None else trend + TREND_SMOOTHING * (w - trend)
         out.append(trend)
     return out
+
+
+@dataclass(frozen=True)
+class Mean:
+    mean: float | None
+    n: int
+
+
+@dataclass(frozen=True)
+class WindowChange:
+    current: Mean
+    previous: Mean
+    difference: float | None
+    per_week: float | None
+
+
+def _check_window(window: int) -> None:
+    low, high = AVERAGE_WINDOW_DAYS
+    if not low <= window <= high:
+        raise DomainError("invalid_argument", f"window_days is {low}-{high}")
+
+
+def moving_average(values: list[float | None], window: int) -> list[Mean]:
+    """Per consecutive day, the mean of the values in the window ending that day, over the days
+    that have one, with how many entered (R2.20). A day without a value does not break it."""
+    _check_window(window)
+    out = []
+    for i in range(len(values)):
+        seen = [x for x in values[max(0, i - window + 1) : i + 1] if x is not None]
+        out.append(Mean(sum(seen) / len(seen) if seen else None, len(seen)))
+    return out
+
+
+def window_change(values: list[float | None], window: int) -> WindowChange:
+    """The last window's mean against the one before it, and that difference per 7 days, null
+    unless both windows hold RATE_MIN_WEIGH_INS values (R2.20)."""
+    _check_window(window)
+    if len(values) < 2 * window:
+        raise DomainError("invalid_argument", "two windows of days are needed")
+    current = moving_average(values[-window:], window)[-1]
+    previous = moving_average(values[-2 * window : -window], window)[-1]
+    difference = None
+    if current.mean is not None and previous.mean is not None:
+        difference = current.mean - previous.mean
+    rate = None
+    if difference is not None and min(current.n, previous.n) >= RATE_MIN_WEIGH_INS:
+        rate = difference / window * 7
+    return WindowChange(current, previous, difference, rate)
 
 
 def ols_slope(ys: list[float]) -> float:

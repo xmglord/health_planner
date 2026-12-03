@@ -3,7 +3,7 @@
 import functools
 import json
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal, cast
 
 import sqlalchemy as sa
@@ -16,7 +16,7 @@ from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
-from health_planner.service import body, catalog, intake, inventory, plan
+from health_planner.service import body, catalog, intake, inventory, plan, weight_trend
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
 
@@ -405,6 +405,29 @@ def build_server(
             models.MovementResult,
             lambda conn: inventory.record_stock_out(conn, product_id, quantity, reason, now()),
         )
+
+    @server.tool(annotations=READ)
+    @refusals
+    def get_weight_trend(
+        from_day: Annotated[
+            date | None, Field(description="First day listed; omit for 27 days before to_day")
+        ] = None,
+        to_day: Annotated[
+            date | None, Field(description="Last day listed; omit for the current diet day")
+        ] = None,
+        window_days: Annotated[
+            int, Field(ge=3, le=28, description="Days in each moving average")
+        ] = 7,
+    ) -> models.WeightTrendResult:
+        """Weigh-ins over a range of diet days with their moving average per measure (weight,
+        fat, muscle, visceral fat), and the last window against the one before it, with the
+        weight change per week. Days without a weigh-in average what the window has, and each
+        mean says how many entered. Also the smoothed trend the target estimator uses. Read the
+        figures from here; never average or subtract weigh-ins yourself."""
+        last = to_day or current_day()
+        first = from_day or last - timedelta(days=27)
+        with engine.connect() as conn:
+            return weight_trend.get_weight_trend(conn, first, last, window_days)
 
     @server.tool(annotations=WRITE)
     @refusals

@@ -577,6 +577,31 @@
         "sodium_mg": null
       }
     },
+    "tortilla": {
+      "name": "Corn tortilla",
+      "unit": "piece",
+      "basis_quantity": 100,
+      "basis_unit": "g",
+      "basis_state": "as_sold",
+      "source": "label",
+      "piece_weight_g": 30,
+      "density_g_per_ml": null,
+      "yield_ratio": null,
+      "package_quantity": null,
+      "category": "staple",
+      "nutrients": {
+        "kcal": 218,
+        "protein_g": 5.7,
+        "fat_g": 2.9,
+        "carbs_g": 44.6,
+        "saturated_fat_g": null,
+        "trans_fat_g": null,
+        "sugars_g": null,
+        "added_sugars_g": null,
+        "fiber_g": null,
+        "sodium_mg": null
+      }
+    },
     "donut": {
       "name": "Filled donut",
       "unit": "piece",

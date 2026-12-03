@@ -20,6 +20,7 @@ STATES: frozenset[str] = frozenset({"as_sold", "thawed", "prepared"})
 HOUSEHOLD_ML: dict[str, float] = {"tbsp": 15.0, "tsp": 5.0, "cup": 240.0}
 MAX_ITEM_G = 5000.0
 MAX_MOVEMENT_G = 50000.0  # one stock movement: a purchase can be a 10 kg sack (R3.14)
+MEASURED_PIECE_RATIO = (0.5, 2.0)  # grams a piece, as multiples of the piece weight (R2.18)
 
 
 def round_half_up(x: float, step: float = 1.0) -> float:
@@ -166,6 +167,29 @@ def convert(p: ProductConversions, q: Quantity, max_g: float = MAX_ITEM_G) -> Co
     else:
         pieces = None
     return Conversion(basis_quantity, mass_g, stock, pieces, tuple(notes.items))
+
+
+def convert_measured_pieces(p: ProductConversions, q: Quantity, pieces: float) -> Conversion:
+    """Whole pieces eaten and weighed (R2.18): nutrients and mass follow the weight, and the
+    pieces leave the pantry, so stock stays in whole pieces instead of the weight over an
+    average piece. Only for a product counted in pieces."""
+    if p.unit != "piece" or p.piece_weight_g is None:
+        raise DomainError("invalid_argument", "pieces go only with a product counted in pieces")
+    if not pieces > 0:
+        raise DomainError("invalid_argument", "pieces must be positive")
+    if q.unit != "g":
+        raise DomainError("invalid_argument", "pieces go with the measured weight in grams")
+    conversion = convert(p, q)
+    per_piece = conversion.mass_g / pieces
+    low, high = (r * p.piece_weight_g for r in MEASURED_PIECE_RATIO)
+    if not low <= per_piece <= high:
+        raise DomainError(
+            "out_of_range",
+            f"{per_piece:.1f} g a piece is outside {low:g}-{high:g} g; check the pieces and grams",
+        )
+    return Conversion(
+        conversion.basis_quantity, conversion.mass_g, pieces, pieces, conversion.assumptions
+    )
 
 
 def free_item_mass_g(q: Quantity) -> tuple[float, tuple[Assumption, ...]]:

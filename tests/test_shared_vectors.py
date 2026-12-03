@@ -17,7 +17,12 @@ from health_planner.domain import targets as target_rules
 from health_planner.domain.errors import DomainError
 from health_planner.domain.solver import SolveItem, solve_meal
 from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
-from health_planner.domain.units import ProductConversions, Quantity, convert
+from health_planner.domain.units import (
+    ProductConversions,
+    Quantity,
+    convert,
+    convert_measured_pieces,
+)
 
 VECTORS = Path(__file__).resolve().parent.parent / "test_vectors"
 
@@ -80,6 +85,25 @@ def test_unit_conversion(case: dict[str, Any], tolerance: float) -> None:
     try:
         c = convert(
             product(case["input"]["product"]).conversions, quantity(case["input"]["quantity"])
+        )
+        got: dict[str, Any] = {
+            "basis_quantity": c.basis_quantity,
+            "mass_g": c.mass_g,
+            "stock_quantity": c.stock_quantity,
+            "stock_pieces": c.stock_pieces,
+            "assumptions": list(c.assumptions),
+        }
+    except DomainError as e:
+        got = {"error": e.code}
+    assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("measured_pieces"))
+def test_measured_pieces(case: dict[str, Any], tolerance: float) -> None:
+    i = case["input"]
+    try:
+        c = convert_measured_pieces(
+            product(i["product"]).conversions, quantity(i["quantity"]), i["pieces"]
         )
         got: dict[str, Any] = {
             "basis_quantity": c.basis_quantity,
@@ -213,6 +237,29 @@ def test_stock(case: dict[str, Any], tolerance: float) -> None:
 @pytest.mark.parametrize(("case", "tolerance"), cases("weight_trend"))
 def test_weight_trend(case: dict[str, Any], tolerance: float) -> None:
     got = {"trend": target_rules.weight_trend(case["input"]["weights_kg"])}
+    assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("weight_average"))
+def test_weight_average(case: dict[str, Any], tolerance: float) -> None:
+    values, window = case["input"]["values"], case["input"]["window_days"]
+    got: dict[str, Any] = {}
+    try:
+        got["moving_average"] = [
+            {"mean": m.mean, "n": m.n} for m in target_rules.moving_average(values, window)
+        ]
+    except DomainError as e:
+        got["moving_average"] = {"error": e.code}
+    try:
+        c = target_rules.window_change(values, window)
+        got["window_change"] = {
+            "current": {"mean": c.current.mean, "n": c.current.n},
+            "previous": {"mean": c.previous.mean, "n": c.previous.n},
+            "difference": c.difference,
+            "per_week": c.per_week,
+        }
+    except DomainError as e:
+        got["window_change"] = {"error": e.code}
     assert_matches(got, case["expected"], tolerance)
 
 

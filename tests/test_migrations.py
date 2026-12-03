@@ -85,7 +85,7 @@ def test_downgrades_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     engine = sa.create_engine(url)
     with engine.connect() as conn:
         assert conn.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0007"
+            "0008"
         )
         assert conn.execute(sa.text("PRAGMA integrity_check")).scalar_one() == "ok"
     engine.dispose()
@@ -109,6 +109,47 @@ def test_0007_admits_manual_sets_and_refuses_to_drop_them(
         command.downgrade(config, "0006")
     with engine.connect() as conn:
         assert conn.execute(sa.text("SELECT count(*) FROM target_set")).scalar_one() == 1
+    engine.dispose()
+
+
+def test_0008_keeps_entries_and_refuses_to_drop_pieces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = f"sqlite:///{tmp_path / 'pieces.db'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config(str(ROOT / "alembic.ini"))
+    command.upgrade(config, "0007")
+    engine = sa.create_engine(url)
+    with engine.begin() as conn:
+        conn.execute(
+            sa.text(
+                "INSERT INTO product (id, name, category, unit, basis_quantity, basis_unit, "
+                "basis_state, kcal, source, status, piece_weight_g) VALUES "
+                "(1, 'Tortilla', 'staple', 'piece', 100, 'g', 'as_sold', 218, 'label', "
+                "'confirmed', 30)"
+            )
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO intake_entry (id, day, meal, logged_at, product_id, quantity, unit, "
+                "provenance) VALUES (1, '2026-12-03', 'lunch', '2026-12-03 20:00:00', 1, 131, "
+                "'g', 'weighed')"
+            )
+        )
+    command.upgrade(config, "0008")
+    with engine.begin() as conn:
+        assert conn.execute(sa.text("SELECT pieces FROM intake_entry")).scalar_one() is None
+        with pytest.raises(sa.exc.IntegrityError):
+            conn.execute(sa.text("UPDATE intake_entry SET pieces = 0"))
+    with engine.begin() as conn:
+        conn.execute(sa.text("UPDATE intake_entry SET pieces = 4"))
+    with pytest.raises(RuntimeError, match="entries record pieces"):
+        command.downgrade(config, "0007")
+    with engine.begin() as conn:
+        conn.execute(sa.text("UPDATE intake_entry SET pieces = NULL"))
+    command.downgrade(config, "0007")
+    with engine.connect() as conn:
+        assert conn.execute(sa.text("SELECT count(*) FROM intake_entry")).scalar_one() == 1
     engine.dispose()
 
 

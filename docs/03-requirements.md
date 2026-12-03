@@ -303,6 +303,8 @@ supersede (I8).
   none. `previous_weigh_in` is the last counting weigh-in before the day, and
   `change_since_previous` its difference with the day's counting one: the model had subtracted
   two days' body fat itself (R6.10).
+- *(2026-12-03, R2.20)* `moving_average`: the counting weigh-ins of the 7 days ending on the day,
+  averaged per measure with how many entered, so a noisy weigh-in is read against a mean.
 - Used in S5 step 3; every write returns the same `DayState`.
 
 **`search_products(query, limit = 10, include_one_off = false, include_proposed = false)`**
@@ -314,6 +316,18 @@ supersede (I8).
 **`get_inventory(product_ids?)`**
 - Stock per product, computed from movements (I7): in the product's unit and, where defined, in
   pieces and packages (R1.15). Negative stock is reported as it is.
+- *(2026-12-03, R2.19)* A product counted in pieces also gives its `piece_weight_g` and
+  `measured_piece_weight`: grams over pieces of the live entries logged with both.
+
+**`get_weight_trend(from_day?, to_day?, window_days = 7)`** *(2026-12-03, R2.20)*
+- Per diet day of the range (27 days before `to_day` by default, `to_day` the current day): the
+  counting weigh-in, the moving average of each measure (weight, fat, muscle, visceral fat) with
+  its count, and the smoothed weight of §5.
+- `summary`: the window ending on `to_day` against the one before it, their difference per
+  measure, and the weight change per week. `smoothed`: the smoothed weight on `to_day` and its
+  28-day slope per week, the trend the target estimator reads, named apart so the two rates are
+  not confused.
+- `window_days` is 3-28; a range is at most 366 days.
 
 **`get_shopping_list(from_day, to_day)`** (R1.3)
 - For each product with pending plan items in the range: `planned`, `on_hand`, `short` and
@@ -353,7 +367,8 @@ supersede (I8).
 ### 2.4 Log
 
 **`confirm_planned(day?, meal, adjustments?, key)`** — The common case (S1–S5).
-- `adjustments`: per planned product, a measured `quantity`, or `removed: true`. An unmentioned
+- `adjustments`: per planned product, a measured `quantity`, or `removed: true`; with a quantity in
+  grams, `pieces` for a product counted in pieces (R2.18, 2026-12-03). An unmentioned
   item planned in pieces or packages is confirmed at its planned quantity as `label_portion`, as
   with "milk confirmed" (one 1 L package) or the shake. An unmentioned item planned in grams or
   millilitres is `quantity_required`: the user weighs or sends a photo, and does not eyeball
@@ -363,6 +378,9 @@ supersede (I8).
 
 **`log_intake(day?, meal, items, key)`** — Anything not on the plan (R1.7).
 - Product items are preferred; free items need an estimated provenance and a `confidence`.
+- *(2026-12-03, R2.18)* A product item of a product counted in pieces takes `pieces` next to a
+  quantity in grams: the grams give the values, the pieces the consumption movement.
+  `correct_entry` takes the same item.
 - An estimate below the confidence threshold (0.6 by default, configurable) is refused with
   `low_confidence`, so the model asks for another photo or a detail. With
   `accept_low_confidence: true`, set only when the user says to keep it, it is stored (R2.11).
@@ -492,7 +510,28 @@ condition?, key)`**
   `label_changed`.
 - **R2.15** Trends and charts are a separate view, not a side effect of logging: a weigh-in
   returns only what was stored. The view comes with `get_trends` (after increment 1) and a charts
-  surface, MCP Apps in the chat or the Android client.
+  surface, MCP Apps in the chat or the Android client. *(2026-12-03: its weight part is
+  `get_weight_trend`, R2.20; a weigh-in still returns only what was stored.)*
+- **R2.18** *(2026-12-03, reported by the user from daily use)* A product counted in pieces is
+  logged with the pieces eaten and their measured weight together: the weight gives the values
+  and the mass, and the pieces are the stock that leaves. Before, one quantity did both: in
+  grams, the pantry lost the weight over the average piece and kept fractions (10.16 eggs on
+  2026-12-03); in pieces, the values came from the average piece. Grams a piece outside 0.5-2
+  times the piece weight are `out_of_range`, so a slipped digit is not stored; `pieces` with a
+  product kept in grams or a quantity not in grams is `invalid_argument`. Plans stay in pieces at
+  the average weight. Bread and bollos, kept in grams with pieces derived, move to pieces by
+  a product correction (decided by the user, 2026-12-03). Vectors: `measured_pieces`.
+- **R2.19** *(2026-12-03, decided by the user)* The measured weight of a piece is reported, never
+  applied: a new `piece_weight_g` is a product correction the user confirms, because it changes
+  every past day logged in pieces (`days_changed`) and every plan in pieces.
+- **R2.20** *(2026-12-03, reported by the user; amends R2.15 and D14)* Weight progress is read
+  from means, not from one weigh-in against the previous, because bioimpedance is noisy. The
+  moving average of a day is the mean of the counting weigh-ins in the window ending on it, over
+  the days that have one, with the count; a window with none has no mean. The rate per week is
+  the difference of the last two windows over the window times 7, and null unless each window has
+  3 weigh-ins. The smoothed trend of §5 is returned beside it, named apart. This is the weight
+  part of `get_trends`, taken ahead of increment 2 as `get_weight_trend`; mean intake,
+  expenditure and target history stay for later. Vectors: `weight_average`.
 - **R2.16** Day flags are `atypical` and `travel`. They mark days the target estimator treats with
   care; no flag names a clinical state (rule 4). *(2026-11-21: stored, and read by
   no code yet.)*
@@ -591,6 +630,8 @@ These were implicit in the architecture and the contracts; writing the vectors f
 | `unit_conversion` | 19 | 6 | Grams, pieces, packages, household measures, density and its default, both state directions, yield default, and each refusal |
 | `day_total` | 17 | 3 | The seven scenario days of section 1, the empty day, unknown and partial coverage, a label field with its own coverage, a free drink in millilitres, over target, and the three free-item refusals |
 | `weight_trend` | 5 | 0 | Start, step, gap, leading gap, two noisy weeks |
+| `measured_pieces` | 9 | 5 | Pieces with their weight, half a piece, a piece basis, the lower ratio, a slipped digit, a piece too heavy, a product in grams, a quantity in pieces, zero pieces (added 2026-12-03, R2.18) |
+| `weight_average` | 5 | 1 | Gaps, two weeks with a rate, too few weigh-ins for a rate, an empty window, a window out of bounds (added 2026-12-03, R2.20) |
 | `expenditure` | 7 | 1 | Flat weight, steady loss, missing intake, flagged days, the prior, a trend starting inside the window, no weight |
 | `targets` | 11 | 3 | First set, rate clamp, change within and over the cap, not due, kcal floor, protein clamp, a respread after a routine change, and the three refusals |
 | `solver` | 8 | 0 | S1 step 2 both ways, energy scaling a meal by one factor, a bound taking over, and the four `no_solution` reasons (added 2026-11-20, slice 3) |
@@ -1189,7 +1230,8 @@ are part of the definition, exercised by the real code.
   restore runbook; `docs/` matches what was built, and every change to a decision is an ADR or a
   dated amendment.
 - **D14** Out of increment 1, by design: `propose_targets` and `accept_targets` (the imported
-  targets stay in force, section 4), `get_trends` and any charts (R2.15), training (increment 2),
+  targets stay in force, section 4), `get_trends` and any charts (R2.15; its weight part was
+  added on 2026-12-03 as `get_weight_trend`, R2.20), training (increment 2),
   the Android client (increment 3) and the extraction of the infrastructure template (after
   increment 1, `CLAUDE.md`).
 

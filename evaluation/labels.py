@@ -64,6 +64,7 @@ WRITE_TOOLS = frozenset({
 })  # fmt: skip
 READ_TOOLS = frozenset({
     "get_day", "search_products", "propose_plan", "get_inventory", "get_shopping_list",
+    "get_weight_trend",
 })  # fmt: skip
 STOCK_UNITS = frozenset({"g", "ml", "piece", "package"})
 

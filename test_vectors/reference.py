@@ -43,6 +43,12 @@ STATED_PIECE_TOLERANCE = 0.5  # R3.15: a stated count off by a whole piece is re
 
 # Target estimation (architecture section 5).
 TREND_SMOOTHING = 0.10
+# A weighed meal of whole pieces: grams per piece outside these multiples of the product's piece
+# weight is a slipped digit, not an egg (R2.18).
+MEASURED_PIECE_RATIO = (0.5, 2.0)
+# The moving average's window, and the fewest weigh-ins a window needs for a rate (R2.20).
+AVERAGE_WINDOW_DAYS = (3, 28)
+RATE_MIN_WEIGH_INS = 3
 WINDOW_DAYS = 28
 ENERGY_DENSITY_KCAL_PER_KG = 7700
 RATE_PCT_MIN, RATE_PCT_MAX = 0.5, 1.0
@@ -240,6 +246,10 @@ CATALOG = {
         "Kombucha", "ml", 100, "ml", v(20, 0, 0, 5), package_quantity=473, category="occasional"
     ),
     # Added during the scenarios through propose_product and confirm_product (I6).
+    # Counted in pieces, labelled per 100 g: an egg or a tortilla as the real catalog keeps them.
+    "tortilla": Product(
+        "Corn tortilla", "piece", 100, "g", v(218, 5.7, 2.9, 44.6), piece_weight_g=30
+    ),
     "donut": Product(
         "Filled donut",
         "piece",
@@ -365,6 +375,26 @@ def convert(
         "stock_pieces": pieces,
         "assumptions": assumptions,
     }
+
+
+def convert_measured_pieces(
+    p: Product, qty: float, unit: str, state: str | None, pieces: float
+) -> dict:
+    """Whole pieces eaten and their weight measured (R2.18): nutrients and mass come from the
+    weight, the stock that leaves is the pieces. Only for a product counted in pieces, so the
+    pantry keeps whole pieces instead of the weight over an average piece."""
+    if p.unit != "piece":
+        raise RuleError("invalid_argument", "pieces go only with a product counted in pieces")
+    if not pieces > 0:
+        raise RuleError("invalid_argument", "pieces must be positive")
+    if unit != "g":
+        raise RuleError("invalid_argument", "pieces go with the measured weight in grams")
+    out = convert(p, qty, unit, state)
+    per_piece = out["mass_g"] / pieces
+    low, high = (r * p.piece_weight_g for r in MEASURED_PIECE_RATIO)
+    if not low <= per_piece <= high:
+        raise RuleError("out_of_range", f"{per_piece:g} g a piece, outside {low:g}-{high:g}")
+    return out | {"stock_quantity": pieces, "stock_pieces": pieces}
 
 
 def free_mass_g(qty: float, unit: str, assumptions: list) -> float:
@@ -698,6 +728,41 @@ def weight_trend(weights: list[float | None]) -> list[float | None]:
             trend = w if trend is None else trend + TREND_SMOOTHING * (w - trend)
         out.append(trend)
     return out
+
+
+def moving_average(values: list[float | None], window: int) -> list[dict]:
+    """Per day, the mean of the values in the window ending that day, over the days that have
+    one, with how many entered (R2.20). A day without a weigh-in does not break the mean."""
+    _check_window(window)
+    out = []
+    for i in range(len(values)):
+        seen = [x for x in values[max(0, i - window + 1) : i + 1] if x is not None]
+        out.append({"mean": sum(seen) / len(seen) if seen else None, "n": len(seen)})
+    return out
+
+
+def window_change(values: list[float | None], window: int) -> dict:
+    """The last window's mean against the window before it (R2.20). values are consecutive days
+    ending on the last day of the current window. The rate is per 7 days, and null unless both
+    windows hold RATE_MIN_WEIGH_INS values: two noisy weigh-ins make no rate."""
+    _check_window(window)
+    if len(values) < 2 * window:
+        raise RuleError("invalid_argument", "two windows of days are needed")
+    current = moving_average(values[-window:], window)[-1]
+    previous = moving_average(values[-2 * window : -window], window)[-1]
+    difference = None
+    if current["mean"] is not None and previous["mean"] is not None:
+        difference = current["mean"] - previous["mean"]
+    rate = None
+    if difference is not None and min(current["n"], previous["n"]) >= RATE_MIN_WEIGH_INS:
+        rate = difference / window * 7
+    return {"current": current, "previous": previous, "difference": difference, "per_week": rate}
+
+
+def _check_window(window: int) -> None:
+    low, high = AVERAGE_WINDOW_DAYS
+    if not low <= window <= high:
+        raise RuleError("invalid_argument", f"the window is {low}-{high} days")
 
 
 def ols_slope(ys: list[float]) -> float:

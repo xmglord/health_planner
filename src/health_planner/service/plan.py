@@ -488,6 +488,10 @@ def confirm_planned(
             )
         if adj.removed == (adj.quantity is not None):
             raise DomainError("invalid_argument", "an adjustment gives a quantity or removed: true")
+        if adj.pieces is not None and adj.quantity is None:
+            raise DomainError(
+                "invalid_argument", "pieces go with the measured weight in quantity, in g"
+            )
         by_line[matches[0].id] = adj
 
     prepared: list[tuple[int, Prepared]] = []
@@ -499,7 +503,10 @@ def confirm_planned(
             continue
         if chosen is not None and chosen.quantity is not None:
             item = models.ProductItemIn(
-                product_id=line.product_id, quantity=chosen.quantity, provenance="weighed"
+                product_id=line.product_id,
+                quantity=chosen.quantity,
+                pieces=chosen.pieces,
+                provenance="weighed",
             )
         elif line.unit in FIXED_PORTION_UNITS:
             item = models.ProductItemIn(

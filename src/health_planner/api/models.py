@@ -104,6 +104,7 @@ class Entry(BaseModel):
     quantity: float
     unit: str
     quantity_state: str | None
+    pieces: float | None = Field(description="Whole pieces that left the stock, when weighed")
     provenance: str
     confidence: float | None
     price: float | None
@@ -173,6 +174,10 @@ class DayView(DayState):
         description="This day's counting weigh-in minus the previous one, per measure; null "
         "until the day has one"
     )
+    moving_average: "MovingAverage" = Field(
+        description="The counting weigh-ins of the 7 days ending on this one, averaged per "
+        "measure; a single weigh-in is noisy, compare these instead (R2.20)"
+    )
 
 
 # Inputs of the write tools (requirements §2.1) -------------------------------------------------
@@ -190,6 +195,12 @@ WarningCode = Literal[
     "multiple_weigh_ins",
     "macro_energy_mismatch",
 ]
+
+
+PIECES_DESCRIPTION = (
+    "Only for a product counted in pieces, with quantity as their measured weight in g: the "
+    "whole pieces eaten. The weight gives the values, the pieces leave the stock (R2.18)"
+)
 
 
 class QuantityIn(BaseModel):
@@ -219,6 +230,11 @@ class CoreNutrients(BaseModel):
 class ProductItemIn(BaseModel):
     product_id: int
     quantity: QuantityIn
+    pieces: float | None = Field(
+        default=None,
+        gt=0,
+        description=PIECES_DESCRIPTION,
+    )
     provenance: Provenance
     confidence: float | None = Field(
         default=None, ge=0, le=1, description="Required when the provenance is an estimate"
@@ -450,6 +466,11 @@ class Adjustment(BaseModel):
     plan_item_id: int | None = None
     product_id: int | None = None
     quantity: QuantityIn | None = None
+    pieces: float | None = Field(
+        default=None,
+        gt=0,
+        description=PIECES_DESCRIPTION,
+    )
     removed: bool = False
 
 
@@ -465,6 +486,20 @@ class StockLevel(BaseModel):
     )
     pieces: float | None
     packages: float | None
+    piece_weight_g: float | None = Field(
+        default=None, description="The product's piece weight, which plans in pieces use"
+    )
+    measured_piece_weight: "MeasuredPieceWeight | None" = Field(
+        default=None,
+        description="From entries logged with pieces and their weight; null without any. A "
+        "change to piece_weight_g is a product correction the user confirms (R2.19)",
+    )
+
+
+class MeasuredPieceWeight(BaseModel):
+    grams_per_piece: float = Field(description="Measured grams over the pieces, rounded to 0.1")
+    pieces: float = Field(description="Pieces weighed")
+    entries: int
 
 
 class InventoryResult(BaseModel):
@@ -508,6 +543,63 @@ class BodyResult(BaseModel):
     warnings: list[Notice]
 
 
+class MetricMean(BaseModel):
+    mean: float | None = Field(description="Rounded to 0.01; null when no weigh-in has it")
+    n: int = Field(description="Weigh-ins that entered the mean")
+
+
+class MovingAverage(BaseModel):
+    from_day: date
+    to_day: date
+    metrics: dict[str, MetricMean] = Field(
+        description="weight_kg, fat_pct, muscle_pct and visceral_fat"
+    )
+
+
+class TrendDay(BaseModel):
+    day: date
+    weigh_in: dict[str, float | None] | None = Field(
+        description="The counting weigh-in's measures; null on a day without one"
+    )
+    moving_average: dict[str, MetricMean]
+    smoothed_weight_kg: float | None = Field(
+        description="The exponentially smoothed weight the target estimator uses (10% a day)"
+    )
+
+
+class WindowComparison(BaseModel):
+    current: MovingAverage
+    previous: MovingAverage
+    difference: dict[str, float | None] = Field(
+        description="Current mean minus previous, per measure"
+    )
+    weight_kg_per_week: float | None = Field(
+        description="The weight difference per 7 days; null unless each window has 3 weigh-ins"
+    )
+
+
+class SmoothedTrend(BaseModel):
+    """The trend the target estimator reads, so the two rates are never confused."""
+
+    weight_kg: float | None = Field(description="Smoothed weight on to_day")
+    kg_per_week: float | None = Field(
+        description="Least-squares slope of the smoothed weight over the 28 days ending on "
+        "to_day, per week; null unless all 28 have a smoothed value"
+    )
+    window_days: int
+
+
+class WeightTrendResult(BaseModel):
+    from_day: date
+    to_day: date
+    window_days: int
+    days: list[TrendDay]
+    summary: WindowComparison = Field(
+        description="The window ending on to_day against the window before it"
+    )
+    smoothed: SmoothedTrend
+
+
 class Flags(BaseModel):
     travel: bool | None = None
     atypical: bool | None = None
@@ -516,3 +608,8 @@ class Flags(BaseModel):
 class DayResult(BaseModel):
     state: DayState
     warnings: list[Notice]
+
+
+# Forward references to models defined after their users.
+for _model in (StockLevel, InventoryResult, MovementResult, DayView):
+    _model.model_rebuild()

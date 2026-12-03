@@ -16,7 +16,7 @@ from health_planner.api import models
 from health_planner.db import schema as t
 from health_planner.domain.errors import DomainError
 from health_planner.domain.totals import CORE_NUTRIENTS, ESTIMATED, FreeItem, item_values
-from health_planner.domain.units import Quantity, convert
+from health_planner.domain.units import Quantity, convert, convert_measured_pieces
 from health_planner.service.day_view import day_view, to_product
 from health_planner.service.writes import day_state, inserted_id, notice, stock
 
@@ -114,12 +114,22 @@ def prepare(
     _check_confidence(item.provenance, item.confidence, policy, accept_low, index)
     product = current_product(conn, item.product_id)
     state = q.state or product.basis_state  # R1.16
-    conversion = convert(to_product(product).conversions, Quantity(q.value, q.unit, state))
+    quantity = Quantity(q.value, q.unit, state)
+    conversions = to_product(product).conversions
+    try:
+        conversion = (
+            convert(conversions, quantity)
+            if item.pieces is None
+            else convert_measured_pieces(conversions, quantity, item.pieces)
+        )
+    except DomainError as error:
+        raise DomainError(error.code, f"item {index} ({product.name}): {error.message}") from None
     entry = {
         "product_id": product.id,
         "quantity": q.value,
         "unit": q.unit,
         "quantity_state": state,
+        "pieces": item.pieces,
         "provenance": item.provenance,
         "confidence": item.confidence,
         "occasion": item.occasion,

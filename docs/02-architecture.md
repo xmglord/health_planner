@@ -115,7 +115,9 @@ been closed.
 
 **`intake_entry`**: `day`, `meal`, `logged_at`, `product_id` (nullable), `quantity`, `unit`,
 `quantity_state` (`as_sold`, `thawed`, `prepared`: the state the quantity was measured in;
-defaults to the product's `basis_state`; added 2026-11-19), `provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
+defaults to the product's `basis_state`; added 2026-11-19), `pieces` (nullable; added 2026-12-03,
+migration 0008: the whole pieces eaten when `quantity` is their measured weight, which the
+consumption movement follows, requirements R2.18), `provenance` (I5), `confidence` (nullable, 0–1, for estimates), `free_item_name` (nullable) and
 `free_kcal`, `free_protein_g`, `free_fat_g`, `free_carbs_g` (nullable), `price` (nullable; one
 configured currency; added 2026-11-19 for eating out), `occasion` (nullable label grouping the
 dishes of one outing; added 2026-11-19). The `free_*` columns are
@@ -166,6 +168,7 @@ are a summary; the contracts in `docs/03-requirements.md` §2 are authoritative.
 | `search_products(query, limit)` | no | Catalog matches for the model to pick from. The model chooses an id; it never invents values. `one_off` products appear only when asked for |
 | `get_inventory()` | no | Stock per product, from movements |
 | `get_trends(days)` | no | Weight trend, mean intake, current expenditure estimate with its window, target history |
+| `get_weight_trend(from_day, to_day, window_days)` | no | *(2026-12-03, requirements R2.20)* The weight part of `get_trends`, taken ahead: counting weigh-ins with their moving average per measure, the last window against the one before, and the smoothed trend of §5 |
 | `propose_plan(day, items, solve)` | no | Checks a candidate plan against stock and targets and returns totals and gaps. With `solve`, it also computes the quantities of the items marked to solve so the meal meets a goal (energy, or energy and protein; by default the meal's planned values), within the bounds the user gives, rounded to practical steps. Planning stays conversational; the arithmetic does not |
 | `save_plan(day, items, key)` | yes | Stores the plan, replacing that day's plan; with only a day type, fills it from that type's template |
 | `save_plan_template(day_type, items, key)` | yes | Stores the menu of a day type, applied by `save_plan` (added 2026-11-19, Phase 3 task 2) |
