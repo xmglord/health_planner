@@ -13,6 +13,24 @@ estructurado por serie.
   commit messages, comments.
 - File and folder names: lowercase, `snake_case`, no spaces.
 
+## Repositorio público
+
+Este repo es público (decidido 2026-12-03). En cada sesión, antes de escribir un archivo o un
+mensaje de commit:
+
+- **Nada de datos personales de salud ni de registros reales** en código, docs, tests, fixtures,
+  vectores ni mensajes de commit: pesos, composición corporal, ingestas, comidas, metas propias,
+  fases de dieta, ayunos, temas clínicos, rutina y horarios, ni cifras leídas de
+  producción o de las exportaciones.
+- **Ejemplos, vectores y pruebas usan valores ficticios** y el catálogo sintético. Un caso
+  inspirado en un día real conserva la forma, nunca los números.
+- **Los datos reales viven solo** en la base de producción y en el repo privado
+  `health_planner_data`. Lo medido en producción se reporta al usuario en la conversación, no se
+  escribe aquí.
+- Tampoco: correos, nombres de los proyectos de claude.ai, el empleador ni rutas del home.
+- Si un hallazgo o una decisión necesita un dato real para entenderse, se escribe en abstracto
+  ("el inventario acumulaba fracciones") y el detalle va al repo de datos.
+
 ## Reglas no negociables
 
 1. **El LLM nunca produce números.** El catálogo de productos (datos de etiqueta) y, como respaldo,
@@ -96,8 +114,7 @@ spikes/         experimentos medidos (fuera de la ruta crítica)
 test_vectors/   vectores de prueba compartidos y su implementación de referencia (ADR 0002)
 ```
 
-Datos reales del usuario (exportación de chats, copias de las hojas): **fuera del repo**. Nunca se
-commitean.
+Datos reales del usuario: ver "Repositorio público".
 
 ## Entorno
 
