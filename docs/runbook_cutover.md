@@ -74,7 +74,8 @@ The commands below set `DATA=~/health_planner_data` and `D=2026-11-26`.
 
 ## Rehearsed
 
-- **2026-11-24, dry run on the machine** (v12, image `ff4ff0e`, the 2026-11-21 exports and the
+- **2026-11-24, dry run on the machine** (Fly release v12, built from a commit that predates the
+  history rewrite, so its image label matches no commit here; the 2026-11-21 exports and the
   unfilled recount list): `clean: True; recount: False`, as expected with 34 blank counts. The
   report and the recount list came back byte for byte equal to a dry run on the laptop, and the
   scratch directory was gone afterwards. `--apply` has run only on a throwaway local database
