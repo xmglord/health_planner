@@ -1,4 +1,4 @@
-"""Manual target sets: a temporary protein block's protein and the set that restores it (2026-12-02)."""
+"""Manual target sets: a temporary protein block and the set that restores it (2026-12-02)."""
 
 from datetime import UTC, date, datetime
 
