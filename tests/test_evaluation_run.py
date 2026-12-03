@@ -1,6 +1,7 @@
 """The evaluation runner and its scoring (requirements §6.3, §6.5; slice 7b), without a model:
 a scripted backend makes the calls a model would."""
 
+import os
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,9 @@ from health_planner.importer.run import plan
 from tests.import_data.make_workbooks import write
 
 HERE = Path(__file__).resolve().parent
-INSTRUCTIONS = HERE.parent / "docs" / "diet_chat_instructions.md"
+INSTRUCTIONS = HERE / "eval_data" / "instructions_synthetic.md"
+# The real instructions live with the private data; set this to check them.
+REAL_INSTRUCTIONS = os.environ.get("HP_DIET_INSTRUCTIONS")
 LABEL = HERE / "eval_data" / "day_synthetic.toml"
 OVERRIDES = HERE / "import_data" / "overrides_synthetic.toml"
 DAY = date(2026, 8, 17)
@@ -165,9 +168,11 @@ def test_project_instructions_are_the_pasted_text_and_the_evaluation_context() -
     assert "---" not in prompt
 
 
+@pytest.mark.skipif(REAL_INSTRUCTIONS is None, reason="HP_DIET_INSTRUCTIONS is not set")
 def test_project_instructions_repeat_the_server_instructions_word_for_word() -> None:
     # claude.ai on the web does not pass the server's instructions to the model (2026-11-25).
-    pasted = " ".join(project_instructions(INSTRUCTIONS).split())
+    assert REAL_INSTRUCTIONS is not None
+    pasted = " ".join(project_instructions(Path(REAL_INSTRUCTIONS)).split())
     assert " ".join(server.INSTRUCTIONS.split()) in pasted
 
 

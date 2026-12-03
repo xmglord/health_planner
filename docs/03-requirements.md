@@ -217,8 +217,8 @@ Applied or proposed as a result of this task:
 4. **Non-food items stay out.** The chat's shopping lists include cat litter and other
    non-food items. They are not products: the shopping list covers catalog food only, and the
    model keeps anything else in the conversation.
-5. **Medical context stays out** (rule 4). The real days include clinical remarks.
-   No scenario carries them, and no tool stores them.
+5. **Medical context stays out** (rule 4). Clinical remarks in the real days carry over to no
+   scenario, and no tool stores them.
 
 ---
 
@@ -519,8 +519,8 @@ condition?, key)`**
   2026-12-03); in pieces, the values came from the average piece. Grams a piece outside 0.5-2
   times the piece weight are `out_of_range`, so a slipped digit is not stored; `pieces` with a
   product kept in grams or a quantity not in grams is `invalid_argument`. Plans stay in pieces at
-  the average weight. Bread and bollos, kept in grams with pieces derived, move to pieces by
-  a product correction (decided by the user, 2026-12-03). Vectors: `measured_pieces`.
+  the average weight. Products kept in grams with pieces derived move to pieces by a product
+  correction (decided by the user, 2026-12-03). Vectors: `measured_pieces`.
 - **R2.19** *(2026-12-03, decided by the user)* The measured weight of a piece is reported, never
   applied: a new `piece_weight_g` is a product correction the user confirms, because it changes
   every past day logged in pieces (`days_changed`) and every plan in pieces.
@@ -975,8 +975,7 @@ above). These are population guidelines; they do not replace the user's physicia
   trend weight and 35% of that type's energy target (at 4 kcal/g), rounded down to the gram. A
   protein target above it is lowered to it. Both are reported in `adjustments`
   (`protein_max_bounded`, `protein_bounded`), apply to imported sets too, and are covered by the
-  `targets` vectors. On a lower energy target the bound also lowers
-  the protein target, e.g. 157 g on a rest day of 1,800 kcal.
+  `targets` vectors. On a lower energy target the bound also lowers the protein target.
 
 Sources: [Bilsborough & Mann, 2006](https://pubmed.ncbi.nlm.nih.gov/16779921/),
 [Jäger et al., 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153),
