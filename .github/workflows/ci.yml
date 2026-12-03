@@ -8,6 +8,27 @@ permissions:
   contents: read
 
 jobs:
+  public-data:
+    # A backstop: the hooks stop personal data before it is pushed; this sees what got past them.
+    # The denylist is a secret and the check prints rule numbers only.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, 2026-07-20
+        with:
+          fetch-depth: 0
+      - name: No personal data in files or in the pushed commit messages
+        env:
+          HP_DENYLIST: ${{ secrets.HP_DENYLIST }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+            range=HEAD
+          else
+            range="$BEFORE..HEAD"
+          fi
+          python3 -I scripts/check_public.py range "$range"
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -1,5 +1,8 @@
 # Fast checks only (ADR 0006). Types and tests run in the container and in CI.
 # Versions follow the seven-day rule of ADR 0006.
+# `pre-commit install` sets up all three stages; the public-data check needs every one.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -38,3 +41,13 @@ repos:
         entry: python3 -I scripts/check_pin_age.py
         language: system
         files: ^requirements.*\.txt$
+      - id: public-data
+        name: no personal data in files (CLAUDE.md, public repository)
+        entry: python3 -I scripts/check_public.py files
+        language: system
+        stages: [pre-commit, pre-push]
+      - id: public-data-message
+        name: no personal data in the commit message
+        entry: python3 -I scripts/check_public.py message
+        language: system
+        stages: [commit-msg]

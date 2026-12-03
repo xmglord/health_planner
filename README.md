@@ -67,7 +67,9 @@ lives only in the production database and a private repository.
 ## Development
 
 Everything runs in containers (ADR 0006); the host needs Docker and, for the git hooks,
-pre-commit.
+pre-commit. One hook keeps personal data out of this public repository against a private
+denylist (`scripts/check_public.py`); without that list it fails, so outside the owner's machines
+skip it with `SKIP=public-data,public-data-message`.
 
 ```sh
 docker compose build dev

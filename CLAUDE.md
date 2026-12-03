@@ -30,6 +30,10 @@ mensaje de commit:
 - Tampoco: correos, nombres de los proyectos de claude.ai, el empleador ni rutas del home.
 - Si un hallazgo o una decisión necesita un dato real para entenderse, se escribe en abstracto
   ("el inventario acumulaba fracciones") y el detalle va al repo de datos.
+- **Candado:** `scripts/check_public.py` corre en pre-commit, commit-msg y pre-push (`pre-commit
+  install` los instala los tres) y en CI como respaldo. Lee la lista privada
+  `health_planner_data/public_denylist.txt`; sin ella falla. Cuando aparezca un dato personal
+  nuevo que la lista no cubra, se agrega ahí, no aquí.
 
 ## Reglas no negociables
 
