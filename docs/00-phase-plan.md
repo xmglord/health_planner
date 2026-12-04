@@ -84,11 +84,12 @@ private data repository; this section keeps only what the design depends on.
     (migration 0007);
   - products counted in pieces logged with their measured weight and the pieces eaten, and the
     weight trend with moving averages (R2.18–R2.20, migration 0008).
+- The host-move test in CI, which failed about one run in five, has waited for Litestream to
+  initialize before seeding since 2026-11-28; the next 17 runs passed, which closes it
+  (2026-12-03). The production limit behind it stays in `docs/runbook_restore.md`.
 
 **Open:**
 - D12, 14 days of real use, is under way.
-- The host-move test in CI failed intermittently; a fix to how Litestream starts is under
-  observation.
 - Training (increment 2) waits on its progression rules; the Android client (increment 3) on task 9.
 
 ---
