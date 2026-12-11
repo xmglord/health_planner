@@ -1222,6 +1222,18 @@ are part of the definition, exercised by the real code.
 
   A failed check is fixed at its cause, and the period is extended by the days it affected; days
   already passed stay passed.
+  *(Amended 2026-12-11, decided by the user: **passed**, with two checks accepted as unmeasured.
+  The period ran from the cutover, 2026-11-26, through 2026-12-10, fifteen days, all logged and
+  closed with `update_day`, read from the production database. The user confirmed that nothing
+  was logged outside the system. The three corrections within ten minutes were classified with
+  the user: one wrong call, a label value recorded as a photo estimate and corrected to a label
+  portion, and two changes by the user, who doubted a stated weight and settled on a new one; a
+  single wrong call is not a repeated pattern. Server time and errors per tool were not measured:
+  the request log reaches only the platform's last hundred lines, so no record of the period
+  exists, and the user accepted both, as with D11, on the strength of the database records and
+  the chat history. The weekly restore and the dead-man's switch were judged from the daily job
+  passing on the last day and no alert in the period; the bill was not reviewed. Keeping the
+  request log is a requirement for the next real-use period.)*
 
 ### 7.5 Documentation and what stays out
 

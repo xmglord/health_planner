@@ -3,7 +3,7 @@
 Working document. Records where the project stands so the state is recoverable from the repository
 instead of re-derived. Closed decisions live in `CLAUDE.md` and `docs/adr/`, not here.
 
-**Last updated:** 2026-12-03 — Phase 4, slice 8: the diet backend is in daily use since the cutover of 2026-11-26.
+**Last updated:** 2026-12-11 — Phase 4: increment 1, diet over MCP, is done; D12 passed on 2026-12-11.
 
 ---
 
@@ -33,7 +33,7 @@ from the user to continue.
 | 1 — Research | `docs/01-research.md`, re-scoped below | ✅ closed 2026-11-18; tasks 2, 7 and 9 deferred on purpose (see below) |
 | 2 — Architecture | `docs/02-architecture.md` + ADRs. Backend stack, database, schema, hosting | ✅ closed 2026-11-19 |
 | 3 — Requirements | `docs/03-requirements.md`, starting with the diet increment | ✅ closed 2026-11-20 |
-| 4 — Implementation | Vertical increments: diet over MCP → training over MCP → Android client | ▶️ open 2026-11-20; increment 1, diet over MCP |
+| 4 — Implementation | Vertical increments: diet over MCP → training over MCP → Android client | ▶️ open 2026-11-20; increment 1, diet over MCP, done 2026-12-11 |
 | 5 — Validation | Against the measured current workflow | pending |
 
 The separate infrastructure-template repository from Phase 0 stays sequenced after Phase 2, but a
@@ -57,7 +57,7 @@ slices are the order of getting there, so the riskiest parts run against the rea
 | 5 | **Body and day**: `log_body_measurement`, `update_day`, the day cutoff, the protein bound | S3–S5 pass end to end; D1 holds | ✅ 2026-11-20: done; D1 and D2 hold; see slice 5 below |
 | 6 | **Import**: the synthetic workbooks, the report, the overrides, the recount list | D3 holds on the synthetic and the real exports | ✅ 2026-11-20: done; D3 holds; see slice 6 below |
 | 7 | **Evaluation**: the pilot of R6.20, the runner, the labelled set, the acceptance run | D11 holds | ✅ 2026-11-21: closed with D11 measured, not passed (tool choice 93.5% at worst, against 95%), accepted by the user with the gap; see slice 7 below |
-| 8 | **Cutover and real use**: the restore rehearsal, the cutover of §4.3, 14 days of use | D5, D10 and D12 hold; increment 1 is done | ▶️ cutover done 2026-11-26; in daily use; see below |
+| 8 | **Cutover and real use**: the restore rehearsal, the cutover of §4.3, 14 days of use | D5, D10 and D12 hold; increment 1 is done | ✅ 2026-12-11: cutover 2026-11-26; D12 passed with two checks unmeasured; see below |
 
 ## Where increment 1 stands
 
@@ -88,8 +88,14 @@ private data repository; this section keeps only what the design depends on.
   initialize before seeding since 2026-11-28; the next 17 runs passed, which closes it
   (2026-12-03). The production limit behind it stays in `docs/runbook_restore.md`.
 
+- **D12** passed on 2026-12-11 (`docs/03-requirements.md` §7.4, amendment of that date): every
+  day of the period logged and closed in the backend, nothing outside it, and the quick
+  corrections classified with the user. Server time and errors per tool went unmeasured, because
+  the request log is not kept beyond the platform's last lines; the user accepted that. The diet
+  backend stays in daily use.
+
 **Open:**
-- D12, 14 days of real use, is under way.
+- Keeping the request log, so the next real-use period can measure server time and errors.
 - Training (increment 2) waits on its progression rules; the Android client (increment 3) on task 9.
 
 ---
