@@ -4,7 +4,7 @@ Working document. Records what was measured, how, and what it implies. Findings 
 Phase 2 architecture decisions and the ADRs; nothing here is a closed decision until it is written
 into an ADR.
 
-**Last updated:** 2026-11-18 (tasks 5, 6 and 8). Task numbering follows the re-scoped breakdown in
+**Last updated:** 2026-12-11 (tasks 7 and 9). Task numbering follows the re-scoped breakdown in
 `docs/00-phase-plan.md`.
 
 | Task | Status |
@@ -16,7 +16,8 @@ into an ADR.
 | 5 — Hosting | ✅ researched 2026-11-18; decision in Phase 2 |
 | 6 — Import mapping | ✅ 2026-11-18 |
 | 8 — Targets | ✅ researched 2026-11-18 |
-| 7, 9 | see `docs/00-phase-plan.md` |
+| 7 — Training progression | ✅ researched 2026-12-11; rules decided in an ADR |
+| 9 — Android client and watch data | ✅ researched 2026-12-11 |
 
 ---
 
@@ -699,6 +700,148 @@ Sources: [Frankenfield et al., 2005](https://pubmed.ncbi.nlm.nih.gov/15883556/),
 [Morton et al., 2018](https://pubmed.ncbi.nlm.nih.gov/28698222/),
 [NHLBI / AHA-ACC-TOS 2013 guideline](https://www.ncbi.nlm.nih.gov/books/NBK278952/),
 [Walker, The Hacker's Diet](https://fourmilab.ch/hackdiet/www/subsection1_4_1_0_8.html).
+
+---
+
+## Task 7 — Training progression
+
+Researched 2026-12-11 for increment 2. Rule 1 applies to training as to diet: the next session's
+load, repetitions or variation come from rules in code, never from the model. Every citation was
+read in Europe PMC (abstract, or full text where noted); a rule without a source is marked
+**convention**. Nothing here is decided: the rules adopted go to an ADR.
+
+### Rule sets
+
+| Id | Rule, as code | Source | Evidence |
+|---|---|---|---|
+| L1 | **Double progression.** Rep range `[r_min, r_max]` at load `W`: when every working set reaches `r_max` (+1 or 2), the next load is `W × (1 + p)`, `p` in 2–10%, rounded down to the equipment's step; otherwise keep `W` and add a repetition where a set fell short | ACSM position stand, 2009 (repeating Kraemer et al., 2002): "2–10% increase in load … when the individual can perform the current workload for one to two repetitions over the desired number" | Consensus |
+| L2 | **Repetitions at a fixed load are a valid progression**, so a load that cannot rise progresses by repetitions | Plotkin et al., 2022 (full text): 8 weeks, 43 trained subjects, load vs repetition progression gave equal hypertrophy and slightly more strength for load | One RCT, lower body |
+| L3 | **RIR adjustment.** RPE = 10 − RIR. Per 0.5 RPE above the target range, −2% load; below it, +2%; a missed repetition counts as RPE 10 and −4% more | Zourdos et al., 2016 (scale); Helms et al., 2018 (full text, the adjustment table) | One RCT protocol |
+| L3b | RIR estimates are poor far from failure and for novices; error is about ±1 repetition near failure | Helms et al., 2016 (full text); Refalo et al., 2024 | Review; validation study |
+| L4 | **Equipment step.** Increment = max(the equipment's step, 2% × `W`); when the step is above 10% × `W`, as with fixed dumbbells or a vest, hold `W`, progress by repetitions, and after the jump restart at `r_min` | — | **Convention**, from L1 and L2 |
+| B1 | **Variation ladder.** An ordered list of variations, each with a rep range. Advance when every working set reaches `r_max` in 2 consecutive sessions; start the next at `r_min`, and revert if it falls short of `r_min − 2`. Two consecutive sessions under `r_min` step back one variation | Ladders build strength comparable to loaded pressing: Kotarsky et al., 2018 (abstract; its advancement criterion was not readable); Calatayud et al., 2015; Kikuchi and Nakazato, 2017 | Small RCTs for ladders; every threshold is **convention** |
+| B2 | **Added weight** on a bodyweight exercise is L1 with `W` the added load, started once the bodyweight version reaches `r_max` | — | **Convention** |
+| B3 | **Assistance bands** are an ordinal, never kilograms (their tension is not linear): advance to a lighter band by B1, and past the lightest to the unassisted variation at `r_min` | — | **Convention** |
+| B4 | **Timed holds** treat seconds as repetitions, with `[t_min, t_max]` and B1; tempo is part of the variation, not a free number | — | **Convention** |
+| S1 | **Stall:** no progress in the exercise's key measure across `N` consecutive exposures, `N = 3` by coaching practice | Rogerson et al., 2024 (survey: deloads "when performance stalled", no number) | **Convention** |
+| S2 | **Deload:** one week with volume cut (sets × 0.5 to 0.75), the same exercises, load −10% or RIR +2, then resume from the values before it | Bell et al., 2023 (Delphi, full text: "universal agreement that training volume should be decreased"); Rogerson et al., 2024; De Marco et al., 2024 (coach survey: 0–25% cuts most common) | Consensus and surveys |
+| S3 | **No mandatory scheduled deload.** A full week off at mid-block left hypertrophy unchanged and reduced lower-body strength gains | Coleman et al., 2024 (full text) | One RCT |
+| R1 | **Running:** a session no longer than 1.10 × the longest run of the last 30 days; the weekly 10% rule has no support | Frandsen et al., 2025 (cohort of 5,205 runners, single-session spikes over 10% raised injury hazard); Buist et al., 2008 (RCT: a 10%-rule program did not lower injuries); Nielsen et al., 2014 (cohort; suggests under 30% a week) | Large cohort; one RCT against the weekly rule |
+
+Climbing and flexibility: nothing found that defines a progression rule; they are logged without
+one.
+
+### Reading
+
+- The evidence fixes the shape (progress repetitions within a range, then load or variation;
+  bound each step; cut volume on a stall) and leaves almost every threshold to convention. The
+  rules therefore carry their parameters per exercise, stored with each prescription so a past
+  recommendation stays reproducible, as target sets do for diet.
+- Equipment with few discrete loads makes L2 and L4 the common case, not the exception: the
+  model needs the available loads per implement, in its own unit (kilograms or pounds).
+- L3 needs RIR logged per set. Logging it is cheap and useful; steering by it is optional and
+  bounded (only at RIR ≤ 4, at most ±5% per session, **convention**).
+- Drop sets and max tests are logged as their own set types and excluded from the progression
+  measure, or they would read as stalls and records.
+- Bounds for rule 4: load steps never above 10%, running sessions never above 10% over the
+  30-day longest run, and a stall leads to less volume, never more.
+
+Sources: ACSM 2009, [doi:10.1249/MSS.0b013e3181915670](https://doi.org/10.1249/MSS.0b013e3181915670);
+Kraemer et al. 2002, [doi:10.1097/00005768-200202000-00027](https://doi.org/10.1097/00005768-200202000-00027);
+Plotkin et al. 2022, [doi:10.7717/peerj.14142](https://doi.org/10.7717/peerj.14142);
+Zourdos et al. 2016, [doi:10.1519/JSC.0000000000001049](https://doi.org/10.1519/JSC.0000000000001049);
+Helms et al. 2016, [doi:10.1519/SSC.0000000000000218](https://doi.org/10.1519/SSC.0000000000000218);
+Helms et al. 2018, [doi:10.3389/fphys.2018.00247](https://doi.org/10.3389/fphys.2018.00247);
+Refalo et al. 2024, [doi:10.1519/JSC.0000000000004653](https://doi.org/10.1519/JSC.0000000000004653);
+Kotarsky et al. 2018, [doi:10.1519/JSC.0000000000002345](https://doi.org/10.1519/JSC.0000000000002345);
+Calatayud et al. 2015, [doi:10.1519/JSC.0000000000000589](https://doi.org/10.1519/JSC.0000000000000589);
+Kikuchi and Nakazato 2017, [doi:10.1016/j.jesf.2017.06.003](https://doi.org/10.1016/j.jesf.2017.06.003);
+Bell et al. 2023, [doi:10.1186/s40798-023-00633-0](https://doi.org/10.1186/s40798-023-00633-0);
+Coleman et al. 2024, [doi:10.7717/peerj.16777](https://doi.org/10.7717/peerj.16777);
+Rogerson et al. 2024, [doi:10.1186/s40798-024-00691-y](https://doi.org/10.1186/s40798-024-00691-y);
+De Marco et al. 2024, [doi:10.1519/JSC.0000000000004932](https://doi.org/10.1519/JSC.0000000000004932);
+Buist et al. 2008, [doi:10.1177/0363546507307505](https://doi.org/10.1177/0363546507307505);
+Nielsen et al. 2014, [doi:10.2519/jospt.2014.5164](https://doi.org/10.2519/jospt.2014.5164);
+Frandsen et al. 2025, [doi:10.1136/bjsports-2024-109380](https://doi.org/10.1136/bjsports-2024-109380).
+
+---
+
+## Task 9 — Android client and watch data
+
+Researched 2026-12-11 for increment 3: a native client that logs strength sessions per set
+offline and syncs later, plus whether the user's watch (a Garmin) can feed it. Claims marked
+*(unverified)* rest on a single third-party source or on inference; the rest were read at the
+cited source that day.
+
+### Stack
+
+| Layer | Choice | Maintainer | Why over the alternative |
+|---|---|---|---|
+| Language and UI | Kotlin + Jetpack Compose | JetBrains (Kotlin Foundation) / Google | The official docs, samples and codelabs for Room, WorkManager and Health Connect all assume it. Compose Multiplatform (JetBrains) pays off only with a second platform; Flutter (Google) and React Native (Meta) reach Health Connect and WorkManager through community plugins |
+| Local database | Room 2.8 | Google | Integrates with Flow, Compose and WorkManager in every sample. SQLDelight (Block) is SQL-first and would feel closer to SQLAlchemy Core, with fewer Android docs |
+| Sync | Outbox table + WorkManager | Google | See below |
+| HTTP and JSON | Ktor client + kotlinx.serialization | JetBrains | No annotation processors; Retrofit + OkHttp (Block) is the equal alternative |
+| Authorization | Authorization code + PKCE on Custom Tabs (`androidx.browser`) with an App Link redirect, about 200 lines | Google | AppAuth-Android (OpenID Foundation) has had no release since 0.11.1 (2021-12-22) and a maintainer states no release date; Credential Manager does not run a code flow against a third-party server *(from its docs' scope)* |
+| Shared arithmetic | A pure-Kotlin module that reads `test_vectors/` as test resources, one JUnit 5 dynamic test per case, decimal arithmetic with the reference's rounding | JetBrains / JUnit (community) | Runs on the JVM with no emulator, against the same vectors as Python (ADR 0002) |
+| Distribution | Install with Android Studio or `adb` | — | Publishing on Play is not needed |
+
+Play requires target API 36 for new apps and updates since 2026-08-31; Room 2.8 needs minSdk 23.
+Google's developer verification for sideloaded apps started on 2026-09-30 in a few countries and
+goes global "2027 and beyond"; installs over `adb` keep working, and a free limited-distribution
+account covers installs to a few devices if enforcement reaches the user's country. Sources
+disagree on that account's device limit (20 or 50).
+
+### Offline-first
+
+Every set gets a client-generated UUIDv7, written to Room in the same transaction as an outbox
+row. A unique `CoroutineWorker` constrained to a connected network drains the outbox in batches,
+with exponential backoff, and the UUID is the idempotency key, the same `key` contract the MCP
+write tools already have, so a retry never writes twice. Reference data (exercises, plans) is
+pulled with a server cursor. Conflicts: one user and one device, so the phone owns the session
+rows and the server owns reference data; deletes are tombstones. No CRDTs or vector clocks.
+
+### Authorization
+
+The app is one more client of the authorization server of ADR 0005: a pinned client document with
+its App Link redirect, added to the allowlist, and a refresh-token lifetime long enough to cover
+offline gaps. A static device token would be simpler but bypasses the audited flow for a client
+that holds the same data.
+
+### Watch data
+
+- **Health Connect:** Garmin Connect writes to it since mid-2025: activity calories, distance,
+  heart rate, speed, steps and cadence, plus sleep and weight; training load, HRV status and
+  similar metrics are not shared *(the type list is from a press article citing Garmin's FAQ,
+  which refused automated reads)*. Nothing shows Garmin filling Health Connect's per-set fields
+  (`ExerciseSegment` repetitions and weight) *(unverified; probably not)*. Reads default to 30
+  days before the first grant; a history permission lifts it. The lag depends on when the watch
+  syncs with Garmin Connect *(undocumented)*.
+- **Garmin Connect Developer Program, Personal tier:** for an individual's own data,
+  non-commercial, key generated in Garmin Connect without approval, pull-only Activity API with
+  JSON and FIT files, access tokens of 24 hours without refresh tokens, and a key that expires
+  after 30 days to a year. Pulled by the backend, it needs no phone and no 30-day window. Whether
+  the FIT files it returns keep the strength sets the watch records is not known *(unverified)*;
+  the program reportedly paused most of 2026 and reopened on 2026-10-21 *(third-party source)*.
+- **Connect IQ** would log sets on the watch itself, in Garmin's own language; out of scope.
+
+### Reading
+
+The phone is the source of truth for sets, which is the point of increment 3; the watch can add
+heart rate, duration and energy per session. The cheapest test of the richest path is a spike:
+pull one real strength activity through the Personal API and check whether its sets survive in
+the FIT or JSON. Health Connect stays the fallback for heart rate and duration.
+
+Sources: [Play target API](https://developer.android.com/google/play/requirements/target-sdk),
+[Room releases](https://developer.android.com/jetpack/androidx/releases/room),
+[developer verification (2026-03)](https://android-developers.googleblog.com/2026/03/android-developer-verification-rolling-out-to-all-developers.html),
+[verification help](https://support.google.com/android-developer-console/answer/16561738),
+[AppAuth-Android](https://github.com/openid/AppAuth-Android),
+[Health Connect newsletter (2025-08)](https://developer.android.com/health-and-fitness/community/newsletters/2025/08),
+[Garmin and Health Connect](https://www.androidcentral.com/wearables/garmin/heres-everything-garmin-will-and-wont-share-with-google-health-connect),
+[ExerciseSegment](https://developer.android.com/reference/kotlin/androidx/health/connect/client/records/ExerciseSegment),
+[Health Connect reads](https://developer.android.com/health-and-fitness/guides/health-connect/develop/read-data),
+[Garmin developer program](https://developer.garmin.com/gc-developer-program/overview),
+[Personal tier FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).
 
 ---
 

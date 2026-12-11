@@ -98,7 +98,8 @@ private data repository; this section keeps only what the design depends on.
   and `request-stats` measures server time and errors per tool (R5.21, amendment of that date).
 
 **Open:**
-- Training (increment 2) waits on its progression rules; the Android client (increment 3) on task 9.
+- Training (increment 2) waits on the user's choice of progression rules from task 7.
+- The Android client (increment 3): stack chosen in task 9; the watch path waits on a spike.
 
 ---
 
@@ -192,9 +193,9 @@ Findings live in `docs/01-research.md`; this table only tracks status.
 | 4 | **Remote MCP for the user's Claude client**: transport, authentication, limits, what a custom connector requires | ✅ 2026-11-17: spike passed end to end (web, mobile, refresh) with in-process OAuth on the Python SDK |
 | 5 | **Hosting**: smallest always-on option that serves HTTPS and keeps the database in a backed-up volume; cost | ✅ researched 2026-11-18: Fly.io the cheapest fit (~$4/month), Render the fallback; needs a user-owned domain |
 | 6 | **Import**: map the existing spreadsheets to a provisional domain model; list every integrity defect the import must handle | ✅ 2026-11-18: 18 defect classes; diet history imports as daily totals only, and inventory needs a recount at cutover |
-| 7 | **Training progression**: documented rule sets for bodyweight and loaded progressions, with sources | pending; needed for increment 2, not 1 |
+| 7 | **Training progression**: documented rule sets for bodyweight and loaded progressions, with sources | ✅ researched 2026-12-11; the rules adopted wait on the user, in an ADR |
 | 8 | **Targets**: energy expenditure, both a formula prior and an adaptive estimate from the user's weight trend and intake (the diet agent does this today), plus healthy bounds, with sources | ✅ researched 2026-11-18: smoothed-trend estimator about 3× steadier than the current method on the user's data; bounds with sources |
-| 9 | Android 2026 for this project's scope, plus whether watch data is readable through Android's health data APIs | pending; needed for increment 3 |
+| 9 | Android 2026 for this project's scope, plus whether watch data is readable through Android's health data APIs | ✅ researched 2026-12-11: Kotlin, Compose, Room and an outbox; watch data through a spike on Garmin's Personal API, Health Connect as fallback |
 
 Superseded: the extractor evaluation harness and the local-vs-API extraction spike. If a component
 of this system later calls a model directly, they come back as tasks.
