@@ -16,7 +16,7 @@ into an ADR.
 | 5 — Hosting | ✅ researched 2026-11-18; decision in Phase 2 |
 | 6 — Import mapping | ✅ 2026-11-18 |
 | 8 — Targets | ✅ researched 2026-11-18 |
-| 7 — Training progression | ✅ researched 2026-12-11; rules decided in an ADR |
+| 7 — Training progression | ✅ researched 2026-12-11; rules adopted in ADR 0007 |
 | 9 — Android client and watch data | ✅ researched 2026-12-11 |
 
 ---
@@ -708,7 +708,7 @@ Sources: [Frankenfield et al., 2005](https://pubmed.ncbi.nlm.nih.gov/15883556/),
 Researched 2026-12-11 for increment 2. Rule 1 applies to training as to diet: the next session's
 load, repetitions or variation come from rules in code, never from the model. Every citation was
 read in Europe PMC (abstract, or full text where noted); a rule without a source is marked
-**convention**. Nothing here is decided: the rules adopted go to an ADR.
+**convention**. Adopted as written in ADR 0007 (2026-12-11).
 
 ### Rule sets
 

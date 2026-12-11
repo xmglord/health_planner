@@ -90,12 +90,13 @@ mensaje de commit:
 - **Requerimientos del incremento 1 (Fase 3, 2026-11-20):** escenarios, contratos, vectores de
   prueba, import y cutover, no funcionales, evaluación del agente y definición de terminado en
   `docs/03-requirements.md`; los vectores y su referencia en `test_vectors/`.
+- **Progresión de entrenamiento (ADR 0007, 2026-12-11):** las reglas de la tarea 7 tal cual; el
+  RIR se registra sin ajustar la carga hasta decidirlo con datos.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
 ## Decisiones NO tomadas — no asumir
 
-- Reglas de progresión de entrenamiento → **antes del incremento 2**
 - Lectura de datos del reloj desde Android → **antes del incremento 3**, sin verificar
 
 ## Proceso

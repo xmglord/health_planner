@@ -31,7 +31,7 @@ The rule the whole design follows: **the language model never produces a number.
 | Import of the old spreadsheets | Done once, at the cutover |
 | Agent evaluation: a labelled set of real conversations replayed against the tools | Built and run; the data stays private |
 | Target estimation from the weight trend (`propose_targets`) | Specified and tested as pure functions, not exposed as tools |
-| Training over MCP (increment 2) | Not started; progression rules not decided |
+| Training over MCP (increment 2) | Not started; progression rules decided (ADR 0007) |
 | Android client for offline logging (increment 3) | Not started |
 
 ## Architecture
@@ -44,6 +44,7 @@ The rule the whole design follows: **the language model never produces a number.
 | [ADR 0004](docs/adr/0004-fly_io_hosting_with_own_domain.md) | One always-on Fly.io machine behind a domain the user owns, so the OAuth resource does not depend on the host |
 | [ADR 0005](docs/adr/0005-in_process_authorization_with_cimd_and_google_sign_in.md) | An OAuth server in the same process: client ID metadata documents with an allowlist of Claude's clients, dynamic registration off, Google sign-in for a single account |
 | [ADR 0006](docs/adr/0006-development_tooling.md) | pip-tools with hashes, Ruff, mypy `--strict`, pytest and gitleaks, all in containers; pins at least seven days old |
+| [ADR 0007](docs/adr/0007-training_progression_rules.md) | Training progression as rules in code: double progression, variation ladders, a stall triggers a lighter week; RIR logged before it steers anything |
 
 Rows are never edited in place: a correction writes a new row and points the old one at it, and
 stock is always the sum of movements. Details in [`docs/02-architecture.md`](docs/02-architecture.md)
