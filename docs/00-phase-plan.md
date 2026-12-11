@@ -94,8 +94,10 @@ private data repository; this section keeps only what the design depends on.
   the request log is not kept beyond the platform's last lines; the user accepted that. The diet
   backend stays in daily use.
 
+- Since 2026-12-11 the request log is kept on the volume for 35 days, with each refusal's code,
+  and `request-stats` measures server time and errors per tool (R5.21, amendment of that date).
+
 **Open:**
-- Keeping the request log, so the next real-use period can measure server time and errors.
 - Training (increment 2) waits on its progression rules; the Android client (increment 3) on task 9.
 
 ---

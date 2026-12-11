@@ -933,6 +933,12 @@ Fly's: both providers can read the data, and ADR 0003 stands.
 - **R5.21** Logs go to the host's log stream only; increment 1 ships them nowhere else. The
   processors that hold health data are the host (the volume) and Cloudflare R2 (the replica);
   Google receives only the sign-in, the dead-man's switch only pass or fail.
+  *(Amended 2026-12-11, after D12: the host's stream keeps only its last lines, so a real-use
+  period could not be measured afterwards. The request log is also kept on the volume, one file
+  a day for 35 days (`REQUEST_LOG_PATH`), which stays within the host as a processor; a tool's
+  refusal adds a line with its tool and error code, never its message, which can quote the
+  arguments; and `python -m health_planner request-stats` reports, per tool, the calls, p95 and
+  maximum time and the refusals by code, the measures of R5.10 and of §7.4.)*
 
 ### 5.5 Cost
 

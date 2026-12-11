@@ -16,6 +16,7 @@ from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
+from health_planner.request_log import log_refusal
 from health_planner.service import body, catalog, intake, inventory, plan, weight_trend
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
@@ -44,8 +45,10 @@ READ = ToolAnnotations(read_only_hint=True)
 WRITE = ToolAnnotations(idempotent_hint=True, destructive_hint=False)
 
 
-def refusal(error: DomainError) -> CallToolResult:
-    """An error writes nothing; the model reads the code and the message (requirements §2.1)."""
+def refusal(error: DomainError, tool: str) -> CallToolResult:
+    """An error writes nothing; the model reads the code and the message (requirements §2.1).
+    The log gets the code only: the message can quote the arguments (R5.18)."""
+    log_refusal(tool, error.code)
     body = {"code": error.code, "message": error.message, "details": {}}
     return CallToolResult(
         content=[TextContent(type="text", text=json.dumps(body))],
@@ -60,7 +63,7 @@ def refusals[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
         try:
             return fn(*args, **kwargs)
         except DomainError as error:
-            return cast(R, refusal(error))
+            return cast(R, refusal(error, fn.__name__))
 
     return wrapper
 
@@ -395,7 +398,10 @@ def build_server(
         if all == (quantity is not None):
             return cast(
                 models.MovementResult,
-                refusal(DomainError("invalid_argument", "give a quantity or all: true")),
+                refusal(
+                    DomainError("invalid_argument", "give a quantity or all: true"),
+                    "record_stock_out",
+                ),
             )
         return idempotent(
             engine,
@@ -452,7 +458,10 @@ def build_server(
         if at.tzinfo is None:
             return cast(
                 models.BodyResult,
-                refusal(DomainError("invalid_argument", "measured_at needs its time zone")),
+                refusal(
+                    DomainError("invalid_argument", "measured_at needs its time zone"),
+                    "log_body_measurement",
+                ),
             )
         day = diet_day(at, settings.time_zone, settings.day_cutoff)
         return idempotent(

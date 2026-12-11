@@ -16,6 +16,8 @@ primary_region = "iad"
   DAY_CUTOFF = "04:00"
   # The usual weigh-in, stored when a weigh-in states none; it matches the imported rows.
   USUAL_WEIGH_IN_CONDITION = "morning, after the bathroom"
+  # Request log kept on the volume, a file a day for 35 days, to measure real use (R5.21).
+  REQUEST_LOG_PATH = "/data/logs/requests.jsonl"
 
 [[mounts]]
   source = "hp_data"

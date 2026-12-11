@@ -9,6 +9,8 @@ python -m health_planner targets protein --from YYYY-MM-DD --per-kg X --reason T
 python -m health_planner targets restore --from YYYY-MM-DD --like YYYY-MM-DD --reason TEXT [--apply]
     # a manual target set from a future day: protein per kg of trend weight under R5.23, or the
     # values in force on an earlier day; prints the change, and writes it only with --apply
+python -m health_planner request-stats [--since YYYY-MM-DD]
+    # per tool: calls, p95 and maximum time, refusals by code, from the kept request log (§7.4)
 """
 
 import asyncio
@@ -29,6 +31,7 @@ from health_planner.auth.provider import revoke_all
 from health_planner.config import Settings
 from health_planner.db.engine import create_engine
 from health_planner.ops import CHECKS, OpsSettings, run_job
+from health_planner.request_log import keep_on_disk, kept_files, report, summarize
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
@@ -143,8 +146,29 @@ def import_command(args: list[str]) -> int:
     return 0
 
 
+def request_stats_command(args: list[str]) -> int:
+    from zoneinfo import ZoneInfo
+
+    path = os.environ.get("REQUEST_LOG_PATH")
+    if not path:
+        print("the request log is not kept: REQUEST_LOG_PATH is not set")
+        return 2
+    since = None
+    if args[:1] == ["--since"] and len(args) == 2:
+        zone = ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City"))
+        since = datetime.fromisoformat(args[1]).replace(tzinfo=zone)
+    elif args:
+        print(__doc__)
+        return 2
+    lines = (line for f in kept_files(path) for line in f.read_text(encoding="utf-8").splitlines())
+    print(report(summarize(lines, since)))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if argv[1:2] == ["request-stats"]:
+        return request_stats_command(argv[2:])
     if argv[1:2] == ["import"]:
         return import_command(argv[2:])
     if argv[1:2] == ["targets"]:
@@ -171,6 +195,8 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
+    if path := os.environ.get("REQUEST_LOG_PATH"):
+        keep_on_disk(path, int(os.environ.get("REQUEST_LOG_DAYS", "35")))
     uvicorn.run(
         build_app(settings, engine, ops=ops),
         host="0.0.0.0",  # noqa: S104 - inside the container, behind the host's proxy
