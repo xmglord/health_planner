@@ -92,7 +92,8 @@ private data repository; this section keeps only what the design depends on.
   day of the period logged and closed in the backend, nothing outside it, and the quick
   corrections classified with the user. Server time and errors per tool went unmeasured, because
   the request log is not kept beyond the platform's last lines; the user accepted that. The diet
-  backend stays in daily use.
+  backend stays in daily use. An audit of the chat export the same day confirmed the verdict and
+  found three numbers the model derived in the chat, recorded in the amendment.
 
 - Since 2026-12-11 the request log is kept on the volume for 35 days, with each refusal's code,
   and `request-stats` measures server time and errors per tool (R5.21, amendment of that date).

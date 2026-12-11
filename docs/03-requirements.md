@@ -1240,6 +1240,14 @@ are part of the definition, exercised by the real code.
   the chat history. The weekly restore and the dead-man's switch were judged from the daily job
   passing on the last day and no alert in the period; the bill was not reviewed. Keeping the
   request log is a requirement for the next real-use period.)*
+  *(Amended again 2026-12-11, after an audit of the chat export against the database: every day
+  of the period has a successful close and no diet data was written outside the backend, so the
+  verdict stands. The audit found three cases the first review missed, all against rule 1: before
+  labels were stored per 100 units, the agent converted label values with code run in the chat;
+  it filled fat for catalog products from reference values it searched for; and it averaged
+  searched values to correct an item eaten out. The first two ended in products the user
+  confirmed, the third in an estimate marked as such. The next real-use period reviews the chat
+  export, not only the database.)*
 
 ### 7.5 Documentation and what stays out
 
