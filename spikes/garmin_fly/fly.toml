@@ -1,0 +1,15 @@
+# Spike 5: a throwaway app with no service, one small machine and a volume for the tokens.
+# Destroy it when the spike closes: `scripts/fly.sh apps destroy xmglord-health-garmin-spike`.
+app = "xmglord-health-garmin-spike"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[[mounts]]
+  source = "garmin_spike_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
