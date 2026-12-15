@@ -819,17 +819,49 @@ that holds the same data.
 - **Garmin Connect Developer Program, Personal tier:** for an individual's own data,
   non-commercial, key generated in Garmin Connect without approval, pull-only Activity API with
   JSON and FIT files, access tokens of 24 hours without refresh tokens, and a key that expires
-  after 30 days to a year. Pulled by the backend, it needs no phone and no 30-day window. Whether
-  the FIT files it returns keep the strength sets the watch records is not known *(unverified)*;
-  the program reportedly paused most of 2026 and reopened on 2026-10-21 *(third-party source)*.
+  after 30 days to a year. Pulled by the backend, it needs no phone and no 30-day window. The
+  FIT files it returns keep the strength sets (measured, see below); the program reportedly
+  paused most of 2026 and reopened on 2026-10-21 *(third-party source)*.
 - **Connect IQ** would log sets on the watch itself, in Garmin's own language; out of scope.
+
+### Watch spikes (2026-12-11 and 2026-12-14)
+
+Run against the user's own account; the sessions and their figures stay in the private data
+repository. What they established:
+
+- **Reading.** The Personal API is read-only (its 28 endpoints are all GET). Its JSON carries
+  only per-activity totals; the FIT file of a strength activity carries each set (message 225:
+  repetitions, weight, duration) with the exercise the watch guessed, often "unknown".
+- **Writing** is possible only through python-garminconnect (cyberjunky, MIT, community), which
+  logs in with the account's password and MFA and keeps tokens: it uploads and schedules a
+  structured strength workout, reads an activity's sets, and replaces them
+  (`set_activity_exercise_sets`, replace-all). No official write path exists for an individual:
+  the Training API is for companies, and copying a FIT workout over USB was not tried.
+- **A structured workout labels the sets.** When the session runs as an uploaded workout, every
+  active set carries the step's exercise, repetitions and weight, and its step index; rests are
+  their own sets. Drop-set segments and per-side sets come out as separate sets, as the steps
+  were written. The watch also counts repetitions, more reliably when it knows the exercise but
+  still often wrong; the user corrects them on the watch during the set, so what syncs is right.
+- **Limits of the watch.** Weights take 0.5 kg steps, so the watch's record is rounded and the
+  exact load has to live in the backend. Sets have no notes: a note goes in the workout step,
+  which the watch shows, or in the activity's description. A timed step ends early on the lap
+  button but cannot be extended, so a hold needs a short timed transition before it. An exercise
+  name must exist in Garmin's list; one without an exact match goes in as its generic category
+  plus a note rather than the closest name.
+- **Risks.** The library is unofficial. The Developer Program agreement forbids reverse
+  engineering (4(i)) and scraping clients (4(j)) and ends automatically on a breach (9.4), which
+  could cost the Personal key; Garmin's consumer terms could not be read. In practice, repeated
+  failed logins trigger blocks of 48 hours or more (HTTP 429), and a Garmin change broke the
+  library in March 2026. The user accepted this risk on 2026-12-14; the fallbacks are correcting
+  sets afterwards with the same library, then manual entry.
 
 ### Reading
 
-The phone is the source of truth for sets, which is the point of increment 3; the watch can add
-heart rate, duration and energy per session. The cheapest test of the richest path is a spike:
-pull one real strength activity through the Personal API and check whether its sets survive in
-the FIT or JSON. Health Connect stays the fallback for heart rate and duration.
+The watch, running a structured workout, already logs each set offline with the right exercise,
+repetitions and weight, which is most of what increment 3 was for. Increment 2 therefore reads
+the logged sets from the watch through the backend and plans sessions onto it. Whether a phone
+client is still needed, and for what, is an open question for increment 3. Health Connect stays
+the fallback for heart rate and duration.
 
 Sources: [Play target API](https://developer.android.com/google/play/requirements/target-sdk),
 [Room releases](https://developer.android.com/jetpack/androidx/releases/room),
@@ -856,3 +888,6 @@ Sources: [Play target API](https://developer.android.com/google/play/requirement
 5. **Energy density of weight change**: 7,700 kcal/kg for now (`docs/02-architecture.md` §5,
    2026-11-18), recorded with every target set and revisited with data. The TDEE level it implies
    runs above the diet agent's figure; that stays an open assumption.
+6. **Does increment 3 still need a phone client?** The watch logs sets offline when it runs a
+   structured workout (task 9, watch spikes). What a phone would add is decided before
+   increment 3 starts.

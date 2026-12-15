@@ -3,7 +3,8 @@
 Working document. Records where the project stands so the state is recoverable from the repository
 instead of re-derived. Closed decisions live in `CLAUDE.md` and `docs/adr/`, not here.
 
-**Last updated:** 2026-12-11 — Phase 4: increment 1, diet over MCP, is done; D12 passed on 2026-12-11.
+**Last updated:** 2026-12-14 — Phase 4: increment 1, diet over MCP, is done; increment 2, training
+over MCP, started with its research and the Garmin spike.
 
 ---
 
@@ -99,10 +100,30 @@ private data repository; this section keeps only what the design depends on.
   and `request-stats` measures server time and errors per tool (R5.21, amendment of that date).
 
 **Open:**
-- Training (increment 2): progression rules decided in ADR 0007 (2026-12-11).
-- The Android client (increment 3): stack chosen in task 9; the watch path waits on a spike.
+- The Android client (increment 3): stack chosen in task 9; whether it is still needed is open
+  question 6 of `docs/01-research.md`, since the watch logs sets offline.
 
 ---
+
+## Phase 4 — increment 2, training over MCP
+
+Started 2026-12-14. Same method as increment 1, kept to what the next decision needs: research,
+an ADR, architecture, requirements, then vertical slices. Decided by the user on 2026-12-14:
+
+- Sets are logged **on the watch**, running a structured workout the backend planned; the backend
+  reads them back after the session, and the chat adds only what the watch lacks (RIR, notes).
+- Calls to Garmin run **in the backend on Fly**, if a spike shows the tokens work there;
+  otherwise from a local command.
+- The history imported is the watch's structured sets only, not the old free-text log.
+
+| # | Task | Depends on | Status |
+|---|---|---|---|
+| 1 | **Research**: record the watch spikes (`docs/01-research.md`, task 9) | — | ✅ 2026-12-14 |
+| 2 | **Spike 5**: Garmin from Fly — read an activity, upload, schedule and delete a workout from a throwaway Fly app with tokens from a local login, again a day later; measure token life, MFA prompts and 429s | — | ▶️ |
+| 3 | **ADR 0008**: the Garmin path — the pinned community library and its accepted risk, where it runs, the fallbacks, the labelling conventions | 2 | pending |
+| 4 | **Architecture** of increment 2 (`docs/02-architecture.md`): exercise catalog with its Garmin mapping, variation ladders, implements and their loads, prescriptions with their parameters, planned sessions, logged sets with their origin; invariants; MCP tools; the import | 3 | pending |
+| 5 | **Requirements** of increment 2 (`docs/03-requirements.md`): scenarios, tool contracts, ADR 0007 test vectors, import, a small agent evaluation, definition of done with real use | 4, approved by the user | pending |
+| 6 | **Slices**, defined when 5 closes; the first is a walking skeleton for one exercise end to end | 5 | pending |
 
 ### Phase 3 gate summary (2026-11-20)
 
