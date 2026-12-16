@@ -264,9 +264,10 @@ task 9) and the decisions of 2026-12-14 and 2026-12-16.
 
 ### 7.1 Scope
 
-- **In:** strength, planned onto the watch and read back set by set; and every other activity the
-  watch records (runs, walks, climbing, rowing), read back as a summary. Running gets the cap of
-  ADR 0007 decision 6.
+- **In:** strength, planned onto the watch and read back set by set; running, planned onto the
+  watch as structured workouts (easy zone 2 runs, the long run, intervals; decided 2026-12-16)
+  and read back as a summary, under the cap of ADR 0007 decision 6; and every other activity the
+  watch records (walks, climbing, rowing), read back as a summary.
 - **Out:** flexibility and mobility, which the watch does not measure; they stay a free-text note
   on the session. The old free-text strength log is not imported (decided 2026-12-14).
 - **How the user works today, and what the design keeps:** sessions follow a weekly split of
@@ -444,9 +445,10 @@ The pure functions, each with shared test vectors (ADR 0002):
    takes `r_min` at the load the user names, marked `first_time`.
 2. **Stall and deload**: whether the last `stall_exposures` show no progress in the key measure,
    and the deload week's sets and loads.
-3. **Run cap**: 1.10 × the longest run of the last 30 days (ADR 0007 decision 6). Runs are not
-   planned here: the user follows the watch's daily suggestion, and the backend reports the cap
-   and flags a run that went past it.
+3. **Runs**: the next easy, long or interval session from the running rules, never longer than
+   1.10 × the longest run of the last 30 days (ADR 0007 decision 6). ADR 0007 has only that cap:
+   the rules for zone 2 volume, the long run and intervals are still to be researched and
+   adopted (7.8). The session builder writes a run as a structured running workout.
 4. **Load total and rounding**: components to kilograms, and kilograms to the watch's 0.5 kg.
 5. **Session builder and set matching** (7.2).
 
@@ -457,8 +459,8 @@ every write (I9). Proposed, to be cut or merged by the agent evaluation as in in
 
 | Tool | Writes | Purpose |
 |---|---|---|
-| `get_training_day(day)` | no | The day's planned session with its prescriptions and notes, the sessions done with their sets, the run cap, and the suggested session type from the weekly pattern |
-| `propose_session(day, session_type, changes)` | no | Builds the session from the template and the rules, applies the user's changes (drop or add an exercise, another rung, a hold with its reason), and returns it as the user will read it. Nothing is stored |
+| `get_training_day(day)` | no | The day's planned session with its prescriptions and notes, the sessions done with their sets, the run cap, the suggested session type from the weekly pattern, and the day type derived for the diet |
+| `propose_session(day, session_type, changes)` | no | Builds the session (strength from the template, a run from the running rules) and its prescriptions, applies the user's changes (drop or add an exercise, another rung, a hold with its reason), and returns it as the user will read it. Nothing is stored |
 | `save_session(day, session, send_to_watch, key)` | yes | Stores the planned session; with `send_to_watch`, uploads it and schedules it for its day, replacing a workout already sent for that day |
 | `read_session(day or activity, key)` | yes | Reads the day's activities from Garmin. Strength sets are matched to the plan: when they ran the planned workout they are stored; when they did not and the counts match, they are relabelled in Garmin and stored; when the counts differ it returns the proposed mapping and stores nothing. Other activities are stored as summaries. Returns each exercise against its prescription and what the rules will do next |
 | `confirm_mapping(activity, mapping, key)` | yes | The user's answer to a proposed mapping: relabels in Garmin and stores |
@@ -492,11 +494,18 @@ same.
    until the user releases it (`progression_hold`); one-day changes stay overrides. Ladders are
    the usual case; a variation chosen outside its ladder is an override. Vest parts are weighed,
    dumbbells taken from their label.
-2. **Day type.** A day's `actual_type` in the diet (`strength`, `cardio`, `strength_cardio`,
-   `rest`) could be derived from the sessions stored for it instead of set by hand. Derive it, or
-   keep it manual?
-3. **Runs.** The draft does not plan runs: the watch suggests them and the backend checks the
-   cap. Should the backend plan interval or long runs onto the watch too?
+2. ~~**Day type.**~~ Resolved 2026-12-16: derived. The diet's `planned_type` keeps coming from
+   the fixed weekly pattern; `actual_type` is derived from the sessions stored for the day
+   (strength, a run or other cardio, both, none) and the user marks only the exceptions, which
+   win over the derived value. Today the user already gives the diet chat a fixed pattern and
+   reports only exceptions.
+3. **Running rules.** Decided 2026-12-16: the backend plans runs (zone 2, long run, intervals),
+   as the training chat does today. Two things are missing before requirements: (a) the rules,
+   with sources, for each run type's duration, intensity and progression, as an amendment to
+   ADR 0007, which today has only the 1.10 × cap; (b) a spike showing that the client uploads
+   and schedules a running workout with heart-rate or pace targets and that the watch runs it,
+   since spikes so far covered strength only. Intensity targets also need the user's heart-rate
+   zones, read from Garmin or set once.
 4. **Template granularity.** One template per session type, edited on the day. Enough for the
    split with rotations, or do some types need variants (A/B)?
 5. **Tool count.** Nine tools is a guess; `confirm_mapping` and `annotate_sets` could merge into
