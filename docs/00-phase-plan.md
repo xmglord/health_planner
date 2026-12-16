@@ -122,7 +122,9 @@ an ADR, architecture, requirements, then vertical slices. Decided by the user on
 | 2 | **Spike 5**: Garmin from Fly — read an activity, upload, schedule and delete a workout from a throwaway Fly app with tokens from a local login, again a day later; measure token life, MFA prompts and 429s | — | ✅ 2026-12-16: passed. Both runs did all eight steps with no MFA, password prompt or 429; the second, after the access token had expired, refreshed it on Fly. App destroyed |
 | 3 | **ADR 0008**: the Garmin path — the pinned community library and its accepted risk, where it runs, the fallbacks, the labelling conventions | 2 | ✅ 2026-12-16: accepted, reviewed with the user in three parts |
 | 4 | **Architecture** of increment 2 (`docs/02-architecture.md`): exercise catalog with its Garmin mapping, variation ladders, implements and their loads, prescriptions with their parameters, planned sessions, logged sets with their origin; invariants; MCP tools; the import | 3 | ▶️ 2026-12-16: draft in section 7, in review |
-| 5 | **Requirements** of increment 2 (`docs/03-requirements.md`): scenarios, tool contracts, ADR 0007 test vectors, import, a small agent evaluation, definition of done with real use | 4, approved by the user | pending |
+| 4a | **ADR 0007 amendment**: running rules with sources (easy, long and interval runs: duration, intensity in bpm, progression, under the 1.10 × cap) and drop-set segments progressing by their own repetitions | 4 | pending; found in the review of task 4 (2026-12-16) |
+| 4b | **Spike 6**: a structured running workout with heart-rate targets uploaded and scheduled through the client, run on the watch and read back | 3 | pending; spikes so far covered strength only |
+| 5 | **Requirements** of increment 2 (`docs/03-requirements.md`): scenarios, tool contracts, ADR 0007 test vectors, import, a small agent evaluation, definition of done with real use | 4, 4a, 4b, approved by the user | pending |
 | 6 | **Slices**, defined when 5 closes; the first is a walking skeleton for one exercise end to end | 5 | pending |
 
 ### Phase 3 gate summary (2026-11-20)

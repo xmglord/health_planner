@@ -354,6 +354,13 @@ Same conventions as section 3: portable SQL, `id` and `created_at` on every tabl
 On a day when the user says some implement is unavailable (rain on an outdoor station, a trip),
 `propose_session` marks the exercises that need it, and the user picks substitutes.
 
+**`exercise_region`**: `exercise_id`, `region` (a closed list, such as `shoulder_right`,
+`elbow_left`, `wrist_right`, `lower_back`, `knee_left`): the body regions an exercise loads.
+
+**`restriction`**: `from_day`, `to_day` (nullable), `regions` (JSON list), `reason` (free
+text). `propose_session` marks, never removes, every exercise that loads a restricted region on
+the day; the chat decides with the user what to do with it (open point 7).
+
 **`implement_load`**: `implement_id`, `label` ("two small bags"), `load` (in the implement's
 unit; null for `ordinal`), `level` (order within the implement), `measured` (1 when weighed, 0
 when taken from the label: a vest's real weight differed from its nominal one in the chat
@@ -531,15 +538,15 @@ same.
    and schedules a running workout with heart-rate or pace targets and that the watch runs it,
    since spikes so far covered strength only. Intensity targets also need the user's heart-rate
    zones, read from Garmin or set once.
-4. **Template granularity.** One template per session type, edited on the day. Enough for the
-   split with rotations, or do some types need variants (A/B)?
-6. **Drop sets.** The training project names mechanical drop sets as the main overload tool,
-   while ADR 0007 decision 5 keeps drop sets out of the progression measure. Then nothing
-   progresses an exercise done only as a drop set. Options: progress each segment by its own
-   reps with decision 1 or 2, or progress the exercise by its straight sets and treat the drop
-   as a finisher that follows them.
-7. **Temporary restrictions.** Planned periods when a body region must not be loaded (an injury,
-   a healing area). Tag exercises with the regions they load and have `propose_session` leave
-   out or mark the ones a restriction covers, or keep it to the chat's judgement as today?
+4. ~~**Template granularity.**~~ Resolved 2026-12-16: one template per session type; the user
+   keeps the same list and adjusts it on the day. No variants.
 5. **Tool count.** Nine tools is a guess; `confirm_mapping` and `annotate_sets` could merge into
    `read_session`. The evaluation decides, as in increment 1.
+6. ~~**Drop sets.**~~ Resolved 2026-12-16: mechanical drop sets are the user's main overload
+   tool, so each segment progresses by its own repetitions under decision 1 or 2 of ADR 0007.
+   This reverses the part of its decision 5 that keeps drop sets out of the progression measure
+   and needs an amendment to ADR 0007 before requirements.
+7. ~~**Temporary restrictions.**~~ Resolved 2026-12-16: the backend tags, the chat judges.
+   Exercises carry the body regions they load; `propose_session` marks the exercises a
+   restriction covers, never removes them, and the chat chooses what to do with them with the
+   user. The point is to take the bookkeeping off the model, not the judgement.
