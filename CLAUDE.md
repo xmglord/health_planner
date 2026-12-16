@@ -92,6 +92,10 @@ mensaje de commit:
   `docs/03-requirements.md`; los vectores y su referencia en `test_vectors/`.
 - **Progresión de entrenamiento (ADR 0007, 2026-12-11):** las reglas de la tarea 7 tal cual; el
   RIR se registra sin ajustar la carga hasta decidirlo con datos.
+- **Garmin (ADR 0008, 2026-12-16):** python-garminconnect fijado, dentro del backend en Fly con
+  tokens de un login propio; sin API Personal; se llama a Garmin solo a pedido desde el chat.
+  Caminos: planeada → re-etiquetada (confirmada en el chat si los conteos no cuadran) → manual.
+  El backend es el registro; Garmin, un espejo.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 

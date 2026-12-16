@@ -1,6 +1,6 @@
 # ADR 0008 — Garmin through the community client, from the backend
 
-**Status:** proposed, 2026-12-16
+**Status:** accepted, 2026-12-16
 
 ## Context
 
@@ -63,8 +63,11 @@ and reads them back after the session (`docs/00-phase-plan.md`, decided 2026-12-
      with one side's repetitions. A drop set is one set per segment.
    - Rests are open and end on the lap button. A timed hold is a short timed transition, then
      the hold, which can be cut short on lap but not extended, then an open rest.
-   - Exercises go in straight sets, all sets of one before the next.
-   - Notes that have no place on a set go in the step's description or the activity's.
+   - Exercises go in straight sets, all sets of one before the next; the user does no circuits
+     or supersets.
+   - Each step's description carries what the watch cannot: what makes up the load, pauses,
+     tempo and setup. The user reads it during the session, so it is written for that.
+   - Notes about a session that already happened go in the activity's description.
 6. **Garmin is a mirror; the backend is the record.** What the progression rules read is the
    stored sets, never a live read from Garmin, so Garmin going away loses the convenience, not
    the history.
