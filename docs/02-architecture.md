@@ -1,8 +1,9 @@
 # Architecture
 
-**Status:** accepted 2026-11-18, after review of the open points (section 6). Covers Phase 2 decisions 5 (domain model and schema),
-6 (MCP tool surface) and 7 (target estimation) for **increment 1: diet over MCP**. Decisions 1–4
-are ADRs 0002–0005; this document builds on them and does not repeat them.
+**Status:** sections 1–6 accepted 2026-11-18, after review of the open points (section 6); section
+7 (increment 2) in draft since 2026-12-16. Sections 1–6 cover Phase 2 decisions 5 (domain model
+and schema), 6 (MCP tool surface) and 7 (target estimation) for **increment 1: diet over MCP**.
+Decisions 1–4 are ADRs 0002–0005; this document builds on them and does not repeat them.
 
 Inputs: the provisional model and defect catalogue (`docs/01-research.md`, task 6), the target
 rules (task 8), and the current workflow (task 3).
@@ -248,3 +249,244 @@ The user chooses the rate and the day-type offsets; the code computes everything
 4. **Day-type offsets** default to today's targets (strength +450, cardio +350 over rest) until the
    user sets others.
 5. **Training tables** are out of scope; increment 2 adds them next to `day` without changing it.
+
+---
+
+## 7. Increment 2: training
+
+**Status:** draft, 2026-12-16, for review with the user (task 4 of increment 2 in
+`docs/00-phase-plan.md`). Builds on ADR 0007 (progression rules) and ADR 0008 (Garmin) and does
+not repeat them. Sections 1–5 stay as they are: training adds tables, tools and one adapter.
+
+Inputs: the training chat export (how sessions are prescribed and reported today), the strength
+activities on the watch since the first structured sets, the Garmin spikes (`docs/01-research.md`,
+task 9) and the decisions of 2026-12-14 and 2026-12-16.
+
+### 7.1 Scope
+
+- **In:** strength, planned onto the watch and read back set by set; and every other activity the
+  watch records (runs, walks, climbing, rowing), read back as a summary. Running gets the cap of
+  ADR 0007 decision 6.
+- **Out:** flexibility and mobility, which the watch does not measure; they stay a free-text note
+  on the session. The old free-text strength log is not imported (decided 2026-12-14).
+- **How the user works today, and what the design keeps:** sessions follow a weekly split of
+  session types, each with a stable list of exercises, but every session is assembled on its day,
+  with small changes most days and large ones on some (rain, travel, an injury, new equipment).
+  The prescription is read before starting, with the notes first; the report after it is "done
+  as prescribed" for most exercises and a short deviation for the rest.
+
+### 7.2 Shape
+
+```
+MCP tools ──► training services ──► domain: progression (ADR 0007), session builder,
+                    │                        set matching, run cap  (pure functions)
+                    ├──► repositories ──► SQLite (same file, same replica)
+                    └──► Garmin adapter ──► python-garminconnect ──► Garmin Connect
+                              tokens file on the volume (ADR 0008)
+```
+
+- The **Garmin adapter** is the only code that imports the client. It translates between Garmin
+  payloads and domain values, and it raises one error type that the tools turn into the message
+  of ADR 0008 decision 3. Tests replace it with a fake; nothing else knows Garmin exists.
+- The **session builder** is pure: from a planned session it produces the watch workout (steps,
+  repeats, open rests, timed holds with their transition, sides, drop segments, loads rounded to
+  0.5 kg, step descriptions). Its output is checked by test vectors, not against Garmin.
+- **Set matching** is pure: from the planned sets and the sets read back, it produces the
+  pairing, the differences and whether the counts match (ADR 0008 decision 4.2).
+
+### 7.3 Invariants
+
+Increment 1's invariants hold for training (I1 no stored totals, I8 supersede instead of edit,
+I9 idempotency keys, I11 the day and its cutoff). New ones:
+
+| # | Invariant | Why |
+|---|---|---|
+| T1 | Every prescribed load, repetition count, duration and variation comes from the progression rules, or from an override the user stated, recorded with its reason. The model never proposes a number of its own | rule 1; today the chat chose the next step |
+| T2 | A prescription stores the parameter set and the inputs it was computed from (the sets it read, the rule that fired), so it can be recomputed later | ADR 0007 decision 8 |
+| T3 | An override may hold or lower what the rule computed, or choose another rung or exercise; it may not raise a load by more than the rule's step bound | rule 4; ADR 0007 bounds hold by construction |
+| T4 | Every logged set has an origin: `watch_planned`, `watch_relabelled`, `manual` or `imported` | ADR 0008 decision 4 |
+| T5 | The exact load is the backend's. A set read from the watch takes the exact load of its planned set when the watch value equals that load rounded to 0.5 kg; otherwise it keeps the watch value and is marked as changed on the watch | ADR 0008 decision 5 |
+| T6 | A Garmin activity is stored once: its id is unique. Reading it again is an explicit request that supersedes the stored sets and returns the differences | ADR 0008 decision 4 |
+| T7 | Before any write that replaces an activity's sets in Garmin, the sets it replaces are stored | `set_activity_exercise_sets` replaces all of them |
+| T8 | A session linked to a planned session belongs to the planned session's day, whenever it was done. An unplanned one follows I11 | sessions moved to the next morning keep their day |
+| T9 | Progression reads stored sets only, never a live Garmin read | ADR 0008 decision 6 |
+
+### 7.4 Domain model and schema
+
+Same conventions as section 3: portable SQL, `id` and `created_at` on every table,
+`superseded_by` where rows are corrected.
+
+#### Catalog
+
+**`exercise`**: one row per variation the user can be prescribed.
+
+| Column | Type | Notes |
+|---|---|---|
+| `name` | TEXT | the user's own name, in the language they use; unique |
+| `ladder_id`, `rung` | INTEGER, INTEGER | nullable; the variation ladder it sits on and its position, easiest first (ADR 0007 decision 2) |
+| `measure` | TEXT | `reps` or `seconds` |
+| `laterality` | TEXT | `bilateral`, `unilateral` (two sets per round, one per side), `alternating` (one set, one side's count) |
+| `bodyweight` | INTEGER | 1 when the body is the base load and implements add to it; 0 when the implement is the whole load |
+| `garmin_category`, `garmin_name` | TEXT | the exact Garmin pair; `garmin_name` null means the generic category, with `name` in the step note (ADR 0008 decision 5) |
+| `garmin_aliases` | TEXT | JSON list of other pairs that map here on read: the watch's guesses and names used in the past |
+| `setup_note` | TEXT | nullable; how it is set up, printed in the step description |
+| `retired_at` | TEXT | nullable; no longer prescribed, kept for history |
+
+**`ladder`**: `name`. A ladder orders the variations of one movement (ADR 0007 decision 2).
+
+**`implement`**: `name`, `kind` and `unit` (`kg` or `lb`, the unit it is labelled in).
+
+| `kind` | Meaning | Its loads |
+|---|---|---|
+| `fixed_set` | separate fixed loads, such as a rack of dumbbells | one row per available load |
+| `configurable` | one implement with removable parts, such as a vest with bags | one row per configuration, with its measured total |
+| `ordinal` | bands and other tools whose effect is an order, not a load (ADR 0007, B3) | one row per level, no kilograms |
+
+**`implement_load`**: `implement_id`, `label` ("two small bags"), `load` (in the implement's
+unit; null for `ordinal`), `level` (order within the implement), `measured` (1 when weighed, 0
+when taken from a label: the chat history shows a vest's real weight differing from its nominal
+one), `retired_at`. The next load of ADR 0007 decision 1 is the next `level` up; its size against
+10% of the current load decides between load and repetition progression.
+
+A set's load is a list of **load components**, each an `implement_load` and a count (two
+dumbbells of a pair, one vest configuration). The total in kilograms is computed on read (I1);
+the components are what the step description shows.
+
+**`progression_params`**: the parameters of ADR 0007 for one exercise, effective-dated like
+target sets: `exercise_id`, `effective_from`, `rule` (`double_progression`, `ladder`, `none`),
+`r_min`, `r_max` (repetitions or seconds), `p` (load step, 0.02–0.10), `sessions_to_advance`
+(2), `revert_margin` (2), `stall_exposures` (3), `working_sets`, `reason`. A prescription
+references the row it used (T2).
+
+#### Program
+
+**`session_type`**: `name` (the user's, such as "push" or "legs and core"), `note`. The weekly
+split lives as a pattern of session types per weekday, like the diet's weekly pattern, and
+suggests the type of a day; it never forces it.
+
+**`session_template_item`**: `session_type_id`, `position`, `exercise_id`, `set_type`,
+`station` (nullable label that groups consecutive items done in one place or setup, such as
+"rings, pull-up setup"; the station's first item carries its setup note), `transition_note`
+(nullable; "take the vest off here"), `removed_at`. The template is a starting list: it holds
+order and grouping, never numbers. Numbers come from the rules on the day.
+
+#### Plan
+
+**`planned_session`**: `day`, `session_type_id` (nullable for a one-off), `status` (`draft`,
+`saved`, `on_watch`, `done`, `skipped`), `notes_before` (what the user reads before starting:
+the changes of the day and reminders), `garmin_workout_id` and `scheduled_on` (nullable),
+`removed_at`.
+
+**`prescription`**: one exercise in a planned session.
+
+| Column | Type | Notes |
+|---|---|---|
+| `planned_session_id`, `position` | INTEGER | the order the user does them in |
+| `exercise_id` | INTEGER | the rung of the day, for a ladder |
+| `set_type` | TEXT | `working`, `drop`, `max_test`, `warmup` (ADR 0007 decision 5) |
+| `params_id` | INTEGER | the `progression_params` row used (T2) |
+| `rule_outcome` | TEXT | `progress_reps`, `progress_load`, `advance`, `hold`, `revert`, `step_back`, `deload`, `first_time`, `none` |
+| `rule_inputs` | TEXT | JSON: the exposures read and the values the rule saw |
+| `override_reason` | TEXT | nullable; set when the user changed what the rule computed (T1, T3) |
+| `tempo`, `note` | TEXT | nullable; pauses and tempo are part of the variation (ADR 0007, B4), shown in the step description |
+| `station`, `transition_note` | TEXT | copied from the template, editable on the day |
+
+**`prescribed_set`**: `prescription_id`, `round`, `side` (`left`, `right`, null), `segment`
+(drop-set segment, null otherwise), `target` (repetitions or seconds), and its load components.
+These rows are what the watch workout is built from and what set matching pairs against, so a
+unilateral exercise has two per round and a drop set one per segment (ADR 0008 decision 5).
+
+#### Log
+
+**`training_session`**: one activity done.
+
+| Column | Type | Notes |
+|---|---|---|
+| `day` | TEXT | by T8 |
+| `kind` | TEXT | `strength`, `run`, `walk`, `climb`, `row`, `other` |
+| `planned_session_id` | INTEGER | nullable |
+| `garmin_activity_id` | INTEGER | nullable, unique (T6) |
+| `source` | TEXT | `garmin` or `manual` |
+| `started_at`, `duration_s`, `active_s` | | active time is the sum of active sets for strength, moving time for cardio |
+| `avg_hr`, `max_hr`, `kcal` | | nullable (I4) |
+| `distance_m`, `elevation_gain_m`, `avg_cadence`, `max_cadence` | | nullable; cardio |
+| `indoor` | INTEGER | treadmill or outdoors; the watch's own value |
+| `note` | TEXT | what the watch lacks: incline, flexibility work done, how it felt |
+
+**`logged_set`**: `training_session_id`, `position`, `exercise_id` (nullable while unmatched),
+`prescribed_set_id` (nullable), `set_type`, `side`, `reps`, `seconds`, its load components or,
+for an imported or changed set, `load_kg` alone (T5), `load_precision` (`exact` or
+`watch_rounded`), `rir` (nullable, ADR 0007 decision 3), `origin` (T4), `garmin_set_index`,
+`note` ("feet down at rep 7 in the last set").
+
+**`garmin_snapshot`**: `garmin_activity_id`, `kind` (`read` or `replaced_before_write`),
+`payload` (the JSON as Garmin returned it), `read_at`. Every read is kept: it is the audit trail
+for T5 and T6, the backup of T7, and lets a mapping bug be fixed by re-deriving without calling
+Garmin again.
+
+### 7.5 What the rules compute
+
+The pure functions, each with shared test vectors (ADR 0002):
+
+1. **Next prescription** of an exercise: from its last exposures (logged working sets of the
+   same exercise or ladder, deload weeks excluded) and its parameters, the outcome of ADR 0007
+   decisions 1, 2 and 4 and the prescribed sets it implies. A first exposure has no history and
+   takes `r_min` at the load the user names, marked `first_time`.
+2. **Stall and deload**: whether the last `stall_exposures` show no progress in the key measure,
+   and the deload week's sets and loads.
+3. **Run cap**: 1.10 × the longest run of the last 30 days (ADR 0007 decision 6). Runs are not
+   planned here: the user follows the watch's daily suggestion, and the backend reports the cap
+   and flags a run that went past it.
+4. **Load total and rounding**: components to kilograms, and kilograms to the watch's 0.5 kg.
+5. **Session builder and set matching** (7.2).
+
+### 7.6 MCP tools
+
+Same rules as increment 1: thin tools, every write returns the recomputed state (I2), keys on
+every write (I9). Proposed, to be cut or merged by the agent evaluation as in increment 1:
+
+| Tool | Writes | Purpose |
+|---|---|---|
+| `get_training_day(day)` | no | The day's planned session with its prescriptions and notes, the sessions done with their sets, the run cap, and the suggested session type from the weekly pattern |
+| `propose_session(day, session_type, changes)` | no | Builds the session from the template and the rules, applies the user's changes (drop or add an exercise, another rung, a hold with its reason), and returns it as the user will read it. Nothing is stored |
+| `save_session(day, session, send_to_watch, key)` | yes | Stores the planned session; with `send_to_watch`, uploads it and schedules it for its day, replacing a workout already sent for that day |
+| `read_session(day or activity, key)` | yes | Reads the day's activities from Garmin. Strength sets are matched to the plan: when they ran the planned workout they are stored; when they did not and the counts match, they are relabelled in Garmin and stored; when the counts differ it returns the proposed mapping and stores nothing. Other activities are stored as summaries. Returns each exercise against its prescription and what the rules will do next |
+| `confirm_mapping(activity, mapping, key)` | yes | The user's answer to a proposed mapping: relabels in Garmin and stores |
+| `annotate_sets(session, notes, key)` | yes | What the watch lacks: RIR, deviations per set, the session note |
+| `log_session(day, kind, sets or summary, key)` | yes | The manual path: a session or sets the watch did not record |
+| `get_progress(exercise, from_day)` | no | An exercise's history: exposures, outcomes, stalls, overrides |
+| `edit_program(changes, key)` | yes | Exercises, ladders, implements and their loads, parameters, templates and the weekly pattern. Rarely used; one tool keeps the surface small |
+
+Nine tools, next to increment 1's seventeen. Whether training lives in the diet's chat or in its
+own claude.ai project is a client setting, not an architecture decision: the connector is the
+same.
+
+### 7.7 Import
+
+- **Strength:** every strength activity on the watch since the first structured sets, read once
+  through the adapter. Exercises map through `garmin_name` and `garmin_aliases`; sets that map to
+  nothing are listed for the user, as the diet import listed its defects. Loads are
+  `watch_rounded`; the origin is `imported`. The snapshot of each activity is kept (7.4).
+- **Other activities:** the watch's history of runs, walks and climbs as summaries. The sheet's
+  cardio rows are not imported: the watch holds the same activities without the sheet's defects
+  (D1–D3).
+- **Catalog and program seed:** written with the user from the training project's memory, the
+  current program and the references tab, through `edit_program` or an operator command, before
+  the import runs, so the import has names to map to.
+- **Parameters:** each exercise starts with ADR 0007's defaults and the rep range it is prescribed
+  in today.
+
+### 7.8 Open points for the review
+
+1. **Overrides (T1, T3).** The chat history shows the user often holding a progression the rule
+   would make ("consolidate first"). The draft records each hold as an override with its reason.
+   Alternative: a per-exercise "consolidate" flag that the rule honours. Which fits better?
+2. **Day type.** A day's `actual_type` in the diet (`strength`, `cardio`, `strength_cardio`,
+   `rest`) could be derived from the sessions stored for it instead of set by hand. Derive it, or
+   keep it manual?
+3. **Runs.** The draft does not plan runs: the watch suggests them and the backend checks the
+   cap. Should the backend plan interval or long runs onto the watch too?
+4. **Template granularity.** One template per session type, edited on the day. Enough for the
+   split with rotations, or do some types need variants (A/B)?
+5. **Tool count.** Nine tools is a guess; `confirm_mapping` and `annotate_sets` could merge into
+   `read_session`. The evaluation decides, as in increment 1.
