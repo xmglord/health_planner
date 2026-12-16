@@ -45,10 +45,16 @@ and reads them back after the session (`docs/00-phase-plan.md`, decided 2026-12-
       structured workout and schedules it for its day. After the session it reads the
       activity's sets and stores them with their origin.
    2. *Relabelled:* when a session ran without the workout, the backend reads its sets, maps
-      them to the planned exercises by order and count, and writes the names back. It writes
-      only when the counts match, and stores the sets it replaced first, because the write
-      replaces all of them.
+      them to the planned exercises by order and count, and writes the names back. Sessions
+      follow the planned order, so order is a safe key. When the counts match it writes; when
+      they do not, it shows the mapping it proposes and writes only after the user confirms it
+      in the chat. Either way it stores the sets it replaced first, because the write replaces
+      all of them.
    3. *Manual:* the sets are logged from the chat.
+
+   Sets are corrected on the watch during the session, so what syncs is final. A correction made
+   later in Garmin Connect is rare: reading an activity again is then an explicit request, which
+   shows the differences and replaces the stored sets.
 5. **How a session is written for the watch.**
    - Each exercise maps to an exact Garmin name; with no exact match, to its generic category,
      with the variation in the step's note. Never the closest other exercise.
