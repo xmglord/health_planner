@@ -337,6 +337,7 @@ Same conventions as section 3: portable SQL, `id` and `created_at` on every tabl
 | `garmin_category`, `garmin_name` | TEXT | the exact Garmin pair; `garmin_name` null means the generic category, with `name` in the step note (ADR 0008 decision 5) |
 | `garmin_aliases` | TEXT | JSON list of other pairs that map here on read: the watch's guesses and names used in the past |
 | `setup_note` | TEXT | nullable; how it is set up, printed in the step description |
+| `setup_offset_s` | INTEGER | timed exercises only; seconds the watch counts while the user gets into position, which the transition step does not remove (reviewed 2026-12-16). Default 0; the user sets it |
 | `retired_at` | TEXT | nullable; no longer prescribed, kept for history |
 
 **`ladder`**: `name`. A ladder orders the variations of one movement (ADR 0007 decision 2).
@@ -454,12 +455,18 @@ intensity is printed in bpm from these.
 | `avg_hr`, `max_hr`, `kcal` | | nullable (I4) |
 | `distance_m`, `elevation_gain_m`, `avg_cadence`, `max_cadence` | | nullable; cardio |
 | `indoor` | INTEGER | treadmill or outdoors; the watch's own value |
+| `incline_pct` | REAL | nullable; treadmill incline as the user reports it, so treadmill runs compare with each other. Speed is not stored: the user calibrates the treadmill distance on the watch, and distance and pace come from the watch |
 | `note` | TEXT | what the watch lacks: incline, flexibility work done, how it felt |
 
 **`logged_set`**: `training_session_id`, `position`, `exercise_id` (nullable while unmatched),
-`prescribed_set_id` (nullable), `set_type`, `side`, `reps`, `seconds`, its load components or,
+`prescribed_set_id` (nullable), `set_type`, `side`, `reps`, `seconds` and `watch_seconds` (for a
+timed set read from the watch, `seconds` = `watch_seconds` − the exercise's `setup_offset_s`,
+floored at 0, and the offset applied is stored with the set so the value stays reproducible),
+its load components or,
 for an imported or changed set, `load_kg` alone (T5), `load_precision` (`exact` or
-`watch_rounded`), `rir` (nullable, ADR 0007 decision 3), `origin` (T4), `garmin_set_index`,
+`watch_rounded`), `rir` (nullable, ADR 0007 decision 3; reported for every working set, in a
+compact format the chat asks for after the session, reviewed 2026-12-16), `origin` (T4),
+`garmin_set_index`,
 `note` ("feet down at rep 7 in the last set").
 
 **`garmin_snapshot`**: `garmin_activity_id`, `kind` (`read` or `replaced_before_write`),
@@ -496,7 +503,7 @@ every write (I9). Proposed, to be cut or merged by the agent evaluation as in in
 | `save_session(day, session, send_to_watch, key)` | yes | Stores the planned session; with `send_to_watch`, uploads it and schedules it for its day, replacing a workout already sent for that day |
 | `read_session(day or activity, key)` | yes | Reads the day's activities from Garmin. Strength sets are matched to the plan: when they ran the planned workout they are stored; when they did not and the counts match, they are relabelled in Garmin and stored; when the counts differ it returns the proposed mapping and stores nothing. Other activities are stored as summaries. Returns each exercise against its prescription and what the rules will do next |
 | `confirm_mapping(activity, mapping, key)` | yes | The user's answer to a proposed mapping: relabels in Garmin and stores |
-| `annotate_sets(session, notes, key)` | yes | What the watch lacks: RIR, deviations per set, the session note |
+| `annotate_sets(session, notes, key)` | yes | What the watch lacks: RIR for every working set, deviations per set, treadmill incline, the session note. Returns the working sets still missing RIR, so the chat asks only for those |
 | `log_session(day, kind, sets or summary, key)` | yes | The manual path: a session or sets the watch did not record |
 | `get_progress(exercise, from_day)` | no | An exercise's history: exposures, outcomes, stalls, overrides |
 | `edit_program(changes, key)` | yes | Exercises, ladders, implements and their loads, parameters, templates and the weekly pattern. Rarely used; one tool keeps the surface small |
