@@ -28,12 +28,15 @@ and reads them back after the session (`docs/00-phase-plan.md`, decided 2026-12-
 1. **One client for Garmin: python-garminconnect, pinned to an exact version** like every
    dependency (ADR 0006). A new version is adopted only after it has been out seven days and a
    run of the spike-5 steps passes against it. The Personal API is not used: the client reads
-   the sets directly, and one authorization path is less to keep alive.
+   the sets directly, and one authorization path is less to keep alive. This replaces the plan
+   of 2026-12-11 to read through the Personal API.
 2. **It runs inside the backend on Fly.** The tokens come from a login made for the backend
    alone, on a workstation, never a copy of another holder's. They are seeded once through a
    secret read from stdin, moved to a file on the volume (mode 0600) and the secret is removed.
    The backend never holds the Garmin password and never logs in: it only loads and refreshes
    tokens. Token contents are never logged; the access token's expiry is, with each call.
+   Garmin is called only on the user's request from the chat (plan a session, read it back,
+   relabel it); nothing polls, so every call has a reason and a 429 has few chances.
 3. **When the tokens stop working, the backend stops calling.** A failed refresh or an HTTP 401
    or 429 turns into a tool error that names the fix (log in again locally and reseed), and the
    backend makes no further Garmin call until then. Nothing retries a login.
