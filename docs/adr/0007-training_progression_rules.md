@@ -1,6 +1,6 @@
 # ADR 0007 — Training progression rules
 
-**Status:** accepted, 2026-12-11; amendment proposed 2026-12-16, in review
+**Status:** accepted, 2026-12-11; amended 2026-12-16
 
 ## Context
 
@@ -51,7 +51,7 @@ The rule sets of task 7 are adopted as written; the ids below are the research t
   or seconds, and RIR; per implement, its available loads.
 - Thresholds are convention, not evidence; changing one is a new parameter value, not a new ADR.
 
-## Amendment, 2026-12-16 (proposed, in review)
+## Amendment, 2026-12-16 (accepted)
 
 Task 4a of increment 2. The architecture review (`docs/02-architecture.md` §7.8) found two gaps.
 
