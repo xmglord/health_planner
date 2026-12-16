@@ -301,7 +301,7 @@ I9 idempotency keys, I11 the day and its cutoff). New ones:
 
 | # | Invariant | Why |
 |---|---|---|
-| T1 | Every prescribed load, repetition count, duration and variation comes from the progression rules, or from an override the user stated, recorded with its reason. The model never proposes a number of its own | rule 1; today the chat chose the next step |
+| T1 | Every prescribed load, repetition count, duration and variation comes from the progression rules (which honour the user's open holds), or from an override the user stated, recorded with its reason. The model never proposes a number of its own | rule 1; today the chat chose the next step |
 | T2 | A prescription stores the parameter set and the inputs it was computed from (the sets it read, the rule that fired), so it can be recomputed later | ADR 0007 decision 8 |
 | T3 | An override may hold or lower what the rule computed, or choose another rung or exercise; it may not raise a load by more than the rule's step bound | rule 4; ADR 0007 bounds hold by construction |
 | T4 | Every logged set has an origin: `watch_planned`, `watch_relabelled`, `manual` or `imported` | ADR 0008 decision 4 |
@@ -339,17 +339,19 @@ Same conventions as section 3: portable SQL, `id` and `created_at` on every tabl
 | `kind` | Meaning | Its loads |
 |---|---|---|
 | `fixed_set` | separate fixed loads, such as a rack of dumbbells | one row per available load |
-| `configurable` | one implement with removable parts, such as a vest with bags | one row per configuration, with its measured total |
+| `configurable` | one implement with removable parts, such as a vest with bags | one row per part (the shell, each bag), each weighed; a configuration is the list of parts worn |
 | `ordinal` | bands and other tools whose effect is an order, not a load (ADR 0007, B3) | one row per level, no kilograms |
 
 **`implement_load`**: `implement_id`, `label` ("two small bags"), `load` (in the implement's
 unit; null for `ordinal`), `level` (order within the implement), `measured` (1 when weighed, 0
-when taken from a label: the chat history shows a vest's real weight differing from its nominal
-one), `retired_at`. The next load of ADR 0007 decision 1 is the next `level` up; its size against
-10% of the current load decides between load and repetition progression.
+when taken from the label: a vest's real weight differed from its nominal one in the chat
+history, while dumbbells are used at their printed weight; reviewed 2026-12-16), `retired_at`.
+For a `fixed_set` the next load of ADR 0007 decision 1 is the next `level` up; for a
+`configurable` it is the next heavier combination of parts. Its size against 10% of the current
+load decides between load and repetition progression.
 
 A set's load is a list of **load components**, each an `implement_load` and a count (two
-dumbbells of a pair, one vest configuration). The total in kilograms is computed on read (I1);
+dumbbells of a pair, the vest shell and two bags). The total in kilograms is computed on read (I1);
 the components are what the step description shows.
 
 **`progression_params`**: the parameters of ADR 0007 for one exercise, effective-dated like
@@ -357,6 +359,14 @@ target sets: `exercise_id`, `effective_from`, `rule` (`double_progression`, `lad
 `r_min`, `r_max` (repetitions or seconds), `p` (load step, 0.02–0.10), `sessions_to_advance`
 (2), `revert_margin` (2), `stall_exposures` (3), `working_sets`, `reason`. A prescription
 references the row it used (T2).
+
+**`progression_hold`** (reviewed with the user 2026-12-16): `exercise_id`, `from_day`, `reason`,
+`released_on` (nullable). The user decides after a hard session to stay where they are, and only
+after several sessions decides the exercise is consolidated. While a hold is open, the rule
+prescribes the same values with outcome `hold`, and those exposures count neither toward a stall
+(ADR 0007 decision 4) nor toward the consecutive sessions needed to advance; the rule resumes on
+release from the last values. A one-off change on a single day stays a prescription override
+(T1, T3).
 
 #### Program
 
@@ -478,9 +488,10 @@ same.
 
 ### 7.8 Open points for the review
 
-1. **Overrides (T1, T3).** The chat history shows the user often holding a progression the rule
-   would make ("consolidate first"). The draft records each hold as an override with its reason.
-   Alternative: a per-exercise "consolidate" flag that the rule honours. Which fits better?
+1. ~~**Overrides (T1, T3).**~~ Resolved 2026-12-16: a hold is set after a session and lasts
+   until the user releases it (`progression_hold`); one-day changes stay overrides. Ladders are
+   the usual case; a variation chosen outside its ladder is an override. Vest parts are weighed,
+   dumbbells taken from their label.
 2. **Day type.** A day's `actual_type` in the diet (`strength`, `cardio`, `strength_cardio`,
    `rest`) could be derived from the sessions stored for it instead of set by hand. Derive it, or
    keep it manual?
