@@ -731,6 +731,35 @@ read in Europe PMC (abstract, or full text where noted); a rule without a source
 Climbing and flexibility: nothing found that defines a progression rule; they are logged without
 one.
 
+### Running, researched 2026-12-16 (increment 2, task 4a)
+
+Increment 2 plans runs onto the watch (architecture §7, decided 2026-12-16), so R1 alone is not
+enough: each run type needs a duration, an intensity and a progression. Read in Europe PMC
+(abstracts; full text not available for these).
+
+| Id | Rule, as code | Source | Evidence |
+|---|---|---|---|
+| R2 | **Intensity from the user's own zones, in bpm.** Every target is printed in bpm from the heart-rate settings on the watch; the easy cap is the top of zone 2. Fixed percentages of maximal heart rate misplace the individual thresholds, so a threshold measured in a test replaces them when one exists | Jamnick et al., 2020 (review: fixed % of maximal anchors "has little merit for eliciting distinct" intensity domains); MacIntosh et al., 2021 (same point; thresholds move with training, so reassess); Nuuttila et al., 2025 (165 recreational runners: fixed anchors estimate the lactate thresholds with sizeable error, best from speed) | Reviews and one cross-sectional study against the convention; the zones themselves are **convention** |
+| R3 | **Most running is easy.** At most 2 runs a week above zone 2; the rest at or under the easy cap. No strict polarized split is enforced | Seiler and Kjerland, 2006 (elite juniors: ~75% of sessions under the first threshold, observational); Silva Oliveira et al., 2024 (meta-analysis, 17 studies: polarized better for VO2peak, mainly in highly trained athletes, equal for time trials); Rosenblat et al., 2025 (network meta-analysis of individual data: recreational athletes may gain more from a pyramidal distribution) | Observational and meta-analyses; the number of hard runs is **convention** |
+| R4 | **Easy runs progress by duration:** +5 min when every easy run of the last week stayed under the cap for its main part, up to a configured maximum; otherwise hold | — | **Convention**, bounded by R1 |
+| R5 | **Long run progresses by distance** toward a configured target distance, each one at most 1.10 × the longest run of the last 30 days (R1), then holds there; pace work comes after the target, as the user plans it | Frandsen et al., 2025 (R1) | Large cohort for the bound; the order **convention** |
+| R6 | **Intervals:** 4 × 4 min at 90–95% of maximal heart rate with 3 min of active recovery at about 70%, after a warm-up. Progress by one repeat when every repeat reached the target band and the recovery came back under its bound, up to 6; then hold | Helgerud et al., 2007 (RCT, 40 moderately trained men: 4 × 4 improved VO2max more than the same work at 70% or 85% of maximal heart rate) | One RCT for the session; progression **convention** |
+| R7 | **Weekly distance:** no week more than 30% above the one before | Nielsen et al., 2014 (874 novice runners: more than 30% over two weeks raised distance-related injuries, HR 1.59, 95% CI 0.96–2.66; exploratory) | One cohort, not significant; **convention** that leans on it |
+| R8 | **Stop criteria are numbers:** above the easy cap, slow down or walk until 8 bpm under it; in intervals, end the session's remaining repeats when a recovery does not come back under its bound | — | **Convention**; the user asked for objective criteria |
+
+Reading: the evidence fixes the shape (mostly easy, a little hard, intervals near maximal heart
+rate, bounded jumps in distance) and leaves the thresholds to convention, as for strength. The
+weakest link is the zones: they come from fixed percentages until a threshold test exists.
+
+Sources: [Jamnick et al., 2020](https://europepmc.org/article/MED/32729096),
+[MacIntosh et al., 2021](https://europepmc.org/article/MED/34630133),
+[Nuuttila et al., 2025](https://europepmc.org/article/MED/40088270),
+[Seiler and Kjerland, 2006](https://europepmc.org/article/MED/16430681),
+[Silva Oliveira et al., 2024](https://europepmc.org/article/MED/38717713),
+[Rosenblat et al., 2025](https://europepmc.org/article/MED/39888556),
+[Helgerud et al., 2007](https://europepmc.org/article/MED/17414804),
+[Nielsen et al., 2014](https://europepmc.org/article/MED/25155475).
+
 ### Reading
 
 - The evidence fixes the shape (progress repetitions within a range, then load or variation;

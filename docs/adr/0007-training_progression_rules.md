@@ -1,6 +1,6 @@
 # ADR 0007 — Training progression rules
 
-**Status:** accepted, 2026-12-11
+**Status:** accepted, 2026-12-11; amendment proposed 2026-12-16, in review
 
 ## Context
 
@@ -50,3 +50,17 @@ The rule sets of task 7 are adopted as written; the ids below are the research t
 - The schema of increment 2 needs, per set: exercise or variation, set type, load, repetitions
   or seconds, and RIR; per implement, its available loads.
 - Thresholds are convention, not evidence; changing one is a new parameter value, not a new ADR.
+
+## Amendment, 2026-12-16 (proposed, in review)
+
+Task 4a of increment 2. The architecture review (`docs/02-architecture.md` §7.8) found two gaps.
+
+1. **Running** (replaces decision 6). Runs are planned, not only capped, by the rules R1–R8 of
+   task 7's running section: intensities in bpm from the user's heart-rate zones, at most two runs
+   a week above zone 2, easy runs progressing by duration, the long run by distance under the
+   1.10 × cap, intervals as 4 × 4 progressing by repeats, no week more than 30% above the one
+   before, and stop criteria as numbers. Every threshold is a per-run-type parameter stored with
+   the prescription (decision 8).
+2. **Drop sets** (changes decision 5). Mechanical drop sets are the user's main overload tool, so
+   each segment progresses by its own repetitions under decisions 1 and 2, as if it were its own
+   exercise in the same session. Max tests stay out of the progression measure.
