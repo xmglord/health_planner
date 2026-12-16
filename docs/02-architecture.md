@@ -1,7 +1,7 @@
 # Architecture
 
 **Status:** sections 1–6 accepted 2026-11-18, after review of the open points (section 6); section
-7 (increment 2) reviewed 2026-12-16. Sections 1–6 cover Phase 2 decisions 5 (domain model
+7 (increment 2) accepted 2026-12-16. Sections 1–6 cover Phase 2 decisions 5 (domain model
 and schema), 6 (MCP tool surface) and 7 (target estimation) for **increment 1: diet over MCP**.
 Decisions 1–4 are ADRs 0002–0005; this document builds on them and does not repeat them.
 
@@ -254,7 +254,7 @@ The user chooses the rate and the day-type offsets; the code computes everything
 
 ## 7. Increment 2: training
 
-**Status:** reviewed with the user in four parts on 2026-12-16 (task 4 of increment 2 in
+**Status:** accepted 2026-12-16, after review with the user in four parts (task 4 of increment 2 in
 `docs/00-phase-plan.md`). Builds on ADR 0007 (progression rules) and ADR 0008 (Garmin) and does
 not repeat them. Sections 1–5 stay as they are: training adds tables, tools and one adapter.
 
