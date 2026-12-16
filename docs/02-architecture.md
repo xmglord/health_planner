@@ -267,14 +267,20 @@ task 9) and the decisions of 2026-12-14 and 2026-12-16.
 - **In:** strength, planned onto the watch and read back set by set; running, planned onto the
   watch as structured workouts (easy zone 2 runs, the long run, intervals; decided 2026-12-16)
   and read back as a summary, under the cap of ADR 0007 decision 6; and every other activity the
-  watch records (walks, climbing, rowing), read back as a summary.
+  watch records (walks, hikes, climbing, rowing), read back as a summary. Commute walks are
+  stored but are not training: they count toward neither the day type nor the run cap.
 - **Out:** flexibility and mobility, which the watch does not measure; they stay a free-text note
   on the session. The old free-text strength log is not imported (decided 2026-12-14).
 - **How the user works today, and what the design keeps:** sessions follow a weekly split of
   session types, each with a stable list of exercises, but every session is assembled on its day,
-  with small changes most days and large ones on some (rain, travel, an injury, new equipment).
-  The prescription is read before starting, with the notes first; the report after it is "done
-  as prescribed" for most exercises and a short deviation for the rest.
+  with small changes most days and large ones on some: an outdoor station unusable in the rain,
+  a trip without some implements, an illness, a sore joint. One day often holds a strength part
+  and a run. The prescription is read before starting, with the notes first, each change against
+  the last session marked next to its exercise, and stop criteria stated objectively (a heart
+  rate in bpm, a technique breakdown), never as "if you can hold it". The report after it is
+  "done as prescribed" for most exercises and a short deviation for the rest. Skill practice
+  (balance holds) is logged as attempts with their seconds. (Measured on the training chat export
+  of 2026-12-16 and the training project's memory.)
 
 ### 7.2 Shape
 
@@ -342,6 +348,11 @@ Same conventions as section 3: portable SQL, `id` and `created_at` on every tabl
 | `fixed_set` | separate fixed loads, such as a rack of dumbbells | one row per available load |
 | `configurable` | one implement with removable parts, such as a vest with bags | one row per part (the shell, each bag), each weighed; a configuration is the list of parts worn |
 | `ordinal` | bands and other tools whose effect is an order, not a load (ADR 0007, B3) | one row per level, no kilograms |
+| `equipment` | what an exercise needs but adds no load: rings, a bench, a box, a treadmill | none |
+
+**`exercise_equipment`**: `exercise_id`, `implement_id`: what an exercise cannot be done without.
+On a day when the user says some implement is unavailable (rain on an outdoor station, a trip),
+`propose_session` marks the exercises that need it, and the user picks substitutes.
 
 **`implement_load`**: `implement_id`, `label` ("two small bags"), `load` (in the implement's
 unit; null for `ordinal`), `level` (order within the implement), `measured` (1 when weighed, 0
@@ -383,7 +394,9 @@ order and grouping, never numbers. Numbers come from the rules on the day.
 
 #### Plan
 
-**`planned_session`**: `day`, `session_type_id` (nullable for a one-off), `status` (`draft`,
+**`planned_session`**: one part of a day's training, sent to the watch as one workout. A day can
+hold several, such as a strength part and a run. `day`, `kind` (`strength` or `run`),
+`position` (order in the day), `session_type_id` (nullable for a one-off), `status` (`draft`,
 `saved`, `on_watch`, `done`, `skipped`), `notes_before` (what the user reads before starting:
 the changes of the day and reminders), `garmin_workout_id` and `scheduled_on` (nullable),
 `removed_at`.
@@ -394,7 +407,7 @@ the changes of the day and reminders), `garmin_workout_id` and `scheduled_on` (n
 |---|---|---|
 | `planned_session_id`, `position` | INTEGER | the order the user does them in |
 | `exercise_id` | INTEGER | the rung of the day, for a ladder |
-| `set_type` | TEXT | `working`, `drop`, `max_test`, `warmup` (ADR 0007 decision 5) |
+| `set_type` | TEXT | `working`, `drop`, `max_test`, `warmup` (ADR 0007 decision 5), and `skill`: practice attempts, prescribed as a number of attempts and logged with each attempt's seconds, with no progression rule |
 | `params_id` | INTEGER | the `progression_params` row used (T2) |
 | `rule_outcome` | TEXT | `progress_reps`, `progress_load`, `advance`, `hold`, `revert`, `step_back`, `deload`, `first_time`, `none` |
 | `rule_inputs` | TEXT | JSON: the exposures read and the values the rule saw |
@@ -407,6 +420,17 @@ the changes of the day and reminders), `garmin_workout_id` and `scheduled_on` (n
 These rows are what the watch workout is built from and what set matching pairs against, so a
 unilateral exercise has two per round and a drop set one per segment (ADR 0008 decision 5).
 
+**`run_prescription`**: the run of a `planned_session` of kind `run`. `run_type` (`easy`,
+`long`, `intervals`, and others as the running rules define them), `warmup_s`, `cooldown_s`,
+`main` (JSON: a duration or a distance, or the interval structure: repeats, work, recovery),
+`intensity` (an upper heart rate in bpm for easy runs, a zone or pace range for intervals),
+`stop_criteria` (text built from the numbers, such as "above 150 bpm, slow down until 140"),
+`surface` (`treadmill` or `outdoor`), the rule inputs and outcome as for strength (T2).
+
+**`hr_zones`**: the user's heart-rate settings, effective-dated: `max_hr`, `resting_hr`,
+`lthr`, `method` (as set on the watch) and the zone bounds in bpm derived from them. Every run
+intensity is printed in bpm from these.
+
 #### Log
 
 **`training_session`**: one activity done.
@@ -414,7 +438,8 @@ unilateral exercise has two per round and a drop set one per segment (ADR 0008 d
 | Column | Type | Notes |
 |---|---|---|
 | `day` | TEXT | by T8 |
-| `kind` | TEXT | `strength`, `run`, `walk`, `climb`, `row`, `other` |
+| `kind` | TEXT | `strength`, `run`, `walk`, `hike`, `climb`, `row`, `other` |
+| `counts_as_training` | INTEGER | 0 for commute walks; set by kind, editable per session |
 | `planned_session_id` | INTEGER | nullable |
 | `garmin_activity_id` | INTEGER | nullable, unique (T6) |
 | `source` | TEXT | `garmin` or `manual` |
@@ -508,5 +533,13 @@ same.
    zones, read from Garmin or set once.
 4. **Template granularity.** One template per session type, edited on the day. Enough for the
    split with rotations, or do some types need variants (A/B)?
+6. **Drop sets.** The training project names mechanical drop sets as the main overload tool,
+   while ADR 0007 decision 5 keeps drop sets out of the progression measure. Then nothing
+   progresses an exercise done only as a drop set. Options: progress each segment by its own
+   reps with decision 1 or 2, or progress the exercise by its straight sets and treat the drop
+   as a finisher that follows them.
+7. **Temporary restrictions.** Planned periods when a body region must not be loaded (an injury,
+   a healing area). Tag exercises with the regions they load and have `propose_session` leave
+   out or mark the ones a restriction covers, or keep it to the chat's judgement as today?
 5. **Tool count.** Nine tools is a guess; `confirm_mapping` and `annotate_sets` could merge into
    `read_session`. The evaluation decides, as in increment 1.
