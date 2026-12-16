@@ -917,6 +917,8 @@ Sources: [Play target API](https://developer.android.com/google/play/requirement
 5. **Energy density of weight change**: 7,700 kcal/kg for now (`docs/02-architecture.md` §5,
    2026-11-18), recorded with every target set and revisited with data. The TDEE level it implies
    runs above the diet agent's figure; that stays an open assumption.
-6. **Does increment 3 still need a phone client?** The watch logs sets offline when it runs a
-   structured workout (task 9, watch spikes). What a phone would add is decided before
-   increment 3 starts.
+6. **What does the phone client of increment 3 cover?** ADR 0001 gives it two jobs: offline
+   set-by-set logging and charts. The watch now covers the first when it runs a structured
+   workout (task 9, watch spikes), so logging may shrink to what the watch misses (RIR, notes,
+   weigh-ins, meals without the chat). Charts and statistics still need it. The scope is decided
+   before increment 3 starts (corrected 2026-12-16: the question had dropped the charts).
