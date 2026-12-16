@@ -1,7 +1,7 @@
 # Architecture
 
 **Status:** sections 1–6 accepted 2026-11-18, after review of the open points (section 6); section
-7 (increment 2) in draft since 2026-12-16. Sections 1–6 cover Phase 2 decisions 5 (domain model
+7 (increment 2) reviewed 2026-12-16. Sections 1–6 cover Phase 2 decisions 5 (domain model
 and schema), 6 (MCP tool surface) and 7 (target estimation) for **increment 1: diet over MCP**.
 Decisions 1–4 are ADRs 0002–0005; this document builds on them and does not repeat them.
 
@@ -254,7 +254,7 @@ The user chooses the rate and the day-type offsets; the code computes everything
 
 ## 7. Increment 2: training
 
-**Status:** draft, 2026-12-16, for review with the user (task 4 of increment 2 in
+**Status:** reviewed with the user in four parts on 2026-12-16 (task 4 of increment 2 in
 `docs/00-phase-plan.md`). Builds on ADR 0007 (progression rules) and ADR 0008 (Garmin) and does
 not repeat them. Sections 1–5 stay as they are: training adds tables, tools and one adapter.
 
@@ -510,7 +510,9 @@ every write (I9). Proposed, to be cut or merged by the agent evaluation as in in
 
 Nine tools, next to increment 1's seventeen. Whether training lives in the diet's chat or in its
 own claude.ai project is a client setting, not an architecture decision: the connector is the
-same.
+same. Training starts in its own project with the connector on (reviewed 2026-12-16); with the
+day type derived, nothing is copied between the two chats any more. Merging them into one is
+left to real use and the agent evaluation.
 
 ### 7.7 Import
 
@@ -518,12 +520,14 @@ same.
   through the adapter. Exercises map through `garmin_name` and `garmin_aliases`; sets that map to
   nothing are listed for the user, as the diet import listed its defects. Loads are
   `watch_rounded`; the origin is `imported`. The snapshot of each activity is kept (7.4).
-- **Other activities:** the watch's history of runs, walks and climbs as summaries. The sheet's
+- **Other activities:** the watch's history of runs, walks, hikes and climbs as summaries, from
+  the start of the user's current training plan (reviewed 2026-12-16). The sheet's
   cardio rows are not imported: the watch holds the same activities without the sheet's defects
   (D1–D3).
-- **Catalog and program seed:** written with the user from the training project's memory, the
-  current program and the references tab, through `edit_program` or an operator command, before
-  the import runs, so the import has names to map to.
+- **Catalog and program seed:** drafted from the training project's memory, the training chat
+  and the sets on the watch, kept in the private data repository, reviewed with the user in parts
+  (agreed 2026-12-16), and loaded through an operator command before the import runs, so the
+  import has names to map to.
 - **Parameters:** each exercise starts with ADR 0007's defaults and the rep range it is prescribed
   in today.
 
