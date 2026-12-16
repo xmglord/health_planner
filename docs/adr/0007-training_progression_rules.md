@@ -61,6 +61,9 @@ Task 4a of increment 2. The architecture review (`docs/02-architecture.md` §7.8
    1.10 × cap, intervals as 4 × 4 progressing by repeats, no week more than 30% above the one
    before, and stop criteria as numbers. Every threshold is a per-run-type parameter stored with
    the prescription (decision 8).
+   Intervals keep the source's intensity and recovery (90–95% of HRmax, 3 min of active
+   recovery at about 70%) rather than a lighter variant: decided by the user on 2026-12-16, on the
+   standing rule that a recommendation with evidence wins over the current habit.
 2. **Drop sets** (changes decision 5). Mechanical drop sets are the user's main overload tool, so
    each segment progresses by its own repetitions under decisions 1 and 2, as if it were its own
    exercise in the same session. Max tests stay out of the progression measure.
