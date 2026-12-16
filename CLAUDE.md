@@ -96,6 +96,9 @@ mensaje de commit:
   tokens de un login propio; sin API Personal; se llama a Garmin solo a pedido desde el chat.
   Caminos: planeada → re-etiquetada (confirmada en el chat si los conteos no cuadran) → manual.
   El backend es el registro; Garmin, un espejo.
+- **Arquitectura del incremento 2 (2026-12-16):** sección 7 de `docs/02-architecture.md`. Antes de
+  los requerimientos faltan la enmienda al ADR 0007 (reglas de carrera y drop sets por tramo, tarea
+  4a) y el spike 6 (carrera estructurada en el reloj, tarea 4b).
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 
