@@ -1,4 +1,7 @@
-# Requirements — increment 1: diet over MCP
+# Requirements
+
+Sections 1–7 are increment 1, diet over MCP. Section 8 is increment 2, training over MCP: strength
+in draft, running pending spike 6.
 
 **Status:** complete (Phase 3). Sections 1–7 are tasks 1–7 of `docs/00-phase-plan.md`, all
 reviewed with the user on 2026-11-19 and 2026-11-20.
@@ -1265,3 +1268,170 @@ are part of the definition, exercised by the real code.
 1. **Real-use period:** 14 consecutive days (D12), enough to see repeated errors without
    delaying increment 2; a full estimator window of 28 days belongs to `propose_targets`.
 2. **A failed check:** fixed, and the period extended by the days affected, not restarted.
+
+---
+
+## 8. Increment 2: training over MCP (draft)
+
+**Status:** draft of 2026-12-24, not reviewed. Strength only; runs join after spike 6 (phase plan,
+task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and architecture §7. Where those
+left a case open, the draft picks an answer and lists it in 8.9, to be decided by the user.
+Section 3's rules for vectors and implementations (R3.1–R3.4) apply unchanged.
+
+### 8.1 Scenarios
+
+Invented sessions that keep the shape of real ones (architecture §7.1).
+
+| # | What happens | Tools | Required result |
+|---|---|---|---|
+| T1 | "What do I train today?", then "send it" | `get_training_day`, `propose_session`, `save_session` | Each exercise with its sets, its load by parts and what changed since its last session. Nothing is stored before the user accepts. The workout is on the watch for its day |
+| T2 | The planned workout was run; "done, last squat set was hard" | `read_session`, `annotate_sets` | Every set stored with the plan's exact load, the differences listed, RIR asked only for the working sets that lack it, and what the rules will do next |
+| T3 | The session was run without the workout, with one set more and one exercise swapped | `read_session`, `confirm_mapping` | A proposed mapping with its missing and extra sets. Nothing is stored or renamed until the user confirms; the replaced sets are kept first (T7) |
+| T4 | "No rings today, and my wrist hurts" | `propose_session` with changes | Exercises that need the implement or load the region are marked, not removed. The user picks; each substitution keeps its reason |
+| T5 | A return after days off, lighter on purpose | `save_session` with an override, `read_session` | The session counts as a one-off: the next prescription starts from the last regular one |
+| T6 | Garmin refuses the call | `save_session`, `log_session` | The plan is stored and shown, the error names the fix, nothing retries a login, and the sets can be logged by hand |
+
+### 8.2 Loads
+
+- **R8.1** A load names the parts worn or held; its kilograms are computed, in the implement's own
+  unit (1 lb = 0.45359237 kg), and the watch gets them rounded half up to 0.5 kg. A part or an
+  implement the exercise does not have is `invalid_argument`.
+- **R8.2** The next load is the heaviest available one within the step `p` (2–10%, else
+  `out_of_range`). When none fits, it is the first one up. No implement gets lighter on the way.
+- **R8.3** A step above 10% of the load is **large**. The first load on a bodyweight exercise is
+  not: there is nothing to compare it with.
+- **R8.4** A lighter load (a deload, or half a load carried to a harder variation) is the heaviest
+  available at or under the share asked, with no implement heavier. With none, a deload keeps the
+  same load, and a load carried to a harder variation is dropped.
+
+### 8.3 Progression
+
+- **R8.5** Without history, an exercise starts at `r_min` with the load the user names
+  (`first_time`).
+- **R8.6** A set under the top of the range is asked for one step more than it did, inside the
+  range. A step is 1 repetition or 5 seconds. The weaker side of a unilateral round is its value.
+  A set left undone, or done lighter than the session's load, falls short, and takes the lowest of
+  the other targets.
+- **R8.7** With every working set at `r_max` the load rises (`progress_load`) and the sets restart
+  at `r_min`. Before a large step, every set must first reach `r_max` plus `jump_margin` steps (2),
+  the "one to two repetitions over" of rule L1.
+- **R8.8** On a ladder, load comes before the next variation. With no load left, two regular
+  sessions in a row at `r_max` advance to the next variation at its `r_min`, carrying half the
+  load, or none when the variation is flagged `big_jump`. With no load and no variation left the
+  result is `hold`, flagged `exhausted`: the rules never invent a next step.
+- **R8.9** The first session after a harder variation or a large step reverts when the mean of its
+  sets is under `r_min` minus `revert_margin` steps (2): back to the values before, at `r_max`.
+- **R8.10** On a ladder, two regular sessions in a row with a mean under `r_min` step back one
+  variation.
+- **R8.11** A stall is three regular sessions in which none beats the first, comparing variation,
+  then load, then total repetitions. It gives a deload: half the sets rounded up, the repetitions
+  of the last session, 10% less load. It lasts seven days from its first session; then training
+  resumes from the session before it, and the stall count starts afresh.
+- **R8.12** While the user holds an exercise, the last prescription repeats. Held sessions count
+  neither toward advancing nor toward a stall. One-off changes and deloads are never the starting
+  point.
+- **R8.13** Each segment of a drop set follows its own repetitions. The load and the number of
+  sets are shared, so they change only when every segment asks for the same change; until then a
+  segment that asked holds, flagged `waits_for_segments`.
+
+### 8.4 The watch workout
+
+- **R8.14** Exercises go in straight sets with an open rest after each; equal rounds in a row are
+  one repeat. A side is its own set. The segments of a drop set have no rest between them. A timed
+  hold follows a 5-second transition, and a skill attempt ends on the lap button.
+- **R8.15** Each step uses the exact Garmin name, the weighted one when it carries load, or the
+  generic category with the exercise's name in the note. The note then says the segment, the side,
+  the load by parts, the tempo and the setup, in the user's language.
+
+### 8.5 Reading the watch
+
+- **R8.16** With equal counts, sets pair by order. A set takes the planned set's exact load when
+  the watch shows that load rounded; otherwise it keeps the watch's, marked `watch_rounded`.
+  Every difference in repetitions, seconds or load is listed. Timed sets lose the exercise's setup
+  offset, never below zero.
+- **R8.17** With unequal counts the result is a proposal, with its missing and extra sets, and
+  nothing is stored. The proposal never pairs a set with an exercise whose name contradicts it.
+- **R8.18** Only a name given by a person or by the planned workout counts as a name. The watch's
+  guesses are never evidence of what was done, and neither is the resemblance of a set's count,
+  time or load to another exercise: what is not known is asked.
+
+### 8.6 Tool contracts
+
+Conventions of §2.1 hold: a `Key` on every write, the closed error codes, the recomputed state in
+every write's result. New types: `Load` (`{implement: [part]}`), `Prescription` (R8.5–R8.13's
+output with its rule inputs, T2) and `TrainingDay` (planned sessions, sessions done, open holds
+and restrictions, exercises flagged `exhausted`).
+
+| Tool | Input | Result |
+|---|---|---|
+| `get_training_day` | `day?` | `TrainingDay` |
+| `propose_session` | `day?`, `session_type?`, `unavailable: [implement]`, `changes: [{exercise, action: drop\|add\|replace\|hold\|override, value?, reason}]` | The session as the user will read it, each exercise with its outcome and its change since last time, and the marks of T4. Writes nothing |
+| `save_session` | `day`, `proposal_id`, `send_to_watch`, `key` | `TrainingDay`. A failed upload is the warning `garmin_unavailable` with the fix; the plan is stored anyway |
+| `read_session` | `day?` or `activity_id`, `key` | The matching of 8.5 and each exercise's next outcome |
+| `confirm_mapping` | `activity_id`, `mapping: [{read, planned?, exercise?}]`, `discard: [read]`, `key` | As `read_session`, stored |
+| `annotate_sets` | `session_id`, `sets: [{set_id, rir?, reps?, load?, note?}]`, `note?`, `key` | The working sets still without RIR |
+| `log_session` | `day`, `kind`, `sets` or `summary`, `key` | `TrainingDay` |
+| `get_progress` | `exercise`, `from_day?` | Sessions, outcomes, stalls and overrides |
+| `edit_program` | `changes`, `key` | The changed rows |
+
+- **R8.19** The model never sends a prescription's numbers: `save_session` takes the identifier of
+  a proposal the server computed, so what is stored is what the rules gave (T1).
+- **R8.20** An override may lower or hold what the rule gave, or change the exercise. Raising a
+  load past the rule's next step is `out_of_range` (T3).
+- **R8.21** New codes: the error `mapping_required` (a write that needs `confirm_mapping` first)
+  and the warnings `garmin_unavailable` and `region_restricted`.
+
+### 8.7 Import
+
+- **R8.22** The import reads every strength activity since the first structured sets, once, keeps
+  its snapshot, and maps sets through exact names and aliases. It is a dry run with a report
+  first, as in §4; sets without a name are listed for the user, never guessed (R8.18).
+- **R8.23** Imported loads are `watch_rounded`. Where a load equals exactly one available
+  combination rounded, the report proposes it; the user confirms by exercise, not by set.
+
+### 8.8 Evaluation and definition of done
+
+- **R8.24** A small agent evaluation: about 40 turns over T1–T6 on the runner of §6, with its
+  thresholds. A turn where the model writes a load or a repetition count that no tool gave fails.
+- **R8.25** Done means: the strength suites pass in every implementation; a planned session goes
+  to the watch and back end to end; the import's report is reviewed; the restore test covers the
+  new tables; and four weeks of real use with every strength session read back and none logged
+  twice.
+
+### 8.9 Decided by the draft, to be reviewed
+
+1. **When a large step is taken (R8.7).** ADR 0007 says repetitions only while the next step is
+   above 10%, and also that the range restarts "after the jump", without saying when the jump
+   comes. The draft takes it at `r_max` + 2. It needs an amendment, because the ADR's consequence
+   "no load step above 10%" stops being true.
+2. **What the 10% is measured against.** The ADR uses the added load. For a bodyweight exercise
+   that makes almost every step large: 3 kg more on a 3 kg vest is 100%, but a few percent of what
+   the body moves with it. The draft follows the ADR; measuring against body plus load is the
+   recommended change.
+3. **"Falls short" is the mean of the sets (R8.9, R8.10)**, so one bad last set does not undo a
+   variation.
+4. **A deload covers the exercise that stalled**, not the whole week's training.
+5. **Relabelling always asks.** ADR 0008 decision 4 writes the names back when the counts match.
+   Equal counts do not prove the same exercises were done; the recommended change is to show the
+   mapping and wait for a yes whenever the planned workout was not run.
+
+### 8.10 Findings for the architecture
+
+- `exercise` needs `garmin_weighted_name`, `big_jump` and its loading slots (implement and count);
+  `progression_params` needs `jump_margin`.
+- A past session needs its kind (`regular`, `hold`, `override`, `deload`): the rules read it.
+- `propose_session` has to keep its proposal for `save_session` (R8.19): a short-lived row, or a
+  recomputation checked by hash.
+
+### 8.11 Coverage of the strength vectors
+
+| Suite | Covers |
+|---|---|
+| `training_loads` | Totals in both units, the watch's rounding, steps within, above and far above `p`, two implements, the top, lighter loads, refusals |
+| `training_progression` | Every outcome and flag of 8.3, unilateral and undone sets, holds, one-offs, the deload week and after, drop sets, refusals |
+| `training_session` | Every step shape of 8.4 |
+| `training_matching` | Exact and changed loads, the offset, a name conflict, and proposals with missing and extra sets |
+
+Beyond the vectors, the reference and the Python implementation were compared on about 245,000
+random histories and matchings (2026-12-24), with no difference; the comparison found the held
+session with no valid set, now a case.

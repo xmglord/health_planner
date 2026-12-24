@@ -3,8 +3,8 @@
 Working document. Records where the project stands so the state is recoverable from the repository
 instead of re-derived. Closed decisions live in `CLAUDE.md` and `docs/adr/`, not here.
 
-**Last updated:** 2026-12-14 — Phase 4: increment 1, diet over MCP, is done; increment 2, training
-over MCP, started with its research and the Garmin spike.
+**Last updated:** 2026-12-24 — Phase 4: increment 1, diet over MCP, is done; increment 2, training
+over MCP, has its strength rules in code and its requirements in draft.
 
 ---
 
@@ -124,7 +124,7 @@ an ADR, architecture, requirements, then vertical slices. Decided by the user on
 | 4 | **Architecture** of increment 2 (`docs/02-architecture.md`): exercise catalog with its Garmin mapping, variation ladders, implements and their loads, prescriptions with their parameters, planned sessions, logged sets with their origin; invariants; MCP tools; the import | 3 | ✅ 2026-12-16: section 7, reviewed with the user in four parts and approved; tool count left to the agent evaluation |
 | 4a | **ADR 0007 amendment**: running rules with sources (easy, long and interval runs: duration, intensity in bpm, progression, under the 1.10 × cap) and drop-set segments progressing by their own repetitions | 4 | ✅ 2026-12-16: running rules R2–R8 in `docs/01-research.md` task 7; amendment accepted by the user, intervals as the source's protocol |
 | 4b | **Spike 6**: a structured running workout with heart-rate targets uploaded and scheduled through the client, run on the watch and read back | 3 | ▶️ 2026-12-16: `spikes/garmin_run/`; upload, readback, schedule and delete of runs with bpm targets passed; the run on the watch is pending |
-| 5 | **Requirements** of increment 2 (`docs/03-requirements.md`): scenarios, tool contracts, ADR 0007 test vectors, import, a small agent evaluation, definition of done with real use | 4, 4a, 4b, approved by the user | pending |
+| 5 | **Requirements** of increment 2 (`docs/03-requirements.md`): scenarios, tool contracts, ADR 0007 test vectors, import, a small agent evaluation, definition of done with real use | 4, 4a, 4b, approved by the user | ▶️ 2026-12-24: strength in draft (§8), with vectors, reference and Python domain code; five points to decide in §8.9. The user approved starting strength before spike 6, which it does not depend on. Runs pending 4b |
 | 6 | **Slices**, defined when 5 closes; the first is a walking skeleton for one exercise end to end | 5 | pending |
 
 ### Phase 3 gate summary (2026-11-20)
