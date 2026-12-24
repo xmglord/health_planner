@@ -17,7 +17,7 @@ from health_planner.domain.errors import DomainError
 from health_planner.domain.units import Quantity, round_half_up
 from health_planner.service.day_view import resolve_product, to_product
 from health_planner.service.intake import current_product
-from health_planner.service.plan import pending_lines
+from health_planner.service.plan import amount, pending_lines
 from health_planner.service.writes import inserted_id, notice, stock
 
 MAX_LIST_DAYS = 31
@@ -213,10 +213,8 @@ def get_shopping_list(
                 continue  # placeholders carry no numbers
             product = resolve_product(conn, line.product_id)
             products[product.id] = product
-            amount = rules.as_stock(
-                to_product(product).conversions, Quantity(line.quantity, line.unit, None)
-            )
-            needed[product.id] = needed.get(product.id, 0.0) + amount
+            need = rules.as_stock(to_product(product).conversions, amount(line))
+            needed[product.id] = needed.get(product.id, 0.0) + need
         day += timedelta(days=1)
     rows = rules.shopping_list(
         needed,

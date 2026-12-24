@@ -87,6 +87,14 @@ def _subtotal(items: list[Item]) -> dict[str, float | None]:
     return {n: totals[n].value for n in SUBTOTAL_NUTRIENTS}
 
 
+def planned_quantity(line: sa.Row[Any]) -> float | None:
+    """The plan as it stands: what an adjustment left, else what was first planned."""
+    value: float | None = (
+        line.quantity if line.adjusted_quantity is None else line.adjusted_quantity
+    )
+    return value
+
+
 def day_view(conn: sa.Connection, day: date) -> models.DayView:
     day_row = conn.execute(sa.select(t.day).where(t.day.c.date == day)).one_or_none()
     planned = day_row.planned_type if day_row else None
@@ -152,11 +160,12 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
     ).all()
     planned_items: dict[str, list[Item]] = defaultdict(list)
     for p in plan_rows:
+        quantity = planned_quantity(p)
         line_values: dict[str, float | None] | None = None
-        if p.product_id is not None and p.quantity is not None and p.unit is not None:
+        if p.product_id is not None and quantity is not None and p.unit is not None:
             planned_item = ProductItem(
                 to_product(resolve_product(conn, p.product_id)),
-                Quantity(p.quantity, p.unit, None),
+                Quantity(quantity, p.unit, None),
                 "weighed",
             )
             planned_items[p.meal].append(planned_item)
@@ -175,10 +184,12 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
                 planned_time=p.planned_time,
                 product_id=p.product_id,
                 product_name=p.product_name,
-                quantity=p.quantity,
+                quantity=quantity,
                 unit=p.unit,
                 placeholder_text=p.placeholder_text,
                 status=status,
+                prepared_quantity=p.prepared_quantity,
+                adjusted_from=None if p.adjusted_quantity is None else p.quantity,
                 nutrients=line_values,
             )
         )

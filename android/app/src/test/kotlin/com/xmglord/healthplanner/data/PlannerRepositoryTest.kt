@@ -125,7 +125,10 @@ class PlannerRepositoryTest {
         server = { if (it.url.encodedPath.endsWith("snapshot")) respondError(HttpStatusCode.BadGateway) else accept(it) }
         assertThrows(IOException::class.java) { runBlocking { repository.sync() } }
         assertEquals(
-            listOf("confirm_meal", "log_intake", "correct_entry", "confirm_meal", "weigh_in", "update_day", "purchase", "snapshot"),
+            listOf(
+                "confirm_meal", "log_intake", "correct_entry", "adjust_plan", "prepare_meal",
+                "confirm_meal", "correct_entry", "weigh_in", "update_day", "purchase", "snapshot",
+            ),
             calls,
         )
         val synced = state()

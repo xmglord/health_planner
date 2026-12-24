@@ -6,9 +6,24 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.xmglord.healthplanner.api.Meal
+
+/** One colour per meal, the same in the light and in the dark, always under [MealInk]. */
+val Meal.color: Color
+    get() = when (this) {
+        Meal.BREAKFAST -> Color(0xFFFFC53D)
+        Meal.LUNCH -> Color(0xFFFF7D5C)
+        Meal.DINNER -> Color(0xFFA9B8FF)
+        Meal.SNACK -> Color(0xFFFF9FCE)
+    }
+val MealInk = Color(0xFF1D1410)
+
+/** Behind the glass, under white text. */
+val HeroLight = Color(0xFF0C5A54)
+val HeroDark = Color(0xFF0A413D)
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF1F6B4F),
+    primary = Color(0xFF0C5A54),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFCDEBDC),
     onPrimaryContainer = Color(0xFF06291C),
@@ -61,6 +76,21 @@ private val Dark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF333A35),
     outline = Color(0xFF8A948C),
     outlineVariant = Color(0xFF3F4842),
+)
+
+/** Everything on a meal's own colour is drawn in one ink. */
+@Composable
+fun OnMeal(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = Light.copy(
+        primary = MealInk,
+        onPrimary = Color.White,
+        onSurface = MealInk,
+        onSurfaceVariant = MealInk,
+        outline = MealInk,
+        outlineVariant = MealInk.copy(alpha = 0.3f),
+    ),
+    typography = MaterialTheme.typography,
+    content = content,
 )
 
 @Composable

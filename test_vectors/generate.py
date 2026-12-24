@@ -1124,6 +1124,87 @@ def solver() -> dict:
     )
 
 
+# --- plan_cut.json --------------------------------------------------------------------------------
+
+
+def cut_case(cid, description, excess, meals, cuts, left, derivation):
+    lines = [
+        [
+            {"product": p, "unit": u, "quantity": q[0], "planned": q[-1]}
+            for p, u, *q in meal
+        ]
+        for meal in meals
+    ]  # fmt: skip
+    out = run(ref.cut_plan, excess, lines)
+    got = [(c["meal"], c["line"], c["quantity"]) for c in out["cuts"]]
+    assert got == cuts, (cid, out)
+    assert close(out["left_kcal"], left), (cid, out)
+    return case(cid, description, {"excess_kcal": excess, "meals": lines}, out, derivation)
+
+
+def plan_cut() -> dict:
+    # kcal per unit: tuna 1.1, bread 2.6, yogurt 0.95, gum 1.5 (protein unknown), tortilla 65.4.
+    tuna_and_bread = [("tuna", "g", 200), ("linseed_bread", "g", 100)]
+    cases = [
+        cut_case(
+            "least_protein_first", "The bread gives before the tuna", 100, [tuna_and_bread],
+            [(0, 1, 60)], 0,
+            "100 / 2.6 = 38.46 g: 61.54 goes down to the step, 60 g",
+        ),
+        cut_case(
+            "never_under_half", "The bread stops at half and the tuna gives the rest", 200,
+            [tuna_and_bread], [(0, 1, 50), (0, 0, 135)], 0,
+            "Bread 50 g = 130 kcal; the other 70 / 1.1 = 63.64 g of tuna: 136.36 -> 135 g",
+        ),
+        cut_case(
+            "last_meal_first", "Dinner gives what it can, then the meal before it", 200,
+            [tuna_and_bread, [("yogurt", "g", 200)]], [(1, 0, 100), (0, 1, 55)], 0,
+            "Yogurt 100 g = 95 kcal; the other 105 / 2.6 = 40.38 g of bread: 59.62 -> 55 g",
+        ),
+        cut_case(
+            "not_enough", "All that can give has given and the day still ends above", 300,
+            [[("yogurt", "g", 200)]], [(0, 0, 100)], 205,
+            "300 - 95 = 205 kcal",
+        ),
+        cut_case(
+            "cut_before", "Half is of the first plan, not of what an earlier cut left", 300,
+            [[("yogurt", "g", 150, 200)]], [(0, 0, 100)], 252.5,
+            "50 g x 0.95 = 47.5 kcal; 300 - 47.5 = 252.5",
+        ),
+        cut_case(
+            "too_little_to_gain", "A line that would save less than 25 kcal is left alone", 100,
+            [[("yogurt", "g", 40)]], [], 100,
+            "20 g x 0.95 = 19 kcal",
+        ),
+        cut_case(
+            "whole_pieces", "Pieces are not split", 70, [[("tortilla", "piece", 4)]],
+            [(0, 0, 2)], 0,
+            "70 / 65.4 = 1.07 pieces: 2.93 -> 2",
+        ),
+        cut_case(
+            "half_of_an_odd_number", "Half of three pieces is two", 500, [[("tortilla", "piece", 3)]],
+            [(0, 0, 2)], 434.6,
+            "500 - 65.4 = 434.6 kcal",
+        ),
+        cut_case(
+            "nothing_to_cut", "Unknown protein and whole packages stay as planned", 100,
+            [[("gum", "g", 100), ("tuna", "package", 1)]], [], 100,
+            "Neither line can give",
+        ),
+        cut_case(
+            "no_meals_left", "Everything was weighed or eaten", 50, [], [], 50,
+            "Nothing is left to cut",
+        ),
+    ]  # fmt: skip
+    return suite(
+        "plan_cut",
+        "Eating more than planned: what the meals still to be weighed go down to. The last meal "
+        "first, the least protein per kcal first, never under half of what was first planned.",
+        ["R9.20"],
+        cases,
+    )
+
+
 # --- stock.json -----------------------------------------------------------------------------------
 
 
@@ -1470,6 +1551,7 @@ SUITES = {
     "expenditure": expenditure,
     "targets": targets,
     "solver": solver,
+    "plan_cut": plan_cut,
     "stock": stock,
     "diet_day": diet_day,
     "period_summary": period_summary,

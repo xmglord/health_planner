@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,7 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
         }
         return
     }
+    val tabs = rememberSaveableStateHolder()
     var tab by rememberSaveable { mutableStateOf(start) }
     Scaffold(
         bottomBar = {
@@ -67,13 +71,16 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
             }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             if (tab != Tab.ACCOUNT) Banners(state, actions) { tab = Tab.ACCOUNT }
-            when (tab) {
-                Tab.TODAY -> DayScreen(snapshot, today, actions)
-                Tab.WEEK -> WeekScreen(snapshot, today, actions)
-                Tab.PROGRESS -> ProgressScreen(snapshot, today)
-                Tab.ACCOUNT -> AccountScreen(state, actions)
+            // Half-typed weights are still there after a look at another tab.
+            tabs.SaveableStateProvider(tab) {
+                when (tab) {
+                    Tab.TODAY -> DayScreen(snapshot, today, actions)
+                    Tab.WEEK -> WeekScreen(snapshot, today, actions)
+                    Tab.PROGRESS -> ProgressScreen(snapshot, today)
+                    Tab.ACCOUNT -> AccountScreen(state, actions)
+                }
             }
         }
     }

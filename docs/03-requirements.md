@@ -1169,7 +1169,8 @@ are part of the definition, exercised by the real code.
 - **D1** The seventeen tools of section 2 exist with their typed schemas (R2.1), and the scenarios
   S1–S5 of section 1 pass as end-to-end tests: an MCP client calls the server as the connector
   would, and every figure matches the `day_total` vectors.
-- **D2** The Python implementation passes every suite of `test_vectors/` (R3.1), and
+- **D2** The Python implementation passes every suite of `test_vectors/` (R3.1; `plan_cut`, added
+  2026-12-24, is computed on the phone only), and
   `generate.py --check` is green.
 - **D3** The import of section 4 runs against the synthetic workbooks in CI (R4.6) with the
   committed report, and against the real exports with a clean report.
@@ -1462,7 +1463,7 @@ rest needs a phone.
 ### 9.1 What it does
 
 - **R9.1** Without a connection the app shows any day from two weeks back to a week ahead, the
-  shopping list and the weight trend, and takes every write: confirm a meal, add food, correct or
+  shopping list and the weight trend, and takes every write: weigh a meal ahead, confirm it, add food, correct or
   remove an entry, weigh in, set the day type, close the day, record a purchase. *Checked.*
 - **R9.2** A model is never needed for any of it, and the app calls none.
 
@@ -1513,10 +1514,33 @@ Decided by the user on 2026-12-24:
 
 1. Editing the plan, proposing products and recounts stay in the chat for now.
 2. The app sends no notifications.
+3. The first screen is a glass that fills with the day's meals, one colour each: solid once eaten,
+   striped when ready, dark while planned, up to the target's line. The large number is the target
+   minus what was eaten and nothing else. Beside it, how much more fits once the plan is eaten,
+   which is what the user looks for in the afternoon. Chosen among three sketches, the others being
+   one next step and the day as a timeline, for being the most visual.
+4. A meal can be weighed and left ready, and eaten later with one tap. The tap does not ask for the
+   amounts again: what is left ready is eaten whole, and anything extra is added apart.
 
-Open: **the user experience was not planned.** The screens that exist were built without it, so
-they are a prototype to react to, not a design. What each moment of the day needs, what the first
-screen answers and how many taps the usual cases take are decided with the user next, and the
-screens change after that. The parts under them (contract, offline, sync, sign-in) do not depend
-on it. Trying it also needs an emulator, which the development machine cannot run until hardware
-virtualization is turned on in its firmware.
+- **R9.17** A meal weighed ahead is stored on its plan lines, next to the planned amounts. It logs
+  nothing, moves no stock and adds nothing to the totals until it is confirmed; projections and the
+  shopping list use the weighed amount. Weighing again replaces it. Both the app and the chat can
+  confirm it without new weights. *Checked.*
+  A meal marked as eaten too soon goes back to waiting with its weight. *Checked.*
+- **R9.18** A craving is tried before it is eaten: the app says whether it fits, by how much it
+  goes over and how much of it fits. It is searched for, not picked from fixed buttons, and what
+  was eaten before comes first. *Checked.*
+- **R9.19** Amounts typed and not saved survive scrolling and changing tabs. *Checked.* They also
+  survive Android closing the app in the background. *Needs a phone.*
+- **R9.20** When the day would end over its target, by a craving or a meal larger than planned, the
+  app proposes what the meals still to be weighed go down to, and changes nothing until the user
+  accepts. The last meal gives first, usually dinner; within a meal, the food with the least protein
+  per kcal. No food goes under half of what was first planned, and one that would save under 25 kcal
+  stays as it is. Grams and millilitres land on multiples of 5. What cannot be recovered is said.
+  A weighed meal is never changed. The first plan is kept and can be put back. Without a craving, it
+  asks from 50 kcal over. The rule is the suite `plan_cut`; its limits are defaults to be reviewed
+  with use. *Checked.*
+
+Open: the other screens (week, progress, account) are still those of the prototype, and the whole
+is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
+development machine's firmware; until then the app is tried on the user's phone.

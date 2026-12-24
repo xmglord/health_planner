@@ -10,7 +10,7 @@ time they happened.
 import gzip
 import hashlib
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any
 
@@ -86,10 +86,32 @@ class ConfirmLine(BaseModel):
     removed: bool = False
 
 
-class ConfirmMeal(PhoneWrite):
+class MealLines(PhoneWrite):
     day: date
     meal: models.Meal
     lines: Annotated[list[ConfirmLine], Field(min_length=1)]
+
+
+class ConfirmMeal(MealLines):
+    """Eaten."""
+
+
+class PrepareMeal(MealLines):
+    """Weighed and left for later; every line kept says how much, in its own unit."""
+
+
+class AdjustLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plan_item_id: int
+    quantity: models.QuantityIn
+
+
+class AdjustPlan(PhoneWrite):
+    """New amounts for lines still to be weighed, after eating more than planned."""
+
+    day: date
+    lines: Annotated[list[AdjustLine], Field(min_length=1)]
 
 
 class LogIntake(PhoneWrite):
@@ -104,6 +126,10 @@ class CorrectEntry(PhoneWrite):
     entry_id: int
     replacement: models.ItemIn | None = None
     remove: bool = False
+    still_planned: bool = Field(
+        default=False,
+        description="With remove: not eaten yet. The plan line waits again, already weighed",
+    )
 
 
 class WeighIn(PhoneWrite):
@@ -185,6 +211,10 @@ class Phone:
         match r:
             case ConfirmMeal():
                 return r.day, lambda conn: self._confirm(conn, r)
+            case PrepareMeal():
+                return r.day, lambda conn: self._prepare(conn, r)
+            case AdjustPlan():
+                return r.day, lambda conn: self._adjust(conn, r)
             case LogIntake():
                 return r.day, lambda conn: _written(
                     intake.log_intake(
@@ -192,11 +222,7 @@ class Phone:
                     )
                 )
             case CorrectEntry():
-                return r.day, lambda conn: _written(
-                    intake.correct_entry(
-                        conn, r.entry_id, r.replacement, r.remove, False, policy, at
-                    )
-                )
+                return r.day, lambda conn: self._correct(conn, r)
             case WeighIn():
                 day = self.diet_day(at)
                 return day, lambda conn: _written(
@@ -256,6 +282,46 @@ class Phone:
             plan.confirm_planned(conn, r.day, r.meal, adjustments, self.policy, r.occurred_at)
         )
 
+    def _correct(self, conn: sa.Connection, r: CorrectEntry) -> Written:
+        if r.still_planned and not r.remove:
+            raise DomainError("invalid_argument", "still_planned goes with remove")
+        result = _written(
+            intake.correct_entry(
+                conn, r.entry_id, r.replacement, r.remove, False, self.policy, r.occurred_at
+            )
+        )
+        if r.still_planned:
+            plan.wait_again(conn, r.entry_id, r.occurred_at)
+        return result
+
+    def _prepare(self, conn: sa.Connection, r: PrepareMeal) -> Written:
+        weighed: dict[int, float | None] = {}
+        for line in r.lines:
+            q = line.quantity
+            if line.removed == (q is not None) or line.pieces is not None:
+                raise DomainError("invalid_argument", "a line gives a quantity or removed: true")
+            weighed[line.plan_item_id] = None if q is None else q.value
+        self._own_units(conn, r.day, r.lines)
+        plan.prepare_planned(conn, r.day, r.meal, weighed, r.occurred_at)
+        return Written(warnings=[])
+
+    def _adjust(self, conn: sa.Connection, r: AdjustPlan) -> Written:
+        self._own_units(conn, r.day, r.lines)
+        amounts = {line.plan_item_id: line.quantity.value for line in r.lines}
+        plan.adjust_planned(conn, r.day, amounts, r.occurred_at)
+        return Written(warnings=[])
+
+    @staticmethod
+    def _own_units(
+        conn: sa.Connection, day: date, lines: Sequence[ConfirmLine | AdjustLine]
+    ) -> None:
+        """A line that is gone passes: the plan changed, and that is what the user is told."""
+        units = {line.id: line.unit for line in plan.pending_lines(conn, day)}
+        for line in lines:
+            q = line.quantity
+            if q is not None and q.unit != units.get(line.plan_item_id, q.unit):
+                raise DomainError("invalid_argument", "a line keeps its own unit")
+
 
 def _written(
     result: models.LogResult
@@ -269,6 +335,8 @@ def _written(
 
 WRITES: dict[str, type[PhoneWrite]] = {
     "confirm_meal": ConfirmMeal,
+    "prepare_meal": PrepareMeal,
+    "adjust_plan": AdjustPlan,
     "log_intake": LogIntake,
     "correct_entry": CorrectEntry,
     "weigh_in": WeighIn,

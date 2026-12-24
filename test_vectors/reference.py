@@ -632,6 +632,47 @@ def solve_meal(fixed: list[Entry], solve: list[Entry], goal: dict, bounds: dict)
     return {"items": items, "residual": {n: goal[n] - meal[n] for n in goals}}
 
 
+# --- Cutting the plan after eating more (requirements R9.20) -----------------------------------
+
+CUT_STEP = {"g": 5.0, "ml": 5.0, "piece": 1.0}
+MIN_SAVING_KCAL = 25.0
+
+
+def cut_plan(excess_kcal: float, meals: list[list[dict]]) -> dict:
+    """What the meals still to be weighed go down to, so the day ends at its target.
+
+    `meals` is in the order they are eaten. A line is {product, unit, quantity, planned}: the
+    quantity as it stands and the one first planned, which differ once it has been cut. The last
+    meal gives first. In a meal the line with the least protein per kcal gives first, so the
+    protein is the last thing to go. No line goes under half of what was first planned; one that
+    would save less than MIN_SAVING_KCAL there is left alone, as is one without known values or in
+    a unit nobody weighs. Quantities land on whole steps, on the side that eats less.
+    """
+    left = excess_kcal
+    cuts = []
+    for m in reversed(range(len(meals))):
+        lines = []
+        for n, line in enumerate(meals[m]):
+            if line["unit"] not in CUT_STEP:
+                continue
+            values = per_unit(line["product"], line["unit"])
+            kcal, protein = values["kcal"], values["protein_g"]
+            if kcal is None or protein is None or kcal <= 0:
+                continue
+            step = CUT_STEP[line["unit"]]
+            least = math.ceil(line["planned"] / 2 / step - 1e-9) * step
+            if (line["quantity"] - least) * kcal >= MIN_SAVING_KCAL:
+                lines.append((protein / kcal, n, kcal, step, least, line["quantity"]))
+        for _, n, kcal, step, least, quantity in sorted(lines):
+            if left <= 1e-9:
+                break
+            wanted = math.floor((quantity - left / kcal) / step + 1e-9) * step
+            to = max(wanted, least)
+            left -= (quantity - to) * kcal
+            cuts.append({"meal": m, "line": n, "quantity": to})
+    return {"cuts": cuts, "left_kcal": max(left, 0.0)}
+
+
 # --- Stock from movements (requirements section 2.6, R1.3-R1.5, I7) ---------------------------
 
 

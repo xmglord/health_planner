@@ -53,8 +53,8 @@ and the tool contracts in [`docs/03-requirements.md`](docs/03-requirements.md).
 ## The Android client
 
 <p>
-<img src="docs/images/android_today.png" width="230" alt="Today: energy and protein left, the weigh-in and the meals of the day">
-<img src="docs/images/android_confirm_filled.png" width="230" alt="Confirming a meal with the grams the scale showed">
+<img src="docs/images/android_craving.png" width="230" alt="Trying a craving: it shows in the glass, and the app says by how much it goes over and what the plan would go down to">
+<img src="docs/images/android_today.png" width="230" alt="The day as a glass filled by its meals, with what is left and how large a craving still fits">
 <img src="docs/images/android_progress.png" width="230" alt="Weight as a 7-day average over each weigh-in, and the week against its targets">
 </p>
 

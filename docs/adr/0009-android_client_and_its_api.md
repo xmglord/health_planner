@@ -1,8 +1,8 @@
 # ADR 0009 — Android client and its API
 
 **Status:** proposed, 2026-12-24. Built ahead of its increment at the user's request; to be reviewed
-before the first deploy. It covers the architecture only: the screens are a prototype until the
-user experience is planned with the user (requirements §9.6).
+before the first deploy. It covers the architecture only; what the screens do was decided with the
+user apart (requirements §9.6).
 
 ## Context
 

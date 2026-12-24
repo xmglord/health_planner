@@ -20,6 +20,7 @@ from health_planner.app import build_app
 from health_planner.auth import android
 from health_planner.config import AuthSettings
 from health_planner.db import schema as t
+from health_planner.service import plan
 from tests import phone_world as w
 from tests.test_auth import (
     CODE,
@@ -260,6 +261,105 @@ def test_a_line_not_eaten_leaves_the_plan(signed_in: TestClient) -> None:
     r = write(signed_in, "confirm_meal", day=w.TODAY.isoformat(), meal="lunch", lines=lines)
     assert not [p for p in r.json()["day"]["unconfirmed_plan"] if p["meal"] == "lunch"]
     assert len([e for e in r.json()["day"]["entries"] if e["meal"] == "lunch"]) == 2
+
+
+def test_a_meal_weighed_ahead_is_eaten_later(
+    signed_in: TestClient, engine: sa.Engine, products: dict[str, int]
+) -> None:
+    day = w.TODAY.isoformat()
+    before = today(signed_in)
+    planned = [p for p in before["unconfirmed_plan"] if p["meal"] == "lunch"]
+    lines = as_weighed(planned, 1.1)
+    lines[1] = {"plan_item_id": lines[1]["plan_item_id"], "removed": True}
+    r = write(signed_in, "prepare_meal", day=day, meal="lunch", lines=lines)
+    assert r.status_code == 200, r.text
+    after = r.json()["day"]
+    assert after["totals"] == before["totals"]  # nothing eaten yet
+    ready = [p for p in after["unconfirmed_plan"] if p["meal"] == "lunch"]
+    assert [p["quantity"] for p in ready] == [planned[0]["quantity"], planned[2]["quantity"]]
+    grams = [x["quantity"]["value"] for x in (lines[0], lines[2])]
+    assert [p["prepared_quantity"] for p in ready] == grams
+
+    # The chat confirms it with no weights: they are already there.
+    with engine.begin() as conn:
+        logged = plan.confirm_planned(conn, w.TODAY, "lunch", [], w.POLICY, w.NOW)
+    assert [(e.quantity, e.provenance) for e in logged.entries] == [(g, "weighed") for g in grams]
+
+
+def test_weighing_again_replaces_the_first(signed_in: TestClient) -> None:
+    day = w.TODAY.isoformat()
+    lines = pending(signed_in, "lunch")
+    for n, factor in enumerate((1.0, 1.2)):
+        r = write(
+            signed_in, "prepare_meal", f"key-0000001{n}",
+            day=day, meal="lunch", lines=as_weighed(lines, factor),
+        )  # fmt: skip
+        assert r.status_code == 200, r.text
+    assert [p["prepared_quantity"] for p in pending(signed_in, "lunch")] == [
+        p["quantity"] * 1.2 for p in lines
+    ]
+
+
+def test_a_meal_is_not_left_ready_without_its_weights(signed_in: TestClient) -> None:
+    lines = as_weighed(pending(signed_in, "lunch"))
+    bad: list[tuple[list[dict[str, Any]], int, str]] = [
+        ([{"plan_item_id": x["plan_item_id"]} for x in lines], 422, "invalid_argument"),
+        ([x | {"quantity": {"value": 1, "unit": "piece"}} for x in lines], 422, "invalid_argument"),
+        (lines[:1], 409, "plan_changed"),
+    ]
+    for wrong, status, code in bad:
+        r = write(signed_in, "prepare_meal", day=w.TODAY.isoformat(), meal="lunch", lines=wrong)
+        assert (r.status_code, r.json()["code"]) == (status, code)
+    assert all(p["prepared_quantity"] is None for p in pending(signed_in, "lunch"))
+
+
+def test_the_plan_is_cut_and_put_back(signed_in: TestClient) -> None:
+    day = w.TODAY.isoformat()
+    first = pending(signed_in, "dinner")
+    line = next(p for p in first if p["unit"] == "g")
+
+    def adjust(key: str, value: float, unit: str = "g") -> Any:
+        lines = [{"plan_item_id": line["id"], "quantity": {"value": value, "unit": unit}}]
+        return write(signed_in, "adjust_plan", key, day=day, lines=lines)
+
+    r = adjust("key-adjust-1", line["quantity"] / 2)
+    assert r.status_code == 200, r.text
+    cut = next(p for p in pending(signed_in, "dinner") if p["id"] == line["id"])
+    assert (cut["quantity"], cut["adjusted_from"]) == (line["quantity"] / 2, line["quantity"])
+    assert cut["nutrients"]["kcal"] == pytest.approx(line["nutrients"]["kcal"] / 2)
+
+    assert adjust("key-adjust-2", 1, "piece").json()["code"] == "invalid_argument"
+    assert adjust("key-adjust-3", line["quantity"]).status_code == 200
+    assert pending(signed_in, "dinner") == first
+
+    # Once it is on the plate, the plan of that meal no longer changes.
+    weighed = [
+        {
+            "plan_item_id": p["id"],
+            "quantity": {"value": p["quantity"], "unit": p["unit"]},
+        }
+        for p in first
+    ]
+    r = write(signed_in, "prepare_meal", "key-prepare", day=day, meal="dinner", lines=weighed)
+    assert r.status_code == 200, r.text
+    r = adjust("key-adjust-4", 50)
+    assert (r.status_code, r.json()["code"]) == (409, "plan_changed")
+
+
+def test_a_meal_not_eaten_yet_waits_again(signed_in: TestClient) -> None:
+    day = w.TODAY.isoformat()
+    lines = as_weighed(pending(signed_in, "lunch"), 1.1)
+    before = today(signed_in)["totals"]
+    r = write(signed_in, "confirm_meal", day=day, meal="lunch", lines=lines)
+    for n, e in enumerate(e for e in r.json()["day"]["entries"] if e["meal"] == "lunch"):
+        r = write(
+            signed_in, "correct_entry", f"key-undo-{n}",
+            day=day, entry_id=e["id"], remove=True, still_planned=True,
+        )  # fmt: skip
+        assert r.status_code == 200, r.text
+    assert today(signed_in)["totals"]["kcal"]["value"] == pytest.approx(before["kcal"]["value"])
+    grams = [x["quantity"]["value"] for x in lines]
+    assert [p["prepared_quantity"] for p in pending(signed_in, "lunch")] == grams
 
 
 def test_log_correct_and_remove(signed_in: TestClient, products: dict[str, int]) -> None:

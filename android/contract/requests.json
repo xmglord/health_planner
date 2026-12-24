@@ -87,6 +87,48 @@
         }
     },
     {
+        "path": "adjust_plan",
+        "body": {
+            "key": "contract-09",
+            "occurred_at": "2030-03-13T20:03:00Z",
+            "day": "2030-03-13",
+            "lines": [
+                {
+                    "plan_item_id": 105,
+                    "quantity": {
+                        "value": 90.0,
+                        "unit": "g"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "path": "prepare_meal",
+        "body": {
+            "key": "contract-08",
+            "occurred_at": "2030-03-13T20:03:00Z",
+            "day": "2030-03-13",
+            "meal": "dinner",
+            "lines": [
+                {
+                    "plan_item_id": 104,
+                    "quantity": {
+                        "value": 1.0,
+                        "unit": "piece"
+                    }
+                },
+                {
+                    "plan_item_id": 105,
+                    "quantity": {
+                        "value": 140.0,
+                        "unit": "g"
+                    }
+                }
+            ]
+        }
+    },
+    {
         "path": "confirm_meal",
         "body": {
             "key": "contract-04",
@@ -105,6 +147,17 @@
                     }
                 }
             ]
+        }
+    },
+    {
+        "path": "correct_entry",
+        "body": {
+            "key": "contract-10",
+            "occurred_at": "2030-03-13T20:04:00Z",
+            "day": "2030-03-13",
+            "entry_id": 103,
+            "remove": true,
+            "still_planned": true
         }
     },
     {

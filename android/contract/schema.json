@@ -1,4 +1,107 @@
 {
+ "adjust_plan": {
+  "$defs": {
+   "AdjustLine": {
+    "additionalProperties": false,
+    "properties": {
+     "plan_item_id": {
+      "title": "Plan Item Id",
+      "type": "integer"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "plan_item_id",
+     "quantity"
+    ],
+    "title": "AdjustLine",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "New amounts for lines still to be weighed, after eating more than planned.",
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "lines": {
+    "items": {
+     "$ref": "#/$defs/AdjustLine"
+    },
+    "minItems": 1,
+    "title": "Lines",
+    "type": "array"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "lines"
+  ],
+  "title": "AdjustPlan",
+  "type": "object"
+ },
  "confirm_meal": {
   "$defs": {
    "ConfirmLine": {
@@ -93,6 +196,7 @@
    }
   },
   "additionalProperties": false,
+  "description": "Eaten.",
   "properties": {
    "day": {
     "format": "date",
@@ -421,6 +525,12 @@
     ],
     "default": null,
     "title": "Replacement"
+   },
+   "still_planned": {
+    "default": false,
+    "description": "With remove: not eaten yet. The plan line waits again, already weighed",
+    "title": "Still Planned",
+    "type": "boolean"
    }
   },
   "required": [
@@ -731,6 +841,146 @@
    "items"
   ],
   "title": "LogIntake",
+  "type": "object"
+ },
+ "prepare_meal": {
+  "$defs": {
+   "ConfirmLine": {
+    "additionalProperties": false,
+    "description": "One pending line as the phone showed it. Without a quantity it was eaten as planned.",
+    "properties": {
+     "pieces": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pieces"
+     },
+     "plan_item_id": {
+      "title": "Plan Item Id",
+      "type": "integer"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/QuantityIn"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "removed": {
+      "default": false,
+      "title": "Removed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "plan_item_id"
+    ],
+    "title": "ConfirmLine",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Weighed and left for later; every line kept says how much, in its own unit.",
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "lines": {
+    "items": {
+     "$ref": "#/$defs/ConfirmLine"
+    },
+    "minItems": 1,
+    "title": "Lines",
+    "type": "array"
+   },
+   "meal": {
+    "enum": [
+     "breakfast",
+     "lunch",
+     "dinner",
+     "snack"
+    ],
+    "title": "Meal",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "meal",
+   "lines"
+  ],
+  "title": "PrepareMeal",
   "type": "object"
  },
  "purchase": {
@@ -1434,6 +1684,19 @@
    },
    "PlanItem": {
     "properties": {
+     "adjusted_from": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "What was first planned, when `quantity` was changed after eating more",
+      "title": "Adjusted From"
+     },
      "id": {
       "title": "Id",
       "type": "integer"
@@ -1488,6 +1751,19 @@
        }
       ],
       "title": "Planned Time"
+     },
+     "prepared_quantity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Already weighed and waiting to be eaten, in the line's unit; confirming the meal without adjustments logs this amount",
+      "title": "Prepared Quantity"
      },
      "product_id": {
       "anyOf": [
@@ -3333,6 +3609,19 @@
    },
    "PlanItem": {
     "properties": {
+     "adjusted_from": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "What was first planned, when `quantity` was changed after eating more",
+      "title": "Adjusted From"
+     },
      "id": {
       "title": "Id",
       "type": "integer"
@@ -3387,6 +3676,19 @@
        }
       ],
       "title": "Planned Time"
+     },
+     "prepared_quantity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Already weighed and waiting to be eaten, in the line's unit; confirming the meal without adjustments logs this amount",
+      "title": "Prepared Quantity"
      },
      "product_id": {
       "anyOf": [

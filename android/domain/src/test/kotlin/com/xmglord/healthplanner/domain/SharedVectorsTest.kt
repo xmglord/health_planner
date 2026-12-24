@@ -66,6 +66,42 @@ class SharedVectorsTest {
     }
 
     @TestFactory
+    fun planCut() = suite("plan_cut") { i ->
+        val meals = i.list("meals").map { meal ->
+            meal.jsonArray.map { it.jsonObject }.map { line ->
+                val unit = unit(line.text("unit"))
+                val (conversions, nutrients) = product(line.text("product"))
+                // A gum package or a tuna package may not convert; neither is a line that can give.
+                val one = try {
+                    dayTotal(listOf(ProductItem(conversions, nutrients, Quantity(1.0, unit), Provenance.WEIGHED)), null)
+                } catch (_: DomainException) {
+                    null
+                }
+                PlanLine(
+                    unit,
+                    line.number("quantity"),
+                    line.number("planned"),
+                    one?.totals?.get(Nutrient.KCAL)?.value,
+                    one?.totals?.get(Nutrient.PROTEIN)?.value,
+                )
+            }
+        }
+        val r = cutPlan(i.number("excess_kcal"), meals)
+        json(
+            "cuts" to JsonArray(
+                r.cuts.map {
+                    json(
+                        "meal" to JsonPrimitive(it.meal),
+                        "line" to JsonPrimitive(it.line),
+                        "quantity" to num(it.quantity),
+                    )
+                },
+            ),
+            "left_kcal" to num(r.leftKcal),
+        )
+    }
+
+    @TestFactory
     fun weightTrend() = suite("weight_trend") { i ->
         json("trend" to JsonArray(weightTrend(i.list("weights_kg").map { it.jsonPrimitive.doubleOrNull }).map(::num)))
     }
@@ -153,7 +189,7 @@ class SharedVectorsTest {
         val VECTORS = File(System.getProperty("vectors"))
         val IMPLEMENTED = setOf(
             "unit_conversion", "measured_pieces", "day_total", "weight_trend", "weight_average",
-            "diet_day", "period_summary", "training_loads", "training_progression",
+            "diet_day", "period_summary", "training_loads", "training_progression", "plan_cut",
         )
 
         /** Planning, targets, stock and Garmin need the server's data, so the phone asks for them. */

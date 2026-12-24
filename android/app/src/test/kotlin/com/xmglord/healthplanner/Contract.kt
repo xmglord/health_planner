@@ -1,5 +1,7 @@
 package com.xmglord.healthplanner
 
+import com.xmglord.healthplanner.api.AdjustLine
+import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmLine
@@ -14,6 +16,7 @@ import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanStatus
+import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.ServerJson
 import com.xmglord.healthplanner.api.Snapshot
@@ -65,15 +68,27 @@ object Contract {
                 "contract-03", at(3), day, today.entries.first().id,
                 replacement = CatalogItem(product("Egg").id, grams(150.0), WEIGHED),
             ),
+            AdjustPlan(
+                "contract-09", at(3), day,
+                dinner.filter { it.unit == "g" }.map { AdjustLine(it.id, grams(it.quantity!! * 0.6)) },
+            ),
+            PrepareMeal(
+                "contract-08", at(3), day, Meal.DINNER,
+                dinner.map { ConfirmLine(it.id, if (it.unit == "g") grams(140.0) else Amount(1.0, "piece")) },
+            ),
             ConfirmMeal(
                 "contract-04", at(4), day, Meal.DINNER,
                 dinner.map { ConfirmLine(it.id, if (it.unit == "g") grams(140.0) else null) },
             ),
+            // "Not eaten yet": the plan line of the last breakfast entry waits again.
+            CorrectEntry("contract-10", at(4), day, today.entries.last().id, remove = true, stillPlanned = true),
             LogWeighIn("contract-05", at(5), weightKg = 63.4, fatPct = 20.8),
             UpdateDay("contract-06", at(6), day, actualType = DayTypeName.REST, close = true),
             Purchase("contract-07", at(7), product("Protein shake").id, Amount(12.0, "piece")),
         )
     }
+
+    val prepareDinner get() = writes.filterIsInstance<PrepareMeal>().single()
 
     val pendingLunch get() = today.plan.filter { it.meal == Meal.LUNCH && it.status == PlanStatus.PENDING }
 }

@@ -85,7 +85,7 @@ def test_downgrades_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     engine = sa.create_engine(url)
     with engine.connect() as conn:
         assert conn.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0008"
+            "0009"
         )
         assert conn.execute(sa.text("PRAGMA integrity_check")).scalar_one() == "ok"
     engine.dispose()

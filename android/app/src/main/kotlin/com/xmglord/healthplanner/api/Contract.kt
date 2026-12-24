@@ -133,6 +133,10 @@ data class PlanItem(
     val unit: String? = null,
     val placeholderText: String? = null,
     val status: PlanStatus,
+    /** Weighed and waiting to be eaten, in [unit]. */
+    val preparedQuantity: Double? = null,
+    /** What was first planned, when [quantity] was changed after eating more. */
+    val adjustedFrom: Double? = null,
     val nutrients: Map<String, Double?>? = null,
 )
 
@@ -147,6 +151,7 @@ data class Entry(
     val unit: String,
     val provenance: String,
     val nutrients: Map<String, Double?>,
+    val planItemId: Int? = null,
     /** The outbox key of an entry that is only on this phone. */
     @Transient val pendingKey: String? = null,
 ) {
@@ -250,6 +255,30 @@ data class ConfirmMeal(
     val lines: List<ConfirmLine>,
 ) : Write
 
+/** Weighed and left for later: it counts when it is confirmed. */
+@Serializable
+@SerialName("prepare_meal")
+data class PrepareMeal(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val meal: Meal,
+    val lines: List<ConfirmLine>,
+) : Write
+
+/** New amounts for lines still to be weighed, after eating more than planned. */
+@Serializable
+@SerialName("adjust_plan")
+data class AdjustPlan(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val lines: List<AdjustLine>,
+) : Write
+
+@Serializable
+data class AdjustLine(val planItemId: Int, val quantity: Amount)
+
 /** Without a quantity, the line was eaten as planned. */
 @Serializable
 data class ConfirmLine(
@@ -279,6 +308,8 @@ data class CorrectEntry(
     val entryId: Int,
     val replacement: @Serializable(IntakeItemSerializer::class) IntakeItem? = null,
     val remove: Boolean = false,
+    /** With [remove]: not eaten yet, so its plan line waits again. */
+    val stillPlanned: Boolean = false,
 ) : Write
 
 @Serializable
@@ -360,6 +391,8 @@ object IntakeItemSerializer : JsonContentPolymorphicSerializer<IntakeItem>(Intak
 /** The endpoint of a write and its body, without the marker the outbox keeps. */
 fun Write.request(): Pair<String, String> = when (this) {
     is ConfirmMeal -> "confirm_meal" to ServerJson.encodeToString(ConfirmMeal.serializer(), this)
+    is PrepareMeal -> "prepare_meal" to ServerJson.encodeToString(PrepareMeal.serializer(), this)
+    is AdjustPlan -> "adjust_plan" to ServerJson.encodeToString(AdjustPlan.serializer(), this)
     is LogIntake -> "log_intake" to ServerJson.encodeToString(LogIntake.serializer(), this)
     is CorrectEntry -> "correct_entry" to ServerJson.encodeToString(CorrectEntry.serializer(), this)
     is LogWeighIn -> "weigh_in" to ServerJson.encodeToString(LogWeighIn.serializer(), this)

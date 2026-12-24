@@ -105,6 +105,13 @@ or dropping a line at confirmation ("the bread line is dropped"), has no one-to-
 the row is marked and kept for audit (I8). A plan line is pending until a live entry links to it
 through `plan_item_id`.
 
+`plan_item` also gains `prepared_quantity` and `prepared_at` (added 2026-12-24, migration 0009): a
+meal weighed ahead of eating it, in the line's own unit. The planned amount stays as it was.
+Weighing again overwrites the first weight, which nothing had used; what is audited is the entry
+written when the meal is confirmed (R9.17). `adjusted_quantity` and `adjusted_at`, in the same
+migration, hold what a line went down to after eating more than planned (R9.20); `quantity` keeps the
+first plan, so it can be put back.
+
 ### Log
 
 **`day`**: `date` (unique), `planned_type` (set by the plan), `actual_type` (`strength`, `cardio`,

@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -22,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -40,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
+import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Entry
@@ -47,22 +51,32 @@ import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.data.expected
+import com.xmglord.healthplanner.data.pending
 import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.math.roundToInt
 
 /** What the user opened over the day. */
-private sealed interface Open {
-    data class Confirm(val meal: Meal) : Open
-    data class Add(val meal: Meal) : Open
+sealed interface Open {
+    data class Weigh(val meal: Meal) : Open
+    data class Add(val meal: Meal?) : Open
     data class Edit(val entry: Entry) : Open
     data object WeighIn : Open
     data object Close : Open
 }
 
+/**
+ * Today is a glass that fills with its meals (requirements §9.6, TodayScreen.kt). Any other day is
+ * read as a list.
+ */
 @Composable
 fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
     // Follows the clock while the user is on today, and stays put on a day they went to.
     var offset by rememberSaveable { mutableStateOf(0L) }
     var open by remember { mutableStateOf<Open?>(null) }
+    // What is being tried in the glass; null when nothing is.
+    var craving by remember { mutableStateOf<Craving?>(null) }
     val date = today.plusDays(offset)
     val day = snapshot.days.find { it.day == date }
     Column(Modifier.fillMaxSize()) {
@@ -74,25 +88,21 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
         )
         if (day == null) return // the phone has been offline for longer than the snapshot covers
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Summary(day) { actions.setDayType(date, it) } }
-            if (date <= today) {
-                item {
-                    WeighInCard(day, canLog = offset == 0L, { open = Open.WeighIn }) { actions.chooseWeighIn(date, it) }
-                }
-            }
-            for (meal in Meal.entries) {
-                item(key = meal) {
-                    MealCard(
-                        meal,
-                        day,
-                        future = date > today,
-                        onConfirm = { open = Open.Confirm(meal) },
-                        onAdd = { open = Open.Add(meal) },
-                        onEdit = { open = Open.Edit(it) },
-                    )
+            if (date == today) {
+                todayItems(day, snapshot, actions, craving, { craving = it }) { open = it }
+            } else {
+                item { Summary(day) { actions.setDayType(date, it) } }
+                for (meal in Meal.entries) {
+                    item(key = meal) {
+                        Section {
+                            MealTitle(meal, day.mealState(meal))
+                            MealBody(meal, day, future = date > today) { open = it }
+                        }
+                    }
                 }
             }
             if (date <= today) {
+                if (day.weighIns.isNotEmpty()) item { WeighInCard(day) { actions.chooseWeighIn(date, it) } }
                 item {
                     if (day.closed) {
                         Small(stringResource(R.string.day_closed), Modifier.padding(8.dp))
@@ -109,10 +119,15 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
     if (day != null) {
         when (val now = open) {
             null -> Unit
-            is Open.Confirm -> ConfirmMealSheet(now.meal, day.pending(now.meal), close) { lines ->
-                actions.confirmMeal(date, now.meal, lines)
+            is Open.Weigh -> WeighMealSheet(
+                now.meal,
+                day.pending(now.meal),
+                close,
+                onReady = { lines: List<ConfirmLine> -> actions.prepareMeal(date, now.meal, lines) }.takeIf { date == today },
+            ) { actions.confirmMeal(date, now.meal, it) }
+            is Open.Add -> AddFoodSheet(now.meal, snapshot.products, snapshot.past(), close) { meal, item ->
+                actions.logFood(date, meal, item)
             }
-            is Open.Add -> AddFoodSheet(snapshot.products, close) { actions.logFood(date, now.meal, it) }
             is Open.Edit -> EditEntrySheet(now.entry, snapshot.products, close, actions) { replacement ->
                 actions.correctEntry(date, now.entry.id, replacement)
             }
@@ -122,9 +137,94 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
     }
 }
 
-/** Planned food still to be confirmed; a placeholder has nothing to confirm. */
-fun DayView.pending(meal: Meal): List<PlanItem> =
-    plan.filter { it.meal == meal && it.status == PlanStatus.PENDING && it.productId != null }
+// What comes next ---------------------------------------------------------------------------------
+
+enum class MealState(@param:StringRes val label: Int) {
+    TO_WEIGH(R.string.state_to_weigh),
+    READY(R.string.state_ready),
+    /** Planned without numbers, such as eating out. */
+    TO_LOG(R.string.state_to_log),
+    DONE(R.string.state_done),
+}
+
+/** Null when there is nothing planned and nothing eaten. */
+fun DayView.mealState(meal: Meal): MealState? {
+    val waiting = pending(meal)
+    return when {
+        waiting.isNotEmpty() -> if (waiting.all { it.known() != null }) MealState.READY else MealState.TO_WEIGH
+        plan.any { it.meal == meal && it.status == PlanStatus.PENDING } -> MealState.TO_LOG
+        entries.any { it.meal == meal } -> MealState.DONE
+        else -> null
+    }
+}
+
+/**
+ * The meals as the day goes: by planned time, where the hours past midnight are the end of the day.
+ * A meal without a time keeps its usual place among the others.
+ */
+fun Snapshot.mealOrder(day: DayView): List<Meal> {
+    val start = LocalTime.parse(dayCutoff).toSecondOfDay()
+    val usual = mapOf(Meal.BREAKFAST to 8, Meal.LUNCH to 14, Meal.SNACK to 18, Meal.DINNER to 21)
+    return Meal.entries.sortedBy { meal ->
+        val time = day.plan.filter { it.meal == meal }.firstNotNullOfOrNull { it.plannedTime }?.let(LocalTime::parse)
+            ?: LocalTime.of(usual.getValue(meal), 0)
+        Math.floorMod(time.toSecondOfDay() - start, LocalTime.MAX.toSecondOfDay() + 1)
+    }
+}
+
+/**
+ * A meal left ready comes first: it was weighed to be eaten next, whatever breakfast was skipped.
+ * Then the first that still needs something. Food that never needs a scale is not "left ready".
+ */
+fun DayView.next(order: List<Meal>): Meal? {
+    if (closed) return null
+    val open = order.filter { mealState(it) !in setOf(null, MealState.DONE) }
+    return open.find { m -> mealState(m) == MealState.READY && pending(m).any { it.preparedQuantity != null } }
+        ?: open.firstOrNull()
+}
+
+@Composable
+private fun MealTitle(meal: Meal, state: MealState?) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(stringResource(meal.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    if (state != null) {
+        val colors = MaterialTheme.colorScheme
+        val ready = state == MealState.READY
+        Surface(
+            shape = CircleShape,
+            color = if (ready) colors.tertiaryContainer else Color.Transparent,
+            contentColor = when (state) {
+                MealState.READY -> colors.onTertiaryContainer
+                MealState.DONE -> colors.primary
+                else -> colors.onSurfaceVariant
+            },
+        ) {
+            Text(
+                stringResource(state.label),
+                Modifier.padding(horizontal = if (ready) 10.dp else 0.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+/** What was eaten and what is planned in a meal, with what can be done about it. */
+@Composable
+private fun MealBody(meal: Meal, day: DayView, future: Boolean, open: (Open) -> Unit) {
+    val entries = day.entries.filter { it.meal == meal }
+    val waiting = day.plan.filter { it.meal == meal && it.status == PlanStatus.PENDING }
+    if (entries.isEmpty() && waiting.isEmpty()) Small(stringResource(R.string.nothing_logged), Modifier.padding(top = 4.dp))
+    for (e in entries) EntryRow(e) { open(Open.Edit(e)) }
+    if (entries.isNotEmpty() && waiting.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    for (p in waiting) PlanRow(p)
+    if (!future) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
+            TextButton({ open(Open.Add(meal)) }) { Text(stringResource(R.string.add_food)) }
+            if (waiting.any { it.productId != null }) {
+                FilledTonalButton({ open(Open.Weigh(meal)) }) { Text(stringResource(R.string.weigh)) }
+            }
+        }
+    }
+}
 
 @Composable
 private fun DayBar(title: String, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, onToday: (() -> Unit)?) = Row(
@@ -145,10 +245,7 @@ private fun DayBar(title: String, onPrevious: (() -> Unit)?, onNext: (() -> Unit
 private fun Summary(day: DayView, onType: (DayTypeName) -> Unit) = Section {
     val kcal = day.total("kcal")
     val target = day.target?.kcal
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        DayTypeChip(day.dayType.effective, onType)
-        if (day.provisional) Small(stringResource(R.string.provisional), Modifier.padding(start = 12.dp))
-    }
+    TypeRow(day, onType)
     if (kcal != null && target != null) {
         val left = target - kcal
         val text = if (left >= 0) R.string.kcal_left else R.string.kcal_over
@@ -158,25 +255,46 @@ private fun Summary(day: DayView, onType: (DayTypeName) -> Unit) = Section {
             fontWeight = FontWeight.SemiBold,
         )
         Meter(kcal, target, Modifier.padding(vertical = 8.dp), over = left < 0)
-        Small(stringResource(R.string.kcal_of, kcal.shown(), target.shown()))
     } else {
         Text(stringResource(R.string.kcal, (kcal ?: 0.0).shown()), style = MaterialTheme.typography.headlineMedium)
-        if (target == null) Small(stringResource(R.string.no_target))
     }
     Protein(day)
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        Figure(stringResource(R.string.fat), day.total("fat_g"))
-        Figure(stringResource(R.string.carbs), day.total("carbs_g"))
-    }
-    if (day.energySplit.estimated > 0) {
-        Small(
-            stringResource(R.string.estimated_share, day.energySplit.estimated.shown()),
-            Modifier.padding(top = 8.dp),
-        )
-    }
-    if (listOf("kcal", "protein_g").any { (day.totals[it]?.coveragePct ?: 100.0) < 100 }) {
-        Small(stringResource(R.string.unknown_values), Modifier.padding(top = 4.dp))
-    }
+    Figures(day)
+}
+
+/** What the glass leaves out. */
+@Composable
+fun Details(day: DayView, onType: (DayTypeName) -> Unit) = Section {
+    TypeRow(day, onType)
+    Figures(day)
+}
+
+@Composable
+private fun TypeRow(day: DayView, onType: (DayTypeName) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    DayTypeChip(day.dayType.effective, onType)
+    if (day.provisional) Small(stringResource(R.string.provisional), Modifier.padding(start = 12.dp))
+}
+
+@Composable
+private fun Figures(day: DayView) {
+    val kcal = day.total("kcal")
+    val target = day.target?.kcal
+    val fat = day.total("fat_g")
+    val carbs = day.total("carbs_g")
+    val ceiling = day.target?.proteinGMax
+    val lines = listOfNotNull(
+        when {
+            target == null -> stringResource(R.string.no_target)
+            kcal != null -> stringResource(R.string.kcal_of, kcal.shown(), target.shown())
+            else -> null
+        },
+        if (fat != null && carbs != null) stringResource(R.string.fat_and_carbs, fat.shown(), carbs.shown()) else null,
+        ceiling?.takeIf { (day.total("protein_g") ?: 0.0) > it }?.let { stringResource(R.string.protein_over, it.shown()) },
+        day.energySplit.estimated.takeIf { it > 0 }?.let { stringResource(R.string.estimated_share, it.shown()) },
+        stringResource(R.string.unknown_values)
+            .takeIf { listOf("kcal", "protein_g").any { (day.totals[it]?.coveragePct ?: 100.0) < 100 } },
+    )
+    for (line in lines) Small(line, Modifier.padding(top = 4.dp))
 }
 
 @Composable
@@ -185,7 +303,14 @@ private fun Protein(day: DayView) {
     val target = day.target?.proteinG
     val ceiling = day.target?.proteinGMax
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp), Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.protein), style = MaterialTheme.typography.titleSmall)
+        // From the rounded figures beside it, so the three add up.
+        val left = target?.let { it.roundToInt() - eaten.roundToInt() }
+        val title = when {
+            left == null -> stringResource(R.string.protein)
+            left > 0 -> stringResource(R.string.protein_left, left.toDouble().shown())
+            else -> stringResource(R.string.protein_reached)
+        }
+        Text(title, style = MaterialTheme.typography.titleSmall)
         val text = target?.let { stringResource(R.string.of_target, eaten.shown(), it.shown()) }
             ?: stringResource(R.string.grams, eaten.shown())
         Text(text, style = MaterialTheme.typography.bodyMedium)
@@ -193,14 +318,7 @@ private fun Protein(day: DayView) {
     if (target != null) {
         val over = ceiling != null && eaten > ceiling
         Meter(eaten, target, over = over)
-        if (over) Small(stringResource(R.string.protein_over, ceiling.shown()), Modifier.padding(top = 4.dp))
     }
-}
-
-@Composable
-private fun Figure(label: String, grams: Double?) = Column {
-    Small(label)
-    Text(grams?.let { stringResource(R.string.grams, it.shown()) } ?: "–", style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable
@@ -226,9 +344,8 @@ private fun DayTypeChip(type: DayTypeName?, onType: (DayTypeName) -> Unit) = Box
 }
 
 @Composable
-private fun WeighInCard(day: DayView, canLog: Boolean, onLog: () -> Unit, onChoose: (Int) -> Unit) {
+private fun WeighInCard(day: DayView, onChoose: (Int) -> Unit) {
     val counting = day.weighIns.find { it.countsForDay }
-    if (counting == null && !canLog) return
     Section {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -249,8 +366,6 @@ private fun WeighInCard(day: DayView, canLog: Boolean, onLog: () -> Unit, onChoo
                     stringResource(R.string.weight_kg, counting.weightKg.shown(1)),
                     style = MaterialTheme.typography.titleLarge,
                 )
-            } else {
-                Button(onLog) { Text(stringResource(R.string.log_weigh_in)) }
             }
         }
         if (day.weighIns.size > 1) {
@@ -272,36 +387,7 @@ private fun WeighInCard(day: DayView, canLog: Boolean, onLog: () -> Unit, onChoo
 }
 
 @Composable
-private fun MealCard(
-    meal: Meal,
-    day: DayView,
-    future: Boolean,
-    onConfirm: () -> Unit,
-    onAdd: () -> Unit,
-    onEdit: (Entry) -> Unit,
-) = Section {
-    val entries = day.entries.filter { it.meal == meal }
-    val waiting = day.plan.filter { it.meal == meal && it.status == PlanStatus.PENDING }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(meal.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        waiting.firstNotNullOfOrNull { it.plannedTime }?.let { Small(it) }
-    }
-    if (entries.isEmpty() && waiting.isEmpty()) Small(stringResource(R.string.nothing_logged), Modifier.padding(top = 4.dp))
-    for (e in entries) EntryRow(e) { onEdit(e) }
-    if (entries.isNotEmpty() && waiting.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    for (p in waiting) PlanRow(p)
-    if (!future) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
-            TextButton(onAdd) { Text(stringResource(R.string.add_food)) }
-            if (waiting.any { it.productId != null }) {
-                FilledTonalButton(onConfirm) { Text(stringResource(R.string.confirm)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EntryRow(entry: Entry, onEdit: () -> Unit) = Row(
+fun EntryRow(entry: Entry, onEdit: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .clickable(onClickLabel = stringResource(R.string.edit_entry), onClick = onEdit),
     verticalAlignment = Alignment.CenterVertically,
@@ -334,9 +420,10 @@ fun PlanRow(item: PlanItem) = Row(
             item.productName ?: item.placeholderText.orEmpty(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (item.quantity != null && item.unit != null) Small(amount(item.quantity, item.unit))
+        val shown = item.preparedQuantity ?: item.quantity
+        if (shown != null && item.unit != null) Small(amount(shown, item.unit))
     }
-    item.nutrients?.get("kcal")?.let { Small(stringResource(R.string.kcal, it.shown())) }
+    item.expected("kcal")?.let { Small(stringResource(R.string.kcal, it.shown())) }
 }
 
 @Composable

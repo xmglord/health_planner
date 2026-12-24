@@ -3,15 +3,19 @@ package com.xmglord.healthplanner.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xmglord.healthplanner.Container
+import com.xmglord.healthplanner.api.AdjustLine
+import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
 import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.Write
@@ -72,11 +76,24 @@ class PlannerViewModel(
     override fun confirmMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) =
         add { key, at -> ConfirmMeal(key, at, day, meal, lines) }
 
+    override fun prepareMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) =
+        add { key, at -> PrepareMeal(key, at, day, meal, lines) }
+
+    override fun adjustPlan(day: LocalDate, lines: List<AdjustLine>) =
+        add { key, at -> AdjustPlan(key, at, day, lines) }
+
     override fun logFood(day: LocalDate, meal: Meal, item: IntakeItem) =
         add { key, at -> LogIntake(key, at, day, meal, listOf(item)) }
 
     override fun correctEntry(day: LocalDate, entryId: Int, replacement: IntakeItem?) =
         add { key, at -> CorrectEntry(key, at, day, entryId, replacement, remove = replacement == null) }
+
+    override fun notEatenYet(day: LocalDate, entries: List<Entry>) {
+        // What the server has not seen is dropped; the rest is taken back there.
+        val (here, there) = entries.partition { it.pendingKey != null }
+        here.mapNotNull { it.pendingKey }.distinct().forEach(::discard)
+        for (e in there) add { key, at -> CorrectEntry(key, at, day, e.id, remove = true, stillPlanned = true) }
+    }
 
     override fun weighIn(figures: BodyFigures) = add { key, at ->
         LogWeighIn(key, at, figures.weightKg, figures.fatPct, figures.musclePct, figures.visceralFat)

@@ -70,6 +70,14 @@ class ContractTest {
             assertEquals(step, server.closed, phone.closed)
             assertEquals(step, server.dayType, phone.dayType)
             assertEquals(step, server.plan.associate { it.id to it.status }, phone.plan.associate { it.id to it.status })
+            assertEquals(step, server.plan.associate { it.id to it.preparedQuantity }, phone.plan.associate { it.id to it.preparedQuantity })
+            assertEquals(step, server.plan.associate { it.id to it.adjustedFrom }, phone.plan.associate { it.id to it.adjustedFrom })
+            for (item in phone.plan) {
+                val there = server.plan.single { it.id == item.id }
+                assertEquals(step, there.quantity ?: 0.0, item.quantity ?: 0.0, 1e-6)
+                assertEquals(step, there.nutrients?.get("kcal") ?: 0.0, item.nutrients?.get("kcal") ?: 0.0, 1e-6)
+            }
+            assertEquals(step, server.entries.mapNotNull { it.planItemId }.toSet(), phone.entries.mapNotNull { it.planItemId }.toSet())
             assertEquals(step, server.entries.map(::shown).sorted(), phone.entries.map(::shown).sorted())
             assertEquals(step, server.weighIns.map { it.weightKg to it.countsForDay }, phone.weighIns.map { it.weightKg to it.countsForDay })
         }

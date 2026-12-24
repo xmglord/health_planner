@@ -149,6 +149,12 @@ plan_item = sa.Table(
     sa.Column("unit", sa.Text),
     sa.Column("placeholder_text", sa.Text),
     sa.Column("note", sa.Text),
+    # Weighed and waiting to be eaten, in the line's unit (0009); the plan itself does not change.
+    sa.Column("prepared_quantity", sa.Float),
+    sa.Column("prepared_at", sa.DateTime(timezone=True)),
+    # Changed after eating more than planned (0009); `quantity` keeps what was first planned.
+    sa.Column("adjusted_quantity", sa.Float),
+    sa.Column("adjusted_at", sa.DateTime(timezone=True)),
     _superseded_by("plan_item"),
     sa.Column("removed_at", sa.DateTime(timezone=True)),  # replaced with no successor (0004)
     sa.CheckConstraint("superseded_by IS NULL OR removed_at IS NULL", name="superseded_or_removed"),
@@ -156,6 +162,8 @@ plan_item = sa.Table(
     sa.CheckConstraint(
         "(product_id IS NULL) <> (placeholder_text IS NULL)", name="product_or_placeholder"
     ),
+    sa.CheckConstraint("prepared_quantity IS NULL OR prepared_quantity > 0", name="prepared"),
+    sa.CheckConstraint("adjusted_quantity IS NULL OR adjusted_quantity > 0", name="adjusted"),
 )
 
 intake_entry = sa.Table(

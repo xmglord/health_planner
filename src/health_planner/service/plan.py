@@ -28,6 +28,7 @@ from health_planner.domain.totals import (
 from health_planner.domain.units import Quantity, convert
 from health_planner.service.day_view import (
     day_view,
+    planned_quantity,
     resolve_product,
     target_for,
     to_item,
@@ -69,9 +70,18 @@ def pending_lines(conn: sa.Connection, day: date, meal: str | None = None) -> li
     return list(conn.execute(sa.select(p).where(*where).order_by(p.c.planned_time, p.c.id)).all())
 
 
+def amount(line: sa.Row[Any]) -> Quantity:
+    """What will be eaten: what was weighed ahead, if it was, else what was planned."""
+    prepared = line.prepared_quantity
+    value = planned_quantity(line) if prepared is None else prepared
+    if value is None:
+        raise DomainError("invalid_argument", "a placeholder has no amount")
+    return Quantity(value, line.unit, None)
+
+
 def _line_item(conn: sa.Connection, line: sa.Row[Any]) -> Item:
     product = resolve_product(conn, line.product_id)
-    return ProductItem(to_product(product), Quantity(line.quantity, line.unit, None), "weighed")
+    return ProductItem(to_product(product), amount(line), "weighed")
 
 
 def _domain_target(target: models.Target | None) -> Target | None:
@@ -397,7 +407,7 @@ def _stock_short(
         if line.product_id is None or line.meal == without_meal:
             continue
         product = resolve_product(conn, line.product_id)
-        c = convert(to_product(product).conversions, Quantity(line.quantity, line.unit, None))
+        c = convert(to_product(product).conversions, amount(line))
         needed[product.id] = needed.get(product.id, 0.0) + c.stock_quantity
     for pid, item, _ in items:
         if pid is None or not isinstance(item, ProductItem):
@@ -454,6 +464,60 @@ def propose_plan(
     return models.ProposePlanResult(alternatives=results)
 
 
+# Weighed ahead --------------------------------------------------------------------------------
+
+
+def prepare_planned(
+    conn: sa.Connection, day: date, meal: str, weighed: dict[int, float | None], now: datetime
+) -> None:
+    """Keep what the scale said for a meal eaten later (R9.17): nothing is logged and no stock
+    moves. None means the line will not be eaten and leaves the plan."""
+    lines = [line for line in pending_lines(conn, day, meal) if line.product_id is not None]
+    if not lines or {line.id for line in lines} != set(weighed):
+        raise DomainError("plan_changed", f"the plan of {meal} on {day} is not the one shown")
+    p = t.plan_item
+    for line in lines:
+        value = weighed[line.id]
+        change = (
+            {"removed_at": now}
+            if value is None
+            else {"prepared_quantity": value, "prepared_at": now}
+        )
+        conn.execute(sa.update(p).where(p.c.id == line.id).values(**change))
+
+
+def wait_again(conn: sa.Connection, entry_id: int, now: datetime) -> None:
+    """The entry just removed was a planned meal not eaten yet (R9.17): its line, which removing
+    the entry took out of the plan, comes back with the weight it already had."""
+    e = conn.execute(sa.select(t.intake_entry).where(t.intake_entry.c.id == entry_id)).one()
+    if e.plan_item_id is None:
+        raise DomainError("invalid_argument", f"entry {entry_id} was not planned")
+    p = t.plan_item
+    line = conn.execute(sa.select(p).where(p.c.id == e.plan_item_id)).one()
+    weighed = e.provenance == "weighed" and e.unit == line.unit
+    prepared = {"prepared_quantity": e.quantity, "prepared_at": now} if weighed else {}
+    conn.execute(sa.update(p).where(p.c.id == line.id).values(removed_at=None, **prepared))
+
+
+def adjust_planned(
+    conn: sa.Connection, day: date, amounts: dict[int, float], now: datetime
+) -> None:
+    """Change what is planned in lines nobody has weighed yet (R9.20). The first plan is kept, and
+    going back to it leaves the line as if it had never changed."""
+    lines = {line.id: line for line in pending_lines(conn, day) if line.product_id is not None}
+    p = t.plan_item
+    for line_id, value in amounts.items():
+        line = lines.get(line_id)
+        if line is None or line.prepared_quantity is not None:
+            raise DomainError("plan_changed", f"the plan of {day} is not the one shown")
+        back = value == line.quantity
+        conn.execute(
+            sa.update(p)
+            .where(p.c.id == line_id)
+            .values(adjusted_quantity=None if back else value, adjusted_at=None if back else now)
+        )
+
+
 # confirm_planned ------------------------------------------------------------------------------
 
 
@@ -508,11 +572,12 @@ def confirm_planned(
                 pieces=chosen.pieces,
                 provenance="weighed",
             )
-        elif line.unit in FIXED_PORTION_UNITS:
+        elif line.unit in FIXED_PORTION_UNITS or line.prepared_quantity is not None:
+            fixed = line.unit in FIXED_PORTION_UNITS
             item = models.ProductItemIn(
                 product_id=line.product_id,
-                quantity=models.QuantityIn(value=line.quantity, unit=line.unit),
-                provenance="label_portion",
+                quantity=models.QuantityIn(value=amount(line).value, unit=line.unit),
+                provenance="label_portion" if fixed else "weighed",
             )
         else:
             product = resolve_product(conn, line.product_id)

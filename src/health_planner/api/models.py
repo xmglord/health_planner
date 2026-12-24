@@ -88,6 +88,15 @@ class PlanItem(BaseModel):
     unit: str | None
     placeholder_text: str | None
     status: Literal["confirmed", "replaced", "pending"]
+    prepared_quantity: float | None = Field(
+        default=None,
+        description="Already weighed and waiting to be eaten, in the line's unit; confirming the "
+        "meal without adjustments logs this amount",
+    )
+    adjusted_from: float | None = Field(
+        default=None,
+        description="What was first planned, when `quantity` was changed after eating more",
+    )
     nutrients: dict[str, float | None] | None = Field(
         default=None,
         description="kcal, protein, fat and carbs of the planned quantity, computed; null for a "

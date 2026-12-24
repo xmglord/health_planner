@@ -26,19 +26,29 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xmglord.healthplanner.Contract
+import com.xmglord.healthplanner.Contract.today
+import com.xmglord.healthplanner.api.AdjustLine
+import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmLine
+import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.EstimatedItem
 import com.xmglord.healthplanner.api.IntakeItem
+import com.xmglord.healthplanner.api.LABEL_PORTION
+import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.NutrientTotal
+import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.ServerError
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.data.Planner
 import com.xmglord.healthplanner.data.Refusal
+import com.xmglord.healthplanner.data.pending
 import com.xmglord.healthplanner.data.withPending
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -60,11 +70,20 @@ class ScreensTest {
         override fun confirmMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) {
             done.add(lines)
         }
+        override fun prepareMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) {
+            done.add("ready" to lines)
+        }
+        override fun adjustPlan(day: LocalDate, lines: List<AdjustLine>) {
+            done.add("adjust" to lines)
+        }
         override fun logFood(day: LocalDate, meal: Meal, item: IntakeItem) {
             done.add(meal to item)
         }
         override fun correctEntry(day: LocalDate, entryId: Int, replacement: IntakeItem?) {
             done.add(entryId to replacement)
+        }
+        override fun notEatenYet(day: LocalDate, entries: List<Entry>) {
+            done.add(entries)
         }
         override fun weighIn(figures: BodyFigures) {
             done.add(figures)
@@ -107,21 +126,27 @@ class ScreensTest {
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
+    private fun openLunch() = compose.onNodeWithText("Comida").performScrollTo().performClick()
+
+    /** The sample day with some of its writes on top. */
+    private fun afterwards(vararg writes: Write) = state(waiting = writes.toList())
+
     // The screens ---------------------------------------------------------------------------------
 
     @Test
     fun today() {
         show()
-        compose.onNodeWithText("Quedan 1,861 kcal").assertExists()
+        compose.onNodeWithText("1,861").assertExists() // only what was eaten is taken away
+        compose.onNodeWithText("674 kcal").assertExists() // the whole plan is
         photograph("today")
         scrollTo("Cerrar el día")
         photograph("today_end")
     }
 
     @Test
-    fun `today in the dark with writes waiting`() {
-        show(state(waiting = Contract.writes.take(4)), dark = true)
-        compose.onNodeWithText("Por enviar").assertExists()
+    fun `today in the dark with a meal ready and writes waiting`() {
+        show(state(waiting = Contract.writes.take(5)), dark = true)
+        compose.onNodeWithText("Ya me la comí").assertExists() // the dinner that was left ready
         photograph("today_dark_waiting")
     }
 
@@ -173,47 +198,230 @@ class ScreensTest {
     fun `an ended sign-in does not hide the plan`() {
         show(state(signedIn = false))
         compose.onNodeWithText("Tu sesión terminó", substring = true).assertExists()
-        compose.onNodeWithText("Quedan 1,861 kcal").assertExists()
+        compose.onNodeWithText("1,861").assertExists()
     }
 
     @Test
     fun `a phone offline for weeks says so instead of failing`() {
         show(state().copy(today = Contract.snapshot.currentDay.plusDays(30)))
-        compose.onNodeWithText("Quedan", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Te quedan").assertDoesNotExist()
     }
 
     // What the user does --------------------------------------------------------------------------
 
     @Test
-    fun `a meal is confirmed with what the scale said`() {
-        form { SheetBody("Confirmar comida") { ConfirmMealForm(Contract.pendingLunch) { done.add(it) } } }
-        compose.onNodeWithText("Confirmar").assertIsNotEnabled() // grams are never assumed (R2.10)
-        photograph("confirm_empty")
+    fun `a meal is weighed on the first screen`() {
+        show()
+        openLunch()
+        compose.onNodeWithText("Pesada, la dejo lista").performScrollTo().assertIsNotEnabled() // R2.10
         compose.onNodeWithText("Bacon burger patty").performTextInput("243")
         compose.onNodeWithText("Monterey Jack cheese").performTextInput("28,5")
-        compose.onNodeWithText("Confirmar").assertIsNotEnabled()
+        compose.onNodeWithText("Pesada, la dejo lista").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Burger bun: Comido").performClick()
-        photograph("confirm_filled")
-        compose.onNodeWithText("Confirmar").performClick()
+        photograph("weigh_filled")
+        compose.onNodeWithText("Pesada y ya me la comí").performScrollTo().performClick()
         val (patty, bun, cheese) = Contract.pendingLunch.map { it.id }
-        assertEquals(
-            listOf(
-                ConfirmLine(patty, Amount(243.0, "g")),
-                ConfirmLine(bun, removed = true),
-                ConfirmLine(cheese, Amount(28.5, "g")),
-            ),
-            done.single(),
+        val lines = listOf(
+            ConfirmLine(patty, Amount(243.0, "g")),
+            ConfirmLine(bun, removed = true),
+            ConfirmLine(cheese, Amount(28.5, "g")),
         )
+        assertEquals(lines, done.single())
+        compose.onNodeWithText("Pesada y ya me la comí").assertDoesNotExist() // the card closes
+    }
+
+    @Test
+    fun `half-typed weights survive a look at another tab`() {
+        show()
+        openLunch()
+        compose.onNodeWithText("Bacon burger patty").performTextInput("243")
+        compose.onNodeWithText("Semana").performClick()
+        compose.onNodeWithText("Hoy").performClick()
+        compose.onNodeWithText("243").assertExists()
+    }
+
+    @Test
+    fun `a meal that was left ready is eaten with one tap`() {
+        show(afterwards(Contract.prepareDinner))
+        photograph("ready")
+        compose.onNodeWithText("Ya me la comí").performScrollTo().performClick()
+        val (shake, yogurt) = Contract.today.pending(Meal.DINNER).partition { it.unit == "piece" }
+        assertEquals(
+            setOf(ConfirmLine(shake.single().id), ConfirmLine(yogurt.single().id, Amount(140.0, "g"))),
+            (done.single() as List<*>).toSet(),
+        )
+    }
+
+    @Test
+    fun `weighing again starts from what the scale said`() {
+        val dinner = state(waiting = listOf(Contract.prepareDinner)).planner!!.snapshot!!.today().pending(Meal.DINNER)
+        form { SheetBody("Cena") { WeighMealForm(dinner, onReady = null) { done.add(it) } } }
+        compose.onNodeWithText("140").assertExists()
+        compose.onNodeWithText("Pesada y ya me la comí").assertIsEnabled()
+    }
+
+    @Test
+    fun `a meal that will not be eaten leaves the plan`() {
+        form { SheetBody("Comida") { WeighMealForm(Contract.pendingLunch, onReady = {}) { done.add(it) } } }
+        for (item in Contract.pendingLunch) {
+            compose.onNodeWithContentDescription("${item.productName}: Comido").performClick()
+        }
+        compose.onNodeWithText("No me la voy a comer").performClick()
+        assertEquals(Contract.pendingLunch.map { ConfirmLine(it.id, removed = true) }, done.single())
     }
 
     @Test
     fun `weighed as planned takes one tap, and pieces none`() {
         val dinner = Contract.today.pending(Meal.DINNER)
-        form { SheetBody("Confirmar cena") { ConfirmMealForm(dinner) { done.add(it) } } }
+        form { SheetBody("Cena") { WeighMealForm(dinner, onReady = null) { done.add(it) } } }
         compose.onNodeWithText("Pesé todo como lo planeado").performClick()
-        compose.onNodeWithText("Confirmar").performClick()
+        compose.onNodeWithText("Pesada y ya me la comí").performClick()
         val expected = dinner.map { ConfirmLine(it.id, if (it.unit == "g") Amount(it.quantity!!, "g") else null) }
         assertEquals(expected, done.single())
+    }
+
+    @Test
+    fun `the morning starts with the weight and breakfast open`() {
+        val empty = Contract.today.copy(
+            weighIns = emptyList(),
+            entries = emptyList(),
+            totals = Contract.today.totals.mapValues { NutrientTotal(0.0) },
+            plan = Contract.today.plan.map { it.copy(status = PlanStatus.PENDING) },
+        )
+        val morning = Contract.snapshot.copy(
+            days = Contract.snapshot.days.map { if (it.day == empty.day) empty else it },
+        )
+        show(state(snapshot = morning))
+        photograph("morning")
+        compose.onNodeWithText("Linseed bread").assertExists()
+        compose.onNodeWithText("Peso de hoy, kg").performScrollTo().performTextInput("63.4")
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals(BodyFigures(63.4, null, null, null), done.single())
+    }
+
+    // A craving -----------------------------------------------------------------------------------
+
+    private fun tryCraving(search: String, name: String, grams: String) {
+        compose.onNodeWithText("Probar un antojo").performClick()
+        compose.onNodeWithText("Busca en tu catálogo").performTextInput(search)
+        compose.onNodeWithText(name).performClick()
+        compose.onNodeWithText("Cantidad").performTextInput(grams)
+    }
+
+    private val popcorn = Contract.product("Microwave popcorn").id
+
+    @Test
+    fun `a craving that fits is said to fit`() {
+        show()
+        compose.onNodeWithText("Probar un antojo").performClick()
+        compose.onNodeWithText("Busca en tu catálogo").performTextInput("popcorn")
+        compose.onNodeWithText("Microwave popcorn").performClick()
+        compose.onNodeWithText("Te caben hasta 129 g.").assertExists() // 674.1 / 5.2
+        compose.onNodeWithText("Cantidad").performTextInput("40")
+        compose.onNodeWithText("Sí cabe. Después te sobran 466 kcal.").assertExists()
+        photograph("craving_fits")
+        compose.onNodeWithText("Me lo comí").performScrollTo().performClick()
+        assertEquals(Meal.SNACK to CatalogItem(popcorn, Amount(40.0, "g"), WEIGHED), done.single())
+    }
+
+    @Test
+    fun `a craving that does not fit comes with what the plan goes down to`() {
+        show()
+        tryCraving("popcorn", "Microwave popcorn", "150")
+        compose.onNodeWithText("No cabe completo: te pasas por 106 kcal. Te caben hasta 129 g.").assertExists()
+        // Dinner first, down to half; the bun gives the rest.
+        compose.onNodeWithText("Strawberry yogurt: de 150 g a 75 g").assertExists()
+        compose.onNodeWithText("Burger bun: de 120 g a 105 g").assertExists()
+        photograph("craving_over")
+        compose.onNodeWithText("Me lo comí y ajusto el plan").performScrollTo().performClick()
+        val eaten = Meal.SNACK to CatalogItem(popcorn, Amount(150.0, "g"), WEIGHED)
+        val yogurt = Contract.today.plan.single { it.productName == "Strawberry yogurt" }.id
+        val bun = Contract.today.plan.single { it.productName == "Burger bun" }.id
+        val lines = listOf(AdjustLine(yogurt, Amount(75.0, "g")), AdjustLine(bun, Amount(105.0, "g")))
+        assertEquals(listOf(eaten, "adjust" to lines), done)
+    }
+
+    private val donuts = LogIntake(
+        "donuts-1", Contract.now, Contract.today.day, Meal.SNACK,
+        listOf(CatalogItem(Contract.product("Filled donut").id, Amount(2.0, "piece"), LABEL_PORTION)),
+    )
+
+    @Test
+    fun `eating more than planned offers to adjust what is not weighed`() {
+        show(afterwards(donuts))
+        compose.onNodeWithText("Con lo planeado te pasas por 106 kcal").assertExists()
+        photograph("adjust")
+        compose.onNodeWithText("Ajustar el plan").performScrollTo().performClick()
+        assertEquals("adjust", (done.single() as Pair<*, *>).first)
+        compose.onNodeWithText("Dejarlo así").performScrollTo().performClick()
+        compose.onNodeWithText("Ajustar el plan").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a weighed meal is never adjusted`() {
+        show(afterwards(Contract.prepareDinner, donuts))
+        compose.onNodeWithText("Strawberry yogurt: de", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Burger bun: de", substring = true).assertExists()
+    }
+
+    @Test
+    fun `an adjusted plan can be put back`() {
+        val yogurt = Contract.today.plan.single { it.productName == "Strawberry yogurt" }
+        show(afterwards(AdjustPlan("adjust-1", Contract.now, Contract.today.day, listOf(AdjustLine(yogurt.id, Amount(75.0, "g"))))))
+        compose.onNodeWithText("Cena").performScrollTo().performClick()
+        compose.onNodeWithText("Ajustado: 75 g (antes 150 g)").assertExists()
+        compose.onNodeWithText("Volver al plan original").performScrollTo().performClick()
+        assertEquals("adjust" to listOf(AdjustLine(yogurt.id, Amount(150.0, "g"))), done.single())
+    }
+
+    @Test
+    fun `eaten by mistake is taken back`() {
+        show()
+        compose.onNodeWithText("Desayuno").performScrollTo().performClick()
+        compose.onNodeWithText("Todavía no me la como").performScrollTo().performClick()
+        assertEquals(Contract.today.entries, done.single())
+    }
+
+    @Test
+    fun `what was eaten before comes back with its figures`() {
+        val corn = Contract.writes.filterIsInstance<LogIntake>().single()
+        val past = state(waiting = listOf(corn)).planner!!.snapshot!!.past()
+        form { SheetBody("Agregar") { AddFoodForm(Contract.snapshot.products, "corn", past) { done.add(it) } } }
+        compose.onNodeWithText("Street corn").performClick()
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        val item = done.single() as EstimatedItem
+        assertEquals("Street corn" to 180.0, item.name to item.quantity.value)
+        assertEquals(260.0, item.nutrients.kcal!!, 0.0)
+    }
+
+    @Test
+    fun `a day with everything eaten`() {
+        show(state(waiting = Contract.writes.filterIsInstance<ConfirmMeal>()))
+        photograph("all_done")
+    }
+
+    @Test
+    fun `the meals follow the clock, and midnight comes last`() {
+        val late = Contract.today.copy(
+            plan = Contract.today.plan.map {
+                when (it.meal) {
+                    Meal.BREAKFAST -> it.copy(plannedTime = "10:00:00")
+                    Meal.DINNER -> it.copy(plannedTime = "00:30:00")
+                    else -> it
+                }
+            },
+        )
+        assertEquals(
+            listOf(Meal.BREAKFAST, Meal.LUNCH, Meal.SNACK, Meal.DINNER),
+            Contract.snapshot.mealOrder(late),
+        )
+    }
+
+    @Test
+    fun `something extra asks in which meal`() {
+        show()
+        compose.onNodeWithText("Comí algo más").performScrollTo().performClick()
+        compose.onNodeWithText("¿En qué comida?").assertExists()
     }
 
     @Test
@@ -264,6 +472,7 @@ class ScreensTest {
     @Test
     fun `the day type is changed from its chip`() {
         show()
+        scrollTo("Fuerza")
         compose.onNodeWithText("Fuerza").performClick()
         compose.onNodeWithText("Descanso").performClick()
         assertEquals(DayTypeName.REST, done.single())
@@ -272,8 +481,8 @@ class ScreensTest {
     @Test
     fun `an entry can be removed`() {
         show()
-        scrollTo("Egg")
-        compose.onNodeWithText("Egg").performClick()
+        compose.onNodeWithText("Desayuno").performScrollTo().performClick()
+        compose.onNodeWithText("Egg").performScrollTo().performClick()
         compose.onNodeWithText("Quitar").performScrollTo().performClick()
         assertEquals(Contract.today.entries.first { it.name == "Egg" }.id to null, done.single())
     }

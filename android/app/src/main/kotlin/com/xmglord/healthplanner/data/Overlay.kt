@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.data
 
+import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmMeal
@@ -14,6 +15,7 @@ import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NutrientTotal
 import com.xmglord.healthplanner.api.PlanStatus
+import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Snapshot
@@ -53,6 +55,8 @@ fun Snapshot.withPending(writes: List<Write>): Snapshot = writes.fold(this, Snap
 
 private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is ConfirmMeal -> onDay(write.day) { confirm(it, write) }
+    is PrepareMeal -> onDay(write.day) { prepare(it, write) }
+    is AdjustPlan -> onDay(write.day) { adjust(it, write) }
     is LogIntake -> onDay(write.day) { day ->
         write.items.foldIndexed(day) { i, d, item -> d.plus(entry(write, i, write.meal, item)) }
     }
@@ -74,14 +78,40 @@ private fun Snapshot.confirm(day: DayView, write: ConfirmMeal): DayView {
     val eaten = planned.filter { it.id !in removed }.mapNotNull { item ->
         val measured = lines.getValue(item.id).quantity
         val amount = measured ?: Amount(item.quantity ?: return@mapNotNull null, item.unit ?: return@mapNotNull null)
-        CatalogItem(item.productId ?: return@mapNotNull null, amount, if (measured == null) LABEL_PORTION else WEIGHED)
+        item.id to CatalogItem(item.productId ?: return@mapNotNull null, amount, if (measured == null) LABEL_PORTION else WEIGHED)
     }
     val done = planned.map { it.id }.toSet()
     val after = day.copy(
         plan = day.plan.filter { it.id !in removed }
             .map { if (it.id in done) it.copy(status = PlanStatus.CONFIRMED) else it },
     )
-    return eaten.foldIndexed(after) { i, d, item -> d.plus(entry(write, i, write.meal, item)) }
+    return eaten.foldIndexed(after) { i, d, (line, item) ->
+        d.plus(entry(write, i, write.meal, item).copy(planItemId = line))
+    }
+}
+
+private fun prepare(day: DayView, write: PrepareMeal): DayView {
+    val lines = write.lines.associateBy { it.planItemId }
+    return day.copy(
+        plan = day.plan.filter { lines[it.id]?.removed != true }
+            .map { it.copy(preparedQuantity = lines[it.id]?.quantity?.value ?: it.preparedQuantity) },
+    )
+}
+
+private fun adjust(day: DayView, write: AdjustPlan): DayView {
+    val amounts = write.lines.associate { it.planItemId to it.quantity.value }
+    return day.copy(
+        plan = day.plan.map { item ->
+            val from = item.quantity
+            val to = amounts[item.id]
+            if (from == null || to == null) return@map item
+            item.copy(
+                quantity = to,
+                adjustedFrom = (item.adjustedFrom ?: from).takeIf { it != to },
+                nutrients = item.nutrients?.mapValues { (_, v) -> v?.let { it * to / from } },
+            )
+        },
+    )
 }
 
 private fun Snapshot.correct(day: DayView, write: CorrectEntry): DayView {
@@ -91,7 +121,19 @@ private fun Snapshot.correct(day: DayView, write: CorrectEntry): DayView {
         totals = day.totals.shifted(old.nutrients, sign = -1),
         energySplit = day.energySplit.shifted(old, sign = -1),
     )
-    return write.replacement?.let { without.plus(entry(write, 0, old.meal, it)) } ?: without
+    val replacement = write.replacement
+        ?: return without.copy(
+            plan = day.plan.mapNotNull { line ->
+                when {
+                    line.id != old.planItemId -> line
+                    !write.stillPlanned -> null // not eaten at all: it leaves the plan
+                    old.provenance == WEIGHED && old.unit == line.unit ->
+                        line.copy(status = PlanStatus.PENDING, preparedQuantity = old.quantity)
+                    else -> line.copy(status = PlanStatus.PENDING)
+                }
+            },
+        )
+    return without.plus(entry(write, 0, old.meal, replacement).copy(planItemId = old.planItemId))
 }
 
 private fun weighIn(day: DayView, write: LogWeighIn): DayView = day.copy(
@@ -185,6 +227,11 @@ private fun Product.conversions(): ProductConversions? = ProductConversions(
 
 private fun DayView.plus(entry: Entry): DayView = copy(
     entries = entries + entry,
+    // "Eating out" is answered by what was logged for that meal.
+    plan = plan.map {
+        val answered = it.placeholderText != null && it.meal == entry.meal && it.status == PlanStatus.PENDING
+        if (answered) it.copy(status = PlanStatus.REPLACED) else it
+    },
     totals = totals.shifted(entry.nutrients, sign = 1),
     energySplit = energySplit.shifted(entry, sign = 1),
 )
