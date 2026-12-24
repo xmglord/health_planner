@@ -101,7 +101,7 @@ private data repository; this section keeps only what the design depends on.
 
 **Open:**
 - The Android client (increment 3) was started on 2026-12-24 at the user's request, ahead of
-  increment 2: ADR 0009 (proposed), requirements §9 (draft), the phone's API and a first app for
+  increment 2: ADR 0009 (accepted), requirements §9 (draft), the phone's API and a first app for
   diet, tested against the real server but not on a phone. Not deployed or installed. Whether the
   phone also logs training sets is open question 6 of `docs/01-research.md`, since the watch does.
 
