@@ -13,4 +13,8 @@ services:
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     volumes:
       - .:/app
+    # Each test migrates its own SQLite file and SQLite syncs every commit; on a busy disk that took
+    # the suite from under a minute to several. What the tests check does not depend on the disk.
+    tmpfs:
+      - /tmp:size=1500m,mode=1777
     command: ["pytest", "-p", "no:cacheprovider"]
