@@ -100,10 +100,10 @@ private data repository; this section keeps only what the design depends on.
   and `request-stats` measures server time and errors per tool (R5.21, amendment of that date).
 
 **Open:**
-- The Android client (increment 3): its pure Kotlin rules exist since 2026-12-24 (`android/domain`,
-  tested against the shared vectors), ahead of the increment and at the user's request. No app, API
-  or authorization yet; its ADR and requirements come first. Stack chosen in task 9; whether it is still needed is open
-  question 6 of `docs/01-research.md`, since the watch logs sets offline.
+- The Android client (increment 3) was started on 2026-12-24 at the user's request, ahead of
+  increment 2: ADR 0009 (proposed), requirements §9 (draft), the phone's API and a first app for
+  diet, tested against the real server but not on a phone. Not deployed or installed. Whether the
+  phone also logs training sets is open question 6 of `docs/01-research.md`, since the watch does.
 
 ---
 

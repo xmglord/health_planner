@@ -32,7 +32,7 @@ The rule the whole design follows: **the language model never produces a number.
 | Agent evaluation: a labelled set of real conversations replayed against the tools | Built and run; the data stays private |
 | Target estimation from the weight trend (`propose_targets`) | Specified and tested as pure functions, not exposed as tools |
 | Training over MCP (increment 2) | Strength rules implemented and tested as pure functions; requirements in draft |
-| Android client for offline logging (increment 3) | Its offline rules exist in Kotlin; no app yet |
+| Android client (increment 3) | First version for diet, working offline and tested against the server; not deployed yet |
 
 ## Architecture
 
@@ -50,6 +50,17 @@ Rows are never edited in place: a correction writes a new row and points the old
 stock is always the sum of movements. Details in [`docs/02-architecture.md`](docs/02-architecture.md)
 and the tool contracts in [`docs/03-requirements.md`](docs/03-requirements.md).
 
+## The Android client
+
+<p>
+<img src="docs/images/android_today.png" width="230" alt="Today: energy and protein left, the weigh-in and the meals of the day">
+<img src="docs/images/android_confirm_filled.png" width="230" alt="Confirming a meal with the grams the scale showed">
+<img src="docs/images/android_progress.png" width="230" alt="Weight as a 7-day average over each weigh-in, and the week against its targets">
+</p>
+
+Invented data. It shows the plan and takes every daily write without a connection; the totals it
+computes offline are checked against the server's own answers (ADR 0009).
+
 ## Where things are
 
 | Path | Content |
@@ -58,7 +69,7 @@ and the tool contracts in [`docs/03-requirements.md`](docs/03-requirements.md).
 | `docs/adr/` | Architecture decisions, one per file |
 | `src/health_planner/` | The backend: domain rules, services, MCP server, authorization, import |
 | `test_vectors/` | Shared test vectors and the reference implementation they are generated from |
-| `android/` | The Android client's modules: today, the offline rules in Kotlin |
+| `android/` | The Android client: the offline rules in Kotlin, the app, and the contract it shares with the server |
 | `tests/` | Tests, including the shared vectors, migrations and a restore check |
 | `evaluation/` | The agent evaluation runner; its labelled conversations are not in this repository |
 | `spikes/` | Measured experiments outside the product |
@@ -79,7 +90,7 @@ docker compose run --rm dev pytest -p no:cacheprovider
 docker compose run --rm dev ruff format .
 docker compose run --rm dev ruff check .
 docker compose run --rm dev mypy
-docker compose run --rm android        # the Kotlin rules
+docker compose run --rm android        # the Kotlin rules, the app and its lint
 pre-commit install
 ```
 

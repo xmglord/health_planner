@@ -1,7 +1,7 @@
 # Requirements
 
 Sections 1–7 are increment 1, diet over MCP. Section 8 is increment 2, training over MCP: strength
-in draft, running pending spike 6.
+in draft, running pending spike 6. Section 9 is increment 3, the Android client, in draft.
 
 **Status:** complete (Phase 3). Sections 1–7 are tasks 1–7 of `docs/00-phase-plan.md`, all
 reviewed with the user on 2026-11-19 and 2026-11-20.
@@ -1450,3 +1450,65 @@ needs offline: units, the day's total, and the weight trend and averages.
 Beyond the vectors, the reference and the Python implementation were compared on about 245,000
 random histories and matchings (2026-12-24), with no difference; the comparison found the held
 session with no valid set, now a case. The Kotlin one was compared on 3,000 more progressions.
+
+---
+
+## 9. Increment 3: the Android client (draft)
+
+**Status:** draft of 2026-12-24, not reviewed. Diet only; training joins when increment 2 has its
+tools. The design is ADR 0009. Everything below marked *checked* has a test that runs in CI; the
+rest needs a phone.
+
+### 9.1 What it does
+
+- **R9.1** Without a connection the app shows any day from two weeks back to a week ahead, the
+  shopping list and the weight trend, and takes every write: confirm a meal, add food, correct or
+  remove an entry, weigh in, set the day type, close the day, record a purchase. *Checked.*
+- **R9.2** A model is never needed for any of it, and the app calls none.
+
+### 9.2 The contract
+
+- **R9.3** The snapshot, the requests and the server's answers to them are committed
+  (`android/contract`) and both sides are tested against them. A change that breaks one side fails
+  its tests. *Checked.*
+- **R9.4** The snapshot takes under 300 ms on the server (p95, from the request log) and is not
+  sent again when nothing changed. *Second half checked.*
+- **R9.5** Offline totals equal the server's within the vectors' tolerance, for every kind of
+  write. *Checked.*
+- **R9.6** A meal is confirmed only with the lines the phone showed. If the plan is another one,
+  nothing is written and the user sees `plan_changed`. *Checked.*
+- **R9.7** Grams are never assumed: a line planned in grams or millilitres is confirmed with a
+  measured amount, or by stating that everything was weighed as planned (R2.10). *Checked.*
+- **R9.8** The weekly figures are the mean of the last seven finished days with entries against the
+  mean of their targets, by the shared rule `period_summary`. *Checked.*
+
+### 9.3 Offline and sync
+
+- **R9.9** A write survives closing the app and restarting the phone, is sent in order, and is
+  applied once however many times it is sent. *Checked, except the restart.*
+- **R9.10** A write carries when it happened, and lands on that moment's diet day (I11), up to 35
+  days late. *Checked.*
+- **R9.11** A refused write does not stop the rest, is not counted in the totals, and waits with
+  its reason until the user drops it or tries again. *Checked.*
+- **R9.12** When the sign-in ends the plan stays visible, and what is logged waits. *Checked.*
+
+### 9.4 Security
+
+- **R9.13** The API takes only tokens of the phone's client, issued for this server. *Checked.*
+- **R9.14** The tokens are encrypted with a Keystore key, nothing is backed up and no traffic is in
+  clear text. The cached plan and the outbox are in the app's private storage, which Android
+  encrypts and other apps cannot read; the app adds no encryption of its own. Signing out erases
+  the phone's copy and revokes the tokens.
+- **R9.15** The server logs the call and its outcome, never its content (R5.18). *Checked.*
+
+### 9.5 Done when
+
+- **R9.16** Installed on the user's phone, signed in through the App Link, and used for 14 days
+  with every write on the server and none twice. The number of times a day the user still opens
+  the chat, and for what, is counted then: it decides whether a chat belongs in the app.
+
+### 9.6 To be decided in the review
+
+1. The writes the app leaves out: editing the plan, proposing products, recounts. They stay in the
+   chat.
+2. Whether the app should remind the user of a meal or a weigh-in. It sends no notifications now.
