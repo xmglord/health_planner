@@ -16,7 +16,8 @@ Run it to print the numbers quoted in docs/03-requirements.md, section 1:
 
 import math
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 # The core four have targets or fill the rest; the others are the remaining fields of the Mexican
 # nutrition label (NOM-051), stored and totalled with coverage but never targeted (R4.12).
@@ -81,6 +82,30 @@ def round_half_up(x: float, step: float = 1) -> float:
     in every language with IEEE 754 doubles.
     """
     return math.floor(x / step + 0.5) * step
+
+
+# --- Days ---------------------------------------------------------------------------------------
+
+
+def diet_day(moment: datetime, zone: str, cutoff: time) -> date:
+    """The diet day a moment belongs to (I11): its local date, or the one before until the cutoff
+    of the local clock. The clock decides, not elapsed hours, so a time change moves nothing."""
+    local = moment.astimezone(ZoneInfo(zone))
+    return local.date() - timedelta(days=1) if local.time() < cutoff else local.date()
+
+
+def period_summary(days: list[dict]) -> dict:
+    """The mean of a run of days against the mean of their targets (R9.8). A day counts for a
+    nutrient only when both its total and its target are known, and `n` says how many did."""
+    out = {}
+    for nutrient in ("kcal", "protein_g"):
+        known = [d for d in days if d[nutrient] is not None and d[f"target_{nutrient}"] is not None]
+        n = len(known)
+        mean = sum(d[nutrient] for d in known) / n if n else None
+        target = sum(d[f"target_{nutrient}"] for d in known) / n if n else None
+        difference = mean - target if mean is not None and target is not None else None
+        out[nutrient] = {"mean": mean, "target": target, "difference": difference, "n": n}
+    return out
 
 
 # --- Catalog ------------------------------------------------------------------------------------

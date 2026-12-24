@@ -2,6 +2,9 @@ package com.xmglord.healthplanner.domain
 
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import kotlin.math.abs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -87,6 +90,28 @@ class SharedVectorsTest {
     }
 
     @TestFactory
+    fun dietDay() = suite("diet_day") { i ->
+        val moment = OffsetDateTime.parse(i.text("moment")).toInstant()
+        json("day" to str(dietDay(moment, ZoneId.of(i.text("time_zone")), LocalTime.parse(i.text("cutoff"))).toString()))
+    }
+
+    @TestFactory
+    fun periodSummary() = suite("period_summary") { i ->
+        val days = i.list("days").map { it.jsonObject }
+        JsonObject(
+            listOf("kcal", "protein_g").associateWith { n ->
+                val s = periodSummary(days.map { DayFigure(it.numberOrNull(n), it.numberOrNull("target_$n")) })
+                json(
+                    "mean" to num(s.mean),
+                    "target" to num(s.target),
+                    "difference" to num(s.difference),
+                    "n" to JsonPrimitive(s.n),
+                )
+            },
+        )
+    }
+
+    @TestFactory
     fun trainingLoads() = suite("training_loads") { i ->
         val e = exercise(i.text("exercise"))
         val load = load(i.obj("load"))
@@ -128,7 +153,7 @@ class SharedVectorsTest {
         val VECTORS = File(System.getProperty("vectors"))
         val IMPLEMENTED = setOf(
             "unit_conversion", "measured_pieces", "day_total", "weight_trend", "weight_average",
-            "training_loads", "training_progression",
+            "diet_day", "period_summary", "training_loads", "training_progression",
         )
 
         /** Planning, targets, stock and Garmin need the server's data, so the phone asks for them. */

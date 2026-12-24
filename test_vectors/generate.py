@@ -12,7 +12,7 @@ import json
 import math
 import sys
 from dataclasses import asdict
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import generate_training
@@ -1308,6 +1308,156 @@ def stock() -> dict:
     )
 
 
+# --- diet_day.json --------------------------------------------------------------------------------
+
+
+def moment_case(cid, description, moment, zone, cutoff, day):
+    got = ref.diet_day(datetime.fromisoformat(moment), zone, time.fromisoformat(cutoff)).isoformat()
+    assert got == day, f"{cid}: {got}, derived {day}"
+    i = {"moment": moment, "time_zone": zone, "cutoff": cutoff}
+    return case(cid, description, i, {"day": day})
+
+
+def diet_day() -> dict:
+    mx, ny = "America/Mexico_City", "America/New_York"
+    cases = [
+        moment_case(
+            "afternoon",
+            "A moment in UTC, read on the local clock",
+            "2030-03-13T20:15:00+00:00",
+            mx,
+            "04:00",
+            "2030-03-13",
+        ),
+        moment_case(
+            "after_midnight",
+            "00:40 still belongs to the day before",
+            "2030-03-14T06:40:00+00:00",
+            mx,
+            "04:00",
+            "2030-03-13",
+        ),
+        moment_case(
+            "last_second",
+            "03:59:59 is the last second of the day before",
+            "2030-03-14T09:59:59+00:00",
+            mx,
+            "04:00",
+            "2030-03-13",
+        ),
+        moment_case(
+            "cutoff",
+            "The cutoff itself starts the new day",
+            "2030-03-14T10:00:00+00:00",
+            mx,
+            "04:00",
+            "2030-03-14",
+        ),
+        moment_case(
+            "utc_date_ahead",
+            "Evening here, the next date in UTC",
+            "2030-03-14T03:00:00+00:00",
+            mx,
+            "04:00",
+            "2030-03-13",
+        ),
+        moment_case(
+            "other_offset",
+            "The offset the moment came with does not matter",
+            "2030-03-14T11:30:00+02:00",
+            mx,
+            "04:00",
+            "2030-03-13",
+        ),
+        moment_case(
+            "clock_forward",
+            "The night the clock skips an hour, 03:30 is 2.5 hours after midnight",
+            "2030-03-10T07:30:00+00:00",
+            ny,
+            "04:00",
+            "2030-03-09",
+        ),
+        moment_case(
+            "clock_back",
+            "The night an hour repeats, 04:10 is past the cutoff",
+            "2030-11-03T09:10:00+00:00",
+            ny,
+            "04:00",
+            "2030-11-03",
+        ),
+        moment_case(
+            "midnight_cutoff",
+            "A cutoff at midnight is the calendar day",
+            "2030-03-14T06:00:00+00:00",
+            mx,
+            "00:00",
+            "2030-03-14",
+        ),
+    ]
+    return suite(
+        "diet_day",
+        "The diet day a moment belongs to: the local date, starting at the cutoff.",
+        ["I11", "R1.10"],
+        cases,
+    )
+
+
+# --- period_summary.json --------------------------------------------------------------------------
+
+
+def period_case(cid, description, days, derivation, expect):
+    got = ref.period_summary(days)
+    for nutrient, fields in expect.items():
+        for k, want in fields.items():
+            have = got[nutrient][k]
+            assert have == want or close(have, want), f"{cid}: {nutrient}.{k} is {have}"
+    return case(cid, description, {"days": days}, got, derivation)
+
+
+def period_summary() -> dict:
+    def d(kcal, protein, target_kcal=2000, target_protein=120):
+        return {
+            "kcal": kcal,
+            "protein_g": protein,
+            "target_kcal": target_kcal,
+            "target_protein_g": target_protein,
+        }
+
+    nothing = {"mean": None, "target": None, "difference": None, "n": 0}
+    cases = [
+        period_case(
+            "two_types",
+            "Each day against its own target",
+            [d(1900, 110), d(2300, 130, 2200)],
+            "(1900 + 2300) / 2 = 2100 against 2100; 120 against 120",
+            {
+                "kcal": {"mean": 2100, "target": 2100, "difference": 0, "n": 2},
+                "protein_g": {"mean": 120, "difference": 0},
+            },
+        ),
+        period_case(
+            "unknown_days_left_out",
+            "A day with no total, or no target, takes neither side",
+            [d(1800, None), d(None, None), d(2100, 100, None, None)],
+            "only the first day has both, and only for energy",
+            {"kcal": {"mean": 1800, "difference": -200, "n": 1}, "protein_g": nothing},
+        ),
+        period_case(
+            "no_days",
+            "No days, no mean",
+            [],
+            "nothing to average",
+            {"kcal": nothing, "protein_g": nothing},
+        ),
+    ]
+    return suite(
+        "period_summary",
+        "The mean of a run of days against the mean of their targets. The phone's; the server has no use for it yet.",
+        ["R9.8"],
+        cases,
+    )
+
+
 # --- main -----------------------------------------------------------------------------------------
 
 SUITES = {
@@ -1321,6 +1471,8 @@ SUITES = {
     "targets": targets,
     "solver": solver,
     "stock": stock,
+    "diet_day": diet_day,
+    "period_summary": period_summary,
 } | generate_training.SUITES
 
 

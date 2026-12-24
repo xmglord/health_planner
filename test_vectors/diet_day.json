@@ -1,0 +1,123 @@
+{
+  "format_version": 1,
+  "suite": "diet_day",
+  "description": "The diet day a moment belongs to: the local date, starting at the cutoff.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "I11",
+    "R1.10"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "afternoon",
+      "description": "A moment in UTC, read on the local clock",
+      "input": {
+        "moment": "2030-03-13T20:15:00+00:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-13"
+      }
+    },
+    {
+      "id": "after_midnight",
+      "description": "00:40 still belongs to the day before",
+      "input": {
+        "moment": "2030-03-14T06:40:00+00:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-13"
+      }
+    },
+    {
+      "id": "last_second",
+      "description": "03:59:59 is the last second of the day before",
+      "input": {
+        "moment": "2030-03-14T09:59:59+00:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-13"
+      }
+    },
+    {
+      "id": "cutoff",
+      "description": "The cutoff itself starts the new day",
+      "input": {
+        "moment": "2030-03-14T10:00:00+00:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-14"
+      }
+    },
+    {
+      "id": "utc_date_ahead",
+      "description": "Evening here, the next date in UTC",
+      "input": {
+        "moment": "2030-03-14T03:00:00+00:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-13"
+      }
+    },
+    {
+      "id": "other_offset",
+      "description": "The offset the moment came with does not matter",
+      "input": {
+        "moment": "2030-03-14T11:30:00+02:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-13"
+      }
+    },
+    {
+      "id": "clock_forward",
+      "description": "The night the clock skips an hour, 03:30 is 2.5 hours after midnight",
+      "input": {
+        "moment": "2030-03-10T07:30:00+00:00",
+        "time_zone": "America/New_York",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-03-09"
+      }
+    },
+    {
+      "id": "clock_back",
+      "description": "The night an hour repeats, 04:10 is past the cutoff",
+      "input": {
+        "moment": "2030-11-03T09:10:00+00:00",
+        "time_zone": "America/New_York",
+        "cutoff": "04:00"
+      },
+      "expected": {
+        "day": "2030-11-03"
+      }
+    },
+    {
+      "id": "midnight_cutoff",
+      "description": "A cutoff at midnight is the calendar day",
+      "input": {
+        "moment": "2030-03-14T06:00:00+00:00",
+        "time_zone": "America/Mexico_City",
+        "cutoff": "00:00"
+      },
+      "expected": {
+        "day": "2030-03-14"
+      }
+    }
+  ]
+}

@@ -6,14 +6,16 @@ with the slice that implements its rules.
 
 import json
 import math
-from datetime import date
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from health_planner.domain import stock as stock_rules
 from health_planner.domain import targets as target_rules
+from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
 from health_planner.domain.solver import SolveItem, solve_meal
 from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
@@ -289,3 +291,14 @@ def test_targets(case: dict[str, Any], tolerance: float) -> None:
     except DomainError as e:
         got = {"error": e.code}
     assert_matches(got, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("diet_day"))
+def test_diet_day(case: dict[str, Any], tolerance: float) -> None:
+    i = case["input"]
+    day = diet_day(
+        datetime.fromisoformat(i["moment"]),
+        ZoneInfo(i["time_zone"]),
+        time.fromisoformat(i["cutoff"]),
+    )
+    assert_matches({"day": day.isoformat()}, case["expected"], tolerance)

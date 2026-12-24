@@ -1,0 +1,112 @@
+{
+  "format_version": 1,
+  "suite": "period_summary",
+  "description": "The mean of a run of days against the mean of their targets. The phone's; the server has no use for it yet.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R9.8"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "two_types",
+      "description": "Each day against its own target",
+      "input": {
+        "days": [
+          {
+            "kcal": 1900,
+            "protein_g": 110,
+            "target_kcal": 2000,
+            "target_protein_g": 120
+          },
+          {
+            "kcal": 2300,
+            "protein_g": 130,
+            "target_kcal": 2200,
+            "target_protein_g": 120
+          }
+        ]
+      },
+      "expected": {
+        "kcal": {
+          "mean": 2100.0,
+          "target": 2100.0,
+          "difference": 0.0,
+          "n": 2
+        },
+        "protein_g": {
+          "mean": 120.0,
+          "target": 120.0,
+          "difference": 0.0,
+          "n": 2
+        }
+      },
+      "derivation": "(1900 + 2300) / 2 = 2100 against 2100; 120 against 120"
+    },
+    {
+      "id": "unknown_days_left_out",
+      "description": "A day with no total, or no target, takes neither side",
+      "input": {
+        "days": [
+          {
+            "kcal": 1800,
+            "protein_g": null,
+            "target_kcal": 2000,
+            "target_protein_g": 120
+          },
+          {
+            "kcal": null,
+            "protein_g": null,
+            "target_kcal": 2000,
+            "target_protein_g": 120
+          },
+          {
+            "kcal": 2100,
+            "protein_g": 100,
+            "target_kcal": null,
+            "target_protein_g": null
+          }
+        ]
+      },
+      "expected": {
+        "kcal": {
+          "mean": 1800.0,
+          "target": 2000.0,
+          "difference": -200.0,
+          "n": 1
+        },
+        "protein_g": {
+          "mean": null,
+          "target": null,
+          "difference": null,
+          "n": 0
+        }
+      },
+      "derivation": "only the first day has both, and only for energy"
+    },
+    {
+      "id": "no_days",
+      "description": "No days, no mean",
+      "input": {
+        "days": []
+      },
+      "expected": {
+        "kcal": {
+          "mean": null,
+          "target": null,
+          "difference": null,
+          "n": 0
+        },
+        "protein_g": {
+          "mean": null,
+          "target": null,
+          "difference": null,
+          "n": 0
+        }
+      },
+      "derivation": "nothing to average"
+    }
+  ]
+}
