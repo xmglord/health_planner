@@ -23,7 +23,8 @@ jobs:
           HP_DENYLIST: ${{ secrets.HP_DENYLIST }}
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+          # No earlier commit to compare with: a new branch, or a rewritten history. Check it all.
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             range=HEAD
           else
             range="$BEFORE..HEAD"
@@ -62,16 +63,45 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, 2026-07-20
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+      - name: Skip a push that changes nothing the app is built or tested with
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          parts='^(android/|test_vectors/|src/|tests/|migrations/|scripts/phone_e2e\.sh|requirements.*\.txt|Dockerfile|\.github/)'
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+            && ! git diff --name-only "$BEFORE" HEAD | grep -qE "$parts"; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: The Gradle wrapper is the published one
         run: echo "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  android/gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+      # Without it every push downloads hundreds of artifacts, and Maven Central answers 429.
+      # Gradle still checks each one against verification-metadata.xml.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0, 2026-06-26
+        if: steps.changed.outputs.run == 'true'
+        with:
+          path: |
+            ~/gradle/caches/modules-2
+            ~/gradle/wrapper
+            ~/gradle/home/.m2
+          key: gradle-${{ hashFiles('android/gradle/verification-metadata.xml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
       - name: Build the image
-        run: docker build -t hp-android android
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          mkdir -p ~/gradle/home ~/gradle/android
+          docker build -t hp-android android
       - name: Vectors, app tests and lint
-        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -v gradle_home:/gradle hp-android
+        if: steps.changed.outputs.run == 'true'
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -v ~/gradle:/gradle hp-android
       - name: The release build
-        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -v gradle_home:/gradle hp-android ./gradlew --no-daemon :app:assembleRelease
+        if: steps.changed.outputs.run == 'true'
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -v ~/gradle:/gradle hp-android ./gradlew --no-daemon :app:assembleRelease
       - name: The app against the real server
+        if: steps.changed.outputs.run == 'true'
         run: |
           docker build --target dev -t hp-dev .
-          HP_DEV_IMAGE=hp-dev HP_ANDROID_IMAGE=hp-android HP_GRADLE_HOME=gradle_home sh scripts/phone_e2e.sh
+          HP_DEV_IMAGE=hp-dev HP_ANDROID_IMAGE=hp-android HP_GRADLE_HOME="$HOME/gradle" sh scripts/phone_e2e.sh

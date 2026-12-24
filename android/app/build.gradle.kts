@@ -119,4 +119,6 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
     providers.environmentVariable("UPDATE_CONTRACT").orNull?.let { systemProperty("updateContract", it) }
     maxHeapSize = "1536m"
+    // Robolectric keeps its Android images in ~/.m2: with this they are downloaded once and cached.
+    providers.environmentVariable("HOME").orNull?.let { systemProperty("user.home", it) }
 }
