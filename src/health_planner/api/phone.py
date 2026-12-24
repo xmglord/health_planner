@@ -1,0 +1,387 @@
+"""The phone's HTTP API (ADR 0009; requirements section 9).
+
+Not a second backend: every call lands in the services the MCP tools use, with the same
+idempotency, errors and arithmetic. It exists apart from the tools because their shape follows
+what a model uses well and may change with the agent evaluation, while an installed app needs a
+stable contract, one request that brings everything it shows offline, and writes that carry the
+time they happened.
+"""
+
+import gzip
+import hashlib
+import json
+from collections.abc import Awaitable, Callable
+from datetime import date, datetime, timedelta
+from typing import Annotated, Any
+
+import sqlalchemy as sa
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+from health_planner.api import models
+from health_planner.auth import android
+from health_planner.auth.cimd import SCOPE
+from health_planner.auth.provider import OwnerAuthProvider
+from health_planner.config import AuthSettings, Settings
+from health_planner.db import schema as t
+from health_planner.domain.days import diet_day
+from health_planner.domain.errors import DomainError
+from health_planner.request_log import log_refusal
+from health_planner.service import body, intake, inventory, plan, weight_trend
+from health_planner.service.catalog import product_out
+from health_planner.service.day_view import day_view
+from health_planner.service.writes import idempotent
+
+PREFIX = "/api/v1"
+API_VERSION = 1
+PAST_DAYS, NEXT_DAYS = 13, 7  # two full weeks to compare, and the week that is planned
+TREND_DAYS = 90
+TREND_WINDOW = 7
+MAX_BODY = 64 * 1024
+MAX_CLOCK_AHEAD = timedelta(minutes=5)
+MAX_OFFLINE = timedelta(days=35)
+STATUS = {"not_found": 404, "idempotency_conflict": 409, "plan_changed": 409}
+
+
+class Snapshot(BaseModel):
+    """Everything the app shows without a connection."""
+
+    api_version: int = API_VERSION
+    current_day: date
+    time_zone: str
+    day_cutoff: models.LocalTime
+    days: list[models.DayView]
+    products: list[models.ProductOut]
+    stock: list[models.StockLevel]
+    shopping: models.ShoppingListResult
+    weight: models.WeightTrendResult
+
+
+class Written(BaseModel):
+    warnings: list[models.Notice]
+
+
+class WriteResponse(Written):
+    day: models.DayView | None = Field(description="The day as it is now; null for the pantry")
+
+
+class PhoneWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    occurred_at: AwareDatetime = Field(description="When it happened on the phone")
+
+
+class ConfirmLine(BaseModel):
+    """One pending line as the phone showed it. Without a quantity it was eaten as planned."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plan_item_id: int
+    quantity: models.QuantityIn | None = None
+    pieces: float | None = Field(default=None, gt=0)
+    removed: bool = False
+
+
+class ConfirmMeal(PhoneWrite):
+    day: date
+    meal: models.Meal
+    lines: Annotated[list[ConfirmLine], Field(min_length=1)]
+
+
+class LogIntake(PhoneWrite):
+    day: date
+    meal: models.Meal
+    items: Annotated[list[models.ItemIn], Field(min_length=1)]
+    accept_low_confidence: bool = False
+
+
+class CorrectEntry(PhoneWrite):
+    day: date
+    entry_id: int
+    replacement: models.ItemIn | None = None
+    remove: bool = False
+
+
+class WeighIn(PhoneWrite):
+    weight_kg: float
+    fat_pct: float | None = None
+    muscle_pct: float | None = None
+    visceral_fat: float | None = None
+
+
+class UpdateDay(PhoneWrite):
+    day: date
+    planned_type: models.DayTypeName | None = None
+    actual_type: models.DayTypeName | None = None
+    close: bool = False
+    counting_weigh_in: int | None = None
+
+
+class Purchase(PhoneWrite):
+    product_id: int
+    quantity: models.QuantityIn
+
+
+class Phone:
+    """The handlers, over the same services as the tools."""
+
+    def __init__(self, settings: Settings, engine: sa.Engine, now: Callable[[], datetime]) -> None:
+        self.settings = settings
+        self.engine = engine
+        self.now = now
+        self.policy = intake.Policy(confidence_threshold=settings.confidence_threshold)
+
+    def diet_day(self, moment: datetime) -> date:
+        return diet_day(moment, self.settings.time_zone, self.settings.day_cutoff)
+
+    def snapshot(self) -> Snapshot:
+        today = self.diet_day(self.now())
+        with self.engine.connect() as conn:
+            p = t.product
+            products = conn.execute(
+                sa.select(p)
+                .where(p.c.status == "confirmed", p.c.superseded_by.is_(None))
+                .order_by(p.c.id)
+            ).all()
+            return Snapshot(
+                current_day=today,
+                time_zone=self.settings.time_zone.key,
+                day_cutoff=self.settings.day_cutoff,
+                days=[
+                    day_view(conn, today + timedelta(i)) for i in range(-PAST_DAYS, NEXT_DAYS + 1)
+                ],
+                products=[product_out(row) for row in products],
+                stock=inventory.get_inventory(conn, None).products,
+                shopping=inventory.get_shopping_list(conn, today, today + timedelta(NEXT_DAYS)),
+                weight=weight_trend.get_weight_trend(
+                    conn, today - timedelta(TREND_DAYS - 1), today, TREND_WINDOW
+                ),
+            )
+
+    def write(self, kind: str, request: PhoneWrite) -> WriteResponse:
+        now = self.now()
+        if not now - MAX_OFFLINE <= request.occurred_at <= now + MAX_CLOCK_AHEAD:
+            raise DomainError("out_of_range", "occurred_at is in the future or over 35 days old")
+        day, apply = self._plan_write(request)
+        result = idempotent(
+            self.engine,
+            f"phone_{kind}",
+            request.key,
+            request.model_dump(mode="json"),
+            Written,
+            apply,
+        )
+        if day is None:
+            return WriteResponse(warnings=result.warnings, day=None)
+        with self.engine.connect() as conn:
+            return WriteResponse(warnings=result.warnings, day=day_view(conn, day))
+
+    def _plan_write(self, r: PhoneWrite) -> tuple[date | None, Callable[[sa.Connection], Written]]:
+        at, policy = r.occurred_at, self.policy
+        match r:
+            case ConfirmMeal():
+                return r.day, lambda conn: self._confirm(conn, r)
+            case LogIntake():
+                return r.day, lambda conn: _written(
+                    intake.log_intake(
+                        conn, r.day, r.meal, r.items, r.accept_low_confidence, policy, at
+                    )
+                )
+            case CorrectEntry():
+                return r.day, lambda conn: _written(
+                    intake.correct_entry(
+                        conn, r.entry_id, r.replacement, r.remove, False, policy, at
+                    )
+                )
+            case WeighIn():
+                day = self.diet_day(at)
+                return day, lambda conn: _written(
+                    body.log_body_measurement(
+                        conn,
+                        day,
+                        at,
+                        r.weight_kg,
+                        r.fat_pct,
+                        r.muscle_pct,
+                        r.visceral_fat,
+                        self.settings.usual_weigh_in_condition,
+                    )
+                )
+            case UpdateDay():
+                return r.day, lambda conn: _written(
+                    body.update_day(
+                        conn,
+                        r.day,
+                        r.planned_type,
+                        r.actual_type,
+                        None,
+                        r.close,
+                        r.counting_weigh_in,
+                        at,
+                    )
+                )
+            case Purchase():
+                return None, lambda conn: _written(
+                    inventory.record_purchase(conn, r.product_id, r.quantity, None, at)
+                )
+        raise AssertionError(f"no handler for {type(r).__name__}")
+
+    def _confirm(self, conn: sa.Connection, r: ConfirmMeal) -> Written:
+        """The tool confirms what is pending now; the phone confirms what it showed. When the plan
+        changed in between they differ, and the user has to see the new one (R9.6)."""
+        pending = {
+            line.id
+            for line in plan.pending_lines(conn, r.day, r.meal)
+            if line.product_id is not None
+        }
+        if pending != {line.plan_item_id for line in r.lines}:
+            raise DomainError(
+                "plan_changed", f"the plan of {r.meal} on {r.day} is not the one shown"
+            )
+        adjustments = [
+            models.Adjustment(
+                plan_item_id=line.plan_item_id,
+                quantity=line.quantity,
+                pieces=line.pieces,
+                removed=line.removed,
+            )
+            for line in r.lines
+            if line.removed or line.quantity is not None
+        ]
+        return _written(
+            plan.confirm_planned(conn, r.day, r.meal, adjustments, self.policy, r.occurred_at)
+        )
+
+
+def _written(
+    result: models.LogResult
+    | models.CorrectResult
+    | models.BodyResult
+    | models.DayResult
+    | models.MovementResult,
+) -> Written:
+    return Written(warnings=result.warnings)
+
+
+WRITES: dict[str, type[PhoneWrite]] = {
+    "confirm_meal": ConfirmMeal,
+    "log_intake": LogIntake,
+    "correct_entry": CorrectEntry,
+    "weigh_in": WeighIn,
+    "update_day": UpdateDay,
+    "purchase": Purchase,
+}
+
+
+def error(status: int, code: str, message: str) -> JSONResponse:
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    return JSONResponse({"code": code, "message": message}, status, headers)
+
+
+def phone_routes(
+    settings: Settings,
+    auth: AuthSettings,
+    engine: sa.Engine,
+    provider: OwnerAuthProvider,
+    now: Callable[[], datetime],
+) -> list[Route]:
+    phone = Phone(settings, engine, now)
+    allowed_client = android.client_id(auth)
+
+    def owner_only(
+        tool: str, handler: Callable[[Request], Awaitable[Response]]
+    ) -> Callable[[Request], Awaitable[Response]]:
+        """The same tokens and audience as the connector (R5.4), from the phone's client only."""
+
+        async def guarded(request: Request) -> Response:
+            scheme, _, token = request.headers.get("authorization", "").partition(" ")
+            access = await provider.load_access_token(token) if scheme.lower() == "bearer" else None
+            if (
+                access is None
+                or access.client_id != allowed_client
+                or access.resource != auth.resource
+                or SCOPE not in access.scopes
+            ):
+                return error(401, "unauthorized", "sign in again")
+            # What the request log reads: never the content (R5.18).
+            request.scope["phone"] = {"tool": tool, "client_id": access.client_id}
+            return await handler(request)
+
+        return guarded
+
+    async def snapshot(request: Request) -> Response:
+        data = await run_in_threadpool(phone.snapshot)
+        content = data.model_dump_json().encode()
+        etag = f'"{hashlib.sha256(content).hexdigest()[:32]}"'
+        headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Accept-Encoding"}
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=headers)
+        if "gzip" in request.headers.get("accept-encoding", ""):
+            content = await run_in_threadpool(gzip.compress, content, 6)
+            headers["Content-Encoding"] = "gzip"
+        return Response(content, media_type="application/json", headers=headers)
+
+    def writer(kind: str) -> Callable[[Request], Awaitable[Response]]:
+        async def write(request: Request) -> Response:
+            raw = b""
+            async for chunk in request.stream():
+                raw += chunk
+                if len(raw) > MAX_BODY:
+                    return error(413, "invalid_argument", "the request is too large")
+            try:
+                parsed = WRITES[kind].model_validate_json(raw)
+                result = await run_in_threadpool(phone.write, kind, parsed)
+            except ValidationError as exc:
+                # Where, never what: a value would be health data in a message (R5.19).
+                where = ".".join(str(x) for x in exc.errors()[0]["loc"])
+                log_refusal(f"phone_{kind}", "invalid_argument")
+                return error(422, "invalid_argument", f"invalid field: {where}")
+            except DomainError as exc:
+                log_refusal(f"phone_{kind}", exc.code)
+                return error(STATUS.get(exc.code, 422), exc.code, exc.message)
+            return Response(result.model_dump_json(), media_type="application/json")
+
+        return write
+
+    return [
+        Route(f"{PREFIX}/snapshot", owner_only("phone_snapshot", snapshot), methods=["GET"]),
+        *(
+            Route(f"{PREFIX}/{kind}", owner_only(f"phone_{kind}", writer(kind)), methods=["POST"])
+            for kind in WRITES
+        ),
+    ]
+
+
+def public_routes(auth: AuthSettings, page: Callable[[str], Response]) -> list[Route]:
+    """What Android and the sign-in read without a token."""
+
+    async def document(request: Request) -> Response:
+        return JSONResponse(android.client_document(auth))
+
+    async def asset_links(request: Request) -> Response:
+        return JSONResponse(android.asset_links(auth))
+
+    async def callback(request: Request) -> Response:
+        return page(android.callback_body(request.url.netloc, request.url.query))
+
+    return [
+        Route(android.CLIENT_PATH, document, methods=["GET"]),
+        Route("/.well-known/assetlinks.json", asset_links, methods=["GET"]),
+        Route(android.CALLBACK_PATH, callback, methods=["GET"]),
+    ]
+
+
+def schema() -> dict[str, Any]:
+    """The contract as JSON Schema, committed so a change to it shows in review (R9.3)."""
+    out: dict[str, Any] = {"snapshot": Snapshot.model_json_schema(mode="serialization")}
+    out["write_response"] = WriteResponse.model_json_schema(mode="serialization")
+    out |= {kind: model.model_json_schema() for kind, model in WRITES.items()}
+    return out
+
+
+def render_schema() -> str:
+    return json.dumps(schema(), indent=1, sort_keys=True) + "\n"

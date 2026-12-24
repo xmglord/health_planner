@@ -22,6 +22,8 @@ class AuthSettings:
     cimd_documents: Mapping[str, Any] = field(default_factory=load_pinned_documents)
     google_authorization_endpoint: str = "https://accounts.google.com/o/oauth2/v2/auth"
     google_token_endpoint: str = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL
+    # SHA-256 of the phone app's signing certificates; empty means no phone client (ADR 0009).
+    android_cert_sha256: tuple[str, ...] = ()
     access_token_ttl_s: int = 3600
     refresh_token_idle_s: int = 30 * 24 * 3600
 
@@ -36,6 +38,11 @@ class AuthSettings:
             owner_email=os.environ["OWNER_EMAIL"].strip().lower(),
             google_client_id=os.environ["GOOGLE_CLIENT_ID"],
             google_client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
+            android_cert_sha256=tuple(
+                x.strip().upper()
+                for x in os.environ.get("ANDROID_CERT_SHA256", "").split(",")
+                if x.strip()
+            ),
         )
 
 

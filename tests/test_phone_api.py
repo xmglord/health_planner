@@ -1,0 +1,346 @@
+"""The phone's API end to end (ADR 0009; requirements section 9)."""
+
+import json
+import logging
+import os
+import time
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import httpx2
+import pytest
+import sqlalchemy as sa
+from starlette.testclient import TestClient
+
+from health_planner.api import phone
+from health_planner.app import build_app
+from health_planner.auth import android
+from health_planner.config import AuthSettings
+from health_planner.db import schema as t
+from tests import phone_world as w
+from tests.test_auth import (
+    CODE,
+    DOCUMENTS,
+    GOOGLE_AUTHORIZE,
+    GOOGLE_TOKEN,
+    OWNER,
+    PUBLIC_URL,
+    RESOURCE,
+    WEB,
+    FakeWorld,
+    authorize,
+    sign_in,
+)
+
+CERT = "AB:" * 31 + "CD"
+PHONE = f"{PUBLIC_URL}/clients/android.json"
+REDIRECT = f"{PUBLIC_URL}/app/callback"
+SNAPSHOT = "/api/v1/snapshot"
+AUTH = AuthSettings(
+    public_url=PUBLIC_URL,
+    owner_email=OWNER,
+    google_client_id="google-client",
+    google_client_secret="google-secret",  # noqa: S106 - a test value
+    google_authorization_endpoint=GOOGLE_AUTHORIZE,
+    google_token_endpoint=GOOGLE_TOKEN,
+    cimd_documents=DOCUMENTS,
+    android_cert_sha256=(CERT,),
+)
+
+
+@pytest.fixture
+def world() -> FakeWorld:
+    return FakeWorld()
+
+
+@pytest.fixture
+def products(engine: sa.Engine) -> dict[str, int]:
+    return w.seed(engine)
+
+
+def serve(engine: sa.Engine, world: FakeWorld, auth: AuthSettings) -> TestClient:
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(world.handle))
+    app = build_app(replace(w.SETTINGS, auth=auth), engine, http, now=lambda: w.NOW)
+    return TestClient(app, base_url=PUBLIC_URL)
+
+
+@pytest.fixture
+def server(engine: sa.Engine, world: FakeWorld, products: dict[str, int]) -> Iterator[TestClient]:
+    with serve(engine, world, AUTH) as c:
+        yield c
+
+
+def token(c: TestClient, world: FakeWorld, client_id: str, redirect: str) -> str:
+    response, verifier = sign_in(c, world, client_id, redirect)
+    code = httpx2.URL(response.headers["location"]).params["code"]
+    issued = c.post(
+        "/token",
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirect,
+            "client_id": client_id,
+            "code_verifier": verifier,
+            "resource": RESOURCE,
+        },
+    )
+    assert issued.status_code == 200, issued.text
+    return str(issued.json()["access_token"])
+
+
+@pytest.fixture
+def signed_in(server: TestClient, world: FakeWorld) -> TestClient:
+    server.headers["authorization"] = f"Bearer {token(server, world, PHONE, REDIRECT)}"
+    return server
+
+
+def write(c: TestClient, kind: str, key: str = "key-00000001", **fields: Any) -> httpx2.Response:
+    body = {"key": key, "occurred_at": w.at(w.TODAY, 14).isoformat()} | fields
+    return c.post(f"/api/v1/{kind}", json=body)
+
+
+def today(c: TestClient) -> dict[str, Any]:
+    days = c.get(SNAPSHOT).json()["days"]
+    return next(d for d in days if d["day"] == w.TODAY.isoformat())
+
+
+def pending(c: TestClient, meal: str) -> list[dict[str, Any]]:
+    return [p for p in today(c)["unconfirmed_plan"] if p["meal"] == meal]
+
+
+# Who gets in --------------------------------------------------------------------------------------
+
+
+def test_the_phone_signs_in_and_reads(signed_in: TestClient) -> None:
+    body = signed_in.get(SNAPSHOT).json()
+    assert body["current_day"] == w.TODAY.isoformat()
+    assert len(body["days"]) == phone.PAST_DAYS + phone.NEXT_DAYS + 1
+
+
+def test_no_token_or_a_bad_one_is_refused(server: TestClient) -> None:
+    for headers in ({}, {"authorization": "Bearer nope"}, {"authorization": "Basic eDp5"}):
+        for call in (
+            server.get(SNAPSHOT, headers=headers),
+            server.post("/api/v1/weigh_in", headers=headers),
+        ):
+            assert call.status_code == 401
+            assert call.headers["www-authenticate"] == "Bearer"
+
+
+def test_a_token_of_another_client_is_refused(server: TestClient, world: FakeWorld) -> None:
+    other = token(server, world, WEB, "https://claude.ai/api/mcp/auth_callback")
+    r = server.get(SNAPSHOT, headers={"authorization": f"Bearer {other}"})
+    assert r.status_code == 401
+
+
+def test_only_its_own_redirect(server: TestClient) -> None:
+    assert authorize(server, PHONE, REDIRECT).status_code == 302
+    for redirect in ("http://localhost/callback", f"{REDIRECT}/x", "https://evil.example.test/"):
+        assert authorize(server, PHONE, redirect).status_code == 400
+
+
+def test_without_a_certificate_there_is_no_phone(
+    engine: sa.Engine, world: FakeWorld, products: dict[str, int]
+) -> None:
+    with serve(engine, world, replace(AUTH, android_cert_sha256=())) as c:
+        assert authorize(c, PHONE, REDIRECT).status_code == 400
+        for path in (SNAPSHOT, "/.well-known/assetlinks.json", "/clients/android.json"):
+            assert c.get(path).status_code == 404
+
+
+def test_what_android_reads_to_trust_the_link(server: TestClient) -> None:
+    (link,) = server.get("/.well-known/assetlinks.json").json()
+    assert link["target"]["package_name"] == android.PACKAGE
+    assert link["target"]["sha256_cert_fingerprints"] == [CERT]
+    assert server.get("/clients/android.json").json()["client_id"] == PHONE
+
+
+def test_the_fallback_page_escapes_the_query(server: TestClient) -> None:
+    page = server.get("/app/callback", params={"code": "x", "state": '"><script>'}).text
+    assert "<script>" not in page
+    assert f"package={android.PACKAGE}" in page
+
+
+# The snapshot -------------------------------------------------------------------------------------
+
+
+def test_an_unchanged_snapshot_is_not_sent_again(signed_in: TestClient) -> None:
+    first = signed_in.get(SNAPSHOT)
+    assert first.headers["content-encoding"] == "gzip"
+    again = signed_in.get(SNAPSHOT, headers={"if-none-match": first.headers["etag"]})
+    assert (again.status_code, again.content) == (304, b"")
+    write(signed_in, "weigh_in", weight_kg=63.0)
+    changed = signed_in.get(SNAPSHOT, headers={"if-none-match": first.headers["etag"]})
+    assert changed.status_code == 200
+
+
+def test_the_contract_is_the_committed_one(signed_in: TestClient) -> None:
+    """The app is tested against these files. UPDATE_CONTRACT=1 rewrites them after a change."""
+    snapshot = json.dumps(signed_in.get(SNAPSHOT).json(), indent=1, ensure_ascii=False) + "\n"
+    for path, text in (
+        (w.CONTRACT / "snapshot.json", snapshot),
+        (w.CONTRACT / "schema.json", phone.render_schema()),
+    ):
+        if os.environ.get("UPDATE_CONTRACT"):
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        assert path.read_text() == text, f"{path.name} is stale"
+
+
+# Writes -------------------------------------------------------------------------------------------
+
+
+def as_weighed(lines: list[dict[str, Any]], factor: float = 1.0) -> list[dict[str, Any]]:
+    return [
+        {"plan_item_id": p["id"]}
+        | ({"quantity": {"value": p["quantity"] * factor, "unit": "g"}} if p["unit"] == "g" else {})
+        for p in lines
+    ]
+
+
+def test_confirm_a_meal_and_retry_it(signed_in: TestClient, engine: sa.Engine) -> None:
+    lines = as_weighed(pending(signed_in, "lunch"))
+    fields: dict[str, Any] = {"day": w.TODAY.isoformat(), "meal": "lunch", "lines": lines}
+    first = write(signed_in, "confirm_meal", **fields)
+    assert first.status_code == 200, first.text
+    again = write(signed_in, "confirm_meal", **fields)
+    assert again.json() == first.json()
+    lunch = [e for e in first.json()["day"]["entries"] if e["meal"] == "lunch"]
+    assert len(lunch) == len(lines)
+    assert {e["logged_at"] for e in lunch} == {"2030-03-13T20:00:00Z"}  # when it was eaten
+    other = write(signed_in, "confirm_meal", **fields | {"lines": as_weighed(lines_of(lines), 2)})
+    assert (other.status_code, other.json()["code"]) == (409, "idempotency_conflict")
+
+
+def lines_of(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {"id": x["plan_item_id"], "unit": "g", "quantity": x["quantity"]["value"]} for x in lines
+    ]
+
+
+def test_a_plan_that_changed_is_not_confirmed(signed_in: TestClient, engine: sa.Engine) -> None:
+    lines = as_weighed(pending(signed_in, "lunch"))
+    with engine.begin() as conn:
+        conn.execute(
+            sa.update(t.plan_item)
+            .where(t.plan_item.c.id == lines[0]["plan_item_id"])
+            .values(removed_at=w.NOW)
+        )
+    r = write(signed_in, "confirm_meal", day=w.TODAY.isoformat(), meal="lunch", lines=lines)
+    assert (r.status_code, r.json()["code"]) == (409, "plan_changed")
+    assert not [e for e in today(signed_in)["entries"] if e["meal"] == "lunch"]
+
+
+def test_a_line_not_eaten_leaves_the_plan(signed_in: TestClient) -> None:
+    lines = as_weighed(pending(signed_in, "lunch"))
+    lines[1] = {"plan_item_id": lines[1]["plan_item_id"], "removed": True}
+    r = write(signed_in, "confirm_meal", day=w.TODAY.isoformat(), meal="lunch", lines=lines)
+    assert not [p for p in r.json()["day"]["unconfirmed_plan"] if p["meal"] == "lunch"]
+    assert len([e for e in r.json()["day"]["entries"] if e["meal"] == "lunch"]) == 2
+
+
+def test_log_correct_and_remove(signed_in: TestClient, products: dict[str, int]) -> None:
+    day = w.TODAY.isoformat()
+    item = {
+        "product_id": products["yogurt"],
+        "quantity": {"value": 100, "unit": "g"},
+        "provenance": "weighed",
+    }
+    r = write(signed_in, "log_intake", day=day, meal="snack", items=[item])
+    entry = next(e for e in r.json()["day"]["entries"] if e["meal"] == "snack")
+    fixed = item | {"quantity": {"value": 150, "unit": "g"}}
+    r = write(signed_in, "correct_entry", day=day, entry_id=entry["id"], replacement=fixed)
+    entry = next(e for e in r.json()["day"]["entries"] if e["meal"] == "snack")
+    assert entry["quantity"] == 150
+    r = write(
+        signed_in, "correct_entry", "key-00000002", day=day, entry_id=entry["id"], remove=True
+    )
+    assert not [e for e in r.json()["day"]["entries"] if e["meal"] == "snack"]
+
+
+def test_a_weigh_in_lands_on_its_own_day(signed_in: TestClient) -> None:
+    """Taken offline at 02:00 on the 13th, it belongs to the diet day of the 12th (I11)."""
+    r = write(signed_in, "weigh_in", weight_kg=63.2, occurred_at=w.at(w.TODAY, 2).isoformat())
+    assert r.json()["day"]["day"] == (w.TODAY - timedelta(1)).isoformat()
+    assert [x["code"] for x in r.json()["warnings"]] == ["multiple_weigh_ins"]
+
+
+def test_close_a_day_and_buy(signed_in: TestClient, products: dict[str, int]) -> None:
+    r = write(signed_in, "update_day", day=w.TODAY.isoformat(), actual_type="rest", close=True)
+    assert r.json()["day"]["closed"] is True
+    assert r.json()["day"]["target"]["kcal"] == 2000
+    r = write(
+        signed_in,
+        "purchase",
+        product_id=products["yogurt"],
+        quantity={"value": 1, "unit": "package"},
+    )
+    assert r.json() == {"warnings": [], "day": None}
+
+
+@pytest.mark.parametrize(
+    ("fields", "code"),
+    [
+        ({"weight_kg": 20}, "out_of_range"),
+        (
+            {"weight_kg": 63, "occurred_at": (w.NOW + timedelta(hours=1)).isoformat()},
+            "out_of_range",
+        ),
+        (
+            {"weight_kg": 63, "occurred_at": (w.NOW - timedelta(days=60)).isoformat()},
+            "out_of_range",
+        ),
+        ({"weight_kg": 63, "occurred_at": "2030-03-13T07:00:00"}, "invalid_argument"),
+        ({"weight_kg": "a secret"}, "invalid_argument"),
+        ({"weight_kg": 63, "unknown": 1}, "invalid_argument"),
+        ({"weight_kg": 63, "key": "short"}, "invalid_argument"),
+    ],
+)
+def test_refusals_write_nothing(
+    signed_in: TestClient, engine: sa.Engine, fields: dict[str, Any], code: str
+) -> None:
+    def count() -> int:
+        with engine.connect() as conn:
+            return int(conn.scalar(sa.select(sa.func.count()).select_from(t.body_measurement)) or 0)
+
+    before = count()
+    r = write(signed_in, "weigh_in", **fields)
+    assert (r.status_code, r.json()["code"]) == (422, code)
+    assert "secret" not in r.text
+    assert count() == before
+
+
+def test_a_large_body_is_refused(signed_in: TestClient) -> None:
+    r = signed_in.post("/api/v1/log_intake", content=b"x" * (phone.MAX_BODY + 1))
+    assert r.status_code == 413
+
+
+def test_the_log_names_the_call_and_nothing_else(
+    signed_in: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="health_planner")
+    write(signed_in, "weigh_in", weight_kg=61.7)
+    write(signed_in, "weigh_in", "key-00000009", weight_kg=20)
+    lines = [json.loads(r.getMessage()) for r in caplog.records if r.name.endswith("request")]
+    assert lines[0]["tool"] == "phone_weigh_in"
+    assert lines[0]["client_id"] == PHONE
+    assert {"event": "tool_refused", "tool": "phone_weigh_in", "code": "out_of_range"} in lines
+    assert "61.7" not in json.dumps(lines)
+
+
+def test_claude_still_signs_in(server: TestClient, world: FakeWorld) -> None:
+    assert token(server, world, CODE, "http://localhost:3118/callback")
+
+
+def test_the_snapshot_is_quick(signed_in: TestClient) -> None:
+    """R9.4 budgets 300 ms on the server; this only catches it getting several times slower."""
+    started = time.perf_counter()
+    signed_in.get(SNAPSHOT)
+    assert time.perf_counter() - started < 2
+
+
+def test_the_clock_of_the_fixture() -> None:
+    assert w.NOW.astimezone(w.TZ) == datetime(2030, 3, 13, 14, 15, tzinfo=w.TZ)

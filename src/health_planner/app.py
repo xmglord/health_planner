@@ -27,7 +27,8 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from health_planner.auth import google
+from health_planner.api.phone import phone_routes, public_routes
+from health_planner.auth import android, google
 from health_planner.auth.cimd import SCOPE, CimdRegistry, is_loopback
 from health_planner.auth.provider import OwnerAuthProvider
 from health_planner.config import AuthSettings, Settings
@@ -112,7 +113,10 @@ def build_app(
     if auth is None:
         raise ValueError("the HTTP application needs its authorization settings")
     http = http or httpx2.AsyncClient(headers={"Accept": "application/json"})
-    clients = CimdRegistry(auth.cimd_documents)
+    documents = dict(auth.cimd_documents)
+    if auth.android_cert_sha256:
+        documents[android.client_id(auth)] = android.client_document(auth)
+    clients = CimdRegistry(documents)
     provider = OwnerAuthProvider(auth, engine, clients)
     google_config = google.GoogleConfig(
         client_id=auth.google_client_id,
@@ -172,7 +176,10 @@ def build_app(
         attempt = attempts.pop(request.query_params.get("state", ""), None)
         code = request.query_params.get("code")
         if attempt is None or code is None or attempt.started_at + SIGN_IN_TTL_S < time.time():
-            return page("<p>Sign-in expired or was cancelled. Start again from Claude.</p>", 400)
+            return page(
+                "<p>Sign-in expired or was cancelled. Start again from the app you came from.</p>",
+                400,
+            )
         try:
             await google.finish(google_config, http, attempt, code)
         except (google.SignInError, httpx2.HTTPError) as exc:
@@ -181,7 +188,9 @@ def build_app(
             return page("<p>This account cannot use this server.</p>", 403)
         target = provider.complete(attempt.request_id)
         if target is None:
-            return page("<p>Authorization request expired. Start again from Claude.</p>", 400)
+            return page(
+                "<p>Authorization request expired. Start again from the app you came from.</p>", 400
+            )
         return RedirectResponse(target, status_code=302)
 
     async def health(request: Request) -> Response:
@@ -210,6 +219,9 @@ def build_app(
             Route("/health", health, methods=["GET"]),
         ]
     )
+    if auth.android_cert_sha256:
+        routes.extend(phone_routes(settings, auth, engine, provider, now))
+        routes.extend(public_routes(auth, page))
     app.add_middleware(RequestLog)
     if ops is not None:
         app.router.lifespan_context = with_ops(app.router.lifespan_context, ops, http)

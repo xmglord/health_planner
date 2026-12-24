@@ -11,6 +11,7 @@ ErrorCode = Literal[
     "idempotency_conflict",
     "quantity_required",
     "low_confidence",
+    "plan_changed",
 ]
 
 

@@ -55,6 +55,8 @@ class RequestLog:
             tool = None
             if mcp_method == "tools/call":
                 tool = headers.get(b"mcp-name", b"").decode() or None
+            phone = scope.get("phone") or {}  # set by the phone API once the token is checked
+            tool = phone.get("tool", tool)
             log.info(
                 json.dumps(
                     {
@@ -65,7 +67,7 @@ class RequestLog:
                         "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                         "mcp_method": mcp_method,
                         "tool": tool,
-                        "client_id": getattr(token, "client_id", None),
+                        "client_id": getattr(token, "client_id", None) or phone.get("client_id"),
                     }
                 )
             )

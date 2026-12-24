@@ -1,0 +1,3729 @@
+{
+ "confirm_meal": {
+  "$defs": {
+   "ConfirmLine": {
+    "additionalProperties": false,
+    "description": "One pending line as the phone showed it. Without a quantity it was eaten as planned.",
+    "properties": {
+     "pieces": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Pieces"
+     },
+     "plan_item_id": {
+      "title": "Plan Item Id",
+      "type": "integer"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/QuantityIn"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "removed": {
+      "default": false,
+      "title": "Removed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "plan_item_id"
+    ],
+    "title": "ConfirmLine",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "lines": {
+    "items": {
+     "$ref": "#/$defs/ConfirmLine"
+    },
+    "minItems": 1,
+    "title": "Lines",
+    "type": "array"
+   },
+   "meal": {
+    "enum": [
+     "breakfast",
+     "lunch",
+     "dinner",
+     "snack"
+    ],
+    "title": "Meal",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "meal",
+   "lines"
+  ],
+  "title": "ConfirmMeal",
+  "type": "object"
+ },
+ "correct_entry": {
+  "$defs": {
+   "CoreNutrients": {
+    "description": "A free item's estimate: the core four only, null where unknown (I4).",
+    "properties": {
+     "carbs_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Carbs G"
+     },
+     "fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fat G"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Protein G"
+     }
+    },
+    "title": "CoreNutrients",
+    "type": "object"
+   },
+   "FreeItemIn": {
+    "description": "Last resort when no catalog product fits (R1.7): an estimate with its confidence.",
+    "properties": {
+     "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "nutrients": {
+      "$ref": "#/$defs/CoreNutrients"
+     },
+     "occasion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Occasion"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
+     },
+     "provenance": {
+      "enum": [
+       "estimated_photo",
+       "estimated_description"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn",
+      "description": "Grams, millilitres or a household measure (R3.6)"
+     }
+    },
+    "required": [
+     "name",
+     "quantity",
+     "nutrients",
+     "provenance",
+     "confidence"
+    ],
+    "title": "FreeItemIn",
+    "type": "object"
+   },
+   "ProductItemIn": {
+    "properties": {
+     "confidence": {
+      "anyOf": [
+       {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Required when the provenance is an estimate",
+      "title": "Confidence"
+     },
+     "occasion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Groups items for a subtotal",
+      "title": "Occasion"
+     },
+     "pieces": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only for a product counted in pieces, with quantity as their measured weight in g: the whole pieces eaten. The weight gives the values, the pieces leave the stock (R2.18)",
+      "title": "Pieces"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "provenance": {
+      "enum": [
+       "weighed",
+       "label_portion",
+       "estimated_photo",
+       "estimated_description"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "product_id",
+     "quantity",
+     "provenance"
+    ],
+    "title": "ProductItemIn",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "entry_id": {
+    "title": "Entry Id",
+    "type": "integer"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "remove": {
+    "default": false,
+    "title": "Remove",
+    "type": "boolean"
+   },
+   "replacement": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/ProductItemIn"
+     },
+     {
+      "$ref": "#/$defs/FreeItemIn"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Replacement"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "entry_id"
+  ],
+  "title": "CorrectEntry",
+  "type": "object"
+ },
+ "log_intake": {
+  "$defs": {
+   "CoreNutrients": {
+    "description": "A free item's estimate: the core four only, null where unknown (I4).",
+    "properties": {
+     "carbs_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Carbs G"
+     },
+     "fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fat G"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Protein G"
+     }
+    },
+    "title": "CoreNutrients",
+    "type": "object"
+   },
+   "FreeItemIn": {
+    "description": "Last resort when no catalog product fits (R1.7): an estimate with its confidence.",
+    "properties": {
+     "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "nutrients": {
+      "$ref": "#/$defs/CoreNutrients"
+     },
+     "occasion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Occasion"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Price"
+     },
+     "provenance": {
+      "enum": [
+       "estimated_photo",
+       "estimated_description"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn",
+      "description": "Grams, millilitres or a household measure (R3.6)"
+     }
+    },
+    "required": [
+     "name",
+     "quantity",
+     "nutrients",
+     "provenance",
+     "confidence"
+    ],
+    "title": "FreeItemIn",
+    "type": "object"
+   },
+   "ProductItemIn": {
+    "properties": {
+     "confidence": {
+      "anyOf": [
+       {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Required when the provenance is an estimate",
+      "title": "Confidence"
+     },
+     "occasion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Groups items for a subtotal",
+      "title": "Occasion"
+     },
+     "pieces": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only for a product counted in pieces, with quantity as their measured weight in g: the whole pieces eaten. The weight gives the values, the pieces leave the stock (R2.18)",
+      "title": "Pieces"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "provenance": {
+      "enum": [
+       "weighed",
+       "label_portion",
+       "estimated_photo",
+       "estimated_description"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "product_id",
+     "quantity",
+     "provenance"
+    ],
+    "title": "ProductItemIn",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "accept_low_confidence": {
+    "default": false,
+    "title": "Accept Low Confidence",
+    "type": "boolean"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "items": {
+    "items": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ProductItemIn"
+      },
+      {
+       "$ref": "#/$defs/FreeItemIn"
+      }
+     ]
+    },
+    "minItems": 1,
+    "title": "Items",
+    "type": "array"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "meal": {
+    "enum": [
+     "breakfast",
+     "lunch",
+     "dinner",
+     "snack"
+    ],
+    "title": "Meal",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "meal",
+   "items"
+  ],
+  "title": "LogIntake",
+  "type": "object"
+ },
+ "purchase": {
+  "$defs": {
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "product_id": {
+    "title": "Product Id",
+    "type": "integer"
+   },
+   "quantity": {
+    "$ref": "#/$defs/QuantityIn"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "product_id",
+   "quantity"
+  ],
+  "title": "Purchase",
+  "type": "object"
+ },
+ "snapshot": {
+  "$defs": {
+   "Assumption": {
+    "description": "A default the computation used, and what it applies to: an entry, a pending plan line in\na projection, or an item of an alternative (its index).",
+    "properties": {
+     "code": {
+      "enum": [
+       "density_defaulted",
+       "yield_defaulted"
+      ],
+      "title": "Code",
+      "type": "string"
+     },
+     "entry_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Entry Id"
+     },
+     "item_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Item Index"
+     },
+     "plan_item_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Plan Item Id"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "Assumption",
+    "type": "object"
+   },
+   "DayType": {
+    "properties": {
+     "actual": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actual"
+     },
+     "effective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The type the target follows: actual, else planned",
+      "title": "Effective"
+     },
+     "planned": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned"
+     }
+    },
+    "required": [
+     "planned",
+     "actual",
+     "effective"
+    ],
+    "title": "DayType",
+    "type": "object"
+   },
+   "DayView": {
+    "description": "The result of get_day: the state plus everything behind it.",
+    "properties": {
+     "assumptions": {
+      "description": "Every default the computation used",
+      "items": {
+       "$ref": "#/$defs/Assumption"
+      },
+      "title": "Assumptions",
+      "type": "array"
+     },
+     "change_since_previous": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "This day's counting weigh-in minus the previous one, per measure; null until the day has one",
+      "title": "Change Since Previous"
+     },
+     "closed": {
+      "title": "Closed",
+      "type": "boolean"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "day_type": {
+      "$ref": "#/$defs/DayType"
+     },
+     "energy_split": {
+      "$ref": "#/$defs/EnergySplit"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/$defs/Entry"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "legacy_summary": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/LegacySummary"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only on a day imported from the sheets: what was eaten that day, as the old flow recorded it. Totals there count entries only, so they are empty, and remaining is null"
+     },
+     "moving_average": {
+      "$ref": "#/$defs/MovingAverage",
+      "description": "The counting weigh-ins of the 7 days ending on this one, averaged per measure; a single weigh-in is noisy, compare these instead (R2.20)"
+     },
+     "plan": {
+      "items": {
+       "$ref": "#/$defs/PlanItem"
+      },
+      "title": "Plan",
+      "type": "array"
+     },
+     "planned_by_meal": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "description": "Every product line planned for each meal, confirmed or pending, as planned",
+      "title": "Planned By Meal",
+      "type": "object"
+     },
+     "previous_weigh_in": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/PreviousWeighIn"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The last counting weigh-in before this day"
+     },
+     "remaining": {
+      "$ref": "#/$defs/Remaining"
+     },
+     "subtotals_by_meal": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "title": "Subtotals By Meal",
+      "type": "object"
+     },
+     "subtotals_by_occasion": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "title": "Subtotals By Occasion",
+      "type": "object"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Target"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null until a target set covers the day"
+     },
+     "totals": {
+      "additionalProperties": {
+       "$ref": "#/$defs/NutrientTotal"
+      },
+      "title": "Totals",
+      "type": "object"
+     },
+     "unconfirmed_plan": {
+      "description": "Planned items neither confirmed nor replaced",
+      "items": {
+       "$ref": "#/$defs/PlanItem"
+      },
+      "title": "Unconfirmed Plan",
+      "type": "array"
+     },
+     "weigh_ins": {
+      "items": {
+       "$ref": "#/$defs/WeighIn"
+      },
+      "title": "Weigh Ins",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "closed",
+     "day_type",
+     "target",
+     "totals",
+     "energy_split",
+     "remaining",
+     "unconfirmed_plan",
+     "assumptions",
+     "plan",
+     "entries",
+     "subtotals_by_meal",
+     "subtotals_by_occasion",
+     "planned_by_meal",
+     "weigh_ins",
+     "previous_weigh_in",
+     "change_since_previous",
+     "moving_average"
+    ],
+    "title": "DayView",
+    "type": "object"
+   },
+   "EnergySplit": {
+    "properties": {
+     "estimated": {
+      "description": "kcal from photo and description estimates",
+      "title": "Estimated",
+      "type": "number"
+     },
+     "measured": {
+      "description": "kcal from weighed entries and label portions",
+      "title": "Measured",
+      "type": "number"
+     }
+    },
+    "required": [
+     "measured",
+     "estimated"
+    ],
+    "title": "EnergySplit",
+    "type": "object"
+   },
+   "Entry": {
+    "properties": {
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "logged_at": {
+      "format": "date-time",
+      "title": "Logged At",
+      "type": "string"
+     },
+     "meal": {
+      "title": "Meal",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "nutrients": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Nutrients",
+      "type": "object"
+     },
+     "occasion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Occasion"
+     },
+     "pieces": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whole pieces that left the stock, when weighed",
+      "title": "Pieces"
+     },
+     "plan_item_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Item Id"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Id"
+     },
+     "provenance": {
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "number"
+     },
+     "quantity_state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity State"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "meal",
+     "logged_at",
+     "product_id",
+     "name",
+     "quantity",
+     "unit",
+     "quantity_state",
+     "pieces",
+     "provenance",
+     "confidence",
+     "price",
+     "occasion",
+     "plan_item_id",
+     "nutrients"
+    ],
+    "title": "Entry",
+    "type": "object"
+   },
+   "LegacySummary": {
+    "description": "A day imported from the sheets: its intake as the old flow recorded it (D9).",
+    "properties": {
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "provenance": {
+      "const": "legacy_llm_total",
+      "description": "Summed by the old flow's model: not auditable, and kept apart from totals",
+      "title": "Provenance",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "provenance"
+    ],
+    "title": "LegacySummary",
+    "type": "object"
+   },
+   "MeasuredPieceWeight": {
+    "properties": {
+     "entries": {
+      "title": "Entries",
+      "type": "integer"
+     },
+     "grams_per_piece": {
+      "description": "Measured grams over the pieces, rounded to 0.1",
+      "title": "Grams Per Piece",
+      "type": "number"
+     },
+     "pieces": {
+      "description": "Pieces weighed",
+      "title": "Pieces",
+      "type": "number"
+     }
+    },
+    "required": [
+     "grams_per_piece",
+     "pieces",
+     "entries"
+    ],
+    "title": "MeasuredPieceWeight",
+    "type": "object"
+   },
+   "MetricMean": {
+    "properties": {
+     "mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Rounded to 0.01; null when no weigh-in has it",
+      "title": "Mean"
+     },
+     "n": {
+      "description": "Weigh-ins that entered the mean",
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mean",
+     "n"
+    ],
+    "title": "MetricMean",
+    "type": "object"
+   },
+   "MovingAverage": {
+    "properties": {
+     "from_day": {
+      "format": "date",
+      "title": "From Day",
+      "type": "string"
+     },
+     "metrics": {
+      "additionalProperties": {
+       "$ref": "#/$defs/MetricMean"
+      },
+      "description": "weight_kg, fat_pct, muscle_pct and visceral_fat",
+      "title": "Metrics",
+      "type": "object"
+     },
+     "to_day": {
+      "format": "date",
+      "title": "To Day",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_day",
+     "to_day",
+     "metrics"
+    ],
+    "title": "MovingAverage",
+    "type": "object"
+   },
+   "NutrientTotal": {
+    "properties": {
+     "coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Share of logged mass whose value is known",
+      "title": "Coverage Pct"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Total for the day; null when no entry knows it (I4)",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "coverage_pct"
+    ],
+    "title": "NutrientTotal",
+    "type": "object"
+   },
+   "PlanItem": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "meal": {
+      "title": "Meal",
+      "type": "string"
+     },
+     "nutrients": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "kcal, protein, fat and carbs of the planned quantity, computed; null for a placeholder",
+      "title": "Nutrients"
+     },
+     "placeholder_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placeholder Text"
+     },
+     "planned_time": {
+      "anyOf": [
+       {
+        "description": "Wall-clock time in the user's time zone, HH:MM",
+        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Time"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Id"
+     },
+     "product_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity"
+     },
+     "status": {
+      "enum": [
+       "confirmed",
+       "replaced",
+       "pending"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "id",
+     "meal",
+     "planned_time",
+     "product_id",
+     "product_name",
+     "quantity",
+     "unit",
+     "placeholder_text",
+     "status"
+    ],
+    "title": "PlanItem",
+    "type": "object"
+   },
+   "PreviousWeighIn": {
+    "description": "The last weigh-in that counted, on a day before this one.",
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "fat_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat Pct"
+     },
+     "muscle_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Muscle Pct"
+     },
+     "visceral_fat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visceral Fat"
+     },
+     "weight_kg": {
+      "title": "Weight Kg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "day",
+     "weight_kg",
+     "fat_pct",
+     "muscle_pct",
+     "visceral_fat"
+    ],
+    "title": "PreviousWeighIn",
+    "type": "object"
+   },
+   "ProductOut": {
+    "properties": {
+     "added_sugars_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Added Sugars G"
+     },
+     "basis_quantity": {
+      "description": "The basis the label prints its values on, as printed (100, or a portion such as 14). Never rescale a label: the server stores a g or ml basis per 100",
+      "exclusiveMinimum": 0,
+      "title": "Basis Quantity",
+      "type": "number"
+     },
+     "basis_state": {
+      "default": "as_sold",
+      "enum": [
+       "as_sold",
+       "thawed",
+       "prepared"
+      ],
+      "title": "Basis State",
+      "type": "string"
+     },
+     "basis_unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece"
+      ],
+      "title": "Basis Unit",
+      "type": "string"
+     },
+     "brand": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Brand"
+     },
+     "carbs_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Carbs G"
+     },
+     "category": {
+      "enum": [
+       "staple",
+       "occasional",
+       "one_off",
+       "candidate"
+      ],
+      "title": "Category",
+      "type": "string"
+     },
+     "density_g_per_ml": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Density G Per Ml"
+     },
+     "fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fat G"
+     },
+     "fiber_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fiber G"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Kcal"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "package_quantity": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Package Quantity"
+     },
+     "piece_weight_g": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Piece Weight G"
+     },
+     "printed_basis_quantity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The label's basis when it was not 100; the values are stored per 100",
+      "title": "Printed Basis Quantity"
+     },
+     "printed_basis_unit": {
+      "anyOf": [
+       {
+        "enum": [
+         "g",
+         "ml"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Printed Basis Unit"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Protein G"
+     },
+     "saturated_fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Saturated Fat G"
+     },
+     "sodium_mg": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sodium Mg"
+     },
+     "source": {
+      "enum": [
+       "label",
+       "generic",
+       "third_party_db",
+       "estimated"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "source_detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Detail"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "confirmed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "sugars_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sugars G"
+     },
+     "supersede_reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "transcription_error",
+         "label_changed",
+         "missing_value",
+         "recategorized"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supersede Reason"
+     },
+     "superseded_by": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Superseded By"
+     },
+     "trans_fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Trans Fat G"
+     },
+     "unit": {
+      "description": "The unit its stock is counted in",
+      "enum": [
+       "g",
+       "ml",
+       "piece"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "yield_ratio": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Yield Ratio"
+     }
+    },
+    "required": [
+     "name",
+     "category",
+     "unit",
+     "basis_quantity",
+     "basis_unit",
+     "id",
+     "source",
+     "source_detail",
+     "printed_basis_quantity",
+     "printed_basis_unit",
+     "status",
+     "superseded_by",
+     "supersede_reason"
+    ],
+    "title": "ProductOut",
+    "type": "object"
+   },
+   "Remaining": {
+    "properties": {
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Negative when over the target",
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "protein_g_to_max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Room left under the protein ceiling",
+      "title": "Protein G To Max"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "protein_g_to_max"
+    ],
+    "title": "Remaining",
+    "type": "object"
+   },
+   "ShoppingItem": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "on_hand": {
+      "title": "On Hand",
+      "type": "number"
+     },
+     "packages_to_buy": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Rounded up; null without a package size",
+      "title": "Packages To Buy"
+     },
+     "planned": {
+      "title": "Planned",
+      "type": "number"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "short": {
+      "title": "Short",
+      "type": "number"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "product_id",
+     "name",
+     "unit",
+     "planned",
+     "on_hand",
+     "short",
+     "packages_to_buy"
+    ],
+    "title": "ShoppingItem",
+    "type": "object"
+   },
+   "ShoppingListResult": {
+    "properties": {
+     "from_day": {
+      "format": "date",
+      "title": "From Day",
+      "type": "string"
+     },
+     "items": {
+      "description": "Only products whose stock falls short (R1.3)",
+      "items": {
+       "$ref": "#/$defs/ShoppingItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "to_day": {
+      "format": "date",
+      "title": "To Day",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_day",
+     "to_day",
+     "items"
+    ],
+    "title": "ShoppingListResult",
+    "type": "object"
+   },
+   "SmoothedTrend": {
+    "description": "The trend the target estimator reads, so the two rates are never confused.",
+    "properties": {
+     "kg_per_week": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Least-squares slope of the smoothed weight over the 28 days ending on to_day, per week; null unless all 28 have a smoothed value",
+      "title": "Kg Per Week"
+     },
+     "weight_kg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Smoothed weight on to_day",
+      "title": "Weight Kg"
+     },
+     "window_days": {
+      "title": "Window Days",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "weight_kg",
+     "kg_per_week",
+     "window_days"
+    ],
+    "title": "SmoothedTrend",
+    "type": "object"
+   },
+   "StockLevel": {
+    "properties": {
+     "measured_piece_weight": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/MeasuredPieceWeight"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "From entries logged with pieces and their weight; null without any. A change to piece_weight_g is a product correction the user confirms (R2.19)"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "packages": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packages"
+     },
+     "piece_weight_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The product's piece weight, which plans in pieces use",
+      "title": "Piece Weight G"
+     },
+     "pieces": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pieces"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "stock": {
+      "description": "Negative when a purchase was not logged; a recount settles it",
+      "title": "Stock",
+      "type": "number"
+     },
+     "unit": {
+      "description": "The unit stock is counted in, as sold",
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "product_id",
+     "name",
+     "unit",
+     "stock",
+     "pieces",
+     "packages"
+    ],
+    "title": "StockLevel",
+    "type": "object"
+   },
+   "Target": {
+    "properties": {
+     "fat_g_min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat G Min"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "protein_g_max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G Max"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "protein_g_max",
+     "fat_g_min"
+    ],
+    "title": "Target",
+    "type": "object"
+   },
+   "TrendDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "moving_average": {
+      "additionalProperties": {
+       "$ref": "#/$defs/MetricMean"
+      },
+      "title": "Moving Average",
+      "type": "object"
+     },
+     "smoothed_weight_kg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The exponentially smoothed weight the target estimator uses (10% a day)",
+      "title": "Smoothed Weight Kg"
+     },
+     "weigh_in": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The counting weigh-in's measures; null on a day without one",
+      "title": "Weigh In"
+     }
+    },
+    "required": [
+     "day",
+     "weigh_in",
+     "moving_average",
+     "smoothed_weight_kg"
+    ],
+    "title": "TrendDay",
+    "type": "object"
+   },
+   "WeighIn": {
+    "properties": {
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition"
+     },
+     "counts_for_day": {
+      "title": "Counts For Day",
+      "type": "boolean"
+     },
+     "fat_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat Pct"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "measured_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured At"
+     },
+     "muscle_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Muscle Pct"
+     },
+     "visceral_fat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visceral Fat"
+     },
+     "weight_kg": {
+      "title": "Weight Kg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "measured_at",
+     "weight_kg",
+     "fat_pct",
+     "muscle_pct",
+     "visceral_fat",
+     "condition",
+     "counts_for_day"
+    ],
+    "title": "WeighIn",
+    "type": "object"
+   },
+   "WeightTrendResult": {
+    "properties": {
+     "days": {
+      "items": {
+       "$ref": "#/$defs/TrendDay"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "from_day": {
+      "format": "date",
+      "title": "From Day",
+      "type": "string"
+     },
+     "smoothed": {
+      "$ref": "#/$defs/SmoothedTrend"
+     },
+     "summary": {
+      "$ref": "#/$defs/WindowComparison",
+      "description": "The window ending on to_day against the window before it"
+     },
+     "to_day": {
+      "format": "date",
+      "title": "To Day",
+      "type": "string"
+     },
+     "window_days": {
+      "title": "Window Days",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "from_day",
+     "to_day",
+     "window_days",
+     "days",
+     "summary",
+     "smoothed"
+    ],
+    "title": "WeightTrendResult",
+    "type": "object"
+   },
+   "WindowComparison": {
+    "properties": {
+     "current": {
+      "$ref": "#/$defs/MovingAverage"
+     },
+     "difference": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "description": "Current mean minus previous, per measure",
+      "title": "Difference",
+      "type": "object"
+     },
+     "previous": {
+      "$ref": "#/$defs/MovingAverage"
+     },
+     "weight_kg_per_week": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The weight difference per 7 days; null unless each window has 3 weigh-ins",
+      "title": "Weight Kg Per Week"
+     }
+    },
+    "required": [
+     "current",
+     "previous",
+     "difference",
+     "weight_kg_per_week"
+    ],
+    "title": "WindowComparison",
+    "type": "object"
+   }
+  },
+  "description": "Everything the app shows without a connection.",
+  "properties": {
+   "api_version": {
+    "default": 1,
+    "title": "Api Version",
+    "type": "integer"
+   },
+   "current_day": {
+    "format": "date",
+    "title": "Current Day",
+    "type": "string"
+   },
+   "day_cutoff": {
+    "description": "Wall-clock time in the user's time zone, HH:MM",
+    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+    "title": "Day Cutoff",
+    "type": "string"
+   },
+   "days": {
+    "items": {
+     "$ref": "#/$defs/DayView"
+    },
+    "title": "Days",
+    "type": "array"
+   },
+   "products": {
+    "items": {
+     "$ref": "#/$defs/ProductOut"
+    },
+    "title": "Products",
+    "type": "array"
+   },
+   "shopping": {
+    "$ref": "#/$defs/ShoppingListResult"
+   },
+   "stock": {
+    "items": {
+     "$ref": "#/$defs/StockLevel"
+    },
+    "title": "Stock",
+    "type": "array"
+   },
+   "time_zone": {
+    "title": "Time Zone",
+    "type": "string"
+   },
+   "weight": {
+    "$ref": "#/$defs/WeightTrendResult"
+   }
+  },
+  "required": [
+   "current_day",
+   "time_zone",
+   "day_cutoff",
+   "days",
+   "products",
+   "stock",
+   "shopping",
+   "weight"
+  ],
+  "title": "Snapshot",
+  "type": "object"
+ },
+ "update_day": {
+  "additionalProperties": false,
+  "properties": {
+   "actual_type": {
+    "anyOf": [
+     {
+      "enum": [
+       "strength",
+       "cardio",
+       "rest",
+       "strength_cardio"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Actual Type"
+   },
+   "close": {
+    "default": false,
+    "title": "Close",
+    "type": "boolean"
+   },
+   "counting_weigh_in": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Counting Weigh In"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "planned_type": {
+    "anyOf": [
+     {
+      "enum": [
+       "strength",
+       "cardio",
+       "rest",
+       "strength_cardio"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Planned Type"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day"
+  ],
+  "title": "UpdateDay",
+  "type": "object"
+ },
+ "weigh_in": {
+  "additionalProperties": false,
+  "properties": {
+   "fat_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Fat Pct"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "muscle_pct": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Muscle Pct"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "visceral_fat": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Visceral Fat"
+   },
+   "weight_kg": {
+    "title": "Weight Kg",
+    "type": "number"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "weight_kg"
+  ],
+  "title": "WeighIn",
+  "type": "object"
+ },
+ "write_response": {
+  "$defs": {
+   "Assumption": {
+    "description": "A default the computation used, and what it applies to: an entry, a pending plan line in\na projection, or an item of an alternative (its index).",
+    "properties": {
+     "code": {
+      "enum": [
+       "density_defaulted",
+       "yield_defaulted"
+      ],
+      "title": "Code",
+      "type": "string"
+     },
+     "entry_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Entry Id"
+     },
+     "item_index": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Item Index"
+     },
+     "plan_item_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Plan Item Id"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "title": "Assumption",
+    "type": "object"
+   },
+   "DayType": {
+    "properties": {
+     "actual": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actual"
+     },
+     "effective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The type the target follows: actual, else planned",
+      "title": "Effective"
+     },
+     "planned": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned"
+     }
+    },
+    "required": [
+     "planned",
+     "actual",
+     "effective"
+    ],
+    "title": "DayType",
+    "type": "object"
+   },
+   "DayView": {
+    "description": "The result of get_day: the state plus everything behind it.",
+    "properties": {
+     "assumptions": {
+      "description": "Every default the computation used",
+      "items": {
+       "$ref": "#/$defs/Assumption"
+      },
+      "title": "Assumptions",
+      "type": "array"
+     },
+     "change_since_previous": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "This day's counting weigh-in minus the previous one, per measure; null until the day has one",
+      "title": "Change Since Previous"
+     },
+     "closed": {
+      "title": "Closed",
+      "type": "boolean"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "day_type": {
+      "$ref": "#/$defs/DayType"
+     },
+     "energy_split": {
+      "$ref": "#/$defs/EnergySplit"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/$defs/Entry"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "legacy_summary": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/LegacySummary"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only on a day imported from the sheets: what was eaten that day, as the old flow recorded it. Totals there count entries only, so they are empty, and remaining is null"
+     },
+     "moving_average": {
+      "$ref": "#/$defs/MovingAverage",
+      "description": "The counting weigh-ins of the 7 days ending on this one, averaged per measure; a single weigh-in is noisy, compare these instead (R2.20)"
+     },
+     "plan": {
+      "items": {
+       "$ref": "#/$defs/PlanItem"
+      },
+      "title": "Plan",
+      "type": "array"
+     },
+     "planned_by_meal": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "description": "Every product line planned for each meal, confirmed or pending, as planned",
+      "title": "Planned By Meal",
+      "type": "object"
+     },
+     "previous_weigh_in": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/PreviousWeighIn"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The last counting weigh-in before this day"
+     },
+     "remaining": {
+      "$ref": "#/$defs/Remaining"
+     },
+     "subtotals_by_meal": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "title": "Subtotals By Meal",
+      "type": "object"
+     },
+     "subtotals_by_occasion": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "title": "Subtotals By Occasion",
+      "type": "object"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Target"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null until a target set covers the day"
+     },
+     "totals": {
+      "additionalProperties": {
+       "$ref": "#/$defs/NutrientTotal"
+      },
+      "title": "Totals",
+      "type": "object"
+     },
+     "unconfirmed_plan": {
+      "description": "Planned items neither confirmed nor replaced",
+      "items": {
+       "$ref": "#/$defs/PlanItem"
+      },
+      "title": "Unconfirmed Plan",
+      "type": "array"
+     },
+     "weigh_ins": {
+      "items": {
+       "$ref": "#/$defs/WeighIn"
+      },
+      "title": "Weigh Ins",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "closed",
+     "day_type",
+     "target",
+     "totals",
+     "energy_split",
+     "remaining",
+     "unconfirmed_plan",
+     "assumptions",
+     "plan",
+     "entries",
+     "subtotals_by_meal",
+     "subtotals_by_occasion",
+     "planned_by_meal",
+     "weigh_ins",
+     "previous_weigh_in",
+     "change_since_previous",
+     "moving_average"
+    ],
+    "title": "DayView",
+    "type": "object"
+   },
+   "EnergySplit": {
+    "properties": {
+     "estimated": {
+      "description": "kcal from photo and description estimates",
+      "title": "Estimated",
+      "type": "number"
+     },
+     "measured": {
+      "description": "kcal from weighed entries and label portions",
+      "title": "Measured",
+      "type": "number"
+     }
+    },
+    "required": [
+     "measured",
+     "estimated"
+    ],
+    "title": "EnergySplit",
+    "type": "object"
+   },
+   "Entry": {
+    "properties": {
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "logged_at": {
+      "format": "date-time",
+      "title": "Logged At",
+      "type": "string"
+     },
+     "meal": {
+      "title": "Meal",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "nutrients": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Nutrients",
+      "type": "object"
+     },
+     "occasion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Occasion"
+     },
+     "pieces": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whole pieces that left the stock, when weighed",
+      "title": "Pieces"
+     },
+     "plan_item_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Item Id"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Id"
+     },
+     "provenance": {
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "number"
+     },
+     "quantity_state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity State"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "meal",
+     "logged_at",
+     "product_id",
+     "name",
+     "quantity",
+     "unit",
+     "quantity_state",
+     "pieces",
+     "provenance",
+     "confidence",
+     "price",
+     "occasion",
+     "plan_item_id",
+     "nutrients"
+    ],
+    "title": "Entry",
+    "type": "object"
+   },
+   "LegacySummary": {
+    "description": "A day imported from the sheets: its intake as the old flow recorded it (D9).",
+    "properties": {
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "provenance": {
+      "const": "legacy_llm_total",
+      "description": "Summed by the old flow's model: not auditable, and kept apart from totals",
+      "title": "Provenance",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "provenance"
+    ],
+    "title": "LegacySummary",
+    "type": "object"
+   },
+   "MetricMean": {
+    "properties": {
+     "mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Rounded to 0.01; null when no weigh-in has it",
+      "title": "Mean"
+     },
+     "n": {
+      "description": "Weigh-ins that entered the mean",
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mean",
+     "n"
+    ],
+    "title": "MetricMean",
+    "type": "object"
+   },
+   "MovingAverage": {
+    "properties": {
+     "from_day": {
+      "format": "date",
+      "title": "From Day",
+      "type": "string"
+     },
+     "metrics": {
+      "additionalProperties": {
+       "$ref": "#/$defs/MetricMean"
+      },
+      "description": "weight_kg, fat_pct, muscle_pct and visceral_fat",
+      "title": "Metrics",
+      "type": "object"
+     },
+     "to_day": {
+      "format": "date",
+      "title": "To Day",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_day",
+     "to_day",
+     "metrics"
+    ],
+    "title": "MovingAverage",
+    "type": "object"
+   },
+   "Notice": {
+    "description": "A warning: the write happened, and something deserves the user's attention (\u00a72.1).",
+    "properties": {
+     "code": {
+      "enum": [
+       "day_closed",
+       "negative_stock",
+       "over_protein_max",
+       "recount_difference",
+       "stated_total_mismatch",
+       "multiple_weigh_ins",
+       "macro_energy_mismatch"
+      ],
+      "title": "Code",
+      "type": "string"
+     },
+     "details": {
+      "additionalProperties": true,
+      "title": "Details",
+      "type": "object"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "Notice",
+    "type": "object"
+   },
+   "NutrientTotal": {
+    "properties": {
+     "coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Share of logged mass whose value is known",
+      "title": "Coverage Pct"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Total for the day; null when no entry knows it (I4)",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "coverage_pct"
+    ],
+    "title": "NutrientTotal",
+    "type": "object"
+   },
+   "PlanItem": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "meal": {
+      "title": "Meal",
+      "type": "string"
+     },
+     "nutrients": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "kcal, protein, fat and carbs of the planned quantity, computed; null for a placeholder",
+      "title": "Nutrients"
+     },
+     "placeholder_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placeholder Text"
+     },
+     "planned_time": {
+      "anyOf": [
+       {
+        "description": "Wall-clock time in the user's time zone, HH:MM",
+        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Time"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Id"
+     },
+     "product_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name"
+     },
+     "quantity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quantity"
+     },
+     "status": {
+      "enum": [
+       "confirmed",
+       "replaced",
+       "pending"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "id",
+     "meal",
+     "planned_time",
+     "product_id",
+     "product_name",
+     "quantity",
+     "unit",
+     "placeholder_text",
+     "status"
+    ],
+    "title": "PlanItem",
+    "type": "object"
+   },
+   "PreviousWeighIn": {
+    "description": "The last weigh-in that counted, on a day before this one.",
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "fat_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat Pct"
+     },
+     "muscle_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Muscle Pct"
+     },
+     "visceral_fat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visceral Fat"
+     },
+     "weight_kg": {
+      "title": "Weight Kg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "day",
+     "weight_kg",
+     "fat_pct",
+     "muscle_pct",
+     "visceral_fat"
+    ],
+    "title": "PreviousWeighIn",
+    "type": "object"
+   },
+   "Remaining": {
+    "properties": {
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Negative when over the target",
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "protein_g_to_max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Room left under the protein ceiling",
+      "title": "Protein G To Max"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "protein_g_to_max"
+    ],
+    "title": "Remaining",
+    "type": "object"
+   },
+   "Target": {
+    "properties": {
+     "fat_g_min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat G Min"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "protein_g_max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G Max"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "protein_g_max",
+     "fat_g_min"
+    ],
+    "title": "Target",
+    "type": "object"
+   },
+   "WeighIn": {
+    "properties": {
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Condition"
+     },
+     "counts_for_day": {
+      "title": "Counts For Day",
+      "type": "boolean"
+     },
+     "fat_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat Pct"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "measured_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured At"
+     },
+     "muscle_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Muscle Pct"
+     },
+     "visceral_fat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Visceral Fat"
+     },
+     "weight_kg": {
+      "title": "Weight Kg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "measured_at",
+     "weight_kg",
+     "fat_pct",
+     "muscle_pct",
+     "visceral_fat",
+     "condition",
+     "counts_for_day"
+    ],
+    "title": "WeighIn",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "day": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/DayView"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "The day as it is now; null for the pantry"
+   },
+   "warnings": {
+    "items": {
+     "$ref": "#/$defs/Notice"
+    },
+    "title": "Warnings",
+    "type": "array"
+   }
+  },
+  "required": [
+   "warnings",
+   "day"
+  ],
+  "title": "WriteResponse",
+  "type": "object"
+ }
+}
