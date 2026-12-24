@@ -54,3 +54,17 @@ jobs:
         run: sh scripts/restore_test.sh hp-runtime
       - name: Host move test (synthetic data, file replica)
         run: sh scripts/host_move_test.sh hp-runtime
+  android:
+    # The Kotlin rules against the same vectors as the Python ones (requirements R3.3).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, 2026-07-20
+        with:
+          fetch-depth: 2
+      - name: The Gradle wrapper is the published one
+        run: echo "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  android/gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+      - name: Build the image
+        run: docker build -t hp-android android
+      - name: Shared vectors in Kotlin
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" hp-android

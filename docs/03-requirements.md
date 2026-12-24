@@ -589,7 +589,10 @@ that the reference agrees with every derivation, so the vectors do more than res
   half up: `floor(x / step + 0.5) * step`. Python's `round()` and Kotlin's `round()` send ties to
   the even neighbour and Kotlin's `roundToInt()` sends them up, so no language's default is used.
   Packages to buy round up (ceiling).
-- **R3.3** CI runs every implementation against every suite, and runs `generate.py --check`. A rule
+- **R3.3** CI runs every implementation against every suite it implements, and runs
+  `generate.py --check`. An implementation that leaves a suite out lists it by name, and its tests
+  fail when a suite is neither implemented nor listed (2026-12-24: the Kotlin module leaves out
+  what needs the server's data). A rule
   change is a change to `reference.py`, regenerated vectors and the implementations, in one commit.
 - **R3.4** Every default a computation takes is reported as a code with the entry it applies to,
   never silently: `density_defaulted` (no density, 1 g/ml) and `yield_defaulted` (a state differs
@@ -1432,6 +1435,9 @@ and restrictions, exercises flagged `exhausted`).
 | `training_session` | Every step shape of 8.4 |
 | `training_matching` | Exact and changed loads, the offset, a name conflict, and proposals with missing and extra sets |
 
+The Kotlin module (`android/domain`) implements the first two, next to the diet suites the phone
+needs offline: units, the day's total, and the weight trend and averages.
+
 Beyond the vectors, the reference and the Python implementation were compared on about 245,000
 random histories and matchings (2026-12-24), with no difference; the comparison found the held
-session with no valid set, now a case.
+session with no valid set, now a case. The Kotlin one was compared on 3,000 more progressions.

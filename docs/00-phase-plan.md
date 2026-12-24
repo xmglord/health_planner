@@ -100,7 +100,9 @@ private data repository; this section keeps only what the design depends on.
   and `request-stats` measures server time and errors per tool (R5.21, amendment of that date).
 
 **Open:**
-- The Android client (increment 3): stack chosen in task 9; whether it is still needed is open
+- The Android client (increment 3): its pure Kotlin rules exist since 2026-12-24 (`android/domain`,
+  tested against the shared vectors), ahead of the increment and at the user's request. No app, API
+  or authorization yet; its ADR and requirements come first. Stack chosen in task 9; whether it is still needed is open
   question 6 of `docs/01-research.md`, since the watch logs sets offline.
 
 ---

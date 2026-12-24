@@ -6,3 +6,9 @@
 # Python
 __pycache__/
 .fly_import/
+
+# Android
+android/**/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties

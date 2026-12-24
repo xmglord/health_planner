@@ -18,3 +18,14 @@ services:
     tmpfs:
       - /tmp:size=1500m,mode=1777
     command: ["pytest", "-p", "no:cacheprovider"]
+  # The Android client's modules: docker compose run --rm android
+  android:
+    build:
+      context: android
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes:
+      - .:/app
+      - gradle_home:/gradle
+
+volumes:
+  gradle_home:
