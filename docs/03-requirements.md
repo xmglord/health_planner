@@ -1507,8 +1507,16 @@ rest needs a phone.
   with every write on the server and none twice. The number of times a day the user still opens
   the chat, and for what, is counted then: it decides whether a chat belongs in the app.
 
-### 9.6 To be decided in the review
+### 9.6 Decided and open
 
-1. The writes the app leaves out: editing the plan, proposing products, recounts. They stay in the
-   chat.
-2. Whether the app should remind the user of a meal or a weigh-in. It sends no notifications now.
+Decided by the user on 2026-12-24:
+
+1. Editing the plan, proposing products and recounts stay in the chat for now.
+2. The app sends no notifications.
+
+Open: **the user experience was not planned.** The screens that exist were built without it, so
+they are a prototype to react to, not a design. What each moment of the day needs, what the first
+screen answers and how many taps the usual cases take are decided with the user next, and the
+screens change after that. The parts under them (contract, offline, sync, sign-in) do not depend
+on it. Trying it also needs an emulator, which the development machine cannot run until hardware
+virtualization is turned on in its firmware.
