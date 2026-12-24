@@ -55,9 +55,10 @@ jobs:
       - name: Host move test (synthetic data, file replica)
         run: sh scripts/host_move_test.sh hp-runtime
   android:
-    # The Kotlin rules against the same vectors as the Python ones (requirements R3.3).
+    # The Kotlin rules against the same vectors as the Python ones (requirements R3.3), the app's
+    # tests and lint, and the app against the real server.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, 2026-07-20
         with:
@@ -66,5 +67,11 @@ jobs:
         run: echo "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  android/gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
       - name: Build the image
         run: docker build -t hp-android android
-      - name: Shared vectors in Kotlin
-        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" hp-android
+      - name: Vectors, app tests and lint
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -v gradle_home:/gradle hp-android
+      - name: The release build
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -v gradle_home:/gradle hp-android ./gradlew --no-daemon :app:assembleRelease
+      - name: The app against the real server
+        run: |
+          docker build --target dev -t hp-dev .
+          HP_DEV_IMAGE=hp-dev HP_ANDROID_IMAGE=hp-android HP_GRADLE_HOME=gradle_home sh scripts/phone_e2e.sh

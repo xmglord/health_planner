@@ -13,10 +13,10 @@ RUN set -e; cd /tmp; \
     jar xf tools.zip; mkdir -p "$ANDROID_HOME/cmdline-tools"; mv cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"; \
     chmod +x "$ANDROID_HOME"/cmdline-tools/latest/bin/*; rm tools.zip; \
     yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null; \
-    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;37.0.0" >/dev/null
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.1" "build-tools;37.0.0" >/dev/null
 
-ENV GRADLE_USER_HOME=/gradle
-# Any user can write the Gradle home: compose runs as the host user.
-RUN mkdir -m 1777 /gradle
+ENV GRADLE_USER_HOME=/gradle ANDROID_USER_HOME=/gradle/android HOME=/gradle/home
+# Any user can write the Gradle home: compose runs as the host user. The debug key lives there too.
+RUN mkdir -m 1777 /gradle /gradle/home /gradle/android
 WORKDIR /app/android
 CMD ["./gradlew", "--no-daemon", "check"]

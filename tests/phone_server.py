@@ -1,0 +1,62 @@
+"""The real server over the phone's invented fortnight, for the app's end-to-end test.
+
+    sh scripts/phone_e2e.sh
+
+It listens only inside the test's own network. The sign-in is seeded, since a browser and Google
+cannot take part: an expired access token and a refresh token, so the app has to refresh first.
+"""
+
+import os
+import time
+from dataclasses import replace
+
+import sqlalchemy as sa
+import uvicorn
+from alembic import command
+from alembic.config import Config
+
+from health_planner.app import build_app
+from health_planner.auth import android
+from health_planner.auth.provider import token_hash
+from health_planner.config import AuthSettings
+from health_planner.db import schema as t
+from health_planner.db.engine import create_engine
+from tests import phone_world
+
+
+def main() -> None:
+    url = os.environ["DATABASE_URL"]
+    command.upgrade(Config(str(phone_world.ROOT / "alembic.ini")), "head")
+    engine = create_engine(url)
+    phone_world.seed(engine)
+    auth = AuthSettings(
+        public_url=os.environ["PUBLIC_URL"],
+        owner_email="owner@example.test",
+        google_client_id="unused",
+        google_client_secret="unused",  # noqa: S106 - no sign-in happens here
+        android_cert_sha256=("AA",),
+    )
+    now = int(time.time())
+    with engine.begin() as conn:
+        for token, kind, expires in (
+            ("e2e-access", "access", now - 10),
+            ("e2e-refresh", "refresh", now + 3600),
+        ):
+            conn.execute(
+                sa.insert(t.oauth_token).values(
+                    token_hash=token_hash(token),
+                    kind=kind,
+                    client_id=android.client_id(auth),
+                    scopes=["health"],
+                    resource=auth.resource,
+                    family="e2e",
+                    expires_at=expires,
+                )
+            )
+    settings = replace(phone_world.SETTINGS, auth=auth)
+    app = build_app(settings, engine, now=lambda: phone_world.NOW)
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")  # noqa: S104 - in a container
+
+
+if __name__ == "__main__":
+    main()

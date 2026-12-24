@@ -1,0 +1,79 @@
+package com.xmglord.healthplanner
+
+import com.xmglord.healthplanner.api.Amount
+import com.xmglord.healthplanner.api.CatalogItem
+import com.xmglord.healthplanner.api.ConfirmLine
+import com.xmglord.healthplanner.api.ConfirmMeal
+import com.xmglord.healthplanner.api.CoreNutrients
+import com.xmglord.healthplanner.api.CorrectEntry
+import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.DayView
+import com.xmglord.healthplanner.api.EstimatedItem
+import com.xmglord.healthplanner.api.LABEL_PORTION
+import com.xmglord.healthplanner.api.LogIntake
+import com.xmglord.healthplanner.api.LogWeighIn
+import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.PlanStatus
+import com.xmglord.healthplanner.api.Purchase
+import com.xmglord.healthplanner.api.ServerJson
+import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.api.UpdateDay
+import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.api.Write
+import java.io.File
+import java.time.Instant
+
+/** The files both sides are tested against (android/contract). */
+object Contract {
+    val folder = File(System.getProperty("contract")!!)
+    val updating = System.getProperty("updateContract") != null
+
+    val snapshotText: String = folder.resolve("snapshot.json").readText()
+    val snapshot: Snapshot = ServerJson.decodeFromString(Snapshot.serializer(), snapshotText)
+    val today: DayView = snapshot.today()
+    val now: Instant = Instant.parse("2030-03-13T20:15:00Z")
+
+    fun Snapshot.today(): DayView = days.single { it.day == currentDay }
+
+    fun product(name: String) = snapshot.products.single { it.name == name }
+
+    /** An afternoon with every kind of write, in order. The server applies it in its own tests. */
+    val writes: List<Write> = run {
+        val day = snapshot.currentDay
+        val lunch = today.plan.filter { it.meal == Meal.LUNCH }
+        val dinner = today.plan.filter { it.meal == Meal.DINNER }
+        fun at(minute: Int) = Instant.parse("2030-03-13T20:%02d:00Z".format(minute))
+        fun grams(value: Double) = Amount(value, "g")
+        listOf(
+            ConfirmMeal(
+                "contract-01", at(1), day, Meal.LUNCH,
+                listOf(
+                    ConfirmLine(lunch[0].id, grams(243.0)),
+                    ConfirmLine(lunch[1].id, removed = true),
+                    ConfirmLine(lunch[2].id, grams(28.0)),
+                ),
+            ),
+            LogIntake(
+                "contract-02", at(2), day, Meal.SNACK,
+                listOf(
+                    CatalogItem(product("Strawberry yogurt").id, grams(125.0), WEIGHED),
+                    EstimatedItem("Street corn", grams(180.0), CoreNutrients(260.0, 6.0, 12.0), confidence = 0.7),
+                    CatalogItem(product("Corn tortilla").id, Amount(2.0, "piece"), LABEL_PORTION),
+                ),
+            ),
+            CorrectEntry(
+                "contract-03", at(3), day, today.entries.first().id,
+                replacement = CatalogItem(product("Egg").id, grams(150.0), WEIGHED),
+            ),
+            ConfirmMeal(
+                "contract-04", at(4), day, Meal.DINNER,
+                dinner.map { ConfirmLine(it.id, if (it.unit == "g") grams(140.0) else null) },
+            ),
+            LogWeighIn("contract-05", at(5), weightKg = 63.4, fatPct = 20.8),
+            UpdateDay("contract-06", at(6), day, actualType = DayTypeName.REST, close = true),
+            Purchase("contract-07", at(7), product("Protein shake").id, Amount(12.0, "piece")),
+        )
+    }
+
+    val pendingLunch get() = today.plan.filter { it.meal == Meal.LUNCH && it.status == PlanStatus.PENDING }
+}

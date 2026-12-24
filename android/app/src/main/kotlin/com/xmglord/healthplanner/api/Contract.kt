@@ -1,0 +1,368 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
+package com.xmglord.healthplanner.api
+
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonContentPolymorphicSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNamingStrategy
+import kotlinx.serialization.json.jsonObject
+
+/*
+ * The server's contract (android/contract/schema.json), with the fields the app reads. The tests
+ * parse the server's own sample snapshot, and the server validates the requests these types write.
+ */
+
+val ServerJson: Json = Json {
+    ignoreUnknownKeys = true // a newer server may say more
+    explicitNulls = false
+    namingStrategy = JsonNamingStrategy.SnakeCase
+}
+
+object DateSerializer : KSerializer<LocalDate> {
+    override val descriptor = PrimitiveSerialDescriptor("LocalDate", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: LocalDate) = encoder.encodeString(value.toString())
+    override fun deserialize(decoder: Decoder): LocalDate = LocalDate.parse(decoder.decodeString())
+}
+
+object InstantSerializer : KSerializer<Instant> {
+    override val descriptor = PrimitiveSerialDescriptor("Instant", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: Instant) = encoder.encodeString(value.toString())
+    override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
+}
+
+typealias Day = @Serializable(DateSerializer::class) LocalDate
+typealias Moment = @Serializable(InstantSerializer::class) Instant
+
+@Serializable
+enum class Meal {
+    @SerialName("breakfast") BREAKFAST,
+    @SerialName("lunch") LUNCH,
+    @SerialName("dinner") DINNER,
+    @SerialName("snack") SNACK,
+}
+
+@Serializable
+enum class DayTypeName {
+    @SerialName("rest") REST,
+    @SerialName("strength") STRENGTH,
+    @SerialName("cardio") CARDIO,
+    @SerialName("strength_cardio") STRENGTH_CARDIO,
+}
+
+@Serializable
+enum class PlanStatus {
+    @SerialName("pending") PENDING,
+    @SerialName("confirmed") CONFIRMED,
+    @SerialName("replaced") REPLACED,
+}
+
+// What the server sends ---------------------------------------------------------------------------
+
+@Serializable
+data class Snapshot(
+    val apiVersion: Int,
+    val currentDay: Day,
+    val timeZone: String,
+    val dayCutoff: String,
+    val days: List<DayView>,
+    val products: List<Product>,
+    val stock: List<StockLevel>,
+    val shopping: ShoppingList,
+    val weight: WeightTrend,
+)
+
+@Serializable
+data class DayView(
+    val day: Day,
+    val closed: Boolean,
+    val dayType: DayType,
+    val target: Target? = null,
+    val totals: Map<String, NutrientTotal>,
+    val energySplit: EnergySplit,
+    val plan: List<PlanItem>,
+    val entries: List<Entry>,
+    val weighIns: List<WeighIn>,
+    val previousWeighIn: PreviousWeighIn? = null,
+    /** Some of it is on this phone only: writes that have not reached the server yet. */
+    @Transient val provisional: Boolean = false,
+) {
+    fun total(nutrient: String): Double? = totals[nutrient]?.value
+}
+
+@Serializable
+data class DayType(val planned: DayTypeName? = null, val actual: DayTypeName? = null) {
+    val effective: DayTypeName? get() = actual ?: planned
+}
+
+@Serializable
+data class Target(
+    val kcal: Double? = null,
+    val proteinG: Double? = null,
+    val proteinGMax: Double? = null,
+    val fatGMin: Double? = null,
+)
+
+@Serializable
+data class NutrientTotal(val value: Double? = null, val coveragePct: Double? = null)
+
+@Serializable
+data class EnergySplit(val measured: Double, val estimated: Double)
+
+@Serializable
+data class PlanItem(
+    val id: Int,
+    val meal: Meal,
+    val plannedTime: String? = null,
+    val productId: Int? = null,
+    val productName: String? = null,
+    val quantity: Double? = null,
+    val unit: String? = null,
+    val placeholderText: String? = null,
+    val status: PlanStatus,
+    val nutrients: Map<String, Double?>? = null,
+)
+
+@Serializable
+data class Entry(
+    val id: Int,
+    val meal: Meal,
+    val loggedAt: Moment,
+    val productId: Int? = null,
+    val name: String,
+    val quantity: Double,
+    val unit: String,
+    val provenance: String,
+    val nutrients: Map<String, Double?>,
+    /** The outbox key of an entry that is only on this phone. */
+    @Transient val pendingKey: String? = null,
+) {
+    val estimated: Boolean get() = provenance.startsWith("estimated")
+}
+
+@Serializable
+data class WeighIn(
+    val id: Int,
+    val measuredAt: Moment? = null,
+    val weightKg: Double,
+    val fatPct: Double? = null,
+    val musclePct: Double? = null,
+    val visceralFat: Double? = null,
+    val countsForDay: Boolean,
+)
+
+@Serializable
+data class PreviousWeighIn(val day: Day, val weightKg: Double)
+
+@Serializable
+data class Product(
+    val id: Int,
+    val name: String,
+    val brand: String? = null,
+    val category: String,
+    val unit: String,
+    val basisQuantity: Double,
+    val basisUnit: String,
+    val basisState: String,
+    val kcal: Double? = null,
+    val proteinG: Double? = null,
+    val fatG: Double? = null,
+    val carbsG: Double? = null,
+    val packageQuantity: Double? = null,
+    val yieldRatio: Double? = null,
+    val densityGPerMl: Double? = null,
+    val pieceWeightG: Double? = null,
+)
+
+@Serializable
+data class StockLevel(
+    val productId: Int,
+    val name: String,
+    val unit: String,
+    val stock: Double,
+    val pieces: Double? = null,
+    val packages: Double? = null,
+)
+
+@Serializable
+data class ShoppingList(val fromDay: Day, val toDay: Day, val items: List<ShoppingItem>)
+
+@Serializable
+data class ShoppingItem(
+    val productId: Int,
+    val name: String,
+    val unit: String,
+    val short: Double,
+    val packagesToBuy: Int? = null,
+)
+
+@Serializable
+data class WeightTrend(val windowDays: Int, val days: List<TrendDay>, val summary: WindowComparison)
+
+@Serializable
+data class TrendDay(
+    val day: Day,
+    val weighIn: Map<String, Double?>? = null,
+    val movingAverage: Map<String, MetricMean>,
+)
+
+@Serializable
+data class MetricMean(val mean: Double? = null, val n: Int)
+
+@Serializable
+data class WindowComparison(val difference: Map<String, Double?>, val weightKgPerWeek: Double? = null)
+
+@Serializable
+data class Notice(val code: String, val message: String)
+
+@Serializable
+data class ServerError(val code: String, val message: String)
+
+// What the app sends ------------------------------------------------------------------------------
+
+/** A write as it waits in the outbox. [key] makes a retry harmless: the server applies it once. */
+@Serializable
+sealed interface Write {
+    val key: String
+    val occurredAt: Instant
+}
+
+@Serializable
+@SerialName("confirm_meal")
+data class ConfirmMeal(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val meal: Meal,
+    val lines: List<ConfirmLine>,
+) : Write
+
+/** Without a quantity, the line was eaten as planned. */
+@Serializable
+data class ConfirmLine(
+    val planItemId: Int,
+    val quantity: Amount? = null,
+    val pieces: Double? = null,
+    val removed: Boolean = false,
+)
+
+@Serializable
+@SerialName("log_intake")
+data class LogIntake(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val meal: Meal,
+    val items: List<@Serializable(IntakeItemSerializer::class) IntakeItem>,
+    val acceptLowConfidence: Boolean = false,
+) : Write
+
+@Serializable
+@SerialName("correct_entry")
+data class CorrectEntry(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val entryId: Int,
+    val replacement: @Serializable(IntakeItemSerializer::class) IntakeItem? = null,
+    val remove: Boolean = false,
+) : Write
+
+@Serializable
+@SerialName("weigh_in")
+data class LogWeighIn(
+    override val key: String,
+    override val occurredAt: Moment,
+    val weightKg: Double,
+    val fatPct: Double? = null,
+    val musclePct: Double? = null,
+    val visceralFat: Double? = null,
+) : Write
+
+@Serializable
+@SerialName("update_day")
+data class UpdateDay(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val actualType: DayTypeName? = null,
+    val close: Boolean = false,
+    val countingWeighIn: Int? = null,
+) : Write
+
+@Serializable
+@SerialName("purchase")
+data class Purchase(
+    override val key: String,
+    override val occurredAt: Moment,
+    val productId: Int,
+    val quantity: Amount,
+) : Write
+
+@Serializable
+data class Amount(val value: Double, val unit: String)
+
+@Serializable
+sealed interface IntakeItem {
+    val quantity: Amount
+    val provenance: String
+}
+
+@Serializable
+data class CatalogItem(
+    val productId: Int,
+    override val quantity: Amount,
+    override val provenance: String,
+    val confidence: Double? = null,
+) : IntakeItem
+
+/** Food that is not in the catalog: an estimate, with the numbers the user read or was told. */
+@Serializable
+data class EstimatedItem(
+    val name: String,
+    override val quantity: Amount,
+    val nutrients: CoreNutrients,
+    @EncodeDefault override val provenance: String = ESTIMATED_DESCRIPTION,
+    val confidence: Double,
+) : IntakeItem
+
+@Serializable
+data class CoreNutrients(
+    val kcal: Double? = null,
+    val proteinG: Double? = null,
+    val fatG: Double? = null,
+    val carbsG: Double? = null,
+)
+
+const val WEIGHED = "weighed"
+const val LABEL_PORTION = "label_portion"
+const val ESTIMATED_DESCRIPTION = "estimated_description"
+
+/** The server tells the two apart by their fields, so no type marker is written. */
+object IntakeItemSerializer : JsonContentPolymorphicSerializer<IntakeItem>(IntakeItem::class) {
+    override fun selectDeserializer(element: JsonElement): DeserializationStrategy<IntakeItem> =
+        if ("product_id" in element.jsonObject) CatalogItem.serializer() else EstimatedItem.serializer()
+}
+
+/** The endpoint of a write and its body, without the marker the outbox keeps. */
+fun Write.request(): Pair<String, String> = when (this) {
+    is ConfirmMeal -> "confirm_meal" to ServerJson.encodeToString(ConfirmMeal.serializer(), this)
+    is LogIntake -> "log_intake" to ServerJson.encodeToString(LogIntake.serializer(), this)
+    is CorrectEntry -> "correct_entry" to ServerJson.encodeToString(CorrectEntry.serializer(), this)
+    is LogWeighIn -> "weigh_in" to ServerJson.encodeToString(LogWeighIn.serializer(), this)
+    is UpdateDay -> "update_day" to ServerJson.encodeToString(UpdateDay.serializer(), this)
+    is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
+}
