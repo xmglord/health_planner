@@ -9,6 +9,7 @@ configured certificate the phone is not a client at all.
 
 import html
 from typing import Any
+from urllib.parse import urlsplit
 
 from health_planner.config import AuthSettings
 
@@ -47,9 +48,10 @@ def asset_links(auth: AuthSettings) -> list[dict[str, Any]]:
     ]
 
 
-def callback_body(host: str, query: str) -> str:
+def callback_body(auth: AuthSettings, query: str) -> str:
     """Shown only when Android did not open the app by itself. The button names the package, so no
     other app can take the link, and the code in it is useless without the app's PKCE verifier."""
+    host = urlsplit(auth.public_url).netloc  # never the request's Host, which a client writes
     target = f"intent://{host}{CALLBACK_PATH}?{query}#Intent;scheme=https;package={PACKAGE};end"
     return (
         "<h1>Signed in</h1><p>Go back to the app to finish.</p>"

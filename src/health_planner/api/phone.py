@@ -37,7 +37,7 @@ from health_planner.service.writes import idempotent
 
 PREFIX = "/api/v1"
 API_VERSION = 1
-PAST_DAYS, NEXT_DAYS = 13, 7  # two full weeks to compare, and the week that is planned
+PAST_DAYS, NEXT_DAYS = 14, 7  # two full weeks to compare, and the week that is planned
 TREND_DAYS = 90
 TREND_WINDOW = 7
 MAX_BODY = 64 * 1024
@@ -366,7 +366,7 @@ def public_routes(auth: AuthSettings, page: Callable[[str], Response]) -> list[R
         return JSONResponse(android.asset_links(auth))
 
     async def callback(request: Request) -> Response:
-        return page(android.callback_body(request.url.netloc, request.url.query))
+        return page(android.callback_body(auth, request.url.query))
 
     return [
         Route(android.CLIENT_PATH, document, methods=["GET"]),

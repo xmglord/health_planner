@@ -75,7 +75,7 @@ def weighed(pid: int, grams: float) -> models.ItemIn:
 
 
 def seed(engine: sa.Engine) -> dict[str, int]:
-    """Thirteen closed days, today half eaten, and the week ahead planned."""
+    """Fourteen closed days, today half eaten, and the week ahead planned."""
     with engine.begin() as conn:
         products = seed_catalog(conn)
         target_set = insert(
@@ -110,7 +110,7 @@ def seed(engine: sa.Engine) -> dict[str, int]:
                 None,
                 at(TODAY, 7),
             )
-        for i in range(-13, 8):
+        for i in range(-14, 8):
             day = TODAY + timedelta(i)
             plan.save_plan(
                 conn,
@@ -125,7 +125,7 @@ def seed(engine: sa.Engine) -> dict[str, int]:
             if i != -5:  # a day without a weigh-in
                 wave = (0.3, -0.2, 0.1, -0.3, 0.2)[i % 5]
                 body.log_body_measurement(
-                    conn, day, at(day, 7), round(64.0 - 0.06 * (i + 13) + wave, 1),
+                    conn, day, at(day, 7), round(64.0 - 0.06 * (i + 14) + wave, 1),
                     21.0, 38.0, 6.0, "morning, after waking",
                 )  # fmt: skip
             _eat(conn, day, "breakfast", 1 + (i % 3) * 0.05)

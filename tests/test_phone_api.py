@@ -159,8 +159,13 @@ def test_what_android_reads_to_trust_the_link(server: TestClient) -> None:
 
 
 def test_the_fallback_page_escapes_the_query(server: TestClient) -> None:
-    page = server.get("/app/callback", params={"code": "x", "state": '"><script>'}).text
+    page = server.get(
+        "/app/callback",
+        params={"code": "x", "state": '"><script>'},
+        headers={"host": "evil.example.test"},
+    ).text
     assert "<script>" not in page
+    assert "evil" not in page
     assert f"package={android.PACKAGE}" in page
 
 
@@ -188,6 +193,21 @@ def test_the_contract_is_the_committed_one(signed_in: TestClient) -> None:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
         assert path.read_text() == text, f"{path.name} is stale"
+
+
+def test_the_phones_own_requests(signed_in: TestClient) -> None:
+    """What the app's code writes, applied here; it checks its offline totals on the answers."""
+    requests = json.loads((w.CONTRACT / "requests.json").read_text())
+    answers = []
+    for request in requests:
+        r = signed_in.post(f"/api/v1/{request['path']}", json=request["body"])
+        assert r.status_code == 200, (request["path"], r.text)
+        answers.append(r.json()["day"])
+    text = json.dumps(answers, indent=1, ensure_ascii=False) + "\n"
+    path = w.CONTRACT / "responses.json"
+    if os.environ.get("UPDATE_CONTRACT"):
+        path.write_text(text)
+    assert path.read_text() == text, "responses.json is stale"
 
 
 # Writes -------------------------------------------------------------------------------------------

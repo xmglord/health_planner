@@ -1,0 +1,141 @@
+[
+    {
+        "path": "confirm_meal",
+        "body": {
+            "key": "contract-01",
+            "occurred_at": "2030-03-13T20:01:00Z",
+            "day": "2030-03-13",
+            "meal": "lunch",
+            "lines": [
+                {
+                    "plan_item_id": 101,
+                    "quantity": {
+                        "value": 243.0,
+                        "unit": "g"
+                    }
+                },
+                {
+                    "plan_item_id": 102,
+                    "removed": true
+                },
+                {
+                    "plan_item_id": 103,
+                    "quantity": {
+                        "value": 28.0,
+                        "unit": "g"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "path": "log_intake",
+        "body": {
+            "key": "contract-02",
+            "occurred_at": "2030-03-13T20:02:00Z",
+            "day": "2030-03-13",
+            "meal": "snack",
+            "items": [
+                {
+                    "product_id": 12,
+                    "quantity": {
+                        "value": 125.0,
+                        "unit": "g"
+                    },
+                    "provenance": "weighed"
+                },
+                {
+                    "name": "Street corn",
+                    "quantity": {
+                        "value": 180.0,
+                        "unit": "g"
+                    },
+                    "nutrients": {
+                        "kcal": 260.0,
+                        "protein_g": 6.0,
+                        "fat_g": 12.0
+                    },
+                    "provenance": "estimated_description",
+                    "confidence": 0.7
+                },
+                {
+                    "product_id": 24,
+                    "quantity": {
+                        "value": 2.0,
+                        "unit": "piece"
+                    },
+                    "provenance": "label_portion"
+                }
+            ]
+        }
+    },
+    {
+        "path": "correct_entry",
+        "body": {
+            "key": "contract-03",
+            "occurred_at": "2030-03-13T20:03:00Z",
+            "day": "2030-03-13",
+            "entry_id": 102,
+            "replacement": {
+                "product_id": 1,
+                "quantity": {
+                    "value": 150.0,
+                    "unit": "g"
+                },
+                "provenance": "weighed"
+            }
+        }
+    },
+    {
+        "path": "confirm_meal",
+        "body": {
+            "key": "contract-04",
+            "occurred_at": "2030-03-13T20:04:00Z",
+            "day": "2030-03-13",
+            "meal": "dinner",
+            "lines": [
+                {
+                    "plan_item_id": 104
+                },
+                {
+                    "plan_item_id": 105,
+                    "quantity": {
+                        "value": 140.0,
+                        "unit": "g"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "path": "weigh_in",
+        "body": {
+            "key": "contract-05",
+            "occurred_at": "2030-03-13T20:05:00Z",
+            "weight_kg": 63.4,
+            "fat_pct": 20.8
+        }
+    },
+    {
+        "path": "update_day",
+        "body": {
+            "key": "contract-06",
+            "occurred_at": "2030-03-13T20:06:00Z",
+            "day": "2030-03-13",
+            "actual_type": "rest",
+            "close": true
+        }
+    },
+    {
+        "path": "purchase",
+        "body": {
+            "key": "contract-07",
+            "occurred_at": "2030-03-13T20:07:00Z",
+            "product_id": 7,
+            "quantity": {
+                "value": 12.0,
+                "unit": "piece"
+            }
+        }
+    }
+]
