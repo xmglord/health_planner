@@ -31,8 +31,8 @@ The rule the whole design follows: **the language model never produces a number.
 | Import of the old spreadsheets | Done once, at the cutover |
 | Agent evaluation: a labelled set of real conversations replayed against the tools | Built and run; the data stays private |
 | Target estimation from the weight trend (`propose_targets`) | Specified and tested as pure functions, not exposed as tools |
-| Training over MCP (increment 2) | Not started; progression rules decided (ADR 0007) |
-| Android client for offline logging (increment 3) | Not started |
+| Training over MCP (increment 2) | Strength rules implemented and tested as pure functions; requirements in draft |
+| Android client for offline logging (increment 3) | Its offline rules exist in Kotlin; no app yet |
 
 ## Architecture
 
@@ -58,6 +58,7 @@ and the tool contracts in [`docs/03-requirements.md`](docs/03-requirements.md).
 | `docs/adr/` | Architecture decisions, one per file |
 | `src/health_planner/` | The backend: domain rules, services, MCP server, authorization, import |
 | `test_vectors/` | Shared test vectors and the reference implementation they are generated from |
+| `android/` | The Android client's modules: today, the offline rules in Kotlin |
 | `tests/` | Tests, including the shared vectors, migrations and a restore check |
 | `evaluation/` | The agent evaluation runner; its labelled conversations are not in this repository |
 | `spikes/` | Measured experiments outside the product |
@@ -78,6 +79,7 @@ docker compose run --rm dev pytest -p no:cacheprovider
 docker compose run --rm dev ruff format .
 docker compose run --rm dev ruff check .
 docker compose run --rm dev mypy
+docker compose run --rm android        # the Kotlin rules
 pre-commit install
 ```
 
@@ -91,7 +93,7 @@ docker compose run --rm dev pip-compile --generate-hashes --strip-extras --no-he
 python3 scripts/check_pin_age.py requirements.txt requirements-dev.txt
 ```
 
-CI runs the pin-age check, Ruff, mypy, the vector check, the tests, a restore of the replica
+CI runs the pin-age check, Ruff, mypy, the vector check, the tests in Python and Kotlin, a restore of the replica
 into a fresh container and a move to a new host.
 
 ## Deploy
