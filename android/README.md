@@ -10,9 +10,9 @@ runtime dependency. They are a second implementation of the specification in `..
 - `gradle/libs.versions.toml` pins exact versions, each at least seven days old when pinned
   (ADR 0006). `gradle/verification-metadata.xml` holds the checksum of every artifact, and Gradle
   refuses one that is missing or differs. After changing a version, regenerate it and review the
-  diff:
+  diff (without the refresh, artifacts read from the cache can be left out and CI fails):
 
-      docker compose run --rm android ./gradlew --no-daemon --write-verification-metadata sha256 test
+      docker compose run --rm android ./gradlew --no-daemon --refresh-dependencies --write-verification-metadata sha256 test
 
 - The tests list the suites left to the server. A new suite fails them until it is implemented or
   added to that list.
