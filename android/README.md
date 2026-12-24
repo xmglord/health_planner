@@ -42,6 +42,7 @@ installing with a new one; the data is on the server.
 
 1. Create it once, with a password from the password manager, and keep a copy outside this machine:
 
+       mkdir -p "$HOME/keys"
        docker compose run --rm -v "$HOME/keys:/keys" android keytool -genkeypair \
          -keystore /keys/health_planner.keystore -alias health_planner \
          -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Health Planner"
@@ -55,6 +56,6 @@ installing with a new one; the data is on the server.
 3. Tell the server which certificate to trust; until then it has no phone client. The value is the
    `SHA256:` line of `keytool -list -v` on the keystore:
 
-       fly secrets set ANDROID_CERT_SHA256=AA:BB:...
+       sh scripts/fly.sh secrets set ANDROID_CERT_SHA256=AA:BB:...
 
 4. Copy `app/build/outputs/apk/release/app-release.apk` to the phone and open it.
