@@ -50,7 +50,9 @@ def easy_run(a, name):
         ),
     ]
     steps[1].description = a.note or None
-    total = (a.warmup_min + a.main_min) * 60
+    if a.cooldown_min:
+        steps.append(create_cooldown_step(a.cooldown_min * 60, step_order=3))
+    total = (a.warmup_min + a.main_min + a.cooldown_min) * 60
     return RunningWorkout(
         workoutName=name,
         estimatedDurationInSecs=total,
@@ -167,6 +169,7 @@ def main():
     p.add_argument("activity_id", nargs="?")
     p.add_argument("--warmup-min", type=float, default=5)
     p.add_argument("--main-min", type=float, default=30)
+    p.add_argument("--cooldown-min", type=float, default=0)
     p.add_argument("--easy", type=int, nargs=2, default=[110, 130])
     p.add_argument("--reps", type=int, default=4)
     p.add_argument("--work-min", type=float, default=4)

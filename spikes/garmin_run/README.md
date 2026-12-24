@@ -26,7 +26,7 @@ command line are the prescription of the day; none are stored in the repository.
     docker run --rm -v garmin_tokens:/tokens -v "$PWD":/work:ro -w /work garmin-spike:0.3.22 \
         python spike.py check
     docker run --rm -v garmin_tokens:/tokens -v "$PWD":/work:ro -w /work garmin-spike:0.3.22 \
-        python spike.py upload --warmup-min W --main-min M --easy LO HI --date YYYY-MM-DD --note "..."
+        python spike.py upload --warmup-min W --main-min M --cooldown-min C --easy LO HI --date YYYY-MM-DD --note "..."
     docker run --rm -v garmin_tokens:/tokens -v "$PWD":/work:ro -w /work garmin-spike:0.3.22 \
         python spike.py read ACTIVITY_ID
 
@@ -36,4 +36,6 @@ command line are the prescription of the day; none are stored in the repository.
   on the work steps and on the recovery steps inside a repeat group (the recovery helper takes
   no values, so the script sets them), step notes kept, schedule and unschedule worked, both
   deleted. Garmin stores a custom range as `heart.rate.zone` with `zoneNumber` empty.
+- 2026-12-24: an easy run with warm-up, one bpm-targeted step and cool-down uploaded and
+  scheduled (`--cooldown-min` added for it).
 - Steps 2 and 3: pending the run on the watch.
