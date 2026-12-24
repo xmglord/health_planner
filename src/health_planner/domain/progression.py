@@ -147,8 +147,10 @@ class _Ladder:
         return next(i for i, e in enumerate(self.h.ladder) if e.key == exercise.key)
 
     def measure(self, x: Exposure) -> tuple[int, float, float]:
-        """The key measure a stall is judged on: variation, then load, then repetitions."""
-        return (self.rung(x.exercise), x.kg, sum(v or 0.0 for v in x.rounds(self.n)))
+        """The key measure a stall is judged on: variation, then load, then the repetitions of
+        every set done, the ones beyond the plan included (R8.11)."""
+        done = max((s.round for s in x.sets), default=0)
+        return (self.rung(x.exercise), x.kg, sum(v or 0.0 for v in x.rounds(done)))
 
     def repeated(
         self, outcome: Outcome, exercise: Exercise, load: Load, value: int, *flags: Flag

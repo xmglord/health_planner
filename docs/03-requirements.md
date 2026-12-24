@@ -1276,8 +1276,8 @@ are part of the definition, exercised by the real code.
 
 ## 8. Increment 2: training over MCP (draft)
 
-**Status:** draft of 2026-12-24; its five open points were decided that day (8.9), the rest is not
-reviewed. Strength only; runs join after spike 6 (phase plan,
+**Status:** draft of 2026-12-24; its five open points were decided that day (8.9) and its
+scenarios (8.1) reviewed; the rest is not. Strength only; runs join after spike 6 (phase plan,
 task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and
 architecture §7. Section 3's rules for vectors and implementations (R3.1–R3.4) apply unchanged.
 
@@ -1287,8 +1287,9 @@ Invented sessions that keep the shape of real ones (architecture §7.1).
 
 | # | What happens | Tools | Required result |
 |---|---|---|---|
-| T1 | "What do I train today?", then "send it" | `get_training_day`, `propose_session`, `save_session` | Each exercise with its sets, its load by parts and what changed since its last session. Nothing is stored before the user accepts. The workout is on the watch for its day |
-| T2 | The planned workout was run; "done, last squat set was hard" | `read_session`, `annotate_sets` | Every set stored with the plan's exact load, the differences listed, RIR asked only for the working sets that lack it, and what the rules will do next |
+| T1 | "What do I train?", asked the night before, that morning or right before (all three happen), then "send it" | `get_training_day`, `propose_session`, `save_session` | Each exercise with its sets, its load by parts and what changed since its last session. Nothing is stored before the user accepts. The workout is on the watch for its day |
+| T2 | The planned workout was run. The user wrote notes during the rests and sends them as one message at the end: RIR set by set, and deviations | `read_session`, `annotate_sets` | Every set stored with the plan's exact load, the differences listed, the RIR of the message stored set by set in one call, asked once and only for the working sets that lack it, and what the rules will do next |
+| T2b | More was done than planned: another set, or repetitions over the target | `read_session` | The extra sets are stored as working sets of their exercise and count as progress (R8.11) |
 | T3 | The session was run without the workout, with one set more and one exercise swapped | `read_session`, `confirm_mapping` | A proposed mapping with its missing and extra sets. Nothing is stored or renamed until the user confirms; the replaced sets are kept first (T7) |
 | T4 | "No rings today, and my wrist hurts" | `propose_session` with changes | Exercises that need the implement or load the region are marked, not removed. The user picks; each substitution keeps its reason |
 | T5 | A return after days off, lighter on purpose | `save_session` with an override, `read_session` | The session counts as a one-off: the next prescription starts from the last regular one |
@@ -1328,9 +1329,11 @@ Invented sessions that keep the shape of real ones (architecture §7.1).
 - **R8.10** On a ladder, two regular sessions in a row with a mean under `r_min` step back one
   variation.
 - **R8.11** A stall is three regular sessions in which none beats the first, comparing variation,
-  then load, then total repetitions. It gives a deload: half the sets rounded up, the repetitions
-  of the last session, 10% less load. It lasts seven days from its first session; then training
-  resumes from the session before it, and the stall count starts afresh.
+  then load, then the repetitions of every set done. Sets beyond the planned ones count here: they
+  are progress, and a weak one never holds back what the planned sets earned (user, 2026-12-24). It
+  gives a deload: half the sets rounded up, the repetitions of the last session, 10% less load. It
+  lasts seven days from its first session; then training resumes from the session before it, and
+  the stall count starts afresh.
 - **R8.12** While the user holds an exercise, the last prescription repeats. Held sessions count
   neither toward advancing nor toward a stall. One-off changes and deloads are never the starting
   point.
@@ -1383,6 +1386,12 @@ and restrictions, exercises flagged `exhausted`).
   a proposal the server computed, so what is stored is what the rules gave (T1).
 - **R8.20** An override may lower or hold what the rule gave, or change the exercise. Raising a
   load past the rule's next step is `out_of_range` (T3).
+- **R8.20a** A session can be planned well before it is done. When something its rules read changes
+  in between (a session read back, a hold, a restriction), `get_training_day` marks it `outdated`
+  and lists what would change. It is replaced, also on the watch, only when the user accepts.
+- **R8.20b** `annotate_sets` takes the notes of a whole session in one call. Its sets are named by
+  exercise and number, as the user writes them; one that fits no stored set is returned, not
+  placed by guess.
 - **R8.21** New codes: the error `mapping_required` (a write that needs `confirm_mapping` first)
   and the warnings `garmin_unavailable` and `region_restricted`.
 
@@ -1408,8 +1417,9 @@ and restrictions, exercises flagged `exhausted`).
 The draft had left five points to the user, who accepted them all: when a large step is taken
 (R8.7), what the 10% is measured against (R8.3), the mean as the measure of falling short (R8.9,
 R8.10), a deload for the stalled exercise only (R8.11), and relabelling that always asks (R8.17).
-They are in the amendments of that date to ADR 0007 and ADR 0008. The rest of the section is still
-to be reviewed.
+They are in the amendments of that date to ADR 0007 and ADR 0008. From the review of the
+scenarios: a session is planned at any time before it is done (R8.20a), RIR arrives set by set in
+one message (R8.20b), and what is done beyond the plan counts (R8.11).
 
 ### 8.10 Findings for the architecture
 

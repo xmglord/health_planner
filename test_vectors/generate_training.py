@@ -559,6 +559,27 @@ def training_progression() -> dict:
             {"outcome": "deload", "targets": [10, 10], "load_kg": 36.0},
         ),
         step_case(
+            "extra_set_is_progress",
+            "A set beyond the planned ones counts: the session is not flat",
+            ask(
+                squat,
+                [
+                    expo("2030-01-16", "goblet_squat", [10, 10, 9], p42),
+                    expo("2030-01-20", "goblet_squat", [10, 9, 9], p42),
+                    expo("2030-01-24", "goblet_squat", [10, 10, 9, 8], p42),
+                ],
+            ),
+            "29, 28 and 37: 37 beats 29",
+            {"outcome": "progress_reps", "targets": [11, 11, 10], "load_kg": 42.0},
+        ),
+        step_case(
+            "extra_set_never_holds_back",
+            "A weak extra set does not undo what the planned ones earned",
+            ask(squat, [expo("2030-01-24", "goblet_squat", [12, 12, 12, 7], p40)]),
+            "the three planned sets are at 12: 40 x 1.05 = 42",
+            {"outcome": "progress_load", "targets": [8, 8, 8], "load_kg": 42.0},
+        ),
+        step_case(
             "no_stall_with_progress",
             "One repetition more over the first of the three is progress",
             ask(

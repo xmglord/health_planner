@@ -1918,6 +1918,186 @@
       "derivation": "29, 28 and 29: none beats 29; ceil(3 / 2) = 2 sets; 42 x 0.9 = 37.8, so 36 kg"
     },
     {
+      "id": "extra_set_is_progress",
+      "description": "A set beyond the planned ones counts: the session is not flat",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 9
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          11,
+          11,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "29, 28 and 37: 37 beats 29"
+    },
+    {
+      "id": "extra_set_never_holds_back",
+      "description": "A weak extra set does not undo what the planned ones earned",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              },
+              {
+                "round": 4,
+                "value": 7
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_load",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "the three planned sets are at 12: 40 x 1.05 = 42"
+    },
+    {
       "id": "no_stall_with_progress",
       "description": "One repetition more over the first of the three is progress",
       "input": {

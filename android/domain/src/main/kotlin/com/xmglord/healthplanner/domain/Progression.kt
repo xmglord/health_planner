@@ -243,8 +243,11 @@ private class Progression(private val h: History) {
         return if (stalled) deload(last) else null
     }
 
-    private fun measure(x: Exposure) =
-        Triple(rung(x.exercise), x.kg, x.rounds(sets).sumOf { it ?: 0.0 })
+    /** The repetitions are those of every set done, the ones beyond the plan included. */
+    private fun measure(x: Exposure): Triple<Int, Double, Double> {
+        val done = x.sets.maxOfOrNull { it.round } ?: 0
+        return Triple(rung(x.exercise), x.kg, x.rounds(done).sumOf { it ?: 0.0 })
+    }
 
     /** One step more for each set that fell short, inside the range (R8.6). */
     private fun addReps(last: Exposure): Prescription {

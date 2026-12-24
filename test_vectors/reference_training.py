@@ -359,7 +359,10 @@ def next_prescription(i: dict) -> dict:
     window = fresh[-q["stall_exposures"] :]
 
     def measure(x):
-        return (*rank(x), sum(r or 0 for r in rounds(x, n_sets)))
+        # Sets done beyond the planned ones count here, and only here: they are progress, and a
+        # weak extra set never holds back what the planned ones earned.
+        done_sets = max([s["round"] for s in x["sets"]], default=0)
+        return (*rank(x), sum(r or 0 for r in rounds(x, done_sets)))
 
     flat = all(measure(x) <= measure(window[0]) for x in window[1:])
     if last["kind"] == "regular" and len(window) == q["stall_exposures"] and flat:
