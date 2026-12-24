@@ -1,0 +1,614 @@
+{
+  "format_version": 1,
+  "suite": "training_matching",
+  "description": "The sets read from the watch against the planned ones (ADR 0008 decision 4, T5).",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R8.16",
+    "R8.17",
+    "R8.18"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "as_planned",
+      "description": "The watch's rounded load takes the planned set's exact one (T5)",
+      "input": {
+        "planned": [
+          {
+            "id": "s1",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "s2",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "s3",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 40.0
+          },
+          {
+            "index": 2,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 40.0
+          },
+          {
+            "index": 4,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 40.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": true,
+        "pairs": [
+          {
+            "planned": "s1",
+            "read": 0,
+            "value": 10,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "s2",
+            "read": 2,
+            "value": 10,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "s3",
+            "read": 4,
+            "value": 10,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          }
+        ],
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "id": "changed_on_the_watch",
+      "description": "Another load or count is kept and marked",
+      "input": {
+        "planned": [
+          {
+            "id": "s1",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "s2",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "s3",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 40.0
+          },
+          {
+            "index": 2,
+            "exercise": null,
+            "reps": 9,
+            "seconds": 30,
+            "weight_kg": 40.0
+          },
+          {
+            "index": 4,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 36.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": true,
+        "pairs": [
+          {
+            "planned": "s1",
+            "read": 0,
+            "value": 10,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "s2",
+            "read": 2,
+            "value": 9,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [
+              "value"
+            ],
+            "name_conflict": false
+          },
+          {
+            "planned": "s3",
+            "read": 4,
+            "value": 10,
+            "load_kg": 36.0,
+            "load_precision": "watch_rounded",
+            "changed": [
+              "load"
+            ],
+            "name_conflict": false
+          }
+        ],
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "id": "timed_with_offset",
+      "description": "The seconds spent getting into position come off, never under zero",
+      "input": {
+        "planned": [
+          {
+            "id": "h1",
+            "exercise": "tuck_hold",
+            "measure": "seconds",
+            "target": 30,
+            "load_kg": 0.0,
+            "setup_offset_s": 5
+          },
+          {
+            "id": "h2",
+            "exercise": "tuck_hold",
+            "measure": "seconds",
+            "target": 30,
+            "load_kg": 0.0,
+            "setup_offset_s": 5
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": null,
+            "reps": 1,
+            "seconds": 35,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 2,
+            "exercise": null,
+            "reps": 1,
+            "seconds": 3,
+            "weight_kg": 0.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": true,
+        "pairs": [
+          {
+            "planned": "h1",
+            "read": 0,
+            "value": 30,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "h2",
+            "read": 2,
+            "value": 0,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [
+              "value"
+            ],
+            "name_conflict": false
+          }
+        ],
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "id": "name_conflict",
+      "description": "Equal counts, but a set carries another exercise's name: paired and flagged",
+      "input": {
+        "planned": [
+          {
+            "id": "r1",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          },
+          {
+            "id": "r2",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": "ring_row",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 2,
+            "exercise": "push_up",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": true,
+        "pairs": [
+          {
+            "planned": "r1",
+            "read": 0,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "r2",
+            "read": 2,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": true
+          }
+        ],
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "id": "set_left_undone",
+      "description": "One set fewer: the alignment proposes which one is missing",
+      "input": {
+        "planned": [
+          {
+            "id": "s1",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "s2",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "s3",
+            "exercise": "goblet_squat",
+            "measure": "reps",
+            "target": 10,
+            "load_kg": 40.2
+          },
+          {
+            "id": "r1",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          },
+          {
+            "id": "r2",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 40.0
+          },
+          {
+            "index": 2,
+            "exercise": null,
+            "reps": 10,
+            "seconds": 30,
+            "weight_kg": 40.0
+          },
+          {
+            "index": 4,
+            "exercise": "ring_row",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 6,
+            "exercise": "ring_row",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": false,
+        "pairs": [
+          {
+            "planned": "s1",
+            "read": 0,
+            "value": 10,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "s2",
+            "read": 2,
+            "value": 10,
+            "load_kg": 40.2,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "r1",
+            "read": 4,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "r2",
+            "read": 6,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          }
+        ],
+        "missing": [
+          "s3"
+        ],
+        "extra": []
+      },
+      "derivation": "the two rows have names, so the missing one is a squat; ties pair first, so the last"
+    },
+    {
+      "id": "accidental_set",
+      "description": "One set more, with no repetitions, at the end",
+      "input": {
+        "planned": [
+          {
+            "id": "r1",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          },
+          {
+            "id": "r2",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": null,
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 2,
+            "exercise": null,
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 4,
+            "exercise": null,
+            "reps": 0,
+            "seconds": 4,
+            "weight_kg": 0.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": false,
+        "pairs": [
+          {
+            "planned": "r1",
+            "read": 0,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          },
+          {
+            "planned": "r2",
+            "read": 2,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          }
+        ],
+        "missing": [],
+        "extra": [
+          4
+        ]
+      },
+      "derivation": "pairing the empty set costs 1 + 1, leaving it out 1.5"
+    },
+    {
+      "id": "another_exercise_done",
+      "description": "A set named as another exercise is never paired in a proposal",
+      "input": {
+        "planned": [
+          {
+            "id": "r1",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          },
+          {
+            "id": "r2",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          }
+        ],
+        "read": [
+          {
+            "index": 0,
+            "exercise": "ring_row",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 2,
+            "exercise": "push_up",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          },
+          {
+            "index": 4,
+            "exercise": "push_up",
+            "reps": 8,
+            "seconds": 30,
+            "weight_kg": 0.0
+          }
+        ]
+      },
+      "expected": {
+        "counts_match": false,
+        "pairs": [
+          {
+            "planned": "r1",
+            "read": 0,
+            "value": 8,
+            "load_kg": 0,
+            "load_precision": "exact",
+            "changed": [],
+            "name_conflict": false
+          }
+        ],
+        "missing": [
+          "r2"
+        ],
+        "extra": [
+          2,
+          4
+        ]
+      },
+      "derivation": "a wrong name costs 3.5, more than the 3.0 of two gaps"
+    },
+    {
+      "id": "nothing_read",
+      "description": "Nothing on the watch: every planned set is missing",
+      "input": {
+        "planned": [
+          {
+            "id": "r1",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          },
+          {
+            "id": "r2",
+            "exercise": "ring_row",
+            "measure": "reps",
+            "target": 8,
+            "load_kg": 0.0
+          }
+        ],
+        "read": []
+      },
+      "expected": {
+        "counts_match": false,
+        "pairs": [],
+        "missing": [
+          "r1",
+          "r2"
+        ],
+        "extra": []
+      },
+      "derivation": "two sets"
+    }
+  ]
+}

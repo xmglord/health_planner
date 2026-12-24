@@ -1,0 +1,574 @@
+{
+  "format_version": 1,
+  "suite": "training_session",
+  "description": "A planned strength session as the steps of a watch workout (ADR 0008, decision 5).",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R8.14",
+    "R8.15"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "equal_rounds",
+      "description": "Equal rounds become one repeat; the load is rounded and the weighted name used",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Ring row",
+            "garmin_category": "ROW",
+            "garmin_name": "INVERTED_ROW",
+            "measure": "reps",
+            "set_type": "working",
+            "sets": [
+              {
+                "round": 1,
+                "target": 10,
+                "load_kg": 3.1,
+                "load_label": "shell + small pair"
+              },
+              {
+                "round": 2,
+                "target": 10,
+                "load_kg": 3.1,
+                "load_label": "shell + small pair"
+              },
+              {
+                "round": 3,
+                "target": 10,
+                "load_kg": 3.1,
+                "load_label": "shell + small pair"
+              }
+            ],
+            "garmin_weighted_name": "WEIGHTED_INVERTED_ROW",
+            "tempo": "1 s pause at the top"
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 3,
+            "steps": [
+              {
+                "type": "work",
+                "category": "ROW",
+                "name": "WEIGHTED_INVERTED_ROW",
+                "weight_kg": 3.0,
+                "description": "shell + small pair; 1 s pause at the top",
+                "end": "reps",
+                "value": 10
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "unequal_rounds",
+      "description": "Rounds that differ stay apart, and equal ones in a row still group",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Goblet squat",
+            "garmin_category": "SQUAT",
+            "garmin_name": "GOBLET_SQUAT",
+            "measure": "reps",
+            "set_type": "working",
+            "sets": [
+              {
+                "round": 1,
+                "target": 12,
+                "load_kg": 40.0,
+                "load_label": "40 kg"
+              },
+              {
+                "round": 2,
+                "target": 12,
+                "load_kg": 40.0,
+                "load_label": "40 kg"
+              },
+              {
+                "round": 3,
+                "target": 11,
+                "load_kg": 40.0,
+                "load_label": "40 kg"
+              }
+            ]
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 2,
+            "steps": [
+              {
+                "type": "work",
+                "category": "SQUAT",
+                "name": "GOBLET_SQUAT",
+                "weight_kg": 40.0,
+                "description": "40 kg",
+                "end": "reps",
+                "value": 12
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          },
+          {
+            "type": "work",
+            "category": "SQUAT",
+            "name": "GOBLET_SQUAT",
+            "weight_kg": 40.0,
+            "description": "40 kg",
+            "end": "reps",
+            "value": 11
+          },
+          {
+            "type": "rest",
+            "end": "lap",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "timed_hold",
+      "description": "A timed transition, the hold, then an open rest; a generic name puts the exercise in the note",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Tuck hold",
+            "garmin_category": "CORE",
+            "garmin_name": null,
+            "measure": "seconds",
+            "set_type": "working",
+            "sets": [
+              {
+                "round": 1,
+                "target": 30
+              },
+              {
+                "round": 2,
+                "target": 30
+              },
+              {
+                "round": 3,
+                "target": 30
+              }
+            ]
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 3,
+            "steps": [
+              {
+                "type": "transition",
+                "end": "time",
+                "value": 5
+              },
+              {
+                "type": "work",
+                "category": "CORE",
+                "name": null,
+                "weight_kg": null,
+                "description": "Tuck hold",
+                "end": "time",
+                "value": 30
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "unilateral",
+      "description": "Two sets per round, one per side, each with its rest",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Split squat",
+            "garmin_category": "LUNGE",
+            "garmin_name": "DUMBBELL_SPLIT_SQUAT",
+            "measure": "reps",
+            "set_type": "working",
+            "sets": [
+              {
+                "round": 1,
+                "side": "left",
+                "target": 10,
+                "load_kg": 9.07,
+                "load_label": "2 x 10 lb"
+              },
+              {
+                "round": 1,
+                "side": "right",
+                "target": 10,
+                "load_kg": 9.07,
+                "load_label": "2 x 10 lb"
+              },
+              {
+                "round": 2,
+                "side": "left",
+                "target": 10,
+                "load_kg": 9.07,
+                "load_label": "2 x 10 lb"
+              },
+              {
+                "round": 2,
+                "side": "right",
+                "target": 10,
+                "load_kg": 9.07,
+                "load_label": "2 x 10 lb"
+              }
+            ],
+            "setup_note": "back foot on the bench"
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 2,
+            "steps": [
+              {
+                "type": "work",
+                "category": "LUNGE",
+                "name": "DUMBBELL_SPLIT_SQUAT",
+                "weight_kg": 9.0,
+                "description": "left side; 2 x 10 lb; back foot on the bench",
+                "end": "reps",
+                "value": 10
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              },
+              {
+                "type": "work",
+                "category": "LUNGE",
+                "name": "DUMBBELL_SPLIT_SQUAT",
+                "weight_kg": 9.0,
+                "description": "right side; 2 x 10 lb",
+                "end": "reps",
+                "value": 10
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "drop_set",
+      "description": "One set per segment and no rest until the last one",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Push-up drop set",
+            "garmin_category": "PUSH_UP",
+            "garmin_name": "DIAMOND_PUSH_UP",
+            "measure": "reps",
+            "set_type": "drop",
+            "sets": [
+              {
+                "round": 1,
+                "segment": 1,
+                "target": 7
+              },
+              {
+                "round": 1,
+                "segment": 2,
+                "target": 9
+              },
+              {
+                "round": 2,
+                "segment": 1,
+                "target": 7
+              },
+              {
+                "round": 2,
+                "segment": 2,
+                "target": 9
+              },
+              {
+                "round": 3,
+                "segment": 1,
+                "target": 7
+              },
+              {
+                "round": 3,
+                "segment": 2,
+                "target": 9
+              }
+            ]
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 3,
+            "steps": [
+              {
+                "type": "work",
+                "category": "PUSH_UP",
+                "name": "DIAMOND_PUSH_UP",
+                "weight_kg": null,
+                "description": "segment 1",
+                "end": "reps",
+                "value": 7
+              },
+              {
+                "type": "work",
+                "category": "PUSH_UP",
+                "name": "DIAMOND_PUSH_UP",
+                "weight_kg": null,
+                "description": "segment 2",
+                "end": "reps",
+                "value": 9
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "skill_attempts",
+      "description": "A practice attempt has no target: it ends on the lap button",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Wall handstand",
+            "garmin_category": "PLANK",
+            "garmin_name": "STRAIGHT_ARM_PLANK",
+            "measure": "seconds",
+            "set_type": "skill",
+            "sets": [
+              {
+                "round": 1,
+                "target": null
+              },
+              {
+                "round": 2,
+                "target": null
+              },
+              {
+                "round": 3,
+                "target": null
+              },
+              {
+                "round": 4,
+                "target": null
+              }
+            ],
+            "note": "come down before the form breaks"
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 4,
+            "steps": [
+              {
+                "type": "work",
+                "category": "PLANK",
+                "name": "STRAIGHT_ARM_PLANK",
+                "weight_kg": null,
+                "description": "come down before the form breaks",
+                "end": "lap",
+                "value": null
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "two_exercises",
+      "description": "Straight sets: every set of one exercise before the next",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Push-up",
+            "garmin_category": "PUSH_UP",
+            "garmin_name": "PUSH_UP",
+            "measure": "reps",
+            "set_type": "working",
+            "sets": [
+              {
+                "round": 1,
+                "target": 12
+              },
+              {
+                "round": 2,
+                "target": 12
+              }
+            ]
+          },
+          {
+            "name": "Ring row",
+            "garmin_category": "ROW",
+            "garmin_name": "INVERTED_ROW",
+            "measure": "reps",
+            "set_type": "working",
+            "sets": [
+              {
+                "round": 1,
+                "target": 9
+              },
+              {
+                "round": 2,
+                "target": 9
+              }
+            ]
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "steps": [
+          {
+            "type": "repeat",
+            "times": 2,
+            "steps": [
+              {
+                "type": "work",
+                "category": "PUSH_UP",
+                "name": "PUSH_UP",
+                "weight_kg": null,
+                "description": "",
+                "end": "reps",
+                "value": 12
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          },
+          {
+            "type": "repeat",
+            "times": 2,
+            "steps": [
+              {
+                "type": "work",
+                "category": "ROW",
+                "name": "INVERTED_ROW",
+                "weight_kg": null,
+                "description": "",
+                "end": "reps",
+                "value": 9
+              },
+              {
+                "type": "rest",
+                "end": "lap",
+                "value": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "no_sets",
+      "description": "A prescription without sets is refused",
+      "input": {
+        "prescriptions": [
+          {
+            "name": "Curl",
+            "garmin_category": "CURL",
+            "garmin_name": null,
+            "measure": "reps",
+            "set_type": "working",
+            "sets": []
+          }
+        ],
+        "labels": {
+          "left": "left side",
+          "right": "right side",
+          "segment": "segment"
+        }
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    }
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "format_version": 1,
+  "suite": "training_loads",
+  "description": "Loads made of parts: the total in kilograms, the watch's half kilogram, and the next load up or down that exists.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R8.1",
+    "R8.2",
+    "R8.3",
+    "R8.4"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "no_load",
+      "description": "A bodyweight exercise with nothing added",
+      "input": {
+        "operation": "total",
+        "exercise": "ring_row",
+        "load": {}
+      },
+      "expected": {
+        "kg": 0,
+        "watch_kg": 0.0
+      },
+      "derivation": "nothing worn: 0 kg"
+    },
+    {
+      "id": "vest_and_pair",
+      "description": "A vest and two dumbbells, in kilograms and pounds",
+      "input": {
+        "operation": "total",
+        "exercise": "split_squat",
+        "load": {
+          "vest": [
+            "shell",
+            "small pair"
+          ],
+          "dumbbells": [
+            "10 lb"
+          ]
+        }
+      },
+      "expected": {
+        "kg": 12.071847400000001,
+        "watch_kg": 12.0
+      },
+      "derivation": "1 + 2 + 2 x 10 x 0.45359237 = 12.0718474 kg, 12.0 on the watch"
+    },
+    {
+      "id": "watch_rounds_up",
+      "description": "The watch takes the nearest half kilogram",
+      "input": {
+        "operation": "total",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "15 lb"
+          ]
+        }
+      },
+      "expected": {
+        "kg": 6.80388555,
+        "watch_kg": 7.0
+      },
+      "derivation": "15 lb = 6.80388555 kg; / 0.5 = 13.6, half up 14, so 7.0"
+    },
+    {
+      "id": "unknown_part",
+      "description": "A load the implement does not have",
+      "input": {
+        "operation": "total",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell",
+            "anvil"
+          ]
+        }
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "implement_not_taken",
+      "description": "An implement the exercise does not use",
+      "input": {
+        "operation": "total",
+        "exercise": "ring_row",
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        }
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    },
+    {
+      "id": "next_heaviest_within_p",
+      "description": "Two loads fit under the step: the heaviest is taken (L1, rounded down)",
+      "input": {
+        "operation": "next",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "p": 0.05
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "plates": [
+              "42.0 kg"
+            ]
+          },
+          "kg": 42.0,
+          "large": false
+        }
+      },
+      "derivation": "40 x 1.05 = 42: 41 and 42 fit, take 42"
+    },
+    {
+      "id": "next_implement_step",
+      "description": "The implement's step is above p but not above 10%: it is an ordinary step (L4)",
+      "input": {
+        "operation": "next",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "38.0 kg"
+          ]
+        },
+        "p": 0.05
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "plates": [
+              "40.0 kg"
+            ]
+          },
+          "kg": 40.0,
+          "large": false
+        }
+      },
+      "derivation": "38 x 1.05 = 39.9: nothing fits; the first up is 40, 2/38 = 5.3%"
+    },
+    {
+      "id": "next_large",
+      "description": "The first load up is above 10%: a large step",
+      "input": {
+        "operation": "next",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "36.0 kg"
+          ]
+        },
+        "p": 0.02
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "plates": [
+              "38.0 kg"
+            ]
+          },
+          "kg": 38.0,
+          "large": false
+        }
+      },
+      "derivation": "36 x 1.02 = 36.72: nothing fits; the first up is 38, 5.6%: not large yet"
+    },
+    {
+      "id": "next_double",
+      "description": "From 5 lb to 10 lb doubles the load",
+      "input": {
+        "operation": "next",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        },
+        "p": 0.05
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "dumbbells": [
+              "10 lb"
+            ]
+          },
+          "kg": 4.535923700000001,
+          "large": true
+        }
+      },
+      "derivation": "10 lb = 4.5359237 kg, a step of 100%"
+    },
+    {
+      "id": "next_first_load",
+      "description": "The first load on a bodyweight exercise is the lightest one, never large",
+      "input": {
+        "operation": "next",
+        "exercise": "ring_row",
+        "load": {},
+        "p": 0.05
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "vest": [
+              "shell"
+            ]
+          },
+          "kg": 1.0,
+          "large": false
+        }
+      },
+      "derivation": "the empty shell, 1 kg"
+    },
+    {
+      "id": "next_two_slots",
+      "description": "Only additions count: no slot gets lighter to reach a closer total",
+      "input": {
+        "operation": "next",
+        "exercise": "split_squat",
+        "load": {
+          "vest": [
+            "shell",
+            "large pair"
+          ],
+          "dumbbells": [
+            "10 lb"
+          ]
+        },
+        "p": 0.05
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "vest": [
+              "shell",
+              "small pair",
+              "large pair"
+            ],
+            "dumbbells": [
+              "10 lb"
+            ]
+          },
+          "kg": 17.071847400000003,
+          "large": true
+        }
+      },
+      "derivation": "6 + 9.0718474 = 15.0718474; the vest's next is 8, total 17.0718474 (+13.3%); two 15 lb are 13.6077711, total 19.6077711. The lighter one, large. A vest of 3 with two 15 lb is 16.6 kg, closer, but takes weight off the vest"
+    },
+    {
+      "id": "next_none",
+      "description": "Nothing heavier is left",
+      "input": {
+        "operation": "next",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "45.0 kg"
+          ]
+        },
+        "p": 0.05
+      },
+      "expected": {
+        "next": null
+      },
+      "derivation": "45 is the last plate"
+    },
+    {
+      "id": "p_out_of_range",
+      "description": "A load step above 10% is refused (rule 4)",
+      "input": {
+        "operation": "next",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "p": 0.15
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    },
+    {
+      "id": "deload_rounds_down",
+      "description": "10% less, rounded down to an available load",
+      "input": {
+        "operation": "lighter",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "share": 0.9
+      },
+      "expected": {
+        "load": {
+          "plates": [
+            "36.0 kg"
+          ]
+        },
+        "kg": 36.0
+      },
+      "derivation": "42 x 0.9 = 37.8: 36"
+    },
+    {
+      "id": "deload_to_bodyweight",
+      "description": "Under the lightest load, a bodyweight exercise goes without",
+      "input": {
+        "operation": "lighter",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell"
+          ]
+        },
+        "share": 0.9
+      },
+      "expected": {
+        "load": {},
+        "kg": 0.0
+      },
+      "derivation": "0.9 kg is under the shell: nothing"
+    },
+    {
+      "id": "deload_nothing_lighter",
+      "description": "The lightest dumbbell stays: the implement is the whole load",
+      "input": {
+        "operation": "lighter",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        },
+        "share": 0.9
+      },
+      "expected": {
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        },
+        "kg": 2.2679618500000003
+      },
+      "derivation": "nothing under 5 lb: 2.26796185 kg stays"
+    }
+  ]
+}

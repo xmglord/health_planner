@@ -1,0 +1,209 @@
+{
+  "format_version": 1,
+  "description": "Synthetic implements and exercises the strength suites refer to by key.",
+  "implements": {
+    "vest": {
+      "kind": "configurable",
+      "unit": "kg",
+      "loads": [
+        {
+          "label": "shell",
+          "load": 1.0,
+          "base": true
+        },
+        {
+          "label": "small pair",
+          "load": 2.0
+        },
+        {
+          "label": "large pair",
+          "load": 5.0
+        }
+      ]
+    },
+    "dumbbells": {
+      "kind": "fixed_set",
+      "unit": "lb",
+      "loads": [
+        {
+          "label": "5 lb",
+          "load": 5
+        },
+        {
+          "label": "10 lb",
+          "load": 10
+        },
+        {
+          "label": "15 lb",
+          "load": 15
+        },
+        {
+          "label": "30 lb",
+          "load": 30
+        },
+        {
+          "label": "32 lb",
+          "load": 32
+        },
+        {
+          "label": "34 lb",
+          "load": 34
+        }
+      ]
+    },
+    "plates": {
+      "kind": "fixed_set",
+      "unit": "kg",
+      "loads": [
+        {
+          "label": "36.0 kg",
+          "load": 36.0
+        },
+        {
+          "label": "38.0 kg",
+          "load": 38.0
+        },
+        {
+          "label": "40.0 kg",
+          "load": 40.0
+        },
+        {
+          "label": "41.0 kg",
+          "load": 41.0
+        },
+        {
+          "label": "42.0 kg",
+          "load": 42.0
+        },
+        {
+          "label": "45.0 kg",
+          "load": 45.0
+        }
+      ]
+    }
+  },
+  "exercises": {
+    "incline_push_up": {
+      "measure": "reps",
+      "r_min": 8,
+      "r_max": 12,
+      "slots": [],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "push_up": {
+      "measure": "reps",
+      "r_min": 8,
+      "r_max": 12,
+      "slots": [],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "diamond_push_up": {
+      "measure": "reps",
+      "r_min": 6,
+      "r_max": 10,
+      "slots": [],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "ring_row": {
+      "measure": "reps",
+      "r_min": 8,
+      "r_max": 12,
+      "slots": [
+        {
+          "implement": "vest",
+          "count": 1
+        }
+      ],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "feet_up_row": {
+      "measure": "reps",
+      "r_min": 6,
+      "r_max": 10,
+      "slots": [
+        {
+          "implement": "vest",
+          "count": 1
+        }
+      ],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "one_arm_row": {
+      "measure": "reps",
+      "r_min": 3,
+      "r_max": 6,
+      "slots": [
+        {
+          "implement": "vest",
+          "count": 1
+        }
+      ],
+      "bodyweight": true,
+      "big_jump": true
+    },
+    "tuck_hold": {
+      "measure": "seconds",
+      "r_min": 20,
+      "r_max": 40,
+      "slots": [],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "straddle_hold": {
+      "measure": "seconds",
+      "r_min": 10,
+      "r_max": 30,
+      "slots": [],
+      "bodyweight": true,
+      "big_jump": false
+    },
+    "goblet_squat": {
+      "measure": "reps",
+      "r_min": 8,
+      "r_max": 12,
+      "slots": [
+        {
+          "implement": "plates",
+          "count": 1
+        }
+      ],
+      "bodyweight": false,
+      "big_jump": false
+    },
+    "curl": {
+      "measure": "reps",
+      "r_min": 10,
+      "r_max": 15,
+      "slots": [
+        {
+          "implement": "dumbbells",
+          "count": 1
+        }
+      ],
+      "bodyweight": false,
+      "big_jump": false
+    },
+    "split_squat": {
+      "measure": "reps",
+      "r_min": 8,
+      "r_max": 12,
+      "slots": [
+        {
+          "implement": "vest",
+          "count": 1
+        },
+        {
+          "implement": "dumbbells",
+          "count": 2
+        }
+      ],
+      "bodyweight": true,
+      "big_jump": false
+    }
+  }
+}

@@ -1,0 +1,2799 @@
+{
+  "format_version": 1,
+  "suite": "training_progression",
+  "description": "The next session of an exercise, a ladder or a drop set from its past sessions (ADR 0007, decisions 1, 2, 4 and the drop-set amendment).",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R8.5",
+    "R8.6",
+    "R8.7",
+    "R8.8",
+    "R8.9",
+    "R8.10",
+    "R8.11",
+    "R8.12",
+    "R8.13"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "first_time",
+      "description": "No history: the bottom of the range at the load the user names",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [],
+        "start": {
+          "exercise": "goblet_squat",
+          "load": {
+            "plates": [
+              "40.0 kg"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "first_time",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "three sets of r_min"
+    },
+    {
+      "id": "add_a_repetition",
+      "description": "Each set that fell short gets one repetition more; one at the top stays",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 11
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          12,
+          12,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "12 stays at r_max; 11 + 1; 9 + 1"
+    },
+    {
+      "id": "never_under_the_range",
+      "description": "A set far under the range is asked for r_min, not for one more than it did",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 9
+              },
+              {
+                "round": 2,
+                "value": 8
+              },
+              {
+                "round": 3,
+                "value": 4
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          10,
+          9,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "4 + 1 = 5 is under r_min = 8"
+    },
+    {
+      "id": "set_not_done",
+      "description": "A set left undone falls short and takes the lowest of the other targets",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          12,
+          11,
+          11
+        ],
+        "flags": []
+      },
+      "derivation": "12 and 11; the third takes 11"
+    },
+    {
+      "id": "set_done_lighter",
+      "description": "A set done with less load does not count as reaching the target",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12,
+                "load": {
+                  "plates": [
+                    "36.0 kg"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": []
+      },
+      "derivation": "the third set is not at 40 kg, so the load does not rise"
+    },
+    {
+      "id": "raise_the_load",
+      "description": "Every set at the top: the next load, back at the bottom of the range",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 13
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_load",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "40 x 1.05 = 42"
+    },
+    {
+      "id": "weaker_side_counts",
+      "description": "A unilateral set is worth its weaker side",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "split_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "split_squat",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "15 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "side": "left",
+                "value": 12
+              },
+              {
+                "round": 1,
+                "side": "right",
+                "value": 12
+              },
+              {
+                "round": 2,
+                "side": "left",
+                "value": 12
+              },
+              {
+                "round": 2,
+                "side": "right",
+                "value": 11
+              },
+              {
+                "round": 3,
+                "side": "left",
+                "value": 10
+              },
+              {
+                "round": 3,
+                "side": "right",
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "split_squat",
+        "load": {
+          "dumbbells": [
+            "15 lb"
+          ]
+        },
+        "load_kg": 13.6077711,
+        "targets": [
+          12,
+          12,
+          11
+        ],
+        "flags": []
+      },
+      "derivation": "12, 11 and 10, so 12, 12 and 11 (the shell adds 1 to 13.6 kg, not a large step)"
+    },
+    {
+      "id": "large_step_waits",
+      "description": "The next dumbbell doubles the load, so repetitions go past the range first",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "curl"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "5 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 15
+              },
+              {
+                "round": 2,
+                "value": 15
+              },
+              {
+                "round": 3,
+                "value": 15
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        },
+        "load_kg": 2.2679618500000003,
+        "targets": [
+          16,
+          16,
+          16
+        ],
+        "flags": []
+      },
+      "derivation": "cap = 15 + 2 = 17; 15 + 1 = 16"
+    },
+    {
+      "id": "large_step_taken",
+      "description": "Two repetitions over in every set: the large step, flagged",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "curl"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "5 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 17
+              },
+              {
+                "round": 2,
+                "value": 17
+              },
+              {
+                "round": 3,
+                "value": 17
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_load",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "10 lb"
+          ]
+        },
+        "load_kg": 4.535923700000001,
+        "targets": [
+          10,
+          10,
+          10
+        ],
+        "flags": [
+          "large_step"
+        ]
+      },
+      "derivation": "17 = 15 + 2 in every set; 10 lb = 4.5359237 kg from r_min"
+    },
+    {
+      "id": "large_step_reverted",
+      "description": "The first session after a large step falls far short: back to the load before",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "curl"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "5 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 17
+              },
+              {
+                "round": 2,
+                "value": 17
+              },
+              {
+                "round": 3,
+                "value": 17
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "10 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 8
+              },
+              {
+                "round": 2,
+                "value": 7
+              },
+              {
+                "round": 3,
+                "value": 6
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "revert",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        },
+        "load_kg": 2.2679618500000003,
+        "targets": [
+          15,
+          15,
+          15
+        ],
+        "flags": []
+      },
+      "derivation": "mean 7 is under 10 - 2 = 8"
+    },
+    {
+      "id": "large_step_held",
+      "description": "Short of the range but inside the margin: the new load stays",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "curl"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "5 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 17
+              },
+              {
+                "round": 2,
+                "value": 17
+              },
+              {
+                "round": 3,
+                "value": 17
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "10 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 9
+              },
+              {
+                "round": 2,
+                "value": 8
+              },
+              {
+                "round": 3,
+                "value": 7
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "10 lb"
+          ]
+        },
+        "load_kg": 4.535923700000001,
+        "targets": [
+          10,
+          10,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "mean 8 is not under 8; 10, max(10, 9), max(10, 8)"
+    },
+    {
+      "id": "no_load_left",
+      "description": "At the top of the range with the last load and no ladder: flagged, not invented",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "45.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "45.0 kg"
+          ]
+        },
+        "load_kg": 45.0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": [
+          "exhausted"
+        ]
+      },
+      "derivation": "45 is the last plate"
+    },
+    {
+      "id": "ladder_first_session_at_top",
+      "description": "One session at the top of a variation is not enough to advance",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "exercise": "push_up",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": []
+      },
+      "derivation": "1 session of 2"
+    },
+    {
+      "id": "ladder_advance",
+      "description": "Two in a row: the next variation from the bottom of its own range",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 13
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "advance",
+        "exercise": "diamond_push_up",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          6,
+          6,
+          6
+        ],
+        "flags": []
+      },
+      "derivation": "diamond push-ups start at 6"
+    },
+    {
+      "id": "ladder_broken_streak",
+      "description": "A session under the top between two at the top starts the count again",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 11
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "exercise": "push_up",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": []
+      },
+      "derivation": "1 session of 2"
+    },
+    {
+      "id": "ladder_revert",
+      "description": "The first session of a new variation falls far short",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "diamond_push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 4
+              },
+              {
+                "round": 2,
+                "value": 3
+              },
+              {
+                "round": 3,
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "revert",
+        "exercise": "push_up",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": []
+      },
+      "derivation": "mean 3.33 is under 6 - 2 = 4"
+    },
+    {
+      "id": "ladder_step_back",
+      "description": "Two sessions in a row under the range: one variation easier",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "diamond_push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 6
+              },
+              {
+                "round": 2,
+                "value": 5
+              },
+              {
+                "round": 3,
+                "value": 5
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "diamond_push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 6
+              },
+              {
+                "round": 2,
+                "value": 5
+              },
+              {
+                "round": 3,
+                "value": 4
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "step_back",
+        "exercise": "push_up",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": []
+      },
+      "derivation": "means 5.33 and 5 are under 6"
+    },
+    {
+      "id": "ladder_adds_load_first",
+      "description": "A variation that takes load gets it before the next variation",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "ring_row",
+          "feet_up_row",
+          "one_arm_row"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_load",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell"
+          ]
+        },
+        "load_kg": 1.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "the empty shell, 1 kg"
+    },
+    {
+      "id": "ladder_advance_half_load",
+      "description": "Past the last load, the next variation starts with half of it",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "ring_row",
+          "feet_up_row",
+          "one_arm_row"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell",
+                "small pair",
+                "large pair"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell",
+                "small pair",
+                "large pair"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "advance",
+        "exercise": "feet_up_row",
+        "load": {
+          "vest": [
+            "shell",
+            "small pair"
+          ]
+        },
+        "load_kg": 3.0,
+        "targets": [
+          6,
+          6,
+          6
+        ],
+        "flags": []
+      },
+      "derivation": "8 / 2 = 4: the shell and the small pair, 3 kg"
+    },
+    {
+      "id": "ladder_advance_big_jump",
+      "description": "A variation flagged as a big jump starts without load",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "ring_row",
+          "feet_up_row",
+          "one_arm_row"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "feet_up_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell",
+                "small pair",
+                "large pair"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 10
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "feet_up_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell",
+                "small pair",
+                "large pair"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "advance",
+        "exercise": "one_arm_row",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          3,
+          3,
+          3
+        ],
+        "flags": []
+      },
+      "derivation": "one_arm_row is a big jump: 0 kg"
+    },
+    {
+      "id": "timed_hold",
+      "description": "Seconds progress in steps of five",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "tuck_hold",
+          "straddle_hold"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "tuck_hold",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 40
+              },
+              {
+                "round": 2,
+                "value": 35
+              },
+              {
+                "round": 3,
+                "value": 31
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "tuck_hold",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          40,
+          40,
+          36
+        ],
+        "flags": []
+      },
+      "derivation": "40 stays; 35 + 5; 31 + 5"
+    },
+    {
+      "id": "timed_hold_revert",
+      "description": "The margin of a hold is two steps of five seconds",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "tuck_hold",
+          "straddle_hold"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "tuck_hold",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 40
+              },
+              {
+                "round": 2,
+                "value": 40
+              },
+              {
+                "round": 3,
+                "value": 40
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "straddle_hold",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 6
+              },
+              {
+                "round": 2,
+                "value": 5
+              },
+              {
+                "round": 3,
+                "value": 4
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "straddle_hold",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          11,
+          10,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "10 - 2 x 5 = 0: a mean of 5 is not under it, so the variation stays at r_min"
+    },
+    {
+      "id": "stall_deloads",
+      "description": "Three sessions with no better total: half the sets, 10% less load",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 9
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "deload",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "36.0 kg"
+          ]
+        },
+        "load_kg": 36.0,
+        "targets": [
+          10,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "29, 28 and 29: none beats 29; ceil(3 / 2) = 2 sets; 42 x 0.9 = 37.8, so 36 kg"
+    },
+    {
+      "id": "no_stall_with_progress",
+      "description": "One repetition more over the first of the three is progress",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 9
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 9
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          11,
+          10,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "28, 29, 28: 29 beats 28"
+    },
+    {
+      "id": "deload_week_goes_on",
+      "description": "Another session inside the week is a deload too",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-02-03",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-28",
+            "exercise": "goblet_squat",
+            "kind": "deload",
+            "load": {
+              "plates": [
+                "36.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "deload",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "36.0 kg"
+          ]
+        },
+        "load_kg": 36.0,
+        "targets": [
+          10,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "6 days since the first deload session"
+    },
+    {
+      "id": "resume_after_deload",
+      "description": "A week later training resumes from the values before it, and the stall starts afresh",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-02-04",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 9
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              }
+            ]
+          },
+          {
+            "day": "2030-01-28",
+            "exercise": "goblet_squat",
+            "kind": "deload",
+            "load": {
+              "plates": [
+                "36.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          11,
+          11,
+          10
+        ],
+        "flags": []
+      },
+      "derivation": "7 days: from 10, 10, 9 at 42 kg"
+    },
+    {
+      "id": "open_hold",
+      "description": "While the user holds, the same values, even at the top of the range",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ],
+            "targets": [
+              12,
+              12,
+              11
+            ]
+          }
+        ],
+        "hold": true
+      },
+      "expected": {
+        "outcome": "hold",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          12,
+          12,
+          11
+        ],
+        "flags": []
+      },
+      "derivation": "the last prescription again"
+    },
+    {
+      "id": "open_hold_nothing_valid",
+      "description": "A held session with every set done lighter leaves no values: the bottom of the range",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 2,
+                "value": 10,
+                "load": {
+                  "plates": [
+                    "36.0 kg"
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "hold": true
+      },
+      "expected": {
+        "outcome": "hold",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "40.0 kg"
+          ]
+        },
+        "load_kg": 40.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "no set at 40 kg: r_min"
+    },
+    {
+      "id": "held_sessions_do_not_count",
+      "description": "Sessions under a hold count neither toward advancing nor toward a stall",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "push_up",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-20",
+            "exercise": "push_up",
+            "kind": "hold",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "push_up",
+            "kind": "hold",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "exercise": "push_up",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          12,
+          12,
+          12
+        ],
+        "flags": []
+      },
+      "derivation": "1 regular session of 2"
+    },
+    {
+      "id": "one_off_is_skipped",
+      "description": "A lighter one-off, such as a return from an illness, is not the starting point",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-16",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 11
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 10
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "override",
+            "load": {
+              "plates": [
+                "36.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 8
+              },
+              {
+                "round": 2,
+                "value": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          12,
+          11,
+          11
+        ],
+        "flags": []
+      },
+      "derivation": "from 11, 10, 10 at 42 kg"
+    },
+    {
+      "id": "rule_none",
+      "description": "An exercise without a progression rule repeats its last prescription",
+      "input": {
+        "rule": "none",
+        "ladder": [
+          "tuck_hold"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "tuck_hold",
+            "kind": "regular",
+            "load": {},
+            "sets": [
+              {
+                "round": 1,
+                "value": 30
+              },
+              {
+                "round": 2,
+                "value": 30
+              },
+              {
+                "round": 3,
+                "value": 30
+              }
+            ],
+            "targets": [
+              25,
+              25,
+              25
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "none",
+        "exercise": "tuck_hold",
+        "load": {},
+        "load_kg": 0,
+        "targets": [
+          25,
+          25,
+          25
+        ],
+        "flags": []
+      },
+      "derivation": "the last targets"
+    },
+    {
+      "id": "drop_set_by_segment",
+      "description": "Each segment of a drop set adds its own repetitions",
+      "input": {
+        "segments": [
+          {
+            "rule": "double_progression",
+            "ladder": [
+              "diamond_push_up"
+            ],
+            "params": {
+              "p": 0.05,
+              "sessions_to_advance": 2,
+              "revert_margin": 2,
+              "jump_margin": 2,
+              "stall_exposures": 3,
+              "working_sets": 3
+            },
+            "day": "2030-01-31",
+            "exposures": [
+              {
+                "day": "2030-01-24",
+                "exercise": "diamond_push_up",
+                "kind": "regular",
+                "load": {},
+                "sets": [
+                  {
+                    "round": 1,
+                    "value": 8
+                  },
+                  {
+                    "round": 2,
+                    "value": 7
+                  },
+                  {
+                    "round": 3,
+                    "value": 7
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "rule": "double_progression",
+            "ladder": [
+              "push_up"
+            ],
+            "params": {
+              "p": 0.05,
+              "sessions_to_advance": 2,
+              "revert_margin": 2,
+              "jump_margin": 2,
+              "stall_exposures": 3,
+              "working_sets": 3
+            },
+            "day": "2030-01-31",
+            "exposures": [
+              {
+                "day": "2030-01-24",
+                "exercise": "push_up",
+                "kind": "regular",
+                "load": {},
+                "sets": [
+                  {
+                    "round": 1,
+                    "value": 9
+                  },
+                  {
+                    "round": 2,
+                    "value": 9
+                  },
+                  {
+                    "round": 3,
+                    "value": 8
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "segments": [
+          {
+            "outcome": "progress_reps",
+            "exercise": "diamond_push_up",
+            "load": {},
+            "load_kg": 0,
+            "targets": [
+              9,
+              8,
+              8
+            ],
+            "flags": []
+          },
+          {
+            "outcome": "progress_reps",
+            "exercise": "push_up",
+            "load": {},
+            "load_kg": 0,
+            "targets": [
+              10,
+              10,
+              9
+            ],
+            "flags": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "drop_set_waits",
+      "description": "The segments share the load: one at the top waits for the other",
+      "input": {
+        "segments": [
+          {
+            "rule": "double_progression",
+            "ladder": [
+              "ring_row"
+            ],
+            "params": {
+              "p": 0.05,
+              "sessions_to_advance": 2,
+              "revert_margin": 2,
+              "jump_margin": 2,
+              "stall_exposures": 3,
+              "working_sets": 3
+            },
+            "day": "2030-01-31",
+            "exposures": [
+              {
+                "day": "2030-01-24",
+                "exercise": "ring_row",
+                "kind": "regular",
+                "load": {},
+                "sets": [
+                  {
+                    "round": 1,
+                    "value": 12
+                  },
+                  {
+                    "round": 2,
+                    "value": 12
+                  },
+                  {
+                    "round": 3,
+                    "value": 12
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "rule": "double_progression",
+            "ladder": [
+              "feet_up_row"
+            ],
+            "params": {
+              "p": 0.05,
+              "sessions_to_advance": 2,
+              "revert_margin": 2,
+              "jump_margin": 2,
+              "stall_exposures": 3,
+              "working_sets": 3
+            },
+            "day": "2030-01-31",
+            "exposures": [
+              {
+                "day": "2030-01-24",
+                "exercise": "feet_up_row",
+                "kind": "regular",
+                "load": {},
+                "sets": [
+                  {
+                    "round": 1,
+                    "value": 8
+                  },
+                  {
+                    "round": 2,
+                    "value": 8
+                  },
+                  {
+                    "round": 3,
+                    "value": 7
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "segments": [
+          {
+            "outcome": "hold",
+            "exercise": "ring_row",
+            "load": {},
+            "load_kg": 0,
+            "targets": [
+              12,
+              12,
+              12
+            ],
+            "flags": [
+              "waits_for_segments"
+            ]
+          },
+          {
+            "outcome": "progress_reps",
+            "exercise": "feet_up_row",
+            "load": {},
+            "load_kg": 0,
+            "targets": [
+              9,
+              9,
+              8
+            ],
+            "flags": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "drop_set_raises_together",
+      "description": "Every segment at the top: the load rises for all of them",
+      "input": {
+        "segments": [
+          {
+            "rule": "double_progression",
+            "ladder": [
+              "ring_row"
+            ],
+            "params": {
+              "p": 0.05,
+              "sessions_to_advance": 2,
+              "revert_margin": 2,
+              "jump_margin": 2,
+              "stall_exposures": 3,
+              "working_sets": 3
+            },
+            "day": "2030-01-31",
+            "exposures": [
+              {
+                "day": "2030-01-24",
+                "exercise": "ring_row",
+                "kind": "regular",
+                "load": {},
+                "sets": [
+                  {
+                    "round": 1,
+                    "value": 12
+                  },
+                  {
+                    "round": 2,
+                    "value": 12
+                  },
+                  {
+                    "round": 3,
+                    "value": 12
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "rule": "double_progression",
+            "ladder": [
+              "feet_up_row"
+            ],
+            "params": {
+              "p": 0.05,
+              "sessions_to_advance": 2,
+              "revert_margin": 2,
+              "jump_margin": 2,
+              "stall_exposures": 3,
+              "working_sets": 3
+            },
+            "day": "2030-01-31",
+            "exposures": [
+              {
+                "day": "2030-01-24",
+                "exercise": "feet_up_row",
+                "kind": "regular",
+                "load": {},
+                "sets": [
+                  {
+                    "round": 1,
+                    "value": 10
+                  },
+                  {
+                    "round": 2,
+                    "value": 10
+                  },
+                  {
+                    "round": 3,
+                    "value": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "segments": [
+          {
+            "outcome": "progress_load",
+            "exercise": "ring_row",
+            "load": {
+              "vest": [
+                "shell"
+              ]
+            },
+            "load_kg": 1.0,
+            "targets": [
+              8,
+              8,
+              8
+            ],
+            "flags": []
+          },
+          {
+            "outcome": "progress_load",
+            "exercise": "feet_up_row",
+            "load": {
+              "vest": [
+                "shell"
+              ]
+            },
+            "load_kg": 1.0,
+            "targets": [
+              6,
+              6,
+              6
+            ],
+            "flags": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "p_out_of_range",
+      "description": "A load step above 10% is refused (rule 4)",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.2,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": []
+      },
+      "expected": {
+        "error": "out_of_range"
+      }
+    },
+    {
+      "id": "exposure_outside_ladder",
+      "description": "A session of an exercise that is not on the ladder",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "incline_push_up",
+          "push_up",
+          "diamond_push_up"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "curl",
+            "kind": "regular",
+            "load": {
+              "dumbbells": [
+                "5 lb"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 10
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalid_argument"
+      }
+    }
+  ]
+}
