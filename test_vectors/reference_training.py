@@ -28,6 +28,7 @@ DEFAULTS = {
     "jump_margin": 2,  # in steps past r_max before a large load step (L1's "one to two over")
     "stall_exposures": 3,
     "working_sets": 3,
+    "max_sets": 6,  # sets done beyond the plan can raise it this far
 }
 
 # --- Synthetic catalog --------------------------------------------------------------------------
@@ -220,6 +221,26 @@ def rounds(exposure: dict, working_sets: int) -> list[float | None]:
     return [by_round.get(n) for n in range(1, working_sets + 1)]
 
 
+def sets_in_force(exposures: list[dict], exercise: str, q: dict) -> tuple[list[int], int]:
+    """How many sets each past session was asked for, and how many the next one is.
+
+    Doing more sets than asked in as many regular sessions in a row as it takes to advance adds
+    one, up to `max_sets`. Each variation starts from `working_sets`. A session is judged on the
+    sets it was asked for, so a weak extra one never holds it back."""
+    asked, current = [], {}
+    for x in exposures:
+        n, streak = current.get(x["exercise"], (q["working_sets"], 0))
+        asked.append(n)
+        if x["kind"] == "regular":
+            done = max([s["round"] for s in x["sets"]], default=0)
+            more = sum(r is not None for r in rounds(x, done)) > n
+            streak = streak + 1 if more else 0
+            if streak == q["sessions_to_advance"]:
+                n, streak = max(n, min(n + 1, q["max_sets"])), 0
+        current[x["exercise"]] = (n, streak)
+    return asked, current.get(exercise, (q["working_sets"], 0))[0]
+
+
 def _mean(values: list[float | None]) -> float:
     done = [x for x in values if x is not None]
     return sum(done) / len(done) if done else 0.0
@@ -247,7 +268,7 @@ def next_prescription(i: dict) -> dict:
     only regular ones count toward advancing or stalling.
     """
     q = DEFAULTS | i["params"]
-    ladder, n_sets = i["ladder"], q["working_sets"]
+    ladder, start_sets = i["ladder"], q["working_sets"]
     if i["rule"] not in ("double_progression", "ladder", "none"):
         raise RuleError("invalid_argument", "unknown rule")
     if not 0.02 <= q["p"] <= 0.10:
@@ -269,11 +290,17 @@ def next_prescription(i: dict) -> dict:
     if not base:
         start = i.get("start") or {"exercise": ladder[0], "load": {}}
         low = EXERCISES[start["exercise"]]["r_min"]
-        return result("first_time", start["exercise"], start["load"], [low] * n_sets)
+        return result("first_time", start["exercise"], start["load"], [low] * start_sets)
 
     last = base[-1]
     exercise, load = last["exercise"], last["load"]
-    values = rounds(last, n_sets)
+    asked, n_sets = sets_in_force(i["exposures"], exercise, q)
+    asked_of = {id(x): n for x, n in zip(i["exposures"], asked, strict=True)}
+
+    def judged(x):
+        return rounds(x, asked_of[id(x)])
+
+    values = judged(last)
     e, step = EXERCISES[exercise], step_of(exercise)
     done = [x for x in values if x is not None]
     same = last.get("targets") or done or [e["r_min"]] * n_sets
@@ -291,7 +318,7 @@ def next_prescription(i: dict) -> dict:
     def deload():
         light = lighter_load(exercise, load, DELOAD_LOAD)
         count = math.ceil(n_sets * DELOAD_SETS)
-        targets = [t if t is not None else e["r_min"] for t in values[:count]]
+        targets = [t if t is not None else e["r_min"] for t in rounds(last, count)]
         return result("deload", exercise, light["load"], targets)
 
     if deloads and (day - date.fromisoformat(deloads[0]["day"])).days < DELOAD_DAYS:
@@ -312,16 +339,18 @@ def next_prescription(i: dict) -> dict:
         )
         if (harder or jumped) and _mean(values) < e["r_min"] - q["revert_margin"] * step:
             top = EXERCISES[before["exercise"]]["r_max"]
-            return result("revert", before["exercise"], before["load"], [top] * n_sets)
+            back = sets_in_force(i["exposures"], before["exercise"], q)[1]
+            return result("revert", before["exercise"], before["load"], [top] * back)
 
     # Step back: two sessions in a row under r_min on the same variation.
     if i["rule"] == "ladder" and rung > 0 and len(regular) > 1 and last["kind"] == "regular":
         pair = regular[-2:]
-        if all(x["exercise"] == exercise and _mean(rounds(x, n_sets)) < e["r_min"] for x in pair):
+        if all(x["exercise"] == exercise and _mean(judged(x)) < e["r_min"] for x in pair):
             easier = ladder[rung - 1]
             top = EXERCISES[easier]["r_max"]
             worn = [x for x in base if x["exercise"] == easier]
-            return result("step_back", easier, worn[-1]["load"] if worn else {}, [top] * n_sets)
+            back = sets_in_force(i["exposures"], easier, q)[1]
+            return result("step_back", easier, worn[-1]["load"] if worn else {}, [top] * back)
 
     up = next_load(exercise, load, q["p"], i.get("body_kg"))
     cap = e["r_max"] + (q["jump_margin"] * step if up and up["large"] else 0)
@@ -334,7 +363,7 @@ def next_prescription(i: dict) -> dict:
             for x in reversed(regular):
                 if x["exercise"] != exercise or abs(rank(x)[1] - rank(last)[1]) > EPS:
                     break
-                if not _reached(rounds(x, n_sets), e["r_max"]):
+                if not _reached(judged(x), e["r_max"]):
                     break
                 streak += 1
             if streak < q["sessions_to_advance"]:
@@ -349,7 +378,7 @@ def next_prescription(i: dict) -> dict:
                     # Half the load that is carried over, rounded down to an available one.
                     half = lighter_load(harder, same_slots, 0.5)
                     carried = half["load"] if half["load"] != same_slots else {}
-            return result("advance", harder, carried, [h["r_min"]] * n_sets)
+            return result("advance", harder, carried, [h["r_min"]] * start_sets)
         return result("hold", exercise, load, [e["r_max"]] * n_sets, ["exhausted"])
 
     # Stall: none of the last sessions beat the first of them. A finished deload starts afresh.
@@ -368,7 +397,7 @@ def next_prescription(i: dict) -> dict:
     if last["kind"] == "regular" and len(window) == q["stall_exposures"] and flat:
         return deload()
 
-    return result("progress_reps", exercise, load, _add_a_step(values, exercise, cap))
+    return result("progress_reps", exercise, load, _add_a_step(rounds(last, n_sets), exercise, cap))
 
 
 def drop_set_prescription(segments: list[dict]) -> dict:
@@ -383,7 +412,7 @@ def drop_set_prescription(segments: list[dict]) -> dict:
             if o["outcome"] not in shared:
                 continue
             base = [x for x in s["exposures"] if x["kind"] in ("regular", "hold")][-1]
-            n = (DEFAULTS | s["params"])["working_sets"]
+            n = sets_in_force(s["exposures"], base["exercise"], DEFAULTS | s["params"])[1]
             e = EXERCISES[base["exercise"]]
             values = [e["r_min"] if x is None else max(e["r_min"], x) for x in rounds(base, n)]
             out[k] = {

@@ -65,6 +65,7 @@ class Params:
     jump_margin: int = 2
     stall_exposures: int = 3
     working_sets: int = 3
+    max_sets: int = 6  # sets done beyond the plan can raise it this far
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,10 @@ class Exposure:
     @property
     def kg(self) -> float:
         return self.exercise.kg(self.load)
+
+    @property
+    def last_round(self) -> int:
+        return max((s.round for s in self.sets), default=0)
 
     def rounds(self, working_sets: int) -> list[float | None]:
         """The weaker side of each round; None when undone or done lighter than prescribed."""
@@ -139,9 +144,34 @@ class _Ladder:
 
     def __init__(self, h: History) -> None:
         self.h = h
-        self.n = h.params.working_sets
+        self.asked: dict[int, int] = {}  # sets asked of each past session, by identity
+        self.next_sets: dict[str, int] = {}
+        self._count_sets()
         self.base = [x for x in h.exposures if x.kind in ("regular", "hold")]
         self.regular = [x for x in h.exposures if x.kind == "regular"]
+
+    def _count_sets(self) -> None:
+        """More sets than asked in enough regular sessions in a row add one, up to max_sets. A
+        session is judged on what it was asked for, so a weak extra set costs nothing (R8.13a)."""
+        q = self.h.params
+        streaks: dict[str, int] = {}
+        for x in self.h.exposures:
+            key = x.exercise.key
+            n = self.sets_for(x.exercise)
+            self.asked[id(x)] = n
+            if x.kind != "regular":
+                continue
+            valid = sum(v is not None for v in x.rounds(x.last_round))
+            streaks[key] = streaks.get(key, 0) + 1 if valid > n else 0
+            if streaks[key] == q.sessions_to_advance:
+                self.next_sets[key] = max(n, min(n + 1, q.max_sets))
+                streaks[key] = 0
+
+    def sets_for(self, exercise: Exercise) -> int:
+        return self.next_sets.get(exercise.key, self.h.params.working_sets)
+
+    def judged(self, x: Exposure) -> list[float | None]:
+        return x.rounds(self.asked[id(x)])
 
     def rung(self, exercise: Exercise) -> int:
         return next(i for i, e in enumerate(self.h.ladder) if e.key == exercise.key)
@@ -149,13 +179,14 @@ class _Ladder:
     def measure(self, x: Exposure) -> tuple[int, float, float]:
         """The key measure a stall is judged on: variation, then load, then the repetitions of
         every set done, the ones beyond the plan included (R8.11)."""
-        done = max((s.round for s in x.sets), default=0)
-        return (self.rung(x.exercise), x.kg, sum(v or 0.0 for v in x.rounds(done)))
+        return (self.rung(x.exercise), x.kg, sum(v or 0.0 for v in x.rounds(x.last_round)))
 
     def repeated(
         self, outcome: Outcome, exercise: Exercise, load: Load, value: int, *flags: Flag
     ) -> Prescription:
-        return Prescription(outcome, exercise, load, (float(value),) * self.n, flags)
+        return Prescription(
+            outcome, exercise, load, (float(value),) * self.sets_for(exercise), flags
+        )
 
 
 def next_prescription(h: History, day: date) -> Prescription:
@@ -169,8 +200,8 @@ def next_prescription(h: History, day: date) -> Prescription:
         return s.repeated("first_time", exercise, load, exercise.r_min)
     last = s.base[-1]
     if h.rule == "none" or h.held:
-        done = tuple(v for v in last.rounds(s.n) if v is not None)
-        same = last.targets or done or (float(last.exercise.r_min),) * s.n
+        done = tuple(v for v in s.judged(last) if v is not None)
+        same = last.targets or done or (float(last.exercise.r_min),) * s.sets_for(last.exercise)
         return Prescription("hold" if h.rule != "none" else "none", last.exercise, last.load, same)
     if _in_deload_week(h, last, day):
         return _deload(s, last)
@@ -189,7 +220,7 @@ def _in_deload_week(h: History, last: Exposure, day: date) -> bool:
 
 def _deload(s: _Ladder, last: Exposure) -> Prescription:
     e = last.exercise
-    values = last.rounds(s.n)[: math.ceil(s.n * DELOAD_SETS)]
+    values = last.rounds(math.ceil(s.sets_for(e) * DELOAD_SETS))
     targets = tuple(float(e.r_min) if v is None else v for v in values)
     return Prescription(
         "deload", e, loads.lighter_load(e.slots, e.bodyweight, last.load, DELOAD_LOAD), targets
@@ -205,7 +236,7 @@ def _revert(s: _Ladder, last: Exposure) -> Prescription | None:
     body_kg = s.h.body_kg if e.bodyweight else None
     if climbed < 0 or (climbed == 0 and not loads.is_large(before.kg, last.kg, body_kg)):
         return None
-    if _mean(last.rounds(s.n)) >= e.r_min - s.h.params.revert_margin * e.step:
+    if _mean(s.judged(last)) >= e.r_min - s.h.params.revert_margin * e.step:
         return None
     return s.repeated("revert", before.exercise, before.load, before.exercise.r_max)
 
@@ -217,8 +248,7 @@ def _step_back(s: _Ladder, last: Exposure) -> Prescription | None:
     if s.h.rule != "ladder" or rung == 0 or len(pair) < 2:
         return None
     if any(
-        x.exercise.key != last.exercise.key or _mean(x.rounds(s.n)) >= x.exercise.r_min
-        for x in pair
+        x.exercise.key != last.exercise.key or _mean(s.judged(x)) >= x.exercise.r_min for x in pair
     ):
         return None
     easier = s.h.ladder[rung - 1]
@@ -228,7 +258,7 @@ def _step_back(s: _Ladder, last: Exposure) -> Prescription | None:
 
 def _advance_or_add(s: _Ladder, last: Exposure) -> Prescription:
     e, q = last.exercise, s.h.params
-    values = last.rounds(s.n)
+    values = s.judged(last)
     up = loads.next_load(e.slots, e.bodyweight, last.load, q.p, s.h.body_kg)
     cap = e.r_max + (q.jump_margin * e.step if up is not None and up.large else 0)
     if _all_reach(values, cap):
@@ -244,7 +274,10 @@ def _advance_or_add(s: _Ladder, last: Exposure) -> Prescription:
         return s.repeated("advance", harder, _carried(harder, last.load), harder.r_min)
     if last.kind == "regular" and _stalled(s):
         return _deload(s, last)
-    targets = [None if v is None else min(cap, max(e.r_min, v + e.step)) for v in values]
+    targets = [
+        None if v is None else min(cap, max(e.r_min, v + e.step))
+        for v in last.rounds(s.sets_for(e))
+    ]
     lowest = min((t for t in targets if t is not None), default=float(e.r_min))
     return Prescription(
         "progress_reps", e, last.load, tuple(lowest if t is None else t for t in targets)
@@ -256,7 +289,7 @@ def _sessions_at_top(s: _Ladder, last: Exposure) -> int:
     streak = 0
     for x in reversed(s.regular):
         same = x.exercise.key == last.exercise.key and abs(x.kg - last.kg) <= EPSILON
-        if not (same and _all_reach(x.rounds(s.n), x.exercise.r_max)):
+        if not (same and _all_reach(s.judged(x), x.exercise.r_max)):
             break
         streak += 1
     return streak
@@ -299,5 +332,7 @@ def _waiting(h: History) -> Prescription:
     last = s.base[-1]
     floor = float(last.exercise.r_min)
     held = s.repeated("hold", last.exercise, last.load, 0, "waits_for_segments")
-    values = tuple(floor if v is None else max(floor, v) for v in last.rounds(s.n))
+    values = tuple(
+        floor if v is None else max(floor, v) for v in last.rounds(s.sets_for(last.exercise))
+    )
     return replace(held, targets=values)

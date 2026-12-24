@@ -580,6 +580,46 @@ def training_progression() -> dict:
             {"outcome": "progress_load", "targets": [8, 8, 8], "load_kg": 42.0},
         ),
         step_case(
+            "extra_set_twice_is_asked_for",
+            "A set more than asked in two sessions in a row: the next one asks for it",
+            ask(
+                squat,
+                [
+                    expo("2030-01-20", "goblet_squat", [10, 10, 9, 8], p42),
+                    expo("2030-01-24", "goblet_squat", [11, 10, 10, 8], p42),
+                ],
+            ),
+            "4 sets twice over 3; each one more: 12, 11, 11, 9",
+            {"outcome": "progress_reps", "targets": [12, 11, 11, 9]},
+        ),
+        step_case(
+            "extra_set_judged_on_what_was_asked",
+            "The set that is added was weak: the load still rises on the three asked for",
+            ask(
+                squat,
+                [
+                    expo("2030-01-20", "goblet_squat", [12, 12, 11, 8], p40),
+                    expo("2030-01-24", "goblet_squat", [12, 12, 12, 8], p40),
+                ],
+            ),
+            "three asked sets at 12: 42 kg, now with four sets",
+            {"outcome": "progress_load", "targets": [8, 8, 8, 8], "load_kg": 42.0},
+        ),
+        step_case(
+            "extra_sets_up_to_the_cap",
+            "The number of sets stops at its cap",
+            ask(
+                squat,
+                [
+                    expo("2030-01-20", "goblet_squat", [10, 10, 9, 8], p42),
+                    expo("2030-01-24", "goblet_squat", [11, 10, 10, 8], p42),
+                ],
+                params={"max_sets": 3},
+            ),
+            "asked for 3, cap 3",
+            {"outcome": "progress_reps", "targets": [12, 11, 11]},
+        ),
+        step_case(
             "no_stall_with_progress",
             "One repetition more over the first of the three is progress",
             ask(

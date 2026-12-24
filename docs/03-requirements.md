@@ -1341,6 +1341,11 @@ Invented sessions that keep the shape of real ones (architecture §7.1).
   sets are shared, so they change only when every segment asks for the same change; until then a
   segment that asked holds, flagged `waits_for_segments`.
 
+- **R8.13a** Doing more sets than asked in two regular sessions in a row adds one set to what is
+  asked, up to six per exercise (`max_sets`). Each session is judged on the sets it was asked for,
+  and a new variation starts again from `working_sets`. Decided by the user on 2026-12-24; the
+  numbers are convention.
+
 ### 8.4 The watch workout
 
 - **R8.14** Exercises go in straight sets with an open rest after each; equal rounds in a row are
@@ -1380,7 +1385,7 @@ and restrictions, exercises flagged `exhausted`).
 | `annotate_sets` | `session_id`, `sets: [{set_id, rir?, reps?, load?, note?}]`, `note?`, `key` | The working sets still without RIR |
 | `log_session` | `day`, `kind`, `sets` or `summary`, `key` | `TrainingDay` |
 | `get_progress` | `exercise`, `from_day?` | Sessions, outcomes, stalls and overrides |
-| `edit_program` | `changes`, `key` | The changed rows |
+| `edit_program` | `changes`, `key` | The changed rows. Not in the first version: the program changes rarely, so an operator command does it (2026-12-24) |
 
 - **R8.19** The model never sends a prescription's numbers: `save_session` takes the identifier of
   a proposal the server computed, so what is stored is what the rules gave (T1).
@@ -1399,7 +1404,8 @@ and restrictions, exercises flagged `exhausted`).
 
 - **R8.22** The import reads every strength activity since the first structured sets, once, keeps
   its snapshot, and maps sets through exact names and aliases. It is a dry run with a report
-  first, as in §4; sets without a name are listed for the user, never guessed (R8.18).
+  first, as in §4, and everything it brings counts as history for the rules (2026-12-24); sets
+  without a name are listed for the user, never guessed (R8.18).
 - **R8.23** Imported loads are `watch_rounded`. Where a load equals exactly one available
   combination rounded, the report proposes it; the user confirms by exercise, not by set.
 
@@ -1424,7 +1430,7 @@ one message (R8.20b), and what is done beyond the plan counts (R8.11).
 ### 8.10 Findings for the architecture
 
 - Applied to architecture §7.4 on 2026-12-24: `garmin_weighted_name`, `big_jump` and
-  `exercise_slot` for exercises, `jump_margin` in `progression_params`.
+  `exercise_slot` for exercises, `jump_margin` and `max_sets` in `progression_params`.
 - A past session needs its kind (`regular`, `hold`, `override`, `deload`): the rules read it.
 - `propose_session` has to keep its proposal for `save_session` (R8.19): a short-lived row, or a
   recomputation checked by hash.

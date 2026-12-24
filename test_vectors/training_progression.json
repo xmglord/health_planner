@@ -32,7 +32,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [],
@@ -77,7 +78,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -139,7 +141,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -201,7 +204,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -259,7 +263,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -326,7 +331,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -388,7 +394,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -468,7 +475,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -530,7 +538,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -594,7 +603,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -680,7 +690,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -766,7 +777,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -832,7 +844,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -888,7 +901,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -964,7 +978,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1060,7 +1075,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1136,7 +1152,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1232,7 +1249,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1292,7 +1310,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1358,7 +1377,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1422,7 +1442,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1513,7 +1534,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1606,7 +1628,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1693,7 +1716,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1748,7 +1772,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1822,7 +1847,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -1931,7 +1957,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2045,7 +2072,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2098,6 +2126,293 @@
       "derivation": "the three planned sets are at 12: 40 x 1.05 = 42"
     },
     {
+      "id": "extra_set_twice_is_asked_for",
+      "description": "A set more than asked in two sessions in a row: the next one asks for it",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3,
+          "max_sets": 6
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 11
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 10
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          12,
+          11,
+          11,
+          9
+        ],
+        "flags": []
+      },
+      "derivation": "4 sets twice over 3; each one more: 12, 11, 11, 9"
+    },
+    {
+      "id": "extra_set_judged_on_what_was_asked",
+      "description": "The set that is added was weak: the load still rises on the three asked for",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3,
+          "max_sets": 6
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 11
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "40.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_load",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "three asked sets at 12: 42 kg, now with four sets"
+    },
+    {
+      "id": "extra_sets_up_to_the_cap",
+      "description": "The number of sets stops at its cap",
+      "input": {
+        "rule": "double_progression",
+        "ladder": [
+          "goblet_squat"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3,
+          "max_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 10
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 9
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "goblet_squat",
+            "kind": "regular",
+            "load": {
+              "plates": [
+                "42.0 kg"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 11
+              },
+              {
+                "round": 2,
+                "value": 10
+              },
+              {
+                "round": 3,
+                "value": 10
+              },
+              {
+                "round": 4,
+                "value": 8
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "goblet_squat",
+        "load": {
+          "plates": [
+            "42.0 kg"
+          ]
+        },
+        "load_kg": 42.0,
+        "targets": [
+          12,
+          11,
+          11
+        ],
+        "flags": []
+      },
+      "derivation": "asked for 3, cap 3"
+    },
+    {
       "id": "no_stall_with_progress",
       "description": "One repetition more over the first of the three is progress",
       "input": {
@@ -2111,7 +2426,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2221,7 +2537,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-02-03",
         "exposures": [
@@ -2302,7 +2619,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-02-04",
         "exposures": [
@@ -2432,7 +2750,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2500,7 +2819,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2562,7 +2882,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2656,7 +2977,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2738,7 +3060,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [
@@ -2799,7 +3122,8 @@
               "revert_margin": 2,
               "jump_margin": 2,
               "stall_exposures": 3,
-              "working_sets": 3
+              "working_sets": 3,
+              "max_sets": 6
             },
             "day": "2030-01-31",
             "exposures": [
@@ -2836,7 +3160,8 @@
               "revert_margin": 2,
               "jump_margin": 2,
               "stall_exposures": 3,
-              "working_sets": 3
+              "working_sets": 3,
+              "max_sets": 6
             },
             "day": "2030-01-31",
             "exposures": [
@@ -2909,7 +3234,8 @@
               "revert_margin": 2,
               "jump_margin": 2,
               "stall_exposures": 3,
-              "working_sets": 3
+              "working_sets": 3,
+              "max_sets": 6
             },
             "day": "2030-01-31",
             "exposures": [
@@ -2946,7 +3272,8 @@
               "revert_margin": 2,
               "jump_margin": 2,
               "stall_exposures": 3,
-              "working_sets": 3
+              "working_sets": 3,
+              "max_sets": 6
             },
             "day": "2030-01-31",
             "exposures": [
@@ -3021,7 +3348,8 @@
               "revert_margin": 2,
               "jump_margin": 2,
               "stall_exposures": 3,
-              "working_sets": 3
+              "working_sets": 3,
+              "max_sets": 6
             },
             "day": "2030-01-31",
             "exposures": [
@@ -3058,7 +3386,8 @@
               "revert_margin": 2,
               "jump_margin": 2,
               "stall_exposures": 3,
-              "working_sets": 3
+              "working_sets": 3,
+              "max_sets": 6
             },
             "day": "2030-01-31",
             "exposures": [
@@ -3137,7 +3466,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": []
@@ -3162,7 +3492,8 @@
           "revert_margin": 2,
           "jump_margin": 2,
           "stall_exposures": 3,
-          "working_sets": 3
+          "working_sets": 3,
+          "max_sets": 6
         },
         "day": "2030-01-31",
         "exposures": [

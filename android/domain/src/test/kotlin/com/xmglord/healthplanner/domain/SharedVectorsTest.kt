@@ -287,6 +287,7 @@ class SharedVectorsTest {
                     jumpMargin = param("jump_margin"),
                     stallExposures = param("stall_exposures"),
                     workingSets = param("working_sets"),
+                    maxSets = param("max_sets"),
                 ),
                 exposures = i.list("exposures").map { exposure(it.jsonObject) },
                 held = i["hold"]?.jsonPrimitive?.boolean ?: false,

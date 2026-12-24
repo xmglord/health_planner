@@ -382,7 +382,7 @@ the components are what the step description shows.
 **`progression_params`**: the parameters of ADR 0007 for one exercise, effective-dated like
 target sets: `exercise_id`, `effective_from`, `rule` (`double_progression`, `ladder`, `none`),
 `r_min`, `r_max` (repetitions or seconds), `p` (load step, 0.02–0.10), `sessions_to_advance`
-(2), `revert_margin` (2), `jump_margin` (2, before a large load step), `stall_exposures` (3), `working_sets`, `reason`. A prescription
+(2), `revert_margin` (2), `jump_margin` (2, before a large load step), `max_sets` (6), `stall_exposures` (3), `working_sets`, `reason`. A prescription
 references the row it used (T2).
 
 **`progression_hold`** (reviewed with the user 2026-12-16): `exercise_id`, `from_day`, `reason`,

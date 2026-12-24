@@ -70,6 +70,8 @@ public data class Params(
     val jumpMargin: Int = 2,
     val stallExposures: Int = 3,
     val workingSets: Int = 3,
+    /** Sets done beyond the plan can raise it this far. */
+    val maxSets: Int = 6,
 )
 
 /** [load] is null when it is the session's. Both sides of a round are two sets of that round. */
@@ -85,6 +87,8 @@ public data class Exposure(
     val targets: List<Double> = emptyList(),
 ) {
     internal val kg: Double by lazy { exercise.kg(load) }
+
+    internal val lastRound: Int get() = sets.maxOfOrNull { it.round } ?: 0
 
     /** The weaker side of each round; null when undone or done lighter than the session's load. */
     internal fun rounds(workingSets: Int): List<Double?> = (1..workingSets).map { n ->
@@ -129,7 +133,31 @@ public fun dropSetPrescription(segments: List<History>, day: LocalDate): List<Pr
 
 private class Progression(private val h: History) {
     private val q = h.params
-    private val sets = q.workingSets
+
+    /** Sets asked of each past session, in order, and of the next one of each variation. */
+    private val asked = mutableListOf<Int>()
+    private val nextSets = mutableMapOf<String, Int>()
+
+    init {
+        // More sets than asked in enough regular sessions in a row add one. A session is judged on
+        // what it was asked for, so a weak extra set costs nothing (R8.13a).
+        val streaks = mutableMapOf<String, Int>()
+        for (x in h.exposures) {
+            val key = x.exercise.key
+            val n = setsFor(x.exercise)
+            asked += n
+            if (x.kind != SessionKind.REGULAR) continue
+            val valid = x.rounds(x.lastRound).count { it != null }
+            val streak = if (valid > n) streaks.getOrDefault(key, 0) + 1 else 0
+            val earned = streak == q.sessionsToAdvance
+            if (earned) nextSets[key] = maxOf(n, minOf(n + 1, q.maxSets))
+            streaks[key] = if (earned) 0 else streak
+        }
+    }
+
+    private fun setsFor(e: Exercise) = nextSets[e.key] ?: q.workingSets
+
+    private fun judged(x: Exposure) = x.rounds(asked[h.exposures.indexOfFirst { it === x }])
 
     /** The sessions a prescription can start from: one-offs and deloads are not. */
     private val base = h.exposures.filter { it.kind == SessionKind.REGULAR || it.kind == SessionKind.HOLD }
@@ -150,7 +178,7 @@ private class Progression(private val h: History) {
     }
 
     private fun uniform(outcome: Outcome, e: Exercise, load: Load, value: Int, vararg flags: Flag) =
-        Prescription(outcome, e, load, List(sets) { value.toDouble() }, flags.toList())
+        Prescription(outcome, e, load, List(setsFor(e)) { value.toDouble() }, flags.toList())
 
     private fun first(): Prescription {
         val start = h.start ?: Start(h.ladder.first(), emptyMap())
@@ -159,8 +187,8 @@ private class Progression(private val h: History) {
 
     private fun same(outcome: Outcome, last: Exposure): Prescription {
         val targets = last.targets
-            .ifEmpty { last.rounds(sets).filterNotNull() }
-            .ifEmpty { List(sets) { last.exercise.rMin.toDouble() } }
+            .ifEmpty { judged(last).filterNotNull() }
+            .ifEmpty { List(setsFor(last.exercise)) { last.exercise.rMin.toDouble() } }
         return Prescription(outcome, last.exercise, last.load, targets)
     }
 
@@ -172,7 +200,7 @@ private class Progression(private val h: History) {
 
     private fun deload(last: Exposure): Prescription {
         val e = last.exercise
-        val targets = last.rounds(sets).take(ceil(sets * DELOAD_SETS).toInt()).map { it ?: e.rMin.toDouble() }
+        val targets = last.rounds(ceil(setsFor(e) * DELOAD_SETS).toInt()).map { it ?: e.rMin.toDouble() }
         return Prescription(Outcome.DELOAD, e, lighterLoad(e.slots, e.bodyweight, last.load, DELOAD_LOAD), targets)
     }
 
@@ -206,7 +234,7 @@ private class Progression(private val h: History) {
         return last.exercise.rMax + over
     }
 
-    private fun reaches(x: Exposure, bound: Int) = x.rounds(sets).all { it != null && it >= bound }
+    private fun reaches(x: Exposure, bound: Int) = judged(x).all { it != null && it >= bound }
 
     /** Load first, then the next variation, then nothing left to add (R8.7, R8.8). */
     private fun atTop(last: Exposure): Prescription? {
@@ -245,8 +273,7 @@ private class Progression(private val h: History) {
 
     /** The repetitions are those of every set done, the ones beyond the plan included. */
     private fun measure(x: Exposure): Triple<Int, Double, Double> {
-        val done = x.sets.maxOfOrNull { it.round } ?: 0
-        return Triple(rung(x.exercise), x.kg, x.rounds(done).sumOf { it ?: 0.0 })
+        return Triple(rung(x.exercise), x.kg, x.rounds(x.lastRound).sumOf { it ?: 0.0 })
     }
 
     /** One step more for each set that fell short, inside the range (R8.6). */
@@ -254,7 +281,7 @@ private class Progression(private val h: History) {
         val e = last.exercise
         val low = e.rMin.toDouble()
         val high = cap(last).toDouble()
-        val targets = last.rounds(sets).map { v -> v?.let { minOf(high, maxOf(low, it + e.measure.step)) } }
+        val targets = last.rounds(setsFor(e)).map { v -> v?.let { minOf(high, maxOf(low, it + e.measure.step)) } }
         val lowest = targets.filterNotNull().minOrNull() ?: low
         return Prescription(Outcome.PROGRESS_REPS, e, last.load, targets.map { it ?: lowest })
     }
@@ -263,14 +290,14 @@ private class Progression(private val h: History) {
     fun waiting(): Prescription {
         val last = base.last()
         val low = last.exercise.rMin.toDouble()
-        val targets = last.rounds(sets).map { maxOf(low, it ?: low) }
+        val targets = last.rounds(setsFor(last.exercise)).map { maxOf(low, it ?: low) }
         return Prescription(Outcome.HOLD, last.exercise, last.load, targets, listOf(Flag.WAITS_FOR_SEGMENTS))
     }
 
     private fun rung(e: Exercise) = h.ladder.indexOfFirst { it.key == e.key }
 
     private fun mean(x: Exposure): Double =
-        x.rounds(sets).filterNotNull().let { if (it.isEmpty()) 0.0 else it.sum() / it.size }
+        judged(x).filterNotNull().let { if (it.isEmpty()) 0.0 else it.sum() / it.size }
 
     private companion object {
         /** Variation, then load, then repetitions. */
