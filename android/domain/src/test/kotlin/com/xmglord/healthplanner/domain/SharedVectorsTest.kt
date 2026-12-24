@@ -95,7 +95,7 @@ class SharedVectorsTest {
             "next" -> {
                 val p = i.number("p")
                 checkLoadStep(p)
-                val up = nextLoad(e.slots, e.bodyweight, load, p)
+                val up = nextLoad(e.slots, e.bodyweight, load, p, i.numberOrNull("body_kg"))
                 val shown = up?.let {
                     json("load" to loadJson(it.load), "kg" to num(it.kg), "large" to JsonPrimitive(it.large))
                 }
@@ -291,6 +291,7 @@ class SharedVectorsTest {
                 exposures = i.list("exposures").map { exposure(it.jsonObject) },
                 held = i["hold"]?.jsonPrimitive?.boolean ?: false,
                 start = i["start"]?.jsonObject?.let { Start(exercise(it.text("exercise")), load(it.obj("load"))) },
+                bodyKg = i.numberOrNull("body_kg"),
             )
         }
 

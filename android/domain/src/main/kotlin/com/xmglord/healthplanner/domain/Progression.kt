@@ -104,6 +104,8 @@ public data class History(
     val exposures: List<Exposure>,
     val held: Boolean = false,
     val start: Start? = null,
+    /** The trend weight; null makes load steps stricter (R8.3). */
+    val bodyKg: Double? = null,
 )
 
 public data class Prescription(
@@ -179,7 +181,7 @@ private class Progression(private val h: History) {
         if (last.kind != SessionKind.REGULAR || base.size < 2) return null
         val before = base[base.size - 2]
         val climbed = rung(last.exercise) - rung(before.exercise)
-        val harder = climbed > 0 || (climbed == 0 && isLarge(before.kg, last.kg))
+        val harder = climbed > 0 || (climbed == 0 && isLarge(before.kg, last.kg, h.bodyKg.takeIf { last.exercise.bodyweight }))
         val floor = last.exercise.rMin - q.revertMargin * last.exercise.measure.step
         if (!harder || mean(last) >= floor) return null
         return uniform(Outcome.REVERT, before.exercise, before.load, before.exercise.rMax)
@@ -196,7 +198,7 @@ private class Progression(private val h: History) {
         return uniform(Outcome.STEP_BACK, easier, worn, easier.rMax)
     }
 
-    private fun up(last: Exposure) = nextLoad(last.exercise.slots, last.exercise.bodyweight, last.load, q.p)
+    private fun up(last: Exposure) = nextLoad(last.exercise.slots, last.exercise.bodyweight, last.load, q.p, h.bodyKg)
 
     /** The repetitions to reach before the load rises: past the range when the step is large. */
     private fun cap(last: Exposure): Int {

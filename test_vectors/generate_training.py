@@ -45,7 +45,7 @@ def load_op(i: dict) -> dict:
     if i["operation"] == "next":
         if not 0.02 <= i["p"] <= 0.10:
             raise ref.RuleError("out_of_range", "p")
-        return {"next": ref.next_load(exercise, load, i["p"])}
+        return {"next": ref.next_load(exercise, load, i["p"], i.get("body_kg"))}
     return ref.lighter_load(exercise, load, i["share"])
 
 
@@ -129,6 +129,34 @@ def training_loads() -> dict:
             nxt("ring_row"),
             "the empty shell, 1 kg",
             {"next": {"load": {"vest": ["shell"]}, "kg": 1.0, "large": False}},
+        ),
+        load_case(
+            "next_with_body",
+            "On a bodyweight exercise the step is compared with the body and the load together",
+            nxt("ring_row", vest=["shell"]) | {"body_kg": 60.0},
+            "from 1 to 3 kg: 2 / (60 + 1) = 3.3%, not large",
+            {"next": {"load": {"vest": ["shell", "small pair"]}, "kg": 3.0, "large": False}},
+        ),
+        load_case(
+            "next_with_body_large",
+            "A step can be large even with the body counted",
+            nxt("split_squat", vest=["shell", "small pair", "large pair"], dumbbells=["15 lb"])
+            | {"body_kg": 60.0},
+            "8 + 13.6077711 to 8 + 27.2155422: 13.6 / 81.6 = 16.7%",
+            {
+                "next": {
+                    "load": {"vest": ["shell", "small pair", "large pair"], "dumbbells": ["30 lb"]},
+                    "kg": 35.2155422,
+                    "large": True,
+                }
+            },
+        ),
+        load_case(
+            "next_body_does_not_count",
+            "When the implement is the whole load, the body weight changes nothing",
+            nxt("curl", dumbbells=["5 lb"]) | {"body_kg": 60.0},
+            "10 lb over 5 lb is still 100%",
+            {"next": {"load": {"dumbbells": ["10 lb"]}, "kg": 4.5359237, "large": True}},
         ),
         load_case(
             "next_two_slots",
@@ -437,6 +465,38 @@ def training_progression() -> dict:
             ask(row, [expo("2030-01-24", "ring_row", [12, 12, 12])]),
             "the empty shell, 1 kg",
             {"outcome": "progress_load", "exercise": "ring_row", "load_kg": 1.0},
+        ),
+        step_case(
+            "load_step_with_body",
+            "With the body counted, a small part is an ordinary step: no extra repetitions first",
+            ask(
+                row,
+                [expo("2030-01-24", "ring_row", [12, 12, 12], {"vest": ["shell"]})],
+                body_kg=60.0,
+            ),
+            "2 / 61 = 3.3%",
+            {"outcome": "progress_load", "load_kg": 3.0, "targets": [8, 8, 8], "flags": []},
+        ),
+        step_case(
+            "load_step_without_body",
+            "Without a known body weight the same step is large and waits for two repetitions",
+            ask(row, [expo("2030-01-24", "ring_row", [12, 12, 12], {"vest": ["shell"]})]),
+            "2 / 1 = 200%: up to 12 + 2",
+            {"outcome": "progress_reps", "load_kg": 1.0, "targets": [13, 13, 13]},
+        ),
+        step_case(
+            "no_revert_with_body",
+            "An ordinary step that falls short keeps its load: only a large one reverts",
+            ask(
+                row,
+                [
+                    expo("2030-01-20", "ring_row", [12, 12, 12], {"vest": ["shell"]}),
+                    expo("2030-01-24", "ring_row", [6, 5, 5], {"vest": ["shell", "small pair"]}),
+                ],
+                body_kg=60.0,
+            ),
+            "mean 5.33 is under 8 - 2, but 3.3% is not large",
+            {"outcome": "progress_reps", "load_kg": 3.0, "targets": [8, 8, 8]},
         ),
         step_case(
             "ladder_advance_half_load",

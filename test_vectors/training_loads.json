@@ -227,6 +227,98 @@
       "derivation": "the empty shell, 1 kg"
     },
     {
+      "id": "next_with_body",
+      "description": "On a bodyweight exercise the step is compared with the body and the load together",
+      "input": {
+        "operation": "next",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell"
+          ]
+        },
+        "p": 0.05,
+        "body_kg": 60.0
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "vest": [
+              "shell",
+              "small pair"
+            ]
+          },
+          "kg": 3.0,
+          "large": false
+        }
+      },
+      "derivation": "from 1 to 3 kg: 2 / (60 + 1) = 3.3%, not large"
+    },
+    {
+      "id": "next_with_body_large",
+      "description": "A step can be large even with the body counted",
+      "input": {
+        "operation": "next",
+        "exercise": "split_squat",
+        "load": {
+          "vest": [
+            "shell",
+            "small pair",
+            "large pair"
+          ],
+          "dumbbells": [
+            "15 lb"
+          ]
+        },
+        "p": 0.05,
+        "body_kg": 60.0
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "vest": [
+              "shell",
+              "small pair",
+              "large pair"
+            ],
+            "dumbbells": [
+              "30 lb"
+            ]
+          },
+          "kg": 35.2155422,
+          "large": true
+        }
+      },
+      "derivation": "8 + 13.6077711 to 8 + 27.2155422: 13.6 / 81.6 = 16.7%"
+    },
+    {
+      "id": "next_body_does_not_count",
+      "description": "When the implement is the whole load, the body weight changes nothing",
+      "input": {
+        "operation": "next",
+        "exercise": "curl",
+        "load": {
+          "dumbbells": [
+            "5 lb"
+          ]
+        },
+        "p": 0.05,
+        "body_kg": 60.0
+      },
+      "expected": {
+        "next": {
+          "load": {
+            "dumbbells": [
+              "10 lb"
+            ]
+          },
+          "kg": 4.535923700000001,
+          "large": true
+        }
+      },
+      "derivation": "10 lb over 5 lb is still 100%"
+    },
+    {
       "id": "next_two_slots",
       "description": "Only additions count: no slot gets lighter to reach a closer total",
       "input": {

@@ -15,7 +15,7 @@ from health_planner.domain.errors import DomainError
 
 KG_PER_LB = 0.45359237
 WATCH_STEP_KG = 0.5  # ADR 0008 decision 5
-LARGE_STEP = 0.10  # L4: past this share of the load, a step is large
+LARGE_STEP = 0.10  # L4: past this share of what is moved, a step is large
 P_MIN, P_MAX = 0.02, 0.10  # ADR 0007 decision 1
 EPSILON = 1e-9
 
@@ -128,7 +128,9 @@ def _combinations(slots: Sequence[Slot], bodyweight: bool) -> list[_Combination]
     return sorted(combos, key=lambda c: (c.kg, sum(len(o.labels) for o in c.options)))
 
 
-def next_load(slots: Sequence[Slot], bodyweight: bool, load: Load, p: float) -> NextLoad | None:
+def next_load(
+    slots: Sequence[Slot], bodyweight: bool, load: Load, p: float, body_kg: float | None = None
+) -> NextLoad | None:
     """The next load up, or None at the top (R8.2, R8.3). No slot gets lighter on the way."""
     worn = _worn(slots, load)
     now = sum(worn)
@@ -143,12 +145,16 @@ def next_load(slots: Sequence[Slot], bodyweight: bool, load: Load, p: float) -> 
     fits = [c.kg for c in heavier if c.kg <= now * (1 + p) + EPSILON]
     chosen_kg = max(fits, default=heavier[0].kg)
     chosen = next(c for c in heavier if abs(c.kg - chosen_kg) <= EPSILON)
-    return NextLoad(chosen.load(slots), chosen.kg, is_large(now, chosen.kg))
+    return NextLoad(
+        chosen.load(slots), chosen.kg, is_large(now, chosen.kg, body_kg if bodyweight else None)
+    )
 
 
-def is_large(before_kg: float, after_kg: float) -> bool:
-    """The first load has nothing to be compared with, so it is not large."""
-    return before_kg > EPSILON and (after_kg - before_kg) / before_kg > LARGE_STEP + EPSILON
+def is_large(before_kg: float, after_kg: float, body_kg: float | None) -> bool:
+    """Above 10% of what is moved: the load, plus the body when it is part of it (R8.3). With
+    neither there is nothing to compare, so the step is not large."""
+    moved = before_kg + (body_kg or 0.0)
+    return moved > EPSILON and (after_kg - before_kg) / moved > LARGE_STEP + EPSILON
 
 
 def lighter_load(slots: Sequence[Slot], bodyweight: bool, load: Load, share: float) -> Load:

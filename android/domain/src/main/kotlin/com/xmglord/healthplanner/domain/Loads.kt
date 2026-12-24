@@ -68,9 +68,14 @@ public fun checkLoadStep(p: Double) {
 
 public fun watchKg(kg: Double): Double = roundHalfUp(kg, WATCH_STEP_KG)
 
-/** Past 10% of the load. The first load has nothing to be compared with, so it is not large. */
-internal fun isLarge(beforeKg: Double, afterKg: Double): Boolean =
-    beforeKg > EPSILON && (afterKg - beforeKg) / beforeKg > LARGE_STEP + EPSILON
+/**
+ * Above 10% of what is moved: the load, plus the body when it is part of it (R8.3). With neither
+ * there is nothing to compare, so the step is not large.
+ */
+internal fun isLarge(beforeKg: Double, afterKg: Double, bodyKg: Double?): Boolean {
+    val moved = beforeKg + (bodyKg ?: 0.0)
+    return moved > EPSILON && (afterKg - beforeKg) / moved > LARGE_STEP + EPSILON
+}
 
 /** Kilograms per slot, refusing an implement or a part the exercise does not have. */
 private fun worn(slots: List<Slot>, load: Load): List<Double> {
@@ -93,7 +98,13 @@ private fun combinations(slots: List<Slot>, bodyweight: Boolean): List<Combinati
         .sortedWith(compareBy({ it.kg }, { it.parts }))
 
 /** The next load up, or null at the top (R8.2, R8.3). No slot gets lighter on the way. */
-public fun nextLoad(slots: List<Slot>, bodyweight: Boolean, load: Load, p: Double): NextLoad? {
+public fun nextLoad(
+    slots: List<Slot>,
+    bodyweight: Boolean,
+    load: Load,
+    p: Double,
+    bodyKg: Double? = null,
+): NextLoad? {
     val worn = worn(slots, load)
     val now = worn.sum()
     val heavier = combinations(slots, bodyweight).filter { c ->
@@ -102,7 +113,7 @@ public fun nextLoad(slots: List<Slot>, bodyweight: Boolean, load: Load, p: Doubl
     if (heavier.isEmpty()) return null
     val kg = heavier.map { it.kg }.filter { it <= now * (1 + p) + EPSILON }.maxOrNull() ?: heavier.first().kg
     val chosen = heavier.first { kotlin.math.abs(it.kg - kg) <= EPSILON }
-    return NextLoad(chosen.load(slots), chosen.kg, isLarge(now, chosen.kg))
+    return NextLoad(chosen.load(slots), chosen.kg, isLarge(now, chosen.kg, bodyKg.takeIf { bodyweight }))
 }
 
 /** The heaviest load at or under a share of this one, or the same load when there is none (R8.4). */

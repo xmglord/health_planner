@@ -14,7 +14,7 @@ from reference import RuleError, round_half_up
 
 KG_PER_LB = 0.45359237
 WATCH_STEP_KG = 0.5  # the watch takes loads in 0.5 kg steps (ADR 0008 decision 5)
-LARGE_STEP = 0.10  # a load step above this share of the load is a large step (L4)
+LARGE_STEP = 0.10  # a load step above this share of what is moved is a large step (L4)
 DELOAD_LOAD = 0.90  # decision 4: 10% less load
 DELOAD_SETS = 0.5  # decision 4: half the sets
 DELOAD_DAYS = 7
@@ -147,12 +147,20 @@ def _per_slot(exercise: str, load: dict) -> list[float]:
     return [slot_kg(s, load.get(s["implement"], [])) for s in EXERCISES[exercise]["slots"]]
 
 
-def next_load(exercise: str, load: dict, p: float) -> dict | None:
+def is_large(exercise: str, before_kg: float, after_kg: float, body_kg: float | None) -> bool:
+    """Whether a step is above 10% of what is moved: the load, and on a bodyweight exercise the
+    body with it (ADR 0007, amendment of 2026-12-24). Without a known body weight only the load
+    counts, which is stricter; with neither there is nothing to compare, so it is not large."""
+    moved = before_kg + ((body_kg or 0) if EXERCISES[exercise]["bodyweight"] else 0)
+    return moved > EPS and (after_kg - before_kg) / moved > LARGE_STEP + EPS
+
+
+def next_load(exercise: str, load: dict, p: float, body_kg: float | None = None) -> dict | None:
     """The next load up (decision 1, L1 and L4), or None at the top.
 
     No slot gets lighter, so the step only adds. The heaviest load within p is taken; when the
-    first one available is beyond p it is taken instead, and it is `large` past 10%. The first
-    load on a bodyweight exercise is not large: there is no load to compare it with.
+    first one available is beyond p it is taken instead. `p` is a share of the load alone, so on a
+    bodyweight exercise the load rises one available step at a time.
     """
     now, slots = load_kg(exercise, load), _per_slot(exercise, load)
     up = [
@@ -166,7 +174,7 @@ def next_load(exercise: str, load: dict, p: float) -> dict | None:
     within = [c for c in up if c["kg"] <= now * (1 + p) + EPS]
     kg = max(c["kg"] for c in within) if within else up[0]["kg"]
     pick = next(c for c in up if abs(c["kg"] - kg) <= EPS)
-    large = now > EPS and (pick["kg"] - now) / now > LARGE_STEP + EPS
+    large = is_large(exercise, now, pick["kg"], body_kg)
     return {"load": pick["load"], "kg": pick["kg"], "large": large}
 
 
@@ -299,9 +307,8 @@ def next_prescription(i: dict) -> dict:
     if len(base) > 1 and last["kind"] == "regular":
         before = base[-2]
         harder = rank(last)[0] > rank(before)[0]
-        was, now = rank(before)[1], rank(last)[1]
-        jumped = (
-            rank(last)[0] == rank(before)[0] and was > EPS and (now - was) / was > LARGE_STEP + EPS
+        jumped = rank(last)[0] == rank(before)[0] and is_large(
+            exercise, rank(before)[1], rank(last)[1], i.get("body_kg")
         )
         if (harder or jumped) and _mean(values) < e["r_min"] - q["revert_margin"] * step:
             top = EXERCISES[before["exercise"]]["r_max"]
@@ -316,7 +323,7 @@ def next_prescription(i: dict) -> dict:
             worn = [x for x in base if x["exercise"] == easier]
             return result("step_back", easier, worn[-1]["load"] if worn else {}, [top] * n_sets)
 
-    up = next_load(exercise, load, q["p"])
+    up = next_load(exercise, load, q["p"], i.get("body_kg"))
     cap = e["r_max"] + (q["jump_margin"] * step if up and up["large"] else 0)
     if _reached(values, cap):
         if up:

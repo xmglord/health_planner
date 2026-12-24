@@ -109,6 +109,7 @@ class History:
     exposures: tuple[Exposure, ...]  # in date order
     held: bool = False
     start: tuple[Exercise, Load] | None = None
+    body_kg: float | None = None  # the trend weight; None makes load steps stricter (R8.3)
 
 
 @dataclass(frozen=True)
@@ -199,7 +200,8 @@ def _revert(s: _Ladder, last: Exposure) -> Prescription | None:
         return None
     before = s.base[-2]
     e, climbed = last.exercise, s.rung(last.exercise) - s.rung(before.exercise)
-    if climbed < 0 or (climbed == 0 and not loads.is_large(before.kg, last.kg)):
+    body_kg = s.h.body_kg if e.bodyweight else None
+    if climbed < 0 or (climbed == 0 and not loads.is_large(before.kg, last.kg, body_kg)):
         return None
     if _mean(last.rounds(s.n)) >= e.r_min - s.h.params.revert_margin * e.step:
         return None
@@ -225,7 +227,7 @@ def _step_back(s: _Ladder, last: Exposure) -> Prescription | None:
 def _advance_or_add(s: _Ladder, last: Exposure) -> Prescription:
     e, q = last.exercise, s.h.params
     values = last.rounds(s.n)
-    up = loads.next_load(e.slots, e.bodyweight, last.load, q.p)
+    up = loads.next_load(e.slots, e.bodyweight, last.load, q.p, s.h.body_kg)
     cap = e.r_max + (q.jump_margin * e.step if up is not None and up.large else 0)
     if _all_reach(values, cap):
         if up is not None:

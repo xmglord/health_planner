@@ -46,7 +46,7 @@ def loads_result(i: dict[str, Any]) -> dict[str, Any]:
         return {"kg": kg, "watch_kg": loads.watch_kg(kg)}
     if i["operation"] == "next":
         loads.check_step(i["p"])
-        up = loads.next_load(e.slots, e.bodyweight, i["load"], i["p"])
+        up = loads.next_load(e.slots, e.bodyweight, i["load"], i["p"], i.get("body_kg"))
         return {"next": asdict(up) if up else None}
     lighter = loads.lighter_load(e.slots, e.bodyweight, i["load"], i["share"])
     return {"load": lighter, "kg": e.kg(lighter)}
@@ -82,6 +82,7 @@ def history(i: dict[str, Any]) -> progression.History:
         ),
         held=i.get("hold", False),
         start=(EXERCISES[start["exercise"]], start["load"]) if start else None,
+        body_kg=i.get("body_kg"),
     )
 
 

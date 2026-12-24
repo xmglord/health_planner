@@ -1277,6 +1277,227 @@
       "derivation": "the empty shell, 1 kg"
     },
     {
+      "id": "load_step_with_body",
+      "description": "With the body counted, a small part is an ordinary step: no extra repetitions first",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "ring_row",
+          "feet_up_row",
+          "one_arm_row"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ],
+        "body_kg": 60.0
+      },
+      "expected": {
+        "outcome": "progress_load",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell",
+            "small pair"
+          ]
+        },
+        "load_kg": 3.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "2 / 61 = 3.3%"
+    },
+    {
+      "id": "load_step_without_body",
+      "description": "Without a known body weight the same step is large and waits for two repetitions",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "ring_row",
+          "feet_up_row",
+          "one_arm_row"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-24",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell"
+          ]
+        },
+        "load_kg": 1.0,
+        "targets": [
+          13,
+          13,
+          13
+        ],
+        "flags": []
+      },
+      "derivation": "2 / 1 = 200%: up to 12 + 2"
+    },
+    {
+      "id": "no_revert_with_body",
+      "description": "An ordinary step that falls short keeps its load: only a large one reverts",
+      "input": {
+        "rule": "ladder",
+        "ladder": [
+          "ring_row",
+          "feet_up_row",
+          "one_arm_row"
+        ],
+        "params": {
+          "p": 0.05,
+          "sessions_to_advance": 2,
+          "revert_margin": 2,
+          "jump_margin": 2,
+          "stall_exposures": 3,
+          "working_sets": 3
+        },
+        "day": "2030-01-31",
+        "exposures": [
+          {
+            "day": "2030-01-20",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 12
+              },
+              {
+                "round": 2,
+                "value": 12
+              },
+              {
+                "round": 3,
+                "value": 12
+              }
+            ]
+          },
+          {
+            "day": "2030-01-24",
+            "exercise": "ring_row",
+            "kind": "regular",
+            "load": {
+              "vest": [
+                "shell",
+                "small pair"
+              ]
+            },
+            "sets": [
+              {
+                "round": 1,
+                "value": 6
+              },
+              {
+                "round": 2,
+                "value": 5
+              },
+              {
+                "round": 3,
+                "value": 5
+              }
+            ]
+          }
+        ],
+        "body_kg": 60.0
+      },
+      "expected": {
+        "outcome": "progress_reps",
+        "exercise": "ring_row",
+        "load": {
+          "vest": [
+            "shell",
+            "small pair"
+          ]
+        },
+        "load_kg": 3.0,
+        "targets": [
+          8,
+          8,
+          8
+        ],
+        "flags": []
+      },
+      "derivation": "mean 5.33 is under 8 - 2, but 3.3% is not large"
+    },
+    {
       "id": "ladder_advance_half_load",
       "description": "Past the last load, the next variation starts with half of it",
       "input": {
