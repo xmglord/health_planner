@@ -1529,7 +1529,8 @@ Decided by the user on 2026-12-24:
   A meal marked as eaten too soon goes back to waiting with its weight. *Checked.*
 - **R9.18** A craving is tried before it is eaten: the app says whether it fits, by how much it
   goes over and how much of it fits. It is searched for, not picked from fixed buttons, and what
-  was eaten before comes first. *Checked.*
+  was eaten before comes first. A meal planned without figures, such as eating out, is named beside
+  the amount that fits, because that amount leaves it out. *Checked.*
 - **R9.19** Amounts typed and not saved survive scrolling and changing tabs. *Checked.* They also
   survive Android closing the app in the background. *Needs a phone.*
 - **R9.20** When the day would end over its target, by a craving or a meal larger than planned, the

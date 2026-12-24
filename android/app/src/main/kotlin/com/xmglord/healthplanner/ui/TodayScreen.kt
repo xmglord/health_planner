@@ -52,6 +52,7 @@ import com.xmglord.healthplanner.data.firstPlan
 import com.xmglord.healthplanner.data.pending
 import com.xmglord.healthplanner.data.pendingKcal
 import com.xmglord.healthplanner.data.room
+import com.xmglord.healthplanner.data.uncounted
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -120,7 +121,7 @@ private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: 
                 )
                 Text(stringResource(R.string.unit_kcal))
                 val room = day.room()
-                if (room != null && !day.closed) FitBox(room, craving != null) { onCraving(if (craving == null) Craving() else null) }
+                if (room != null && !day.closed) FitBox(room, day.uncounted(), craving != null) { onCraving(if (craving == null) Craving() else null) }
                 HeroProtein(day)
             }
         }
@@ -128,7 +129,7 @@ private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: 
 }
 
 @Composable
-private fun FitBox(room: Double, trying: Boolean, onTry: () -> Unit) = Surface(
+private fun FitBox(room: Double, uncounted: List<Meal>, trying: Boolean, onTry: () -> Unit) = Surface(
     onTry,
     Modifier.fillMaxWidth().padding(top = 12.dp),
     shape = RoundedCornerShape(16.dp),
@@ -145,6 +146,10 @@ private fun FitBox(room: Double, trying: Boolean, onTry: () -> Unit) = Surface(
             fontWeight = FontWeight.Black,
         )
         if (fits) Text(stringResource(R.string.fits_after), style = style)
+        if (uncounted.isNotEmpty()) {
+            val meals = uncounted.map { stringResource(it.label) }.joinToString()
+            Text(stringResource(R.string.uncounted, meals), style = style, fontWeight = FontWeight.Bold)
+        }
         Text(
             stringResource(if (trying) R.string.close else R.string.try_one),
             Modifier.padding(top = 6.dp),

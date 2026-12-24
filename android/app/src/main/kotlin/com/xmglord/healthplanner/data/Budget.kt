@@ -30,6 +30,11 @@ fun DayView.eatenKcal(meal: Meal): Double = entries.filter { it.meal == meal }.s
 
 fun DayView.pendingKcal(meal: Meal): Double = pending(meal).sumOf { it.expected("kcal") ?: 0.0 }
 
+/** Meals still ahead whose energy nobody knows, such as eating out: [room] does not count them. */
+fun DayView.uncounted(): List<Meal> = Meal.entries.filter { meal ->
+    plan.any { it.meal == meal && it.status == PlanStatus.PENDING && it.expected("kcal") == null }
+}
+
 /** What is left of the target once everything planned is eaten; negative when it does not fit. */
 fun DayView.room(): Double? {
     val target = target?.kcal ?: return null

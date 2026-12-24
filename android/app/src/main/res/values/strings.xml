@@ -197,4 +197,5 @@
     <string name="glass_eaten">%1$s eaten, %2$s kcal</string>
     <string name="glass_ready">%1$s ready, %2$s kcal</string>
     <string name="glass_planned">%1$s planned, %2$s kcal</string>
+    <string name="uncounted">Not counted, no figures: %1$s</string>
 </resources>

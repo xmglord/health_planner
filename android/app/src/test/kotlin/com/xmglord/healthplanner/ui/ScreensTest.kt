@@ -341,6 +341,17 @@ class ScreensTest {
         assertEquals(listOf(eaten, "adjust" to lines), done)
     }
 
+    @Test
+    fun `a meal planned without figures is said not to be counted`() {
+        val plan = Contract.today.plan.map {
+            if (it.meal != Meal.DINNER) it else it.copy(productId = null, productName = null, quantity = null, unit = null, nutrients = null, placeholderText = "Eating out")
+        }
+        val out = Contract.today.copy(plan = plan)
+        show(state(Contract.snapshot.copy(days = Contract.snapshot.days.map { if (it.day == out.day) out else it })))
+        compose.onNodeWithText("Falta contar, sin calorías: Cena").assertExists()
+        photograph("uncounted")
+    }
+
     private val donuts = LogIntake(
         "donuts-1", Contract.now, Contract.today.day, Meal.SNACK,
         listOf(CatalogItem(Contract.product("Filled donut").id, Amount(2.0, "piece"), LABEL_PORTION)),
