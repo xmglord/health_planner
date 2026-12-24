@@ -1,6 +1,6 @@
 # ADR 0007 — Training progression rules
 
-**Status:** accepted, 2026-12-11; amended 2026-12-16
+**Status:** accepted, 2026-12-11; amended 2026-12-16 and 2026-12-24
 
 ## Context
 
@@ -67,3 +67,22 @@ Task 4a of increment 2. The architecture review (`docs/02-architecture.md` §7.8
 2. **Drop sets** (changes decision 5). Mechanical drop sets are the user's main overload tool, so
    each segment progresses by its own repetitions under decisions 1 and 2, as if it were its own
    exercise in the same session. Max tests stay out of the progression measure.
+
+## Amendment, 2026-12-24 (accepted)
+
+Writing the rules as code (`docs/03-requirements.md` §8) left four cases open. Decided by the user;
+all four are convention, not evidence.
+
+1. **Large load steps** (completes decision 1). A step above 10% is taken once every working set
+   reaches 2 repetitions over `r_max`, or two 5-second steps over in a hold, and the range restarts
+   at `r_min`. If the first session at the new load averages more than 2 under `r_min`, the load
+   goes back. "No load step above 10%" in the consequences becomes: none above 10% without that
+   margin and that way back.
+2. **What the 10% is measured against** (changes decision 2). On a bodyweight exercise, against the
+   body plus the added load, because that is what moves; the added load alone made almost every
+   step of a vest a large one. The choice of the next load does not change: it still rises one
+   available step at a time. Without a recent body weight the added load alone is used, which is
+   stricter.
+3. **Falling short** (decision 2) is judged on the mean of the working sets, so one bad last set
+   does not undo a variation.
+4. **A deload** (decision 4) covers the exercise that stalled, not the whole week.

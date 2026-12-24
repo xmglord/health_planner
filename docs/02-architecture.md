@@ -335,6 +335,8 @@ Same conventions as section 3: portable SQL, `id` and `created_at` on every tabl
 | `laterality` | TEXT | `bilateral`, `unilateral` (two sets per round, one per side), `alternating` (one set, one side's count) |
 | `bodyweight` | INTEGER | 1 when the body is the base load and implements add to it; 0 when the implement is the whole load |
 | `garmin_category`, `garmin_name` | TEXT | the exact Garmin pair; `garmin_name` null means the generic category, with `name` in the step note (ADR 0008 decision 5) |
+| `garmin_weighted_name` | TEXT | nullable; the name used when the set carries load (2026-12-24) |
+| `big_jump` | INTEGER | 1 when the variation is much harder than the one before it, so it starts without load (2026-12-24) |
 | `garmin_aliases` | TEXT | JSON list of other pairs that map here on read: the watch's guesses and names used in the past |
 | `setup_note` | TEXT | nullable; how it is set up, printed in the step description |
 | `setup_offset_s` | INTEGER | timed exercises only; seconds the watch counts while the user gets into position, which the transition step does not remove (reviewed 2026-12-16). Default 0; the user sets it |
@@ -350,6 +352,9 @@ Same conventions as section 3: portable SQL, `id` and `created_at` on every tabl
 | `configurable` | one implement with removable parts, such as a vest with bags | one row per part (the shell, each bag), each weighed; a configuration is the list of parts worn |
 | `ordinal` | bands and other tools whose effect is an order, not a load (ADR 0007, B3) | one row per level, no kilograms |
 | `equipment` | what an exercise needs but adds no load: rings, a bench, a box, a treadmill | none |
+
+**`exercise_slot`** (2026-12-24): `exercise_id`, `implement_id`, `count`: the implements an exercise
+can carry as load, and how many of each (two dumbbells of a pair). The next load is searched here.
 
 **`exercise_equipment`**: `exercise_id`, `implement_id`: what an exercise cannot be done without.
 On a day when the user says some implement is unavailable (rain on an outdoor station, a trip),
@@ -377,7 +382,7 @@ the components are what the step description shows.
 **`progression_params`**: the parameters of ADR 0007 for one exercise, effective-dated like
 target sets: `exercise_id`, `effective_from`, `rule` (`double_progression`, `ladder`, `none`),
 `r_min`, `r_max` (repetitions or seconds), `p` (load step, 0.02–0.10), `sessions_to_advance`
-(2), `revert_margin` (2), `stall_exposures` (3), `working_sets`, `reason`. A prescription
+(2), `revert_margin` (2), `jump_margin` (2, before a large load step), `stall_exposures` (3), `working_sets`, `reason`. A prescription
 references the row it used (T2).
 
 **`progression_hold`** (reviewed with the user 2026-12-16): `exercise_id`, `from_day`, `reason`,
@@ -501,7 +506,7 @@ every write (I9). Proposed, to be cut or merged by the agent evaluation as in in
 | `get_training_day(day)` | no | The day's planned session with its prescriptions and notes, the sessions done with their sets, the run cap, the suggested session type from the weekly pattern, and the day type derived for the diet |
 | `propose_session(day, session_type, changes)` | no | Builds the session (strength from the template, a run from the running rules) and its prescriptions, applies the user's changes (drop or add an exercise, another rung, a hold with its reason), and returns it as the user will read it. Nothing is stored |
 | `save_session(day, session, send_to_watch, key)` | yes | Stores the planned session; with `send_to_watch`, uploads it and schedules it for its day, replacing a workout already sent for that day |
-| `read_session(day or activity, key)` | yes | Reads the day's activities from Garmin. Strength sets are matched to the plan: when they ran the planned workout they are stored; when they did not and the counts match, they are relabelled in Garmin and stored; when the counts differ it returns the proposed mapping and stores nothing. Other activities are stored as summaries. Returns each exercise against its prescription and what the rules will do next |
+| `read_session(day or activity, key)` | yes | Reads the day's activities from Garmin. Strength sets are matched to the plan: when they ran the planned workout they are stored; otherwise it returns the proposed mapping and stores nothing (ADR 0008, amendment of 2026-12-24). Other activities are stored as summaries. Returns each exercise against its prescription and what the rules will do next |
 | `confirm_mapping(activity, mapping, key)` | yes | The user's answer to a proposed mapping: relabels in Garmin and stores |
 | `annotate_sets(session, notes, key)` | yes | What the watch lacks: RIR for every working set, deviations per set, treadmill incline, the session note. Returns the working sets still missing RIR, so the chat asks only for those |
 | `log_session(day, kind, sets or summary, key)` | yes | The manual path: a session or sets the watch did not record |

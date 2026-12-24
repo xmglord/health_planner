@@ -94,12 +94,17 @@ mensaje de commit:
   RIR se registra sin ajustar la carga hasta decidirlo con datos. Enmienda del 2026-12-16 abajo.
 - **Garmin (ADR 0008, 2026-12-16):** python-garminconnect fijado, dentro del backend en Fly con
   tokens de un login propio; sin API Personal; se llama a Garmin solo a pedido desde el chat.
-  Caminos: planeada → re-etiquetada (confirmada en el chat si los conteos no cuadran) → manual.
+  Caminos: planeada → re-etiquetada (siempre confirmada en el chat) → manual.
   El backend es el registro; Garmin, un espejo.
-- **Arquitectura del incremento 2 (2026-12-16):** sección 7 de `docs/02-architecture.md`. Antes de
-  los requerimientos falta el spike 6 (carrera estructurada en el reloj, tarea 4b).
+- **Arquitectura del incremento 2 (2026-12-16):** sección 7 de `docs/02-architecture.md`. Los
+  requerimientos de fuerza están en borrador (`docs/03-requirements.md` §8); los de carrera esperan
+  al spike 6 (carrera estructurada en el reloj, tarea 4b).
 - **Enmienda al ADR 0007 (2026-12-16):** reglas de carrera R2–R8 y drop sets que progresan por
   tramo. Intervalos con el protocolo de la fuente: la evidencia gana sobre la costumbre.
+- **Enmiendas a los ADR 0007 y 0008 (2026-12-24):** los saltos de carga de más de 10% exigen 2 reps
+  sobre el tope y se revierten si la sesión queda corta; en peso corporal el 10% se mide contra
+  cuerpo + carga; "quedarse corto" es el promedio de las series; la descarga es solo del ejercicio
+  estancado; re-etiquetar en Garmin sin entrenamiento planeado siempre pide confirmación.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 

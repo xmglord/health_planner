@@ -1,6 +1,6 @@
 # ADR 0008 — Garmin through the community client, from the backend
 
-**Status:** accepted, 2026-12-16
+**Status:** accepted, 2026-12-16; amended 2026-12-24
 
 ## Context
 
@@ -84,3 +84,11 @@ and reads them back after the session (`docs/00-phase-plan.md`, decided 2026-12-
   that key.
 - The exercise catalog of increment 2 carries, per exercise or variation, its Garmin category
   and name, and whether it is unilateral, alternating or timed.
+
+## Amendment, 2026-12-24 (accepted)
+
+**Relabelling always asks** (changes decision 4.2). When a session ran without its planned workout,
+the backend shows the mapping and waits for the user's yes, even when the counts match. Equal
+counts do not show that the same exercises were done: a manual relabel that inferred an exercise
+from its count, time and load got it wrong. A session that ran its planned workout is still stored
+without asking.

@@ -1276,10 +1276,10 @@ are part of the definition, exercised by the real code.
 
 ## 8. Increment 2: training over MCP (draft)
 
-**Status:** draft of 2026-12-24, not reviewed. Strength only; runs join after spike 6 (phase plan,
-task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and architecture §7. Where those
-left a case open, the draft picks an answer and lists it in 8.9, to be decided by the user.
-Section 3's rules for vectors and implementations (R3.1–R3.4) apply unchanged.
+**Status:** draft of 2026-12-24; its five open points were decided that day (8.9), the rest is not
+reviewed. Strength only; runs join after spike 6 (phase plan,
+task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and
+architecture §7. Section 3's rules for vectors and implementations (R3.1–R3.4) apply unchanged.
 
 ### 8.1 Scenarios
 
@@ -1301,8 +1301,9 @@ Invented sessions that keep the shape of real ones (architecture §7.1).
   implement the exercise does not have is `invalid_argument`.
 - **R8.2** The next load is the heaviest available one within the step `p` (2–10%, else
   `out_of_range`). When none fits, it is the first one up. No implement gets lighter on the way.
-- **R8.3** A step above 10% of the load is **large**. The first load on a bodyweight exercise is
-  not: there is nothing to compare it with.
+- **R8.3** A step above 10% of what is moved is **large**: of the load, plus the body weight on a
+  bodyweight exercise. The body weight is the trend's (R2.20); without one the load alone counts,
+  which is stricter, and a first load then has nothing to be compared with, so it is not large.
 - **R8.4** A lighter load (a deload, or half a load carried to a harder variation) is the heaviest
   available at or under the share asked, with no implement heavier. With none, a deload keeps the
   same load, and a load carried to a harder variation is dropped.
@@ -1352,8 +1353,9 @@ Invented sessions that keep the shape of real ones (architecture §7.1).
   the watch shows that load rounded; otherwise it keeps the watch's, marked `watch_rounded`.
   Every difference in repetitions, seconds or load is listed. Timed sets lose the exercise's setup
   offset, never below zero.
-- **R8.17** With unequal counts the result is a proposal, with its missing and extra sets, and
-  nothing is stored. The proposal never pairs a set with an exercise whose name contradicts it.
+- **R8.17** A session is stored without asking only when it ran its planned workout and the counts
+  match. Otherwise the result is a proposal, with its missing and extra sets, and nothing is
+  stored or renamed until the user confirms it. The proposal never pairs a set with an exercise whose name contradicts it.
 - **R8.18** Only a name given by a person or by the planned workout counts as a name. The watch's
   guesses are never evidence of what was done, and neither is the resemblance of a set's count,
   time or load to another exercise: what is not known is asked.
@@ -1401,27 +1403,18 @@ and restrictions, exercises flagged `exhausted`).
   new tables; and four weeks of real use with every strength session read back and none logged
   twice.
 
-### 8.9 Decided by the draft, to be reviewed
+### 8.9 Decisions of the review (2026-12-24)
 
-1. **When a large step is taken (R8.7).** ADR 0007 says repetitions only while the next step is
-   above 10%, and also that the range restarts "after the jump", without saying when the jump
-   comes. The draft takes it at `r_max` + 2. It needs an amendment, because the ADR's consequence
-   "no load step above 10%" stops being true.
-2. **What the 10% is measured against.** The ADR uses the added load. For a bodyweight exercise
-   that makes almost every step large: 3 kg more on a 3 kg vest is 100%, but a few percent of what
-   the body moves with it. The draft follows the ADR; measuring against body plus load is the
-   recommended change.
-3. **"Falls short" is the mean of the sets (R8.9, R8.10)**, so one bad last set does not undo a
-   variation.
-4. **A deload covers the exercise that stalled**, not the whole week's training.
-5. **Relabelling always asks.** ADR 0008 decision 4 writes the names back when the counts match.
-   Equal counts do not prove the same exercises were done; the recommended change is to show the
-   mapping and wait for a yes whenever the planned workout was not run.
+The draft had left five points to the user, who accepted them all: when a large step is taken
+(R8.7), what the 10% is measured against (R8.3), the mean as the measure of falling short (R8.9,
+R8.10), a deload for the stalled exercise only (R8.11), and relabelling that always asks (R8.17).
+They are in the amendments of that date to ADR 0007 and ADR 0008. The rest of the section is still
+to be reviewed.
 
 ### 8.10 Findings for the architecture
 
-- `exercise` needs `garmin_weighted_name`, `big_jump` and its loading slots (implement and count);
-  `progression_params` needs `jump_margin`.
+- Applied to architecture §7.4 on 2026-12-24: `garmin_weighted_name`, `big_jump` and
+  `exercise_slot` for exercises, `jump_margin` in `progression_params`.
 - A past session needs its kind (`regular`, `hold`, `override`, `deload`): the rules read it.
 - `propose_session` has to keep its proposal for `save_session` (R8.19): a short-lived row, or a
   recomputation checked by hash.
