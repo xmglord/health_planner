@@ -77,8 +77,8 @@ def watch_kg(kg: float) -> float:
     return math.floor(kg / WATCH_STEP_KG + 0.5) * WATCH_STEP_KG
 
 
-def _options(slot: Slot) -> list[_Option]:
-    """What one slot can carry, lightest first; equal weights keep the one with fewest parts."""
+def _picks(slot: Slot) -> list[_Option]:
+    """Every way to use one slot: nothing, or parts that go together."""
     parts = slot.implement.parts
     picks: list[tuple[Part, ...]] = [()]
     if slot.implement.kind == "fixed_set":
@@ -89,28 +89,29 @@ def _options(slot: Slot) -> list[_Option]:
         for used in product((False, True), repeat=len(extra)):
             picks.append(base + tuple(x for x, u in zip(extra, used, strict=True) if u))
     factor = slot.count * (KG_PER_LB if slot.implement.unit == "lb" else 1.0)
-    options = sorted(
-        (
-            _Option(sum(x.load for x in pick) * factor, tuple(x.label for x in pick))
-            for pick in picks
-        ),
-        key=lambda o: (o.kg, len(o.labels)),
-    )
+    return [
+        _Option(sum(x.load for x in pick) * factor, tuple(x.label for x in pick)) for pick in picks
+    ]
+
+
+def _options(slot: Slot) -> list[_Option]:
+    """What one slot can carry, lightest first; equal weights keep the one with fewest parts."""
     kept: list[_Option] = []
-    for o in options:
+    for o in sorted(_picks(slot), key=lambda o: (o.kg, len(o.labels))):
         if not kept or o.kg > kept[-1].kg + EPSILON:
             kept.append(o)
     return kept
 
 
 def _worn(slots: Sequence[Slot], load: Load) -> list[float]:
-    """Kilograms per slot, refusing an implement or a part the exercise does not have."""
+    """Kilograms per slot, refusing an implement or a part the exercise does not have. Any parts
+    that go together are fine, also when others weigh the same."""
     if set(load) - {s.key for s in slots}:
         raise DomainError("invalid_argument", "the exercise does not take that implement")
     worn = []
     for slot in slots:
-        labels = tuple(load.get(slot.key, ()))
-        match = next((o.kg for o in _options(slot) if o.labels == labels), None)
+        labels = sorted(load.get(slot.key, ()))
+        match = next((o.kg for o in _picks(slot) if sorted(o.labels) == labels), None)
         if match is None:
             raise DomainError("invalid_argument", f"{slot.key} has no such load")
         worn.append(match)

@@ -182,7 +182,8 @@ def _read_sets(activity: Activity, names: dict[tuple[str, str | None], str], ran
                 exercise=names.get(key, "?") if ran_plan and guesses else None,
                 reps=x.get("repetitionCount") or None,
                 seconds=round(x["duration"], 1) if x.get("duration") else None,
-                weight_kg=max(0.0, x.get("weight") or 0.0) / GRAMS,
+                # Seen in real sets: -1 g for no load, and 4562 g for what was typed as 4.5 kg.
+                weight_kg=loads.watch_kg(max(0.0, x.get("weight") or 0.0) / GRAMS),
             )
         )
     return out

@@ -160,6 +160,7 @@ async def test_a_session_that_ran_its_plan_is_stored_with_its_rir(
     await plan(client)
     sets = as_planned()
     sets[0]["repetitionCount"] = 9
+    sets[0]["weight"], sets[14]["weight"] = 1062.0, -1.0  # as the watch really writes them
     watch.done = [activity(sets)]
     rir = [{"exercise": "Ring row", "number": n, "rir": 2} for n in (1, 2, 3)]
     r = await call(client, "read_session", rir=[*rir, {"exercise": "Plank", "number": 7, "rir": 1}])

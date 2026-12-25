@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from health_planner.__main__ import program_command
 from health_planner.config import Settings
 from health_planner.db import schema as t
+from health_planner.domain import loads
 from health_planner.domain.errors import DomainError
 from health_planner.server import build_server
 from health_planner.service.program import ProgramIn, load_program
@@ -391,6 +392,15 @@ async def test_a_part_already_used_cannot_go(client: Client, engine: sa.Engine) 
     del changed["implements"][0]["loads"][1]
     with pytest.raises(DomainError):
         reload(engine, changed)
+
+
+async def test_parts_that_weigh_the_same_are_all_accepted() -> None:
+    parts = (loads.Part("shell", 1.0, True), loads.Part("one", 3.0), loads.Part("other", 3.0))
+    vest = loads.Slot("Vest", loads.Implement("configurable", "kg", parts))
+    for used in (["shell", "one"], ["shell", "other"], ["other", "shell"]):
+        assert loads.total_kg([vest], {"Vest": used}) == 4
+    with pytest.raises(DomainError):
+        loads.total_kg([vest], {"Vest": ["one"]})  # never without its shell
 
 
 async def test_a_program_that_does_not_hold_together_is_refused() -> None:
