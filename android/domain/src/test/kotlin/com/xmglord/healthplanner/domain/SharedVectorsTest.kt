@@ -87,6 +87,19 @@ class SharedVectorsTest {
     }
 
     @TestFactory
+    fun labelCheck() = suite("label_check") { i ->
+        val figures = i.obj("figures").entries.associate { (key, v) ->
+            Nutrient.entries.single { it.key == key } to v.jsonPrimitive.doubleOrNull
+        }
+        val c = labelCheck(i.number("basis_g"), figures)
+        json(
+            "over" to JsonArray(c.over.map { str(it.key) }),
+            "energy_from_macros" to num(c.energyFromMacros),
+            "mismatch" to JsonPrimitive(c.mismatch),
+        )
+    }
+
+    @TestFactory
     fun planCut() = suite("plan_cut") { i ->
         val meals = i.list("meals").map { meal ->
             meal.jsonArray.map { it.jsonObject }.map { line ->
@@ -211,7 +224,7 @@ class SharedVectorsTest {
         val IMPLEMENTED = setOf(
             "unit_conversion", "measured_pieces", "day_total", "weight_trend", "weight_average",
             "diet_day", "period_summary", "training_loads", "training_progression", "plan_cut",
-            "body_progress",
+            "body_progress", "label_check",
         )
 
         /** Planning, targets, stock and Garmin need the server's data, so the phone asks for them. */

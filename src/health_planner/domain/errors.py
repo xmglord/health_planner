@@ -12,6 +12,9 @@ ErrorCode = Literal[
     "quantity_required",
     "low_confidence",
     "plan_changed",
+    "label_unreadable",
+    "budget_reached",
+    "reader_unavailable",
 ]
 
 

@@ -61,6 +61,7 @@ G=<google-entry>; H=<healthchecks-entry>
   printf 'OWNER_EMAIL=%s\n' "<the owner's Google account>"
   printf 'HC_PING_DAILY=%s\n' "$(pass show $H | sed -n 's/^daily: *//p')"
   printf 'HC_PING_WEEKLY=%s\n' "$(pass show $H | sed -n 's/^weekly: *//p')"
+  printf 'ANTHROPIC_API_KEY=%s\n' "$(pass show <anthropic-entry> | head -1)"
 } | scripts/fly.sh secrets import -a NEW --stage
 scripts/fly.sh deploy -a NEW
 scripts/fly.sh certs add health.xmglord.com -a NEW

@@ -54,6 +54,10 @@ class Settings:
     auth: AuthSettings | None = field(default=None)
     confidence_threshold: float = 0.6  # an estimate below it is refused unless kept (R2.11)
     usual_weigh_in_condition: str = "morning, after waking"  # stated only when different (§2.7)
+    # Reading labels from a photo (ADR 0010). Without a key the phone types them by hand.
+    anthropic_api_key: str | None = field(default=None, repr=False)
+    label_model: str = "claude-haiku-5-5"
+    label_monthly_usd: float = 5.0
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -66,4 +70,7 @@ class Settings:
             usual_weigh_in_condition=os.environ.get(
                 "USUAL_WEIGH_IN_CONDITION", "morning, after waking"
             ),
+            anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
+            label_model=os.environ.get("LABEL_MODEL", "claude-haiku-5-5"),
+            label_monthly_usd=float(os.environ.get("LABEL_MONTHLY_USD", "5")),
         )

@@ -1516,7 +1516,8 @@ rest needs a phone.
 
 Decided by the user on 2026-12-24:
 
-1. Editing the plan, proposing products and recounts stay in the chat for now.
+1. Editing the plan and recounts stay in the chat for now. *(2026-12-25: adding products moved to
+   the app, R9.25.)*
 2. The app sends no notifications.
 3. The first screen is a ring that fills with the day's meals, one colour each: solid once eaten,
    half when ready, faint while planned, the whole turn being the target. The number in the middle
@@ -1565,6 +1566,17 @@ Decided by the user on 2026-12-24:
   The screen says that the scale estimates fat. The rules are the suite `body_progress`. *Checked.*
 - **R9.24** The weigh-in is logged from one button that opens every figure of the scale at once. Only
   the weight is required. *Checked.*
+- **R9.25** *(2026-12-25)* Something new is added from a photo of its label, taken or chosen, or by
+  typing it (ADR 0010). What was read fills the form; what was not is empty. Without a connection
+  the photo waits, with its day and meal, and the app says so. *Checked; the camera needs a phone.*
+- **R9.26** Saving the form is the confirmation of I6. Every figure read is on it. In one step the
+  product joins the catalog, what was bought its stock, and what was eaten its day, or nothing
+  does. Something eaten once is `one_off`, and counts as bought in the amount eaten, so it leaves no
+  stock. *Checked.*
+- **R9.27** The app does not save figures no food can hold per 100 g, and points out an energy over
+  15% away from what the macros give. The rule is the suite `label_check`. *Checked.*
+- **R9.28** Reading stops at a monthly cost, 5 USD by default, recorded call by call. Neither the
+  photo nor what it said is stored on the server or logged. *Checked.*
 
 Open: the whole is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
 development machine's firmware; until then the app is tried on the user's phone.

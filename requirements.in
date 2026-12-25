@@ -2,3 +2,5 @@ mcp==2.3.0
 sqlalchemy==2.1.8
 alembic==1.20.1
 openpyxl==3.1.5
+# Reads nutrition labels for the phone (ADR 0010); the evaluation runner uses it too.
+anthropic==2.8.0

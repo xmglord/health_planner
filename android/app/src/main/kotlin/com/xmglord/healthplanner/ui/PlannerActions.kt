@@ -1,13 +1,16 @@
 package com.xmglord.healthplanner.ui
 
+import android.net.Uri
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.WeighIn
 import java.time.LocalDate
@@ -41,6 +44,20 @@ interface PlannerActions {
     fun hide(item: ShoppingItem) {}
     fun showHidden() {}
     fun discard(key: String) {}
+
+    /** The label of something new, for a day and, when it is known, a meal. */
+    fun startLabel(day: LocalDate, meal: Meal?) {}
+
+    /** Where the camera leaves its picture; null where there is no camera to ask. */
+    fun photoTarget(): Uri? = null
+    fun labelPhoto(photo: Uri) {}
+
+    /** The oldest photo still to be read, or the one that failed. */
+    fun readLabel() {}
+    fun typeLabel() {}
+    fun dropLabelPhoto() {}
+    fun closeLabel() {}
+    fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) {}
     fun retry(key: String) {}
     fun sync() {}
     fun signIn() {}

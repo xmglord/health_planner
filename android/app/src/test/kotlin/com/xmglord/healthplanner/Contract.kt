@@ -1,5 +1,8 @@
 package com.xmglord.healthplanner
 
+import com.xmglord.healthplanner.api.AddProduct
+import com.xmglord.healthplanner.api.Eaten
+import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
@@ -86,10 +89,30 @@ object Contract {
             CorrectEntry("contract-10", at(4), day, today.entries.last().id, remove = true, stillPlanned = true),
             LogWeighIn("contract-05", at(5), weightKg = 63.4, fatPct = 20.8),
             CorrectWeighIn("contract-11", at(5), day, today.weighIns.first().id, BodyFigures(63.9, 21.0)),
+            // A label typed on its portion, eaten in pieces and gone; and one that only joins the catalog.
+            AddProduct(
+                "contract-12", at(5), GUMMIES, purchased = Amount(20.0, "piece"),
+                eaten = Eaten(day, Meal.SNACK, Amount(20.0, "piece"), LABEL_PORTION),
+            ),
+            AddProduct("contract-13", at(5), GUMMIES.copy(name = "Oat milk", category = "occasional", unit = "ml", basisUnit = "ml", pieceWeightG = null)),
             UpdateDay("contract-06", at(6), day, actualType = DayTypeName.REST, close = true),
             Purchase("contract-07", at(7), product("Protein shake").id, Amount(12.0, "piece")),
         )
     }
+
+    val GUMMIES get() = NewProduct(
+        name = "Fruit gummies",
+        category = "one_off",
+        unit = "g",
+        basisQuantity = 30.0,
+        basisUnit = "g",
+        kcal = 99.0,
+        proteinG = 1.5,
+        fatG = 0.0,
+        carbsG = 23.4,
+        sodiumMg = 12.0,
+        pieceWeightG = 3.0,
+    )
 
     val prepareDinner get() = writes.filterIsInstance<PrepareMeal>().single()
 

@@ -369,6 +369,88 @@ data class Purchase(
     val quantity: Amount,
 ) : Write
 
+/** A product checked against its label, and what was eaten of it. Bought and eaten at once, it leaves no stock. */
+@Serializable
+@SerialName("add_product")
+data class AddProduct(
+    override val key: String,
+    override val occurredAt: Moment,
+    val product: NewProduct,
+    val purchased: Amount? = null,
+    val eaten: Eaten? = null,
+) : Write
+
+/** The label as printed: the server rescales it to 100. */
+@Serializable
+data class NewProduct(
+    val name: String,
+    val brand: String? = null,
+    val category: String,
+    val unit: String,
+    val basisQuantity: Double,
+    val basisUnit: String,
+    val kcal: Double? = null,
+    val proteinG: Double? = null,
+    val fatG: Double? = null,
+    val carbsG: Double? = null,
+    val saturatedFatG: Double? = null,
+    val transFatG: Double? = null,
+    val sugarsG: Double? = null,
+    val addedSugarsG: Double? = null,
+    val fiberG: Double? = null,
+    val sodiumMg: Double? = null,
+    val packageQuantity: Double? = null,
+    val pieceWeightG: Double? = null,
+) {
+    /** As the catalog will hold it, for what is computed before the server has it. */
+    fun asProduct(id: Int) = Product(
+        id = id,
+        name = name,
+        brand = brand,
+        category = category,
+        unit = unit,
+        basisQuantity = basisQuantity,
+        basisUnit = basisUnit,
+        basisState = "as_sold",
+        kcal = kcal,
+        proteinG = proteinG,
+        fatG = fatG,
+        carbsG = carbsG,
+        packageQuantity = packageQuantity,
+        pieceWeightG = pieceWeightG,
+    )
+}
+
+@Serializable
+data class Eaten(
+    val day: Day,
+    val meal: Meal,
+    val quantity: Amount,
+    val provenance: String,
+    val confidence: Double? = null,
+)
+
+/** What a photo of a label said. Null was not read. Nothing is saved until the user checks it. */
+@Serializable
+data class LabelReading(
+    val name: String? = null,
+    val brand: String? = null,
+    val basisQuantity: Double? = null,
+    val basisUnit: String = "g",
+    val kcal: Double? = null,
+    val proteinG: Double? = null,
+    val fatG: Double? = null,
+    val carbsG: Double? = null,
+    val saturatedFatG: Double? = null,
+    val transFatG: Double? = null,
+    val sugarsG: Double? = null,
+    val addedSugarsG: Double? = null,
+    val fiberG: Double? = null,
+    val sodiumMg: Double? = null,
+    val packageQuantity: Double? = null,
+    val pieceWeightG: Double? = null,
+)
+
 @Serializable
 data class Amount(val value: Double, val unit: String)
 
@@ -427,4 +509,5 @@ fun Write.request(): Pair<String, String> = when (this) {
     is CorrectWeighIn -> "correct_weigh_in" to ServerJson.encodeToString(CorrectWeighIn.serializer(), this)
     is UpdateDay -> "update_day" to ServerJson.encodeToString(UpdateDay.serializer(), this)
     is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
+    is AddProduct -> "add_product" to ServerJson.encodeToString(AddProduct.serializer(), this)
 }

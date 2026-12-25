@@ -296,6 +296,20 @@ idempotency_record = sa.Table(
     sa.UniqueConstraint("tool", "key"),
 )
 
+# What each call to a model cost, to stop at the month's limit (ADR 0010). Never what it read.
+model_call = sa.Table(
+    "model_call",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("called_at", sa.DateTime(timezone=True), nullable=False, index=True),
+    sa.Column("purpose", sa.Text, nullable=False),
+    sa.Column("model", sa.Text, nullable=False),
+    sa.Column("input_tokens", sa.Integer, nullable=False),
+    sa.Column("output_tokens", sa.Integer, nullable=False),
+    sa.Column("cost_usd", sa.Float, nullable=False),
+)
+
 # Authorization (ADR 0005). Only a hash of each token is stored, so a copy of the database or
 # of its replica grants nothing (R5.6). A family is one sign-in: every token rotated from it
 # shares it, and a reused refresh token revokes the whole family (R5.5).

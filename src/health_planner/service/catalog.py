@@ -18,13 +18,11 @@ from health_planner.api import models
 from health_planner.db import schema as t
 from health_planner.db.schema import NUTRIENT_COLUMNS
 from health_planner.domain.errors import DomainError
+from health_planner.domain.label_check import MAX_PER_100, LabelCheck, label_check
 from health_planner.domain.units import Quantity, convert
 from health_planner.service.day_view import resolve_product, to_product
 from health_planner.service.writes import inserted_id, notice, stock
 
-MAX_KCAL_PER_100 = 900.0
-MAX_MACRO_PER_100 = 100.0
-MACRO_ENERGY_TOLERANCE = 0.15
 FIXES_HISTORY = ("transcription_error", "missing_value")
 FIELDS = tuple(models.ProductFields.model_fields)
 
@@ -109,34 +107,27 @@ def _check_fields(fields: models.ProductFields) -> None:
         raise DomainError(
             "invalid_argument", "a product counted in pieces needs piece_weight_g (R4.9)"
         )
-    mass = _basis_mass(fields)
-    for n in ("kcal", "protein_g", "fat_g", "carbs_g"):
-        value = getattr(fields, n)
-        if value is None:
-            continue
-        per_100 = 100 * value / mass
-        limit = MAX_KCAL_PER_100 if n == "kcal" else MAX_MACRO_PER_100
-        if per_100 > limit:
-            raise DomainError(
-                "out_of_range", f"{n} is {per_100:.0f} per 100 g, above {limit:g}; check the label"
-            )
+    if over := _checked(fields).over:
+        limits = ", ".join(f"{n} above {MAX_PER_100[n]:g}" for n in over)
+        raise DomainError("out_of_range", f"per 100 g: {limits}; check the label")
+
+
+def _checked(fields: models.ProductFields) -> LabelCheck:
+    return label_check(_basis_mass(fields), {n: getattr(fields, n) for n in MAX_PER_100})
 
 
 def _macro_warning(fields: models.ProductFields) -> list[models.Notice]:
     """A common transcription error: energy that the macros cannot explain (§2.1)."""
-    kcal, p, c, f = fields.kcal, fields.protein_g, fields.carbs_g, fields.fat_g
-    if kcal is None or p is None or c is None or f is None:
-        return []
-    from_macros = 4 * p + 4 * c + 9 * f
-    if abs(kcal - from_macros) <= MACRO_ENERGY_TOLERANCE * max(kcal, from_macros):
+    check = _checked(fields)
+    if not check.mismatch:
         return []
     return [
         notice(
             "macro_energy_mismatch",
             "the energy differs by more than 15% from 4·protein + 4·carbs + 9·fat; "
             "check the label before confirming",
-            kcal=kcal,
-            from_macros=from_macros,
+            kcal=fields.kcal,
+            from_macros=check.energy_from_macros,
         )
     ]
 

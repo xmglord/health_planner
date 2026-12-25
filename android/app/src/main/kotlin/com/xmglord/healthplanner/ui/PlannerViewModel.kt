@@ -1,8 +1,10 @@
 package com.xmglord.healthplanner.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xmglord.healthplanner.Container
+import com.xmglord.healthplanner.api.AddProduct
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
@@ -12,11 +14,14 @@ import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
+import com.xmglord.healthplanner.api.LabelResult
 import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.ShoppingItem
@@ -24,13 +29,16 @@ import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.auth.SignInException
+import com.xmglord.healthplanner.auth.SignedOutException
 import com.xmglord.healthplanner.data.Planner
+import com.xmglord.healthplanner.data.WaitingLabel
 import com.xmglord.healthplanner.data.dietDayOf
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,6 +55,9 @@ data class PlannerState(
     val signInFailed: Boolean = false,
     /** The diet day on this phone's clock, which moves on without a connection. */
     val today: LocalDate? = null,
+    /** The label being added, if one is. */
+    val label: LabelState? = null,
+    val waitingLabels: Int = 0,
 )
 
 class PlannerViewModel(
@@ -55,6 +66,9 @@ class PlannerViewModel(
 ) : ViewModel(), PlannerActions {
     private val repository = container.repository
     private val signInFailed = MutableStateFlow(false)
+    private val photos = container.labelPhotos
+    private val label = MutableStateFlow<LabelState?>(null)
+    private var reading: Job? = null
     private val clock = flow {
         while (true) {
             emit(Instant.now())
@@ -62,7 +76,7 @@ class PlannerViewModel(
         }
     }
 
-    val state: StateFlow<PlannerState> = combine(
+    private val planner = combine(
         repository.planner,
         container.session.signedIn,
         container.syncing,
@@ -70,6 +84,10 @@ class PlannerViewModel(
         clock,
     ) { planner, signedIn, syncing, failed, now ->
         PlannerState(planner, signedIn, syncing, failed, planner.snapshot?.dietDayOf(now))
+    }
+
+    val state: StateFlow<PlannerState> = combine(planner, label, photos.waiting) { state, label, waiting ->
+        state.copy(label = label, waitingLabels = waiting.size)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
 
     private fun add(write: (key: String, at: Instant) -> Write) {
@@ -139,6 +157,73 @@ class PlannerViewModel(
         viewModelScope.launch { repository.retry(key) }
     }
 
+    override fun startLabel(day: LocalDate, meal: Meal?) {
+        label.value = LabelState(day, meal, LabelStep.Choose)
+    }
+
+    override fun photoTarget(): Uri = photos.target()
+
+    override fun labelPhoto(photo: Uri) {
+        // Android may have closed the app behind the camera: then the photo is for today.
+        val at = label.value ?: LabelState(state.value.today ?: return, null, LabelStep.Choose)
+        label.value = at.copy(step = LabelStep.Reading)
+        reading = viewModelScope.launch {
+            try {
+                read(photos.keep(photo, at.day, at.meal))
+            } catch (_: IOException) { // not a picture Android can open
+                label.value = at.copy(step = LabelStep.Failed(LabelFailure.UNREADABLE))
+            }
+        }
+    }
+
+    override fun readLabel() {
+        val next = photos.waiting.value.firstOrNull() ?: return
+        reading = viewModelScope.launch { read(next) }
+    }
+
+    /** The photo goes once it is read, or once it is known that it cannot be; otherwise it waits. */
+    private suspend fun read(photo: WaitingLabel) {
+        fun show(step: LabelStep) {
+            label.value = LabelState(photo.day, photo.meal, step)
+        }
+        show(LabelStep.Reading)
+        try {
+            when (val result = container.api.readLabel(photos.bytes(photo))) {
+                is LabelResult.Read -> {
+                    show(LabelStep.Form(result.reading))
+                    photos.drop(photo)
+                }
+                is LabelResult.Refused -> {
+                    val why = LabelFailure.of(result.code)
+                    show(LabelStep.Failed(why))
+                    if (why == LabelFailure.UNREADABLE) photos.drop(photo)
+                }
+            }
+        } catch (_: SignedOutException) {
+            show(LabelStep.Failed(LabelFailure.UNAVAILABLE))
+        } catch (_: IOException) {
+            show(LabelStep.Failed(LabelFailure.OFFLINE))
+        }
+    }
+
+    override fun typeLabel() {
+        label.value = label.value?.copy(step = LabelStep.Form(null))
+    }
+
+    override fun dropLabelPhoto() {
+        val next = photos.waiting.value.firstOrNull() ?: return
+        viewModelScope.launch { photos.drop(next) }
+        closeLabel()
+    }
+
+    override fun closeLabel() {
+        reading?.cancel()
+        label.value = null
+    }
+
+    override fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) =
+        add { key, at -> AddProduct(key, at, product, purchased, eaten) }
+
     override fun sync() {
         if (container.session.signedIn.value) container.requestSync()
     }
@@ -167,6 +252,7 @@ class PlannerViewModel(
         viewModelScope.launch {
             container.session.signOut()
             repository.forget()
+            photos.clear()
         }
     }
 

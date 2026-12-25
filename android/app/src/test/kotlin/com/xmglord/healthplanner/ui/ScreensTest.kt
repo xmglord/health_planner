@@ -28,6 +28,9 @@ import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.Contract.today
+import com.xmglord.healthplanner.api.Eaten
+import com.xmglord.healthplanner.api.LabelReading
+import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
@@ -112,6 +115,15 @@ class ScreensTest {
         }
         override fun discard(key: String) {
             done.add(key)
+        }
+        override fun startLabel(day: LocalDate, meal: Meal?) {
+            done.add(day to meal)
+        }
+        override fun readLabel() {
+            done.add("read label")
+        }
+        override fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) {
+            done.add(listOf(product, purchased, eaten))
         }
         override fun signIn() {
             done.add("sign in")
@@ -590,6 +602,89 @@ class ScreensTest {
         compose.onNodeWithText("Guardar").assertIsNotEnabled()
         compose.onNodeWithText("Peso, kg").performTextInput("0") // the cursor is at the start
         photograph("weigh_in")
+    }
+
+    // A label -------------------------------------------------------------------------------------
+
+    private val gummies = LabelReading(
+        name = "Gomitas de frutas",
+        basisQuantity = 30.0,
+        kcal = 99.0,
+        proteinG = 1.5,
+        fatG = 0.0,
+        carbsG = 23.4,
+        sodiumMg = 12.0,
+        pieceWeightG = 3.0,
+    )
+
+    private fun label(step: LabelStep, meal: Meal? = Meal.SNACK) = form {
+        SheetBody("Producto nuevo") { LabelSteps(LabelState(Contract.today.day, meal, step), actions, {}, {}) }
+    }
+
+    @Test
+    fun `a label is asked for from adding food`() {
+        show()
+        openMeal("Desayuno")
+        compose.onNodeWithText("Agregar").performScrollTo().performClick()
+        compose.onNodeWithText("Foto de la etiqueta").performClick()
+        assertEquals(Contract.today.day to Meal.BREAKFAST, done.single())
+    }
+
+    @Test
+    fun `what was read is checked and eaten once`() {
+        label(LabelStep.Form(gummies))
+        photograph("label_form")
+        compose.onNodeWithText("Guardar").performScrollTo().assertIsNotEnabled() // how much is still missing
+        compose.onNodeWithText("piezas").performScrollTo().performClick()
+        compose.onNodeWithText("¿Cuánto comiste?").performScrollTo().performTextInput("20")
+        compose.onNodeWithText("198 kcal", substring = true).assertExists()
+        photograph("label_form_end")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        val twenty = Amount(20.0, "piece")
+        val eaten = Eaten(Contract.today.day, Meal.SNACK, twenty, LABEL_PORTION)
+        assertEquals(listOf(Contract.GUMMIES.copy(name = "Gomitas de frutas"), twenty, eaten), done.single())
+    }
+
+    @Test
+    fun `a label can go to the catalog without eating it`() {
+        label(LabelStep.Form(gummies))
+        compose.onNodeWithText("Guardar en mi catálogo").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        val saved = done.single() as List<*>
+        assertEquals("occasional", (saved[0] as NewProduct).category)
+        assertEquals(listOf(null, null), saved.drop(1))
+    }
+
+    @Test
+    fun `figures from two columns are pointed out and impossible ones are not saved`() {
+        label(LabelStep.Form(gummies.copy(kcal = 260.0)))
+        compose.onNodeWithText("Los macros suman 100 kcal", substring = true).assertExists()
+        compose.onNodeWithText("Energía").performTextReplacement("990")
+        compose.onNodeWithText("más de lo que cabe", substring = true).assertExists()
+        compose.onNodeWithText("Guardar en mi catálogo").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `without a connection the photo waits`() {
+        label(LabelStep.Failed(LabelFailure.OFFLINE))
+        photograph("label_offline")
+        compose.onNodeWithText("Reintentar").performClick()
+        assertEquals("read label", done.single())
+    }
+
+    @Test
+    fun `a label still to be read is remembered`() {
+        show(state().copy(waitingLabels = 1))
+        compose.onNodeWithText("Leer").performClick()
+        assertEquals("read label", done.single())
+    }
+
+    @Test
+    fun `where the photo comes from`() {
+        label(LabelStep.Choose)
+        photograph("label_choose")
+        compose.onNodeWithText("Tomar foto").assertExists()
     }
 
     @Test

@@ -53,11 +53,11 @@ import com.xmglord.healthplanner.domain.PIECE_RATIO
 
 private const val MAX_RESULTS = 8
 private const val READ_CONFIDENCE = 0.9
-private const val GUESS_CONFIDENCE = 0.7
+internal const val GUESS_CONFIDENCE = 0.7
 
 /** The server's own bounds (rule 4), so a slipped digit is caught here and not hours later. */
 private val WEIGHT_KG = 30.0..300.0
-private val FIXED_PORTIONS = setOf("piece", "package")
+internal val FIXED_PORTIONS = setOf("piece", "package")
 
 // Weigh a meal ------------------------------------------------------------------------------------
 
@@ -206,6 +206,7 @@ fun AddFoodSheet(
     products: List<Product>,
     past: List<Entry>,
     onClose: () -> Unit,
+    onLabel: (Meal) -> Unit,
     onAdd: (Meal, IntakeItem) -> Unit,
 ) =
     Sheet(stringResource(R.string.add_food), onClose) {
@@ -215,6 +216,9 @@ fun AddFoodSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (m in Meal.entries) FilterChip(m == chosen, { chosen = m }, { Text(stringResource(m.label)) })
             }
+        }
+        OutlinedButton({ onLabel(chosen) }, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.label_photo))
         }
         AddFoodForm(products, past = past) {
             onClose()
@@ -359,7 +363,7 @@ private fun Product.units(): List<String> = buildList {
 }.distinct()
 
 @Composable
-private fun Preview(nutrients: Map<String, Double?>) {
+internal fun Preview(nutrients: Map<String, Double?>) {
     val parts = listOfNotNull(
         nutrients["kcal"]?.let { stringResource(R.string.kcal, it.shown()) },
         nutrients["protein_g"]?.let { "${stringResource(R.string.protein)} ${stringResource(R.string.grams, it.shown())}" },
@@ -436,7 +440,7 @@ private fun ColumnScope.EstimateForm(name: String, again: Entry?, footer: DraftF
 }
 
 @Composable
-private fun SaveButton(enabled: Boolean, onSave: () -> Unit) = Button(
+internal fun SaveButton(enabled: Boolean, onSave: () -> Unit) = Button(
     onSave,
     Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 52.dp),
     enabled = enabled,

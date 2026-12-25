@@ -113,6 +113,10 @@ migration, hold what a line went down to after eating more than planned (R9.20);
 first plan, so it can be put back. `prepared_g` (migration 0010) is what a line planned in pieces
 weighed; its `prepared_quantity` is then the pieces.
 
+**`model_call`** (added 2026-12-25, migration 0012): `called_at`, `purpose`, `model`,
+`input_tokens`, `output_tokens`, `cost_usd`. What each label read for the phone cost, to stop at the
+month's limit (ADR 0010). It never holds what was read.
+
 ### Log
 
 **`day`**: `date` (unique), `planned_type` (set by the plan), `actual_type` (`strength`, `cardio`,

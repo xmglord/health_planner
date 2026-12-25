@@ -100,6 +100,7 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
             }
         }
     }
+    LabelSheet(state.label, actions)
     if (logging) {
         val day = snapshot.days.find { it.day == today }
         LogSheet(day, day?.let(snapshot::mealOrder).orEmpty(), { logging = false }) {
@@ -207,6 +208,10 @@ private fun Banners(state: PlannerState, actions: PlannerActions, review: () -> 
     val refused = state.planner?.refused.orEmpty().size
     if (!state.signedIn) {
         Banner(stringResource(R.string.signed_out_banner), stringResource(R.string.sign_in), actions::signIn)
+    }
+    val labels = state.waitingLabels
+    if (labels > 0 && state.label == null) {
+        Banner(pluralStringResource(R.plurals.waiting_labels, labels, labels), stringResource(R.string.read_label), actions::readLabel)
     }
     if (refused > 0) {
         Banner(pluralStringResource(R.plurals.refused_banner, refused, refused), stringResource(R.string.review), review)

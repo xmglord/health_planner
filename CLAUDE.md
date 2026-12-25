@@ -105,6 +105,9 @@ mensaje de commit:
   sobre el tope y se revierten si la sesión queda corta; en peso corporal el 10% se mide contra
   cuerpo + carga; "quedarse corto" es el promedio de las series; la descarga es solo del ejercicio
   estancado; re-etiquetar en Garmin sin entrenamiento planeado siempre pide confirmación.
+- **Leer etiquetas con la API de Claude (ADR 0010, 2026-12-25):** primer componente que llama a un
+  modelo. Foto desde la app → el servidor la lee con Haiku 5.5 → el usuario revisa y guarda. El modelo
+  solo copia lo impreso; tope de 5 USD al mes en el servidor; la foto no se guarda.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 

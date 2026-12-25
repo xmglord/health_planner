@@ -32,6 +32,7 @@ from health_planner.config import Settings
 from health_planner.db.engine import create_engine
 from health_planner.ops import CHECKS, OpsSettings, run_job
 from health_planner.request_log import keep_on_disk, kept_files, report, summarize
+from health_planner.service.labels import ClaudeReader
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
@@ -197,8 +198,10 @@ def main(argv: list[str]) -> int:
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
     if path := os.environ.get("REQUEST_LOG_PATH"):
         keep_on_disk(path, int(os.environ.get("REQUEST_LOG_DAYS", "35")))
+    key = settings.anthropic_api_key
+    reader = ClaudeReader(key, settings.label_model) if key else None
     uvicorn.run(
-        build_app(settings, engine, ops=ops),
+        build_app(settings, engine, ops=ops, label_reader=reader),
         host="0.0.0.0",  # noqa: S104 - inside the container, behind the host's proxy
         port=8000,
         proxy_headers=True,

@@ -128,7 +128,8 @@ class PlannerRepositoryTest {
         assertEquals(
             listOf(
                 "confirm_meal", "log_intake", "correct_entry", "adjust_plan", "prepare_meal",
-                "confirm_meal", "correct_entry", "weigh_in", "correct_weigh_in", "update_day", "purchase", "snapshot",
+                "confirm_meal", "correct_entry", "weigh_in", "correct_weigh_in",
+                "add_product", "add_product", "update_day", "purchase", "snapshot",
             ),
             calls,
         )

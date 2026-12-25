@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.data
 
+import com.xmglord.healthplanner.api.AddProduct
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
@@ -7,6 +8,7 @@ import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayView
+import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.EstimatedItem
 import com.xmglord.healthplanner.api.IntakeItem
@@ -68,6 +70,10 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is Purchase -> copy(
         shopping = shopping.copy(items = shopping.items.filter { it.productId != write.productId }),
     )
+    // The product itself waits for the server: what is logged of it needs its real id.
+    is AddProduct -> write.eaten?.let { eaten ->
+        onDay(eaten.day) { it.plus(entry(write, eaten)) }
+    } ?: this
 }
 
 private fun Snapshot.onDay(day: LocalDate, change: Snapshot.(DayView) -> DayView): Snapshot =
@@ -203,6 +209,23 @@ private fun Snapshot.entry(write: Write, index: Int, meal: Meal, item: IntakeIte
         loggedAt = write.occurredAt,
         productId = product?.id,
         name = product?.name ?: (item as? EstimatedItem)?.name.orEmpty(),
+        quantity = item.quantity.value,
+        unit = item.quantity.unit,
+        provenance = item.provenance,
+        nutrients = nutrientsOf(item, product),
+        pendingKey = write.key,
+    )
+}
+
+private fun entry(write: AddProduct, eaten: Eaten): Entry {
+    val product = write.product.asProduct(localId(write, 0))
+    val item = CatalogItem(product.id, eaten.quantity, eaten.provenance, eaten.confidence)
+    return Entry(
+        id = localId(write, 0),
+        meal = eaten.meal,
+        loggedAt = write.occurredAt,
+        productId = product.id,
+        name = product.name,
         quantity = item.quantity.value,
         unit = item.quantity.unit,
         provenance = item.provenance,

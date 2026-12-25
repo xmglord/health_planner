@@ -189,6 +189,58 @@
         }
     },
     {
+        "path": "add_product",
+        "body": {
+            "key": "contract-12",
+            "occurred_at": "2030-03-13T20:05:00Z",
+            "product": {
+                "name": "Fruit gummies",
+                "category": "one_off",
+                "unit": "g",
+                "basis_quantity": 30.0,
+                "basis_unit": "g",
+                "kcal": 99.0,
+                "protein_g": 1.5,
+                "fat_g": 0.0,
+                "carbs_g": 23.4,
+                "sodium_mg": 12.0,
+                "piece_weight_g": 3.0
+            },
+            "purchased": {
+                "value": 20.0,
+                "unit": "piece"
+            },
+            "eaten": {
+                "day": "2030-03-13",
+                "meal": "snack",
+                "quantity": {
+                    "value": 20.0,
+                    "unit": "piece"
+                },
+                "provenance": "label_portion"
+            }
+        }
+    },
+    {
+        "path": "add_product",
+        "body": {
+            "key": "contract-13",
+            "occurred_at": "2030-03-13T20:05:00Z",
+            "product": {
+                "name": "Oat milk",
+                "category": "occasional",
+                "unit": "ml",
+                "basis_quantity": 30.0,
+                "basis_unit": "ml",
+                "kcal": 99.0,
+                "protein_g": 1.5,
+                "fat_g": 0.0,
+                "carbs_g": 23.4,
+                "sodium_mg": 12.0
+            }
+        }
+    },
+    {
         "path": "update_day",
         "body": {
             "key": "contract-06",

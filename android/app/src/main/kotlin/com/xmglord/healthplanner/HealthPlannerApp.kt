@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.xmglord.healthplanner.api.ServerApi
 import com.xmglord.healthplanner.auth.KeystoreCredentials
 import com.xmglord.healthplanner.auth.Session
+import com.xmglord.healthplanner.data.LabelPhotos
 import com.xmglord.healthplanner.data.PlannerDatabase
 import com.xmglord.healthplanner.data.PlannerRepository
 import com.xmglord.healthplanner.data.SyncWorker
@@ -37,9 +38,11 @@ class Container(context: Context) {
     val requestSync: () -> Unit = { SyncWorker.request(context) }
     val syncing: Flow<Boolean> = SyncWorker.running(context)
     val session = Session(BuildConfig.SERVER, http, KeystoreCredentials(context))
+    val api = ServerApi(BuildConfig.SERVER, http, session)
+    val labelPhotos = LabelPhotos(context)
     val repository = PlannerRepository(
         database = database,
-        api = ServerApi(BuildConfig.SERVER, http, session),
+        api = api,
         requestSync = requestSync,
     )
 }

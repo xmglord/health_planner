@@ -1,0 +1,152 @@
+{
+  "format_version": 1,
+  "suite": "label_check",
+  "description": "What a label's figures cannot be: more than a food can hold, or an energy its macros do not explain.",
+  "spec": "docs/03-requirements.md, section 3",
+  "requirements": [
+    "R9.27"
+  ],
+  "tolerance": {
+    "abs": 1e-06
+  },
+  "cases": [
+    {
+      "id": "agrees",
+      "description": "A portion whose macros explain its energy",
+      "input": {
+        "basis_g": 30,
+        "figures": {
+          "kcal": 99,
+          "protein_g": 1.5,
+          "fat_g": 0,
+          "carbs_g": 23.4
+        }
+      },
+      "expected": {
+        "over": [],
+        "energy_from_macros": 99.6,
+        "mismatch": false
+      },
+      "derivation": "4 x 1.5 + 9 x 0 + 4 x 23.4 = 99.6; 330 kcal per 100 g"
+    },
+    {
+      "id": "another_column",
+      "description": "Energy of the package and macros of the portion",
+      "input": {
+        "basis_g": 30,
+        "figures": {
+          "kcal": 260,
+          "protein_g": 1.5,
+          "fat_g": 0,
+          "carbs_g": 23.4
+        }
+      },
+      "expected": {
+        "over": [],
+        "energy_from_macros": 99.6,
+        "mismatch": true
+      },
+      "derivation": "260 against 99.6; 866.7 kcal per 100 g is still possible"
+    },
+    {
+      "id": "wrong_basis",
+      "description": "Figures per 100 g typed on a portion",
+      "input": {
+        "basis_g": 30,
+        "figures": {
+          "kcal": 400,
+          "protein_g": 5,
+          "fat_g": 20,
+          "carbs_g": 50
+        }
+      },
+      "expected": {
+        "over": [
+          "kcal",
+          "carbs_g"
+        ],
+        "energy_from_macros": 400,
+        "mismatch": false
+      },
+      "derivation": "1,333 kcal and 166.7 g of carbohydrates per 100 g"
+    },
+    {
+      "id": "at_the_limit",
+      "description": "Pure fat reaches the limits and does not pass them",
+      "input": {
+        "basis_g": 100,
+        "figures": {
+          "kcal": 900,
+          "protein_g": 0,
+          "fat_g": 100,
+          "carbs_g": 0
+        }
+      },
+      "expected": {
+        "over": [],
+        "energy_from_macros": 900,
+        "mismatch": false
+      },
+      "derivation": "9 x 100 = 900"
+    },
+    {
+      "id": "just_inside",
+      "description": "15% exactly is not a mismatch",
+      "input": {
+        "basis_g": 100,
+        "figures": {
+          "kcal": 100,
+          "protein_g": 0,
+          "fat_g": 0,
+          "carbs_g": 21.25
+        }
+      },
+      "expected": {
+        "over": [],
+        "energy_from_macros": 85.0,
+        "mismatch": false
+      },
+      "derivation": "4 x 21.25 = 85; 15 away, and 15% of 100 is 15"
+    },
+    {
+      "id": "unknown",
+      "description": "An unknown figure: the rest is judged, the energy is not compared",
+      "input": {
+        "basis_g": 10,
+        "figures": {
+          "kcal": 40,
+          "protein_g": null,
+          "fat_g": 12,
+          "carbs_g": 1
+        }
+      },
+      "expected": {
+        "over": [
+          "fat_g"
+        ],
+        "energy_from_macros": null,
+        "mismatch": false
+      },
+      "derivation": "12 g of fat in 10 g"
+    },
+    {
+      "id": "water",
+      "description": "Nothing in it",
+      "input": {
+        "basis_g": 240,
+        "figures": {
+          "kcal": 0,
+          "protein_g": 0,
+          "fat_g": 0,
+          "carbs_g": 0
+        }
+      },
+      "expected": {
+        "over": [],
+        "energy_from_macros": 0,
+        "mismatch": false
+      },
+      "derivation": "0 against 0"
+    }
+  ]
+}

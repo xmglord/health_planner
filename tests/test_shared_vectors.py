@@ -6,6 +6,7 @@ with the slice that implements its rules.
 
 import json
 import math
+from dataclasses import asdict
 from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from health_planner.domain import stock as stock_rules
 from health_planner.domain import targets as target_rules
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
+from health_planner.domain.label_check import label_check
 from health_planner.domain.solver import SolveItem, solve_meal
 from health_planner.domain.totals import FreeItem, Item, Product, ProductItem, Target, day_total
 from health_planner.domain.units import (
@@ -302,3 +304,11 @@ def test_diet_day(case: dict[str, Any], tolerance: float) -> None:
         time.fromisoformat(i["cutoff"]),
     )
     assert_matches({"day": day.isoformat()}, case["expected"], tolerance)
+
+
+@pytest.mark.parametrize(("case", "tolerance"), cases("label_check"))
+def test_label_check(case: dict[str, Any], tolerance: float) -> None:
+    given = case["input"]
+    assert_matches(
+        asdict(label_check(given["basis_g"], given["figures"])), case["expected"], tolerance
+    )

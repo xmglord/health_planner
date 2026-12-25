@@ -12,6 +12,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
 import java.io.IOException
@@ -28,6 +29,11 @@ sealed interface WriteResult {
 
     /** The server understood it and said no: retrying the same thing cannot work. */
     data class Refused(val error: ServerError) : WriteResult
+}
+
+sealed interface LabelResult {
+    data class Read(val reading: LabelReading) : LabelResult
+    data class Refused(val code: String) : LabelResult
 }
 
 /** The calls of the phone's API. An [IOException] means "not now"; the outbox tries again later. */
@@ -70,6 +76,26 @@ class ServerApi(private val server: String, private val http: HttpClient, privat
                     ServerError("http_${response.status.value}", response.status.description)
                 },
             )
+        }
+    }
+
+    /** Slow, and it costs: only when the user asks. It writes nothing. */
+    suspend fun readLabel(jpeg: ByteArray): LabelResult {
+        val response = authorized { token ->
+            http.post("$server/api/v1/read_label") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                setBody(ByteArrayContent(jpeg, ContentType.Image.JPEG))
+            }
+        }
+        val text = response.bodyAsText()
+        return try {
+            if (response.status.isSuccess()) {
+                LabelResult.Read(ServerJson.decodeFromString(LabelReading.serializer(), text))
+            } else {
+                LabelResult.Refused(ServerJson.decodeFromString(ServerError.serializer(), text).code)
+            }
+        } catch (e: SerializationException) {
+            throw IOException("the server answered ${response.status.value}", e)
         }
     }
 

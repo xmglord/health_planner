@@ -35,6 +35,7 @@ from health_planner.config import AuthSettings, Settings
 from health_planner.ops import OpsSettings, run_forever
 from health_planner.request_log import RequestLog
 from health_planner.server import build_server
+from health_planner.service import labels
 
 log = logging.getLogger("health_planner.auth")
 
@@ -108,6 +109,7 @@ def build_app(
     http: httpx2.AsyncClient | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ops: OpsSettings | None = None,
+    label_reader: labels.Reader | None = None,
 ) -> Starlette:
     auth = settings.auth
     if auth is None:
@@ -220,7 +222,7 @@ def build_app(
         ]
     )
     if auth.android_cert_sha256:
-        routes.extend(phone_routes(settings, auth, engine, provider, now))
+        routes.extend(phone_routes(settings, auth, engine, provider, now, label_reader))
         routes.extend(public_routes(auth, page))
     app.add_middleware(RequestLog)
     if ops is not None:

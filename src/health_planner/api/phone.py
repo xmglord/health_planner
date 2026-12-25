@@ -30,7 +30,7 @@ from health_planner.db import schema as t
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
 from health_planner.request_log import log_refusal
-from health_planner.service import body, intake, inventory, plan, weight_trend
+from health_planner.service import body, catalog, intake, inventory, labels, plan, weight_trend
 from health_planner.service.catalog import product_out
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
@@ -43,7 +43,13 @@ TREND_WINDOW = 7
 MAX_BODY = 64 * 1024
 MAX_CLOCK_AHEAD = timedelta(minutes=5)
 MAX_OFFLINE = timedelta(days=35)
-STATUS = {"not_found": 404, "idempotency_conflict": 409, "plan_changed": 409}
+STATUS = {
+    "not_found": 404,
+    "idempotency_conflict": 409,
+    "plan_changed": 409,
+    "budget_reached": 409,
+    "reader_unavailable": 503,
+}
 
 
 class Snapshot(BaseModel):
@@ -170,6 +176,27 @@ class Purchase(PhoneWrite):
     quantity: models.QuantityIn
 
 
+class Eaten(BaseModel):
+    """What was eaten of a product as it was added."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+    meal: models.Meal
+    quantity: models.QuantityIn
+    provenance: models.Provenance
+    confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class AddProduct(PhoneWrite):
+    """A product the user checked against its label: saving the form is the confirmation of I6.
+    Something eaten once also says it was bought, so it leaves no stock behind."""
+
+    product: models.ProductFields
+    purchased: models.QuantityIn | None = None
+    eaten: Eaten | None = None
+
+
 class Phone:
     """The handlers, over the same services as the tools."""
 
@@ -279,7 +306,31 @@ class Phone:
                 return None, lambda conn: _written(
                     inventory.record_purchase(conn, r.product_id, r.quantity, None, at)
                 )
+            case AddProduct():
+                eaten_on = r.eaten.day if r.eaten else None
+                return eaten_on, lambda conn: self._add_product(conn, r)
         raise AssertionError(f"no handler for {type(r).__name__}")
+
+    def _add_product(self, conn: sa.Connection, r: AddProduct) -> Written:
+        """One transaction: a product is never left half added."""
+        at = r.occurred_at
+        proposed = catalog.propose_product(conn, r.product, "label", "phone", None, None)
+        product_id = proposed.product.id
+        catalog.confirm_product(conn, product_id, self.diet_day(at), at)
+        warnings = list(proposed.warnings)
+        if r.purchased is not None:
+            warnings += inventory.record_purchase(conn, product_id, r.purchased, None, at).warnings
+        if r.eaten is not None:
+            item = models.ProductItemIn(
+                product_id=product_id,
+                quantity=r.eaten.quantity,
+                provenance=r.eaten.provenance,
+                confidence=r.eaten.confidence,
+            )
+            warnings += intake.log_intake(
+                conn, r.eaten.day, r.eaten.meal, [item], False, self.policy, at
+            ).warnings
+        return Written(warnings=warnings)
 
     def _confirm(self, conn: sa.Connection, r: ConfirmMeal) -> Written:
         """The tool confirms what is pending now; the phone confirms what it showed. When the plan
@@ -386,7 +437,18 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "correct_weigh_in": CorrectWeighIn,
     "update_day": UpdateDay,
     "purchase": Purchase,
+    "add_product": AddProduct,
 }
+
+
+async def limited_body(request: Request, limit: int) -> bytes | None:
+    """None as soon as it is over the limit, without reading the rest."""
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > limit:
+            return None
+    return bytes(raw)
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
@@ -400,8 +462,12 @@ def phone_routes(
     engine: sa.Engine,
     provider: OwnerAuthProvider,
     now: Callable[[], datetime],
+    reader: labels.Reader | None = None,
 ) -> list[Route]:
     phone = Phone(settings, engine, now)
+    label_reader = labels.Labels(
+        engine, reader, settings.label_monthly_usd, settings.time_zone, now
+    )
     allowed_client = android.client_id(auth)
 
     def owner_only(
@@ -439,11 +505,9 @@ def phone_routes(
 
     def writer(kind: str) -> Callable[[Request], Awaitable[Response]]:
         async def write(request: Request) -> Response:
-            raw = b""
-            async for chunk in request.stream():
-                raw += chunk
-                if len(raw) > MAX_BODY:
-                    return error(413, "invalid_argument", "the request is too large")
+            raw = await limited_body(request, MAX_BODY)
+            if raw is None:
+                return error(413, "invalid_argument", "the request is too large")
             try:
                 parsed = WRITES[kind].model_validate_json(raw)
                 result = await run_in_threadpool(phone.write, kind, parsed)
@@ -459,7 +523,20 @@ def phone_routes(
 
         return write
 
+    async def read_label(request: Request) -> Response:
+        """The one call that waits for a model. It writes nothing but what it cost."""
+        image = await limited_body(request, labels.MAX_IMAGE)
+        if image is None:
+            return error(413, "invalid_argument", "the photo is too large")
+        try:
+            reading = await run_in_threadpool(label_reader.read, image)
+        except DomainError as exc:
+            log_refusal("phone_read_label", exc.code)
+            return error(STATUS.get(exc.code, 422), exc.code, exc.message)
+        return Response(reading.model_dump_json(), media_type="application/json")
+
     return [
+        Route(f"{PREFIX}/read_label", owner_only("phone_read_label", read_label), methods=["POST"]),
         Route(f"{PREFIX}/snapshot", owner_only("phone_snapshot", snapshot), methods=["GET"]),
         *(
             Route(f"{PREFIX}/{kind}", owner_only(f"phone_{kind}", writer(kind)), methods=["POST"])
@@ -491,6 +568,7 @@ def schema() -> dict[str, Any]:
     """The contract as JSON Schema, committed so a change to it shows in review (R9.3)."""
     out: dict[str, Any] = {"snapshot": Snapshot.model_json_schema(mode="serialization")}
     out["write_response"] = WriteResponse.model_json_schema(mode="serialization")
+    out["label_reading"] = labels.LabelReading.model_json_schema(mode="serialization")
     out |= {kind: model.model_json_schema() for kind, model in WRITES.items()}
     return out
 

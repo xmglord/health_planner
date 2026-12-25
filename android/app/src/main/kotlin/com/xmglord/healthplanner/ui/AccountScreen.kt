@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.BuildConfig
 import com.xmglord.healthplanner.R
+import com.xmglord.healthplanner.api.AddProduct
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
@@ -116,4 +117,5 @@ private fun Write.shown(): String = when (this) {
     is LogWeighIn -> stringResource(R.string.write_weigh_in, weightKg.shown(1))
     is UpdateDay -> stringResource(R.string.write_update_day, day.short())
     is Purchase -> stringResource(R.string.write_purchase)
+    is AddProduct -> stringResource(R.string.write_add_product, product.name)
 }

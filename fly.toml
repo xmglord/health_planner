@@ -1,6 +1,7 @@
 # Fly.io deployment (ADR 0004). Everything Fly-specific lives here; the app reads only
 # environment variables. Secrets (R2, Google, OWNER_EMAIL, the Healthchecks.io ping URLs
-# HC_PING_DAILY and HC_PING_WEEKLY) are set with `fly secrets`.
+# HC_PING_DAILY and HC_PING_WEEKLY, and ANTHROPIC_API_KEY to read labels) are set with
+# `fly secrets`.
 app = "xmglord-health"
 primary_region = "iad"
 
@@ -18,6 +19,8 @@ primary_region = "iad"
   USUAL_WEIGH_IN_CONDITION = "morning, after the bathroom"
   # Request log kept on the volume, a file a day for 35 days, to measure real use (R5.21).
   REQUEST_LOG_PATH = "/data/logs/requests.jsonl"
+  # What reading labels may cost in a calendar month (ADR 0010).
+  LABEL_MONTHLY_USD = "5"
 
 [[mounts]]
   source = "hp_data"

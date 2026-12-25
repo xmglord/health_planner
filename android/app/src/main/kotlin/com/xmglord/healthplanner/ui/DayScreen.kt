@@ -143,9 +143,16 @@ fun DayScreen(
                 close,
                 onReady = { lines: List<ConfirmLine> -> actions.prepareMeal(date, now.meal, lines) }.takeIf { date == today },
             ) { actions.confirmMeal(date, now.meal, it) }
-            is Open.Add -> AddFoodSheet(now.meal, snapshot.products, snapshot.past(), close) { meal, item ->
-                actions.logFood(date, meal, item)
-            }
+            is Open.Add -> AddFoodSheet(
+                now.meal,
+                snapshot.products,
+                snapshot.past(),
+                close,
+                onLabel = {
+                    close()
+                    actions.startLabel(date, it)
+                },
+            ) { meal, item -> actions.logFood(date, meal, item) }
             is Open.Edit -> EditEntrySheet(now.entry, snapshot.products, close, actions) { replacement ->
                 actions.correctEntry(date, now.entry.id, replacement)
             }

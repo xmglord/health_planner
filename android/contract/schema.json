@@ -1,4 +1,414 @@
 {
+ "add_product": {
+  "$defs": {
+   "Eaten": {
+    "additionalProperties": false,
+    "description": "What was eaten of a product as it was added.",
+    "properties": {
+     "confidence": {
+      "anyOf": [
+       {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Confidence"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "meal": {
+      "enum": [
+       "breakfast",
+       "lunch",
+       "dinner",
+       "snack"
+      ],
+      "title": "Meal",
+      "type": "string"
+     },
+     "provenance": {
+      "enum": [
+       "weighed",
+       "label_portion",
+       "estimated_photo",
+       "estimated_description"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "day",
+     "meal",
+     "quantity",
+     "provenance"
+    ],
+    "title": "Eaten",
+    "type": "object"
+   },
+   "ProductFields": {
+    "description": "The product columns of architecture \u00a73. Nutrients are per basis, null where unknown.",
+    "properties": {
+     "added_sugars_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Added Sugars G"
+     },
+     "basis_quantity": {
+      "description": "The basis the label prints its values on, as printed (100, or a portion such as 14). Never rescale a label: the server stores a g or ml basis per 100",
+      "exclusiveMinimum": 0,
+      "title": "Basis Quantity",
+      "type": "number"
+     },
+     "basis_state": {
+      "default": "as_sold",
+      "enum": [
+       "as_sold",
+       "thawed",
+       "prepared"
+      ],
+      "title": "Basis State",
+      "type": "string"
+     },
+     "basis_unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece"
+      ],
+      "title": "Basis Unit",
+      "type": "string"
+     },
+     "brand": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Brand"
+     },
+     "carbs_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Carbs G"
+     },
+     "category": {
+      "enum": [
+       "staple",
+       "occasional",
+       "one_off",
+       "candidate"
+      ],
+      "title": "Category",
+      "type": "string"
+     },
+     "density_g_per_ml": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Density G Per Ml"
+     },
+     "fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fat G"
+     },
+     "fiber_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fiber G"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Kcal"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "package_quantity": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Package Quantity"
+     },
+     "piece_weight_g": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Piece Weight G"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Protein G"
+     },
+     "saturated_fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Saturated Fat G"
+     },
+     "sodium_mg": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sodium Mg"
+     },
+     "sugars_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Sugars G"
+     },
+     "trans_fat_g": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Trans Fat G"
+     },
+     "unit": {
+      "description": "The unit its stock is counted in",
+      "enum": [
+       "g",
+       "ml",
+       "piece"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "yield_ratio": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Yield Ratio"
+     }
+    },
+    "required": [
+     "name",
+     "category",
+     "unit",
+     "basis_quantity",
+     "basis_unit"
+    ],
+    "title": "ProductFields",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A product the user checked against its label: saving the form is the confirmation of I6.\nSomething eaten once also says it was bought, so it leaves no stock behind.",
+  "properties": {
+   "eaten": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Eaten"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "product": {
+    "$ref": "#/$defs/ProductFields"
+   },
+   "purchased": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/QuantityIn"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "product"
+  ],
+  "title": "AddProduct",
+  "type": "object"
+ },
  "adjust_plan": {
   "$defs": {
    "AdjustLine": {
@@ -636,6 +1046,205 @@
    "weigh_in_id"
   ],
   "title": "CorrectWeighIn",
+  "type": "object"
+ },
+ "label_reading": {
+  "description": "What fills the phone's form. Null was not read, and the user types it.",
+  "properties": {
+   "added_sugars_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Added Sugars G"
+   },
+   "basis_quantity": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "As printed: 100, or a portion such as 30",
+    "title": "Basis Quantity"
+   },
+   "basis_unit": {
+    "enum": [
+     "g",
+     "ml"
+    ],
+    "title": "Basis Unit",
+    "type": "string"
+   },
+   "brand": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Brand"
+   },
+   "carbs_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Carbs G"
+   },
+   "fat_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Fat G"
+   },
+   "fiber_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Fiber G"
+   },
+   "kcal": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Kcal"
+   },
+   "name": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Name"
+   },
+   "package_quantity": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Package Quantity"
+   },
+   "piece_weight_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Piece Weight G"
+   },
+   "protein_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Protein G"
+   },
+   "saturated_fat_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Saturated Fat G"
+   },
+   "sodium_mg": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Sodium Mg"
+   },
+   "sugars_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Sugars G"
+   },
+   "trans_fat_g": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Trans Fat G"
+   }
+  },
+  "required": [
+   "name",
+   "brand",
+   "basis_quantity",
+   "basis_unit",
+   "kcal",
+   "protein_g",
+   "fat_g",
+   "carbs_g",
+   "saturated_fat_g",
+   "trans_fat_g",
+   "sugars_g",
+   "added_sugars_g",
+   "fiber_g",
+   "sodium_mg",
+   "package_quantity",
+   "piece_weight_g"
+  ],
+  "title": "LabelReading",
   "type": "object"
  },
  "log_intake": {

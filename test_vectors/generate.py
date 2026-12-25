@@ -1178,6 +1178,47 @@ def body_progress() -> dict:
     )
 
 
+# --- label_check.json ----------------------------------------------------------------------------
+
+
+def label_check() -> dict:
+    def one(cid, description, basis, figures, want, derivation):
+        figures = dict(zip(ref.MAX_PER_100, figures, strict=True))
+        out = ref.label_check(basis, figures)
+        over, energy, mismatch = want
+        assert (out["over"], out["mismatch"]) == (over, mismatch), (cid, out)
+        same = (
+            out["energy_from_macros"] is energy
+            if energy is None
+            else close(out["energy_from_macros"], energy)
+        )
+        assert same, (cid, out)
+        return case(cid, description, {"basis_g": basis, "figures": figures}, out, derivation)
+
+    cases = [
+        one("agrees", "A portion whose macros explain its energy", 30, (99, 1.5, 0, 23.4),
+            ([], 99.6, False), "4 x 1.5 + 9 x 0 + 4 x 23.4 = 99.6; 330 kcal per 100 g"),
+        one("another_column", "Energy of the package and macros of the portion", 30,
+            (260, 1.5, 0, 23.4), ([], 99.6, True), "260 against 99.6; 866.7 kcal per 100 g is still possible"),
+        one("wrong_basis", "Figures per 100 g typed on a portion", 30, (400, 5, 20, 50),
+            (["kcal", "carbs_g"], 400, False), "1,333 kcal and 166.7 g of carbohydrates per 100 g"),
+        one("at_the_limit", "Pure fat reaches the limits and does not pass them", 100,
+            (900, 0, 100, 0), ([], 900, False), "9 x 100 = 900"),
+        one("just_inside", "15% exactly is not a mismatch", 100, (100, 0, 0, 21.25),
+            ([], 85, False), "4 x 21.25 = 85; 15 away, and 15% of 100 is 15"),
+        one("unknown", "An unknown figure: the rest is judged, the energy is not compared", 10,
+            (40, None, 12, 1), (["fat_g"], None, False), "12 g of fat in 10 g"),
+        one("water", "Nothing in it", 240, (0, 0, 0, 0), ([], 0, False), "0 against 0"),
+    ]  # fmt: skip
+    return suite(
+        "label_check",
+        "What a label's figures cannot be: more than a food can hold, or an energy its macros do "
+        "not explain.",
+        ["R9.27"],
+        cases,
+    )
+
+
 # --- plan_cut.json --------------------------------------------------------------------------------
 
 
@@ -1607,6 +1648,7 @@ SUITES = {
     "solver": solver,
     "plan_cut": plan_cut,
     "body_progress": body_progress,
+    "label_check": label_check,
     "stock": stock,
     "diet_day": diet_day,
     "period_summary": period_summary,

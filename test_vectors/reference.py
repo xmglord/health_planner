@@ -857,6 +857,31 @@ def body_change(start: dict, end: dict) -> dict:
     }
 
 
+MAX_PER_100 = {"kcal": 900.0, "protein_g": 100.0, "fat_g": 100.0, "carbs_g": 100.0}
+ENERGY_TOLERANCE = 0.15
+
+
+def label_check(basis_g: float, figures: dict[str, float | None]) -> dict:
+    """What a typed or transcribed label cannot be (R9.27). basis_g is the mass its figures are on.
+    over names the figures no food reaches per 100 g; energy_from_macros is 4, 4 and 9 kcal per
+    gram, and mismatch says it is over 15% away from the energy printed. An unknown figure is
+    never judged, and without all four there is no energy to compare."""
+    over = [
+        n
+        for n, limit in MAX_PER_100.items()
+        if figures[n] is not None and 100 * figures[n] / basis_g > limit
+    ]
+    kcal, p, f, c = (figures[n] for n in MAX_PER_100)
+    if None in (kcal, p, f, c):
+        return {"over": over, "energy_from_macros": None, "mismatch": False}
+    energy = 4 * p + 9 * f + 4 * c
+    return {
+        "over": over,
+        "energy_from_macros": energy,
+        "mismatch": abs(kcal - energy) > ENERGY_TOLERANCE * max(kcal, energy),
+    }
+
+
 def weekly_pace(averages: list[float | None]) -> list[dict]:
     """The change per week in the last blocks of four weeks, the oldest first (R9.23). averages are
     the moving averages of consecutive days; blocks count back from the last day and share their
