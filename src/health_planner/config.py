@@ -58,6 +58,8 @@ class Settings:
     anthropic_api_key: str | None = field(default=None, repr=False)
     label_model: str = "claude-haiku-5-5"
     label_monthly_usd: float = 5.0
+    # Off until the program is loaded and reviewed, so the diet's chat sees only its own tools.
+    training_tools: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -73,4 +75,5 @@ class Settings:
             anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
             label_model=os.environ.get("LABEL_MODEL", "claude-haiku-5-5"),
             label_monthly_usd=float(os.environ.get("LABEL_MONTHLY_USD", "5")),
+            training_tools=os.environ.get("TRAINING_TOOLS", "off") == "on",
         )

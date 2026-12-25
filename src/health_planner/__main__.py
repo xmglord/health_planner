@@ -9,6 +9,9 @@ python -m health_planner targets protein --from YYYY-MM-DD --per-kg X --reason T
 python -m health_planner targets restore --from YYYY-MM-DD --like YYYY-MM-DD --reason TEXT [--apply]
     # a manual target set from a future day: protein per kg of trend weight under R5.23, or the
     # values in force on an earlier day; prints the change, and writes it only with --apply
+python -m health_planner program FILE [--from YYYY-MM-DD] [--apply]
+    # load the training program (§8.6); FILE is JSON, or - for the standard input; prints what
+    # changes, and writes it only with --apply
 python -m health_planner request-stats [--since YYYY-MM-DD]
     # per tool: calls, p95 and maximum time, refusals by code, from the kept request log (§7.4)
 """
@@ -101,6 +104,50 @@ def targets_command(args: list[str], now: datetime | None = None) -> int:
     return 0
 
 
+def program_command(args: list[str], now: datetime | None = None) -> int:
+    import argparse
+    from datetime import UTC, date
+    from zoneinfo import ZoneInfo
+
+    from pydantic import ValidationError
+
+    from health_planner.domain.errors import DomainError
+    from health_planner.service.program import ProgramIn, load_program
+
+    parser = argparse.ArgumentParser(prog="python -m health_planner program")
+    parser.add_argument("file")
+    parser.add_argument("--from", dest="day", type=date.fromisoformat, help="default: today")
+    parser.add_argument("--apply", action="store_true", help="write to DATABASE_URL")
+    a = parser.parse_args(args)
+    now = now or datetime.now(UTC)
+    day = (
+        a.day or now.astimezone(ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City"))).date()
+    )
+    try:
+        text = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
+        program = ProgramIn.model_validate_json(text)
+    except ValidationError as e:
+        for x in e.errors(include_url=False, include_input=False):
+            print(f"refused: {'.'.join(str(k) for k in x['loc'])}: {x['msg']}")
+        return 1
+    engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:////data/health_planner.db"))
+    if not at_head(engine):
+        return 1
+    with engine.connect() as conn, conn.begin() as transaction:
+        try:
+            changes = load_program(conn, program, day, now)
+        except DomainError as e:
+            transaction.rollback()
+            print(f"refused, nothing written: {e}")
+            return 1
+        if not a.apply:
+            transaction.rollback()
+    for change in changes:
+        print(change)
+    print(f"{len(changes)} changes, {'written' if a.apply else 'not written: add --apply'}")
+    return 0
+
+
 def import_command(args: list[str]) -> int:
     import argparse
     from datetime import UTC, date, datetime, time
@@ -172,6 +219,8 @@ def main(argv: list[str]) -> int:
         return request_stats_command(argv[2:])
     if argv[1:2] == ["import"]:
         return import_command(argv[2:])
+    if argv[1:2] == ["program"]:
+        return program_command(argv[2:])
     if argv[1:2] == ["targets"]:
         return targets_command(argv[2:])
     # httpx2 logs every outgoing URL at INFO; the server needs none of them (R5.17).

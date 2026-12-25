@@ -491,6 +491,26 @@ compact format the chat asks for after the session, reviewed 2026-12-16), `origi
 for T5 and T6, the backup of T7, and lets a mapping bug be fixed by re-deriving without calling
 Garmin again.
 
+**Amendments of the first slice** (2026-12-25, migration 0013; the schema in code is the
+reference):
+
+- **`track`** (new): `name`, `rule`, `exercise_id` (where it starts), `start_load`. It is what
+  progresses. Two exercises of one ladder advance independently, and one exercise in two session
+  types shares its history, so history hangs from neither the exercise nor the template:
+  template items, prescriptions, holds and logged sets point at a track. `rule` moved here from
+  `progression_params`.
+- A load is stored as JSON, the parts used by implement (`{implement: [part]}`), not as component
+  rows: it is what the rules read and write. A part some past session used cannot be taken away.
+- `implement_load.base` marks the part an implement is never used without (a vest's shell).
+- **`training_proposal`** (new) keeps what was proposed; `planned_session.request` keeps what the
+  user asked for, so an older plan can be computed again (R8.20a).
+- `logged_set.kind` says how the rules read a set (`regular`, `hold`, `override`, `deload`).
+- The segments of a drop set are template items of one position, each with its own track.
+- Not created until something needs them: `restriction`, `run_prescription`, `hr_zones` and
+  `garmin_snapshot`, and the columns that only the watch or a run fills.
+- The program is loaded whole from a private JSON file by `python -m health_planner program`,
+  which prints the changes and writes them only with `--apply`.
+
 ### 7.5 What the rules compute
 
 The pure functions, each with shared test vectors (ADR 0002):

@@ -1,4 +1,4 @@
-"""Tables of increment 1 (architecture section 3, with the Phase 3 amendments).
+"""Tables of increments 1 and 2 (architecture sections 3 and 7.4, as amended).
 
 Written in portable SQLAlchemy Core (ADR 0003). Rows are never edited in place: a correction
 writes a new row and points the old one at it through `superseded_by` (I8). Totals and stock are
@@ -308,6 +308,299 @@ model_call = sa.Table(
     sa.Column("input_tokens", sa.Integer, nullable=False),
     sa.Column("output_tokens", sa.Integer, nullable=False),
     sa.Column("cost_usd", sa.Float, nullable=False),
+)
+
+# Training (architecture §7.4) ---------------------------------------------------------------------
+#
+# The program (ladders to template items) is loaded from a file by an operator command
+# (service/program.py) and changes rarely. A load is stored as the parts used, by name
+# ({implement: [part]}), never as kilograms, which are computed (I1).
+
+SET_TYPES = "('working', 'drop', 'max_test', 'warmup', 'skill')"
+SIDES = "side IS NULL OR side IN ('left', 'right')"
+EXPOSURE_KINDS = "kind IN ('regular', 'hold', 'override', 'deload')"
+
+ladder = sa.Table(
+    "ladder",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("name", sa.Text, nullable=False, unique=True),
+)
+
+exercise = sa.Table(
+    "exercise",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("name", sa.Text, nullable=False, unique=True),
+    sa.Column("ladder_id", sa.Integer, sa.ForeignKey("ladder.id")),
+    sa.Column("rung", sa.Integer),  # easiest first
+    sa.Column("measure", sa.Text, nullable=False),
+    sa.Column("laterality", sa.Text, nullable=False),
+    sa.Column("bodyweight", sa.Boolean, nullable=False),
+    sa.Column("big_jump", sa.Boolean, nullable=False),
+    sa.Column("regions", sa.JSON, nullable=False),
+    sa.Column("garmin_category", sa.Text),
+    sa.Column("garmin_name", sa.Text),  # null: the generic category, with the name in the note
+    sa.Column("garmin_weighted_name", sa.Text),
+    sa.Column("garmin_aliases", sa.JSON, nullable=False),
+    sa.Column("setup_note", sa.Text),
+    sa.Column("setup_offset_s", sa.Integer, nullable=False),
+    sa.Column("retired_at", sa.DateTime(timezone=True)),
+    sa.CheckConstraint("measure IN ('reps', 'seconds')", name="measure"),
+    sa.CheckConstraint(
+        "laterality IN ('bilateral', 'unilateral', 'alternating')", name="laterality"
+    ),
+    sa.CheckConstraint("(ladder_id IS NULL) = (rung IS NULL)", name="rung"),
+)
+
+implement = sa.Table(
+    "implement",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("name", sa.Text, nullable=False, unique=True),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("unit", sa.Text),
+    sa.CheckConstraint(
+        "kind IN ('fixed_set', 'configurable', 'ordinal', 'equipment')", name="kind"
+    ),
+    sa.CheckConstraint(
+        "kind NOT IN ('fixed_set', 'configurable') OR unit IN ('kg', 'lb')", name="unit"
+    ),
+)
+
+implement_load = sa.Table(
+    "implement_load",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("implement_id", sa.Integer, sa.ForeignKey("implement.id"), nullable=False),
+    sa.Column("label", sa.Text, nullable=False),
+    sa.Column("load", sa.Float),  # in the implement's unit; null for an ordinal one
+    sa.Column("level", sa.Integer, nullable=False),
+    sa.Column("base", sa.Boolean, nullable=False),  # never used without it: a vest's shell
+    sa.Column("measured", sa.Boolean, nullable=False),
+    sa.Column("retired_at", sa.DateTime(timezone=True)),
+    sa.UniqueConstraint("implement_id", "label"),
+    sa.CheckConstraint("load IS NULL OR load > 0", name="load"),
+)
+
+exercise_slot = sa.Table(
+    "exercise_slot",
+    metadata,
+    _id(),
+    sa.Column("exercise_id", sa.Integer, sa.ForeignKey("exercise.id"), nullable=False, index=True),
+    sa.Column("implement_id", sa.Integer, sa.ForeignKey("implement.id"), nullable=False),
+    sa.Column("count", sa.Integer, nullable=False),
+    sa.CheckConstraint("count > 0", name="count"),
+)
+
+exercise_equipment = sa.Table(
+    "exercise_equipment",
+    metadata,
+    _id(),
+    sa.Column("exercise_id", sa.Integer, sa.ForeignKey("exercise.id"), nullable=False, index=True),
+    sa.Column("implement_id", sa.Integer, sa.ForeignKey("implement.id"), nullable=False),
+)
+
+# The parameters of ADR 0007 for one exercise, effective-dated like target sets.
+progression_params = sa.Table(
+    "progression_params",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("exercise_id", sa.Integer, sa.ForeignKey("exercise.id"), nullable=False, index=True),
+    sa.Column("effective_from", sa.Date, nullable=False),
+    sa.Column("r_min", sa.Integer, nullable=False),
+    sa.Column("r_max", sa.Integer, nullable=False),
+    sa.Column("p", sa.Float, nullable=False),
+    sa.Column("sessions_to_advance", sa.Integer, nullable=False),
+    sa.Column("revert_margin", sa.Integer, nullable=False),
+    sa.Column("jump_margin", sa.Integer, nullable=False),
+    sa.Column("stall_exposures", sa.Integer, nullable=False),
+    sa.Column("working_sets", sa.Integer, nullable=False),
+    sa.Column("max_sets", sa.Integer, nullable=False),
+    sa.CheckConstraint("r_min > 0 AND r_max >= r_min", name="range"),
+    sa.CheckConstraint("p >= 0.02 AND p <= 0.10", name="p"),
+)
+
+# What progresses: two exercises of one ladder advance independently, and one exercise in two
+# session types shares its history, so the history hangs from the track, not from either.
+track = sa.Table(
+    "track",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("name", sa.Text, nullable=False, unique=True),
+    sa.Column("rule", sa.Text, nullable=False),
+    sa.Column("exercise_id", sa.Integer, sa.ForeignKey("exercise.id"), nullable=False),
+    sa.Column("start_load", sa.JSON, nullable=False),
+    sa.CheckConstraint("rule IN ('double_progression', 'ladder', 'none')", name="rule"),
+)
+
+progression_hold = sa.Table(
+    "progression_hold",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("track_id", sa.Integer, sa.ForeignKey("track.id"), nullable=False, index=True),
+    sa.Column("from_day", sa.Date, nullable=False),
+    sa.Column("reason", sa.Text, nullable=False),
+    sa.Column("released_on", sa.Date),
+)
+
+session_type = sa.Table(
+    "session_type",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("name", sa.Text, nullable=False, unique=True),
+    sa.Column("weekdays", sa.JSON, nullable=False),  # 0 is Monday; suggests, never forces
+    sa.Column("note", sa.Text),
+    sa.Column("retired_at", sa.DateTime(timezone=True)),
+)
+
+session_template_item = sa.Table(
+    "session_template_item",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column(
+        "session_type_id", sa.Integer, sa.ForeignKey("session_type.id"), nullable=False, index=True
+    ),
+    sa.Column("position", sa.Integer, nullable=False),
+    sa.Column("track_id", sa.Integer, sa.ForeignKey("track.id"), nullable=False),
+    sa.Column("set_type", sa.Text, nullable=False),
+    sa.Column("segment", sa.Integer),  # items of one position are the segments of a drop set
+    sa.Column("station", sa.Text),
+    sa.Column("transition_note", sa.Text),
+    sa.Column("note", sa.Text),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),
+    sa.CheckConstraint(f"set_type IN {SET_TYPES}", name="set_type"),
+    sa.CheckConstraint("(set_type = 'drop') = (segment IS NOT NULL)", name="segment"),
+)
+
+# What propose_session computed, kept until save_session accepts it (R8.19).
+training_proposal = sa.Table(
+    "training_proposal",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("proposed_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("day", sa.Date, nullable=False),
+    sa.Column("request", sa.JSON, nullable=False),
+    sa.Column("lines", sa.JSON, nullable=False),
+)
+
+planned_session = sa.Table(
+    "planned_session",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("session_type_id", sa.Integer, sa.ForeignKey("session_type.id"), nullable=False),
+    sa.Column("status", sa.Text, nullable=False),
+    # What the user asked for, to compute it again when something it read changes (R8.20a).
+    sa.Column("request", sa.JSON, nullable=False),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),
+    sa.CheckConstraint("status IN ('saved', 'done')", name="status"),
+)
+
+prescription = sa.Table(
+    "prescription",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column(
+        "planned_session_id",
+        sa.Integer,
+        sa.ForeignKey("planned_session.id"),
+        nullable=False,
+        index=True,
+    ),
+    sa.Column("position", sa.Integer, nullable=False),
+    sa.Column("track_id", sa.Integer, sa.ForeignKey("track.id"), nullable=False),
+    sa.Column("exercise_id", sa.Integer, sa.ForeignKey("exercise.id"), nullable=False),
+    sa.Column("params_id", sa.Integer, sa.ForeignKey("progression_params.id"), nullable=False),
+    sa.Column("set_type", sa.Text, nullable=False),
+    sa.Column("segment", sa.Integer),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("rule_outcome", sa.Text, nullable=False),
+    sa.Column("rule_inputs", sa.JSON, nullable=False),  # the sessions and flags it came from (T2)
+    sa.Column("override_reason", sa.Text),
+    sa.Column("station", sa.Text),
+    sa.Column("transition_note", sa.Text),
+    sa.Column("note", sa.Text),
+    sa.CheckConstraint(f"set_type IN {SET_TYPES}", name="set_type"),
+    sa.CheckConstraint(EXPOSURE_KINDS, name="kind"),
+    sa.CheckConstraint("kind <> 'override' OR override_reason IS NOT NULL", name="override"),
+)
+
+prescribed_set = sa.Table(
+    "prescribed_set",
+    metadata,
+    _id(),
+    sa.Column(
+        "prescription_id", sa.Integer, sa.ForeignKey("prescription.id"), nullable=False, index=True
+    ),
+    sa.Column("round", sa.Integer, nullable=False),
+    sa.Column("side", sa.Text),
+    sa.Column("target", sa.Float, nullable=False),  # repetitions or seconds
+    sa.Column("load", sa.JSON, nullable=False),
+    sa.CheckConstraint(SIDES, name="side"),
+    sa.CheckConstraint("target > 0", name="target"),
+)
+
+training_session = sa.Table(
+    "training_session",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("source", sa.Text, nullable=False),
+    sa.Column("planned_session_id", sa.Integer, sa.ForeignKey("planned_session.id"), unique=True),
+    sa.Column("logged_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("note", sa.Text),
+    sa.CheckConstraint("kind IN ('strength')", name="kind"),
+    sa.CheckConstraint("source IN ('manual')", name="source"),
+)
+
+logged_set = sa.Table(
+    "logged_set",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column(
+        "training_session_id",
+        sa.Integer,
+        sa.ForeignKey("training_session.id"),
+        nullable=False,
+        index=True,
+    ),
+    sa.Column("position", sa.Integer, nullable=False),  # of the exercise in the session
+    sa.Column("track_id", sa.Integer, sa.ForeignKey("track.id"), nullable=False, index=True),
+    sa.Column("exercise_id", sa.Integer, sa.ForeignKey("exercise.id"), nullable=False),
+    sa.Column("prescribed_set_id", sa.Integer, sa.ForeignKey("prescribed_set.id")),
+    sa.Column("set_type", sa.Text, nullable=False),
+    sa.Column("kind", sa.Text, nullable=False),  # how the rules read it (§8.10)
+    sa.Column("round", sa.Integer, nullable=False),
+    sa.Column("side", sa.Text),
+    sa.Column("reps", sa.Float),
+    sa.Column("seconds", sa.Float),
+    sa.Column("load", sa.JSON, nullable=False),
+    sa.Column("rir", sa.Float),
+    sa.Column("origin", sa.Text, nullable=False),
+    sa.Column("note", sa.Text),
+    _superseded_by("logged_set"),
+    sa.CheckConstraint(f"set_type IN {SET_TYPES}", name="set_type"),
+    sa.CheckConstraint(EXPOSURE_KINDS, name="kind"),
+    sa.CheckConstraint(SIDES, name="side"),
+    sa.CheckConstraint("(reps IS NULL) <> (seconds IS NULL)", name="measure"),
+    sa.CheckConstraint("rir IS NULL OR (rir >= 0 AND rir <= 10)", name="rir"),
+    sa.CheckConstraint("origin IN ('manual')", name="origin"),
 )
 
 # Authorization (ADR 0005). Only a hash of each token is stored, so a copy of the database or

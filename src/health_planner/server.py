@@ -1,32 +1,26 @@
 """The MCP server: tools over the domain. Authorization is added in front of it (ADR 0005)."""
 
-import functools
-import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated, Any, Literal, cast
+from typing import Annotated, Literal, cast
 
 import sqlalchemy as sa
 from mcp.server.mcpserver import MCPServer
-from mcp_types import CallToolResult, TextContent, ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from health_planner import server_training
 from health_planner.api import models
 from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
-from health_planner.request_log import log_refusal
 from health_planner.service import body, catalog, intake, inventory, plan, weight_trend
 from health_planner.service.day_view import day_view
 from health_planner.service.writes import idempotent
+from health_planner.tooling import KEY_DESCRIPTION, READ, WRITE, payload, refusal, refusals
 
 DAY_DESCRIPTION = (
     "Diet day YYYY-MM-DD. Omit for the current one, which before the cutoff is still yesterday."
-)
-KEY_DESCRIPTION = (
-    "Idempotency key, 8-64 characters, new for every distinct write. Repeat it only to retry the "
-    "same call: the stored result comes back and nothing is written twice."
 )
 INSTRUCTIONS = (
     "Diet backend. Every figure (totals, remaining, stock) comes from these tools; never add "
@@ -41,38 +35,6 @@ INSTRUCTIONS = (
     "accepts one you showed for meals or days still ahead; reporting food, asking a question or "
     "changing what they eat now is not acceptance."
 )
-READ = ToolAnnotations(read_only_hint=True)
-WRITE = ToolAnnotations(idempotent_hint=True, destructive_hint=False)
-
-
-def refusal(error: DomainError, tool: str) -> CallToolResult:
-    """An error writes nothing; the model reads the code and the message (requirements §2.1).
-    The log gets the code only: the message can quote the arguments (R5.18)."""
-    log_refusal(tool, error.code)
-    body = {"code": error.code, "message": error.message, "details": {}}
-    return CallToolResult(
-        content=[TextContent(type="text", text=json.dumps(body))],
-        structured_content=body,
-        is_error=True,
-    )
-
-
-def refusals[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
-    @functools.wraps(fn)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        try:
-            return fn(*args, **kwargs)
-        except DomainError as error:
-            return cast(R, refusal(error, fn.__name__))
-
-    return wrapper
-
-
-def payload(**arguments: Any) -> dict[str, Any]:
-    return {
-        k: v.model_dump(mode="json") if isinstance(v, BaseModel) else v
-        for k, v in arguments.items()
-    }
 
 
 def build_server(
@@ -81,7 +43,8 @@ def build_server(
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     **kwargs: object,
 ) -> MCPServer:
-    server = MCPServer(name="health-planner", instructions=INSTRUCTIONS, **kwargs)  # type: ignore[arg-type]
+    instructions = INSTRUCTIONS + (server_training.INSTRUCTIONS if settings.training_tools else "")
+    server = MCPServer(name="health-planner", instructions=instructions, **kwargs)  # type: ignore[arg-type]
     policy = intake.Policy(confidence_threshold=settings.confidence_threshold)
 
     def current_day() -> date:
@@ -538,4 +501,6 @@ def build_server(
             ),
         )
 
+    if settings.training_tools:
+        server_training.register(server, engine, current_day, now)
     return server

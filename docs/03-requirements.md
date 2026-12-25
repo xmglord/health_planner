@@ -1278,11 +1278,11 @@ are part of the definition, exercised by the real code.
 
 ---
 
-## 8. Increment 2: training over MCP (draft)
+## 8. Increment 2: training over MCP
 
-**Status:** draft of 2026-12-24; its five open points were decided that day (8.9) and its
-scenarios (8.1) reviewed. The loads and the progression (8.2, 8.3) were approved by the user on
-2026-12-25; the rest (8.4–8.8) is to be reviewed. Strength only; runs are to be written, spike 6
+**Status:** approved by the user on 2026-12-25, in two parts: loads and progression (8.2, 8.3),
+then the watch, its reading, the tools, the import and the definition of done (8.4–8.8). Its five
+open points had been decided on 2026-12-24 (8.9). Strength only; runs are to be written, spike 6
 having passed on 2026-12-24 (phase plan, task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and
 architecture §7. Section 3's rules for vectors and implementations (R3.1–R3.4) apply unchanged.
 
@@ -1404,6 +1404,19 @@ and restrictions, exercises flagged `exhausted`).
   placed by guess.
 - **R8.21** New codes: the error `mapping_required` (a write that needs `confirm_mapping` first)
   and the warnings `garmin_unavailable` and `region_restricted`.
+
+**First slice (2026-12-25):** `get_training_day`, `propose_session`, `save_session`,
+`log_session` and `annotate_sets`, without the watch. Where the slice settled a detail:
+
+- **R8.21a** `propose_session` keeps its proposal for 30 days and nothing else. `save_session`
+  computes it again and refuses with `plan_changed` when the result differs (R8.19).
+- **R8.21b** `propose_session` takes `sore`, the regions that hurt that day, next to
+  `unavailable`. A restriction that lasts several days waits until it is missed.
+- **R8.21c** `log_session` takes the sets, or `as_prescribed` for an exercise done exactly as
+  planned; `others_as_prescribed` says so of the rest. A planned exercise left out was not done. An
+  exercise already logged that day is refused.
+- **R8.21d** The training tools are off (`TRAINING_TOOLS`) until the program is loaded and
+  reviewed, so the diet's chat keeps its own tools only.
 
 ### 8.7 Import
 
