@@ -47,7 +47,9 @@ installing with a new one; the data is on the server.
          -keystore /keys/health_planner.keystore -alias health_planner \
          -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Health Planner"
 
-2. Build. The password is typed, not written in the command:
+2. Raise `versionCode` and `versionName` in `app/build.gradle.kts`: the name is what the account
+   screen shows, and the only way to tell on the phone which build it runs. Then build. The
+   password is typed, not written in the command:
 
        read -rs HP_KEYSTORE_PASSWORD && export HP_KEYSTORE_PASSWORD
        docker compose run --rm -v "$HOME/keys:/keys:ro" -e HP_KEYSTORE=/keys/health_planner.keystore \
