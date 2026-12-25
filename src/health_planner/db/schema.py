@@ -252,6 +252,7 @@ body_measurement = sa.Table(
     sa.Column("visceral_fat", sa.Float),
     sa.Column("condition", sa.Text),
     sa.Column("counts_for_day", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),  # corrected or taken back (0011)
     sa.CheckConstraint("weight_kg >= 30 AND weight_kg <= 300", name="weight"),
     sa.CheckConstraint("fat_pct IS NULL OR (fat_pct >= 2 AND fat_pct <= 70)", name="fat_pct"),
 )

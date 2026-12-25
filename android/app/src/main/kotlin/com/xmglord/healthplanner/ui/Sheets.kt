@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.Amount
+import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.CoreNutrients
@@ -46,6 +47,7 @@ import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.data.nutrientsOf
 import com.xmglord.healthplanner.domain.PIECE_RATIO
 
@@ -168,17 +170,12 @@ fun ColumnScope.WeighMealForm(
         Button({ onEaten(lines.filterNotNull()) }, big) { Text(stringResource(R.string.drop_meal)) }
         return
     }
+    val eat = { onEaten(planned.zip(lines.filterNotNull()).map { (item, line) -> line.asEaten(item) }) }
+    Button(eat, big, enabled = complete) { Text(stringResource(R.string.weighed_and_eaten)) }
     if (onReady != null) {
-        Button({ onReady(lines.filterNotNull()) }, big, enabled = complete) {
+        OutlinedButton({ onReady(lines.filterNotNull()) }, big, enabled = complete) {
             Text(stringResource(R.string.leave_ready))
         }
-    }
-    val eat = { onEaten(planned.zip(lines.filterNotNull()).map { (item, line) -> line.asEaten(item) }) }
-    val label = @Composable { Text(stringResource(R.string.weighed_and_eaten)) }
-    if (onReady != null) {
-        OutlinedButton(eat, big, enabled = complete) { label() }
-    } else {
-        Button(eat, big, enabled = complete) { label() }
     }
 }
 
@@ -329,7 +326,8 @@ private fun ColumnScope.AmountForm(product: Product, entry: Entry?, footer: Draf
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (u in units) FilterChip(u == unit, { unit = u }, { Text(stringResource(unitLabel(u))) })
     }
-    if (unit !in FIXED_PORTIONS) {
+    // A weighed entry is corrected with another weight, so there is nothing to choose.
+    if (unit !in FIXED_PORTIONS && (entry == null || entry.estimated)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(weighed, { weighed = true }, { Text(stringResource(R.string.weighed)) })
             FilterChip(!weighed, { weighed = false }, { Text(stringResource(R.string.estimated)) })
@@ -497,6 +495,23 @@ fun WeighInSheet(onClose: () -> Unit, onSave: (BodyFigures) -> Unit) =
         }
     }
 
+/** What was typed wrong is typed again; [onSave] without figures takes the weigh-in back. */
+@Composable
+fun CorrectWeighInSheet(old: WeighIn, onClose: () -> Unit, onSave: (BodyFigures?) -> Unit) =
+    Sheet(stringResource(R.string.correct_weigh_in), onClose) {
+        WeighInForm(old) {
+            onClose()
+            onSave(it)
+        }
+        OutlinedButton(
+            {
+                onClose()
+                onSave(null)
+            },
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) { Text(stringResource(R.string.remove)) }
+    }
+
 /** The weight alone, on the first screen; [onMore] opens the form with the other figures. */
 @Composable
 fun ColumnScope.QuickWeighIn(onMore: () -> Unit, onSave: (BodyFigures) -> Unit) {
@@ -514,8 +529,16 @@ fun ColumnScope.QuickWeighIn(onMore: () -> Unit, onSave: (BodyFigures) -> Unit) 
 }
 
 @Composable
-fun ColumnScope.WeighInForm(onSave: (BodyFigures) -> Unit) {
-    val typed = remember { mutableStateMapOf<Int, String>() }
+fun ColumnScope.WeighInForm(old: WeighIn? = null, onSave: (BodyFigures) -> Unit) {
+    val typed = remember {
+        mutableStateMapOf<Int, String>().apply {
+            old ?: return@apply
+            put(R.string.weight, old.weightKg.typed())
+            old.fatPct?.let { put(R.string.fat_pct, it.typed()) }
+            old.musclePct?.let { put(R.string.muscle_pct, it.typed()) }
+            old.visceralFat?.let { put(R.string.visceral_fat, it.typed()) }
+        }
+    }
     val fields = listOf(R.string.weight, R.string.fat_pct, R.string.muscle_pct, R.string.visceral_fat)
     for (label in fields) {
         NumberField(

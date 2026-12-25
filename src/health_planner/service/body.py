@@ -81,6 +81,53 @@ def log_body_measurement(
     )
 
 
+def correct_weigh_in(
+    conn: sa.Connection,
+    day: date,
+    weigh_in_id: int,
+    replacement: dict[str, float | None] | None,
+    now: datetime,
+) -> None:
+    """Replace a weigh-in typed wrong, or take it back when there is no replacement (R2.21). The
+    wrong row is kept, marked. A replacement keeps the moment, the condition and whether it
+    counts; when the one that counted goes, the first left that day counts (R1.13)."""
+    b = t.body_measurement
+    old = conn.execute(sa.select(b).where(b.c.id == weigh_in_id)).one_or_none()
+    if old is None or old.day != day or old.removed_at is not None:
+        raise DomainError("not_found", f"weigh-in {weigh_in_id} is not one of {day}")
+    if replacement is not None:
+        _check("weight_kg", replacement["weight_kg"], WEIGHT_KG)
+        _check("fat_pct", replacement["fat_pct"], FAT_PCT)
+        _check("muscle_pct", replacement["muscle_pct"], (0.0, 100.0))
+    conn.execute(sa.update(b).where(b.c.id == old.id).values(removed_at=now, counts_for_day=False))
+    if replacement is not None:
+        conn.execute(
+            sa.insert(b).values(
+                day=day,
+                measured_at=old.measured_at,
+                condition=old.condition,
+                counts_for_day=old.counts_for_day,
+                **replacement,
+            )
+        )
+    elif old.counts_for_day:
+        first = conn.execute(
+            sa.select(b.c.id)
+            .where(b.c.day == day, b.c.removed_at.is_(None))
+            .order_by(b.c.measured_at, b.c.id)
+            .limit(1)
+        ).scalar_one_or_none()
+        conn.execute(sa.update(b).where(b.c.id == first).values(counts_for_day=True))
+
+
+def first_weigh_in(conn: sa.Connection) -> date | None:
+    b = t.body_measurement
+    day: date | None = conn.execute(
+        sa.select(sa.func.min(b.c.day)).where(b.c.counts_for_day.is_(True))
+    ).scalar_one()
+    return day
+
+
 def update_day(
     conn: sa.Connection,
     day: date,
@@ -102,7 +149,7 @@ def update_day(
     b = t.body_measurement
     if counting_weigh_in is not None:
         chosen = conn.execute(sa.select(b).where(b.c.id == counting_weigh_in)).one_or_none()
-        if chosen is None:
+        if chosen is None or chosen.removed_at is not None:
             raise DomainError("not_found", f"weigh-in {counting_weigh_in} does not exist")
         if chosen.day != day:
             raise DomainError(

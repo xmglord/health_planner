@@ -88,7 +88,7 @@ fun LazyListScope.todayItems(
         }
     }
     if (day.weighIns.isEmpty() && !day.closed) {
-        item(key = "weigh_in") { Section { QuickWeighIn({ open(Open.WeighIn) }, actions::weighIn) } }
+        item(key = "weigh_in") { Section { QuickWeighIn({ open(Open.NewWeighIn) }, actions::weighIn) } }
     }
     item(key = "meals") { Meals(day, order, actions, open) }
     item(key = "details") { Details(day) { actions.setDayType(day.day, it) } }

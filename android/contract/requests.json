@@ -176,6 +176,19 @@
         }
     },
     {
+        "path": "correct_weigh_in",
+        "body": {
+            "key": "contract-11",
+            "occurred_at": "2030-03-13T20:05:00Z",
+            "day": "2030-03-13",
+            "weigh_in_id": 14,
+            "replacement": {
+                "weight_kg": 63.9,
+                "fat_pct": 21.0
+            }
+        }
+    },
+    {
         "path": "update_day",
         "body": {
             "key": "contract-06",

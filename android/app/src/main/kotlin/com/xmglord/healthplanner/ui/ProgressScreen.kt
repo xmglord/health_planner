@@ -2,14 +2,22 @@ package com.xmglord.healthplanner.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,26 +97,96 @@ private fun Averages(
     }
 }
 
+/** The stretch the user looks at: the last [days], everything (0), or two dates of their own. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WeightCard(snapshot: Snapshot) = Section {
-    var range by rememberSaveable { mutableStateOf(30) }
-    val points = snapshot.weight.days.takeLast(range).dropWhile { it.weighIn == null }.map {
+    var days by rememberSaveable { mutableStateOf(30) }
+    var from by rememberSaveable { mutableStateOf<Long?>(null) }
+    var to by rememberSaveable { mutableStateOf<Long?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val all = snapshot.weight.days
+    val own = from?.let { f -> to?.let { t -> LocalDate.ofEpochDay(f)..LocalDate.ofEpochDay(t) } }
+    val shown = when {
+        own != null -> all.filter { it.day in own }
+        days == 0 -> all
+        else -> all.takeLast(days)
+    }
+    val points = shown.dropWhile { it.weighIn == null }.map {
         WeightPoint(it.day, it.weighIn?.get("weight_kg"), it.movingAverage["weight_kg"]?.mean)
     }
-    val latest = points.lastOrNull { it.average != null }?.average
-    if (latest == null) {
-        Text(stringResource(R.string.no_weigh_ins))
-        return@Section
+    val averages = points.filter { it.average != null }
+    val last = averages.lastOrNull()?.average
+    if (last != null) {
+        Text(stringResource(R.string.weight_kg, last.shown(1)), style = MaterialTheme.typography.headlineSmall)
+        val first = averages.first()
+        Small(stringResource(R.string.since_day, (last - first.average!!).change(), first.day.short()))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.weight_kg, latest.shown(1)), style = MaterialTheme.typography.headlineSmall)
-            snapshot.weight.summary.weightKgPerWeek?.let { Small(stringResource(R.string.per_week, it.change(2))) }
+    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((n, label) in listOf(30 to R.string.days_30, 90 to R.string.days_90, 0 to R.string.days_all)) {
+            FilterChip(
+                own == null && days == n,
+                {
+                    days = n
+                    from = null
+                    to = null
+                },
+                { Text(stringResource(label)) },
+            )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(range == 30, { range = 30 }, { Text(stringResource(R.string.days_30)) })
-            FilterChip(range == 90, { range = 90 }, { Text(stringResource(R.string.days_90)) })
+        FilterChip(
+            own != null,
+            { choosing = true },
+            { Text(own?.let { "${it.start.short()} – ${it.endInclusive.short()}" } ?: stringResource(R.string.days_own)) },
+        )
+    }
+    if (last == null) {
+        Text(stringResource(R.string.no_weigh_ins), Modifier.padding(top = 8.dp))
+    } else {
+        WeightChart(points, Modifier.fillMaxWidth().height(220.dp).padding(top = 12.dp))
+    }
+    if (choosing && all.isNotEmpty()) {
+        DatesDialog(all.first().day..all.last().day, own, { choosing = false }) {
+            from = it.start.toEpochDay()
+            to = it.endInclusive.toEpochDay()
         }
     }
-    WeightChart(points, Modifier.fillMaxWidth().height(220.dp).padding(top = 12.dp))
+}
+
+private const val DAY_MS = 86_400_000L
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DatesDialog(
+    limits: ClosedRange<LocalDate>,
+    now: ClosedRange<LocalDate>?,
+    onClose: () -> Unit,
+    onChoose: (ClosedRange<LocalDate>) -> Unit,
+) {
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = now?.start?.let { it.toEpochDay() * DAY_MS },
+        initialSelectedEndDateMillis = now?.endInclusive?.let { it.toEpochDay() * DAY_MS },
+        initialDisplayedMonthMillis = (now?.start ?: limits.endInclusive).withDayOfMonth(1).toEpochDay() * DAY_MS,
+        yearRange = limits.start.year..limits.endInclusive.year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = LocalDate.ofEpochDay(utcTimeMillis / DAY_MS) in limits
+        },
+    )
+    val start = state.selectedStartDateMillis
+    val end = state.selectedEndDateMillis
+    DatePickerDialog(
+        onClose,
+        confirmButton = {
+            TextButton(
+                {
+                    if (start != null && end != null) {
+                        onChoose(LocalDate.ofEpochDay(start / DAY_MS)..LocalDate.ofEpochDay(end / DAY_MS))
+                    }
+                    onClose()
+                },
+                enabled = start != null && end != null,
+            ) { Text(stringResource(R.string.see)) }
+        },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } },
+    ) { DateRangePicker(state, Modifier.weight(1f), title = null, headline = null, showModeToggle = false) }
 }

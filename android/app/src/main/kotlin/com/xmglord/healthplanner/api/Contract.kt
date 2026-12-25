@@ -172,6 +172,8 @@ data class WeighIn(
     val musclePct: Double? = null,
     val visceralFat: Double? = null,
     val countsForDay: Boolean,
+    /** The outbox key of a weigh-in that is only on this phone. */
+    @Transient val pendingKey: String? = null,
 )
 
 @Serializable
@@ -328,6 +330,25 @@ data class LogWeighIn(
     val visceralFat: Double? = null,
 ) : Write
 
+/** Without a replacement, the weigh-in is taken back. */
+@Serializable
+@SerialName("correct_weigh_in")
+data class CorrectWeighIn(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val weighInId: Int,
+    val replacement: BodyFigures? = null,
+) : Write
+
+@Serializable
+data class BodyFigures(
+    val weightKg: Double,
+    val fatPct: Double? = null,
+    val musclePct: Double? = null,
+    val visceralFat: Double? = null,
+)
+
 @Serializable
 @SerialName("update_day")
 data class UpdateDay(
@@ -403,6 +424,7 @@ fun Write.request(): Pair<String, String> = when (this) {
     is LogIntake -> "log_intake" to ServerJson.encodeToString(LogIntake.serializer(), this)
     is CorrectEntry -> "correct_entry" to ServerJson.encodeToString(CorrectEntry.serializer(), this)
     is LogWeighIn -> "weigh_in" to ServerJson.encodeToString(LogWeighIn.serializer(), this)
+    is CorrectWeighIn -> "correct_weigh_in" to ServerJson.encodeToString(CorrectWeighIn.serializer(), this)
     is UpdateDay -> "update_day" to ServerJson.encodeToString(UpdateDay.serializer(), this)
     is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
 }

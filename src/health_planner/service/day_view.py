@@ -220,7 +220,7 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
         )
         for w in conn.execute(
             sa.select(t.body_measurement)
-            .where(t.body_measurement.c.day == day)
+            .where(t.body_measurement.c.day == day, t.body_measurement.c.removed_at.is_(None))
             .order_by(t.body_measurement.c.measured_at, t.body_measurement.c.id)
         ).all()
     ]

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.Contract.today
+import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.ServerApi
 import com.xmglord.healthplanner.auth.Credentials
@@ -127,7 +128,7 @@ class PlannerRepositoryTest {
         assertEquals(
             listOf(
                 "confirm_meal", "log_intake", "correct_entry", "adjust_plan", "prepare_meal",
-                "confirm_meal", "correct_entry", "weigh_in", "update_day", "purchase", "snapshot",
+                "confirm_meal", "correct_entry", "weigh_in", "correct_weigh_in", "update_day", "purchase", "snapshot",
             ),
             calls,
         )
@@ -188,6 +189,30 @@ class PlannerRepositoryTest {
         assertThrows(SignedOutException::class.java) { runBlocking { repository.sync() } }
         assertFalse(session.signedIn.value)
         assertEquals(1, state().waiting.size)
+    }
+
+    @Test
+    fun `what is taken off the list comes back when its amount changes`() = runBlocking {
+        repository.sync()
+        val item = state().snapshot!!.shopping.items.first()
+        repository.hide(item)
+        assertFalse(state().snapshot!!.shopping.items.any { it.productId == item.productId })
+        assertEquals(1, state().hidden)
+        repository.hide(item.copy(short = item.short + 1)) // it was hidden for another amount
+        assertTrue(item in state().snapshot!!.shopping.items)
+        repository.hide(item)
+        repository.showHidden()
+        assertEquals(0, state().hidden)
+    }
+
+    @Test
+    fun `a weight still on the phone is corrected there`() = runBlocking {
+        repository.sync()
+        repository.add(LogWeighIn("weigh-in-01", Contract.now, 36.4))
+        repository.correctPendingWeighIn("weigh-in-01", BodyFigures(63.4), "weigh-in-02")
+        assertEquals(LogWeighIn("weigh-in-02", Contract.now, 63.4), state().waiting.single())
+        repository.correctPendingWeighIn("weigh-in-02", null, "weigh-in-03")
+        assertTrue(state().waiting.isEmpty())
     }
 
     @Test

@@ -27,6 +27,7 @@ import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
+import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.PrepareMeal
@@ -111,6 +112,7 @@ private fun Write.shown(): String = when (this) {
     is AdjustPlan -> stringResource(R.string.write_adjust, day.short())
     is LogIntake -> stringResource(R.string.write_log, day.short())
     is CorrectEntry -> stringResource(R.string.write_correct, day.short())
+    is CorrectWeighIn -> stringResource(R.string.write_correct, day.short())
     is LogWeighIn -> stringResource(R.string.write_weigh_in, weightKg.shown(1))
     is UpdateDay -> stringResource(R.string.write_update_day, day.short())
     is Purchase -> stringResource(R.string.write_purchase)

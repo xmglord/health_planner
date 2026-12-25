@@ -6,8 +6,10 @@ import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.ConfirmMeal
+import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.CoreNutrients
 import com.xmglord.healthplanner.api.CorrectEntry
+import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.EstimatedItem
@@ -83,6 +85,7 @@ object Contract {
             // "Not eaten yet": the plan line of the last breakfast entry waits again.
             CorrectEntry("contract-10", at(4), day, today.entries.last().id, remove = true, stillPlanned = true),
             LogWeighIn("contract-05", at(5), weightKg = 63.4, fatPct = 20.8),
+            CorrectWeighIn("contract-11", at(5), day, today.weighIns.first().id, BodyFigures(63.9, 21.0)),
             UpdateDay("contract-06", at(6), day, actualType = DayTypeName.REST, close = true),
             Purchase("contract-07", at(7), product("Protein shake").id, Amount(12.0, "piece")),
         )

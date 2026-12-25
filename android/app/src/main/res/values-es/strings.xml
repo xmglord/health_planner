@@ -82,7 +82,6 @@
         <item quantity="other">%1$d días con datos</item>
     </plurals>
     <string name="weight_trend">Peso</string>
-    <string name="per_week">%1$s kg por semana</string>
     <string name="chart_legend_dot">Cada pesaje</string>
     <string name="chart_legend_line">Promedio de 7 días</string>
     <string name="chart_description">Peso del %1$s al %2$s: el promedio de 7 días va de %3$s a %4$s kg</string>
@@ -201,4 +200,14 @@
     <string name="piece_grams">Gramos</string>
     <string name="optional">Opcional</string>
     <string name="piece_grams_wrong">Revisa los gramos</string>
+    <string name="correct_weigh_in">Corregir peso</string>
+    <string name="hide_item">Quitar %1$s de la lista</string>
+    <string name="days_all">Todo</string>
+    <string name="days_own">Elegir fechas</string>
+    <string name="see">Ver</string>
+    <plurals name="hidden_items">
+        <item quantity="one">%1$d quitado · Mostrar</item>
+        <item quantity="many">%1$d quitados · Mostrar</item>
+        <item quantity="other">%1$d quitados · Mostrar</item>
+    </plurals>
 </resources>

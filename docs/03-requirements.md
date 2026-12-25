@@ -535,6 +535,9 @@ condition?, key)`**
   3 weigh-ins. The smoothed trend of §5 is returned beside it, named apart. This is the weight
   part of `get_trends`, taken ahead of increment 2 as `get_weight_trend`; mean intake,
   expenditure and target history stay for later. Vectors: `weight_average`.
+- **R2.21** *(2026-12-24, reported by the user)* A weigh-in typed wrong is corrected from the phone:
+  a new row with the same moment and condition, and the wrong one marked and kept, as with entries.
+  Taking back the one that counted makes the first left that day count (R1.13).
 - **R2.16** Day flags are `atypical` and `travel`. They mark days the target estimator treats with
   care; no flag names a clinical state (rule 4). *(2026-11-21: stored, and read by
   no code yet.)*
@@ -1543,6 +1546,11 @@ Decided by the user on 2026-12-24:
   A weighed meal is never changed. The first plan is kept and can be put back. Without a craving, it
   asks from 50 kcal over. The rule is the suite `plan_cut`; its limits are defaults to be reviewed
   with use. *Checked.*
+- **R9.21** Something can be taken off the shopping list on the phone. It stays hidden while the list
+  asks for the same amount and comes back when that changes; the server's list does not change.
+  *Checked.*
+- **R9.22** The weight is seen over 30 days, 90, all of it, or between two chosen dates, with the
+  change of its 7-day average in that stretch. The phone keeps up to a year. *Checked.*
 
 Open: the other screens (week, progress, account) are still those of the prototype, and the whole
 is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the

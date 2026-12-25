@@ -542,6 +542,102 @@
   "title": "CorrectEntry",
   "type": "object"
  },
+ "correct_weigh_in": {
+  "$defs": {
+   "BodyFigures": {
+    "additionalProperties": false,
+    "properties": {
+     "fat_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fat Pct"
+     },
+     "muscle_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Muscle Pct"
+     },
+     "visceral_fat": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Visceral Fat"
+     },
+     "weight_kg": {
+      "title": "Weight Kg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "weight_kg"
+    ],
+    "title": "BodyFigures",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Without a replacement, the weigh-in is taken back.",
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "replacement": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/BodyFigures"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "weigh_in_id": {
+    "title": "Weigh In Id",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "weigh_in_id"
+  ],
+  "title": "CorrectWeighIn",
+  "type": "object"
+ },
  "log_intake": {
   "$defs": {
    "CoreNutrients": {

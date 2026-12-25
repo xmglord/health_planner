@@ -1,14 +1,19 @@
 package com.xmglord.healthplanner.data
 
 import androidx.room.withTransaction
+import com.xmglord.healthplanner.api.BodyFigures
+import com.xmglord.healthplanner.api.CorrectWeighIn
+import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.ServerApi
 import com.xmglord.healthplanner.api.ServerError
 import com.xmglord.healthplanner.api.ServerJson
+import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.api.WriteResult
 import java.time.Clock
 import java.time.Instant
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -26,12 +31,16 @@ import kotlinx.serialization.json.jsonObject
 /** A write the server refused: it stays until the user drops it or asks to try again. */
 data class Refusal(val write: Write, val error: ServerError)
 
+private const val SAME_AMOUNT = 0.01
+
 /** What the screens show: the server's snapshot with the waiting writes on top. */
 data class Planner(
     val snapshot: Snapshot?,
     val fetchedAt: Instant?,
     val waiting: List<Write>,
     val refused: List<Refusal>,
+    /** How many things the user took off the shopping list. */
+    val hidden: Int = 0,
 )
 
 /** The phone's copy of the data and the outbox (ADR 0009). The server stays the record. */
@@ -49,11 +58,16 @@ class PlannerRepository(
         row?.let { ServerJson.decodeFromString(Snapshot.serializer(), it.json) to Instant.ofEpochMilli(it.fetchedAt) }
     }
 
-    val planner: Flow<Planner> = combine(cached, dao.watchOutbox()) { cache, rows ->
+    val planner: Flow<Planner> = combine(cached, dao.watchOutbox(), dao.watchHidden()) { cache, rows, hidden ->
         val (refused, waiting) = rows.partition { it.errorCode != null }
         val writes = waiting.map { it.write() }
+        val snapshot = cache?.first?.withPending(writes)
+        val seen = snapshot?.shopping?.items.orEmpty().filter { item ->
+            hidden.none { it.productId == item.productId && abs(it.short - item.short) < SAME_AMOUNT }
+        }
         Planner(
-            snapshot = cache?.first?.withPending(writes),
+            snapshot = snapshot?.copy(shopping = snapshot.shopping.copy(items = seen)),
+            hidden = snapshot?.shopping?.items.orEmpty().size - seen.size,
             fetchedAt = cache?.second,
             waiting = writes,
             refused = refused.map { Refusal(it.write(), ServerError(it.errorCode.orEmpty(), it.errorMessage.orEmpty())) },
@@ -63,6 +77,27 @@ class PlannerRepository(
     /** Keep a write and try to send it. It is safe on the phone once this returns. */
     suspend fun add(write: Write) {
         dao.add(OutboxRow(write.key, ServerJson.encodeToString(Write.serializer(), write)))
+        requestSync()
+    }
+
+    suspend fun hide(item: ShoppingItem) = dao.hide(HiddenItem(item.productId, item.short))
+
+    suspend fun showHidden() = dao.clearHidden()
+
+    /** The weigh-in keeps its moment. If it was sent meanwhile, there is nothing left to replace. */
+    suspend fun correctPendingWeighIn(key: String, figures: BodyFigures?, newKey: String) = syncing.withLock {
+        val old = dao.find(key)?.write() ?: return@withLock
+        val fixed = figures?.let { f ->
+            when (old) {
+                is LogWeighIn -> LogWeighIn(newKey, old.occurredAt, f.weightKg, f.fatPct, f.musclePct, f.visceralFat)
+                is CorrectWeighIn -> old.copy(key = newKey, replacement = f)
+                else -> null
+            }
+        } ?: (old as? CorrectWeighIn)?.copy(key = newKey, replacement = null)
+        database.withTransaction {
+            dao.remove(key)
+            fixed?.let { dao.add(OutboxRow(it.key, ServerJson.encodeToString(Write.serializer(), it))) }
+        }
         requestSync()
     }
 
@@ -78,6 +113,7 @@ class PlannerRepository(
         database.withTransaction {
             dao.clearOutbox()
             dao.clearSnapshot()
+            dao.clearHidden()
         }
     }
 

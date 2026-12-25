@@ -420,6 +420,45 @@ def test_a_weigh_in_lands_on_its_own_day(signed_in: TestClient) -> None:
     assert [x["code"] for x in r.json()["warnings"]] == ["multiple_weigh_ins"]
 
 
+def test_a_weight_typed_wrong(signed_in: TestClient, engine: sa.Engine) -> None:
+    day = w.TODAY.isoformat()
+    at = w.at(w.TODAY, 7).isoformat()
+    for w_in in today(signed_in)["weigh_ins"]:
+        write(
+            signed_in,
+            "correct_weigh_in",
+            f"key-clear-{w_in['id']}",
+            day=day,
+            weigh_in_id=w_in["id"],
+        )
+    write(signed_in, "weigh_in", "key-weigh-1", weight_kg=36.4, fat_pct=20, occurred_at=at)
+    write(signed_in, "weigh_in", "key-weigh-2", weight_kg=63.9, occurred_at=at)
+    wrong, second = today(signed_in)["weigh_ins"]
+    assert (wrong["counts_for_day"], second["counts_for_day"]) == (True, False)
+
+    def correct(key: str, weigh_in: int, **fields: Any) -> Any:
+        return write(signed_in, "correct_weigh_in", key, day=day, weigh_in_id=weigh_in, **fields)
+
+    bad = correct("key-fix-0", wrong["id"], replacement={"weight_kg": 6.34})
+    assert bad.json()["code"] == "out_of_range"
+    fixed = correct("key-fix-1", wrong["id"], replacement={"weight_kg": 63.4, "fat_pct": 20})
+    left = {x["weight_kg"]: x for x in fixed.json()["day"]["weigh_ins"]}
+    assert set(left) == {63.4, 63.9}
+    assert left[63.4]["counts_for_day"]
+    assert left[63.4]["measured_at"] == wrong["measured_at"]
+    assert signed_in.get(SNAPSHOT).json()["weight"]["days"][-1]["weigh_in"]["weight_kg"] == 63.4
+
+    # Taken back, the other one counts; the same one is not taken back twice.
+    assert correct("key-fix-2", wrong["id"]).json()["code"] == "not_found"
+    after = correct("key-fix-3", left[63.4]["id"]).json()["day"]["weigh_ins"]
+    assert [(x["weight_kg"], x["counts_for_day"]) for x in after] == [(63.9, True)]
+    with engine.connect() as conn:  # nothing is erased
+        kept = conn.execute(
+            sa.text("SELECT count(*) FROM body_measurement WHERE removed_at IS NOT NULL")
+        )
+        assert kept.scalar_one() >= 2
+
+
 def test_close_a_day_and_buy(signed_in: TestClient, products: dict[str, int]) -> None:
     r = write(signed_in, "update_day", day=w.TODAY.isoformat(), actual_type="rest", close=True)
     assert r.json()["day"]["closed"] is True

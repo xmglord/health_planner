@@ -86,7 +86,6 @@
         <item quantity="other">%1$d days with data</item>
     </plurals>
     <string name="weight_trend">Weight</string>
-    <string name="per_week">%1$s kg per week</string>
     <string name="chart_legend_dot">Each weigh-in</string>
     <string name="chart_legend_line">7-day average</string>
     <string name="chart_description">Weight from %1$s to %2$s: the 7-day average goes from %3$s to %4$s kg</string>
@@ -201,4 +200,13 @@
     <string name="piece_grams">Grams</string>
     <string name="optional">Optional</string>
     <string name="piece_grams_wrong">Check the grams</string>
+    <string name="correct_weigh_in">Correct the weight</string>
+    <string name="hide_item">Take %1$s off the list</string>
+    <string name="days_all">All</string>
+    <string name="days_own">Choose dates</string>
+    <string name="see">Show</string>
+    <plurals name="hidden_items">
+        <item quantity="one">%1$d taken off · Show</item>
+        <item quantity="other">%1$d taken off · Show</item>
+    </plurals>
 </resources>

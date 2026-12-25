@@ -38,7 +38,7 @@ from health_planner.service.writes import idempotent
 PREFIX = "/api/v1"
 API_VERSION = 1
 PAST_DAYS, NEXT_DAYS = 14, 7  # two full weeks to compare, and the week that is planned
-TREND_DAYS = 90
+TREND_DAYS = 365  # and never before the first weigh-in
 TREND_WINDOW = 7
 MAX_BODY = 64 * 1024
 MAX_CLOCK_AHEAD = timedelta(minutes=5)
@@ -140,6 +140,23 @@ class WeighIn(PhoneWrite):
     visceral_fat: float | None = None
 
 
+class BodyFigures(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    weight_kg: float
+    fat_pct: float | None = None
+    muscle_pct: float | None = None
+    visceral_fat: float | None = None
+
+
+class CorrectWeighIn(PhoneWrite):
+    """Without a replacement, the weigh-in is taken back."""
+
+    day: date
+    weigh_in_id: int
+    replacement: BodyFigures | None = None
+
+
 class UpdateDay(PhoneWrite):
     day: date
     planned_type: models.DayTypeName | None = None
@@ -168,6 +185,7 @@ class Phone:
     def snapshot(self) -> Snapshot:
         today = self.diet_day(self.now())
         with self.engine.connect() as conn:
+            earliest = today - timedelta(TREND_DAYS - 1)
             p = t.product
             products = conn.execute(
                 sa.select(p)
@@ -185,7 +203,10 @@ class Phone:
                 stock=inventory.get_inventory(conn, None).products,
                 shopping=inventory.get_shopping_list(conn, today, today + timedelta(NEXT_DAYS)),
                 weight=weight_trend.get_weight_trend(
-                    conn, today - timedelta(TREND_DAYS - 1), today, TREND_WINDOW
+                    conn,
+                    min(max(body.first_weigh_in(conn) or today, earliest), today),
+                    today,
+                    TREND_WINDOW,
                 ),
             )
 
@@ -238,6 +259,9 @@ class Phone:
                         self.settings.usual_weigh_in_condition,
                     )
                 )
+            case CorrectWeighIn():
+                figures = None if r.replacement is None else r.replacement.model_dump()
+                return r.day, lambda conn: self._correct_weigh_in(conn, r, figures)
             case UpdateDay():
                 return r.day, lambda conn: _written(
                     body.update_day(
@@ -294,6 +318,13 @@ class Phone:
         if r.still_planned:
             plan.wait_again(conn, r.entry_id, r.occurred_at)
         return result
+
+    @staticmethod
+    def _correct_weigh_in(
+        conn: sa.Connection, r: CorrectWeighIn, figures: dict[str, float | None] | None
+    ) -> Written:
+        body.correct_weigh_in(conn, r.day, r.weigh_in_id, figures, r.occurred_at)
+        return Written(warnings=[])
 
     def _prepare(self, conn: sa.Connection, r: PrepareMeal) -> Written:
         weighed: dict[int, tuple[float, float | None] | None] = {}
@@ -352,6 +383,7 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "log_intake": LogIntake,
     "correct_entry": CorrectEntry,
     "weigh_in": WeighIn,
+    "correct_weigh_in": CorrectWeighIn,
     "update_day": UpdateDay,
     "purchase": Purchase,
 }

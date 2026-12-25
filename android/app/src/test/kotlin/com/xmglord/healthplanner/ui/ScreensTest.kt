@@ -31,6 +31,7 @@ import com.xmglord.healthplanner.Contract.today
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
+import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.ConfirmMeal
@@ -44,8 +45,10 @@ import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NutrientTotal
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.ServerError
+import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.data.Planner
 import com.xmglord.healthplanner.data.Refusal
@@ -89,6 +92,12 @@ class ScreensTest {
         }
         override fun weighIn(figures: BodyFigures) {
             done.add(figures)
+        }
+        override fun correctWeighIn(day: LocalDate, weighIn: WeighIn, figures: BodyFigures?) {
+            done.add(weighIn.id to figures)
+        }
+        override fun hide(item: ShoppingItem) {
+            done.add(item)
         }
         override fun setDayType(day: LocalDate, type: DayTypeName) {
             done.add(type)
@@ -159,6 +168,36 @@ class ScreensTest {
         compose.onAllNodesWithText("Comprado").onFirst().performClick()
         compose.onNodeWithText("Guardar").performClick()
         assertEquals(Contract.product("Bacon burger patty").id to Amount(3.0, "package"), done.single())
+    }
+
+    @Test
+    fun `something is taken off the shopping list`() {
+        show(tab = Tab.WEEK)
+        compose.onNodeWithContentDescription("Quitar Bacon burger patty de la lista").performClick()
+        assertEquals("Bacon burger patty", (done.single() as ShoppingItem).name)
+    }
+
+    @Test
+    fun `a weight typed wrong is corrected or taken back`() {
+        show()
+        scrollTo("Corregir peso")
+        compose.onNodeWithText("Corregir peso").performClick()
+        val old = Contract.today.weighIns.single { it.countsForDay }
+        compose.onNodeWithText("Peso, kg").performTextReplacement("63.4")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        val (id, figures) = done.single() as Pair<*, *>
+        assertEquals(old.id to 63.4, id to (figures as BodyFigures).weightKg)
+        assertEquals(old.fatPct, figures.fatPct)
+    }
+
+    @Test
+    fun `the weight is seen between two dates`() {
+        show(tab = Tab.PROGRESS)
+        compose.onNodeWithText("Todo").performClick()
+        compose.onNodeWithText("Elegir fechas").performClick()
+        compose.onNodeWithText("Ver").assertIsNotEnabled()
+        photograph("progress_dates")
+        compose.onNodeWithText("Cancelar").performClick()
     }
 
     @Test

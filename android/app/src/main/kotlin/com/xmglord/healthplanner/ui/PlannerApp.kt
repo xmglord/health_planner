@@ -77,7 +77,7 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
             tabs.SaveableStateProvider(tab) {
                 when (tab) {
                     Tab.TODAY -> DayScreen(snapshot, today, actions)
-                    Tab.WEEK -> WeekScreen(snapshot, today, actions)
+                    Tab.WEEK -> WeekScreen(snapshot, today, actions, state.planner.hidden)
                     Tab.PROGRESS -> ProgressScreen(snapshot, today)
                     Tab.ACCOUNT -> AccountScreen(state, actions)
                 }

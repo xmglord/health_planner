@@ -6,9 +6,11 @@ import com.xmglord.healthplanner.Container
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
+import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
+import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
@@ -17,7 +19,9 @@ import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Purchase
+import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.UpdateDay
+import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.auth.SignInException
 import com.xmglord.healthplanner.data.Planner
@@ -99,6 +103,16 @@ class PlannerViewModel(
         LogWeighIn(key, at, figures.weightKg, figures.fatPct, figures.musclePct, figures.visceralFat)
     }
 
+    override fun correctWeighIn(day: LocalDate, weighIn: WeighIn, figures: BodyFigures?) {
+        val pending = weighIn.pendingKey
+        if (pending == null) {
+            add { key, at -> CorrectWeighIn(key, at, day, weighIn.id, figures) }
+        } else {
+            // The server has not seen it: what waits is replaced, at its own moment.
+            viewModelScope.launch { repository.correctPendingWeighIn(pending, figures, UUID.randomUUID().toString()) }
+        }
+    }
+
     override fun chooseWeighIn(day: LocalDate, id: Int) =
         add { key, at -> UpdateDay(key, at, day, countingWeighIn = id) }
 
@@ -108,6 +122,14 @@ class PlannerViewModel(
     override fun closeDay(day: LocalDate) = add { key, at -> UpdateDay(key, at, day, close = true) }
 
     override fun buy(productId: Int, amount: Amount) = add { key, at -> Purchase(key, at, productId, amount) }
+
+    override fun hide(item: ShoppingItem) {
+        viewModelScope.launch { repository.hide(item) }
+    }
+
+    override fun showHidden() {
+        viewModelScope.launch { repository.showHidden() }
+    }
 
     override fun discard(key: String) {
         viewModelScope.launch { repository.drop(key) }

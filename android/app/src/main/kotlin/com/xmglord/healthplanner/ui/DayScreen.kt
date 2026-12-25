@@ -51,6 +51,7 @@ import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.data.expected
 import com.xmglord.healthplanner.data.pending
 import java.time.LocalDate
@@ -62,7 +63,8 @@ sealed interface Open {
     data class Weigh(val meal: Meal) : Open
     data class Add(val meal: Meal?) : Open
     data class Edit(val entry: Entry) : Open
-    data object WeighIn : Open
+    data object NewWeighIn : Open
+    data class FixWeighIn(val old: WeighIn) : Open
     data object Close : Open
 }
 
@@ -102,7 +104,7 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
                 }
             }
             if (date <= today) {
-                if (day.weighIns.isNotEmpty()) item { WeighInCard(day) { actions.chooseWeighIn(date, it) } }
+                if (day.weighIns.isNotEmpty()) item { WeighInCard(day, { open = Open.FixWeighIn(it) }) { actions.chooseWeighIn(date, it) } }
                 item {
                     if (day.closed) {
                         Small(stringResource(R.string.day_closed), Modifier.padding(8.dp))
@@ -131,7 +133,10 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
             is Open.Edit -> EditEntrySheet(now.entry, snapshot.products, close, actions) { replacement ->
                 actions.correctEntry(date, now.entry.id, replacement)
             }
-            Open.WeighIn -> WeighInSheet(close, actions::weighIn)
+            Open.NewWeighIn -> WeighInSheet(close, actions::weighIn)
+            is Open.FixWeighIn -> CorrectWeighInSheet(now.old, close) {
+                actions.correctWeighIn(date, now.old, it)
+            }
             Open.Close -> CloseDialog(day, close) { actions.closeDay(date) }
         }
     }
@@ -344,7 +349,7 @@ private fun DayTypeChip(type: DayTypeName?, onType: (DayTypeName) -> Unit) = Box
 }
 
 @Composable
-private fun WeighInCard(day: DayView, onChoose: (Int) -> Unit) {
+private fun WeighInCard(day: DayView, onFix: (WeighIn) -> Unit, onChoose: (Int) -> Unit) {
     val counting = day.weighIns.find { it.countsForDay }
     Section {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -383,6 +388,7 @@ private fun WeighInCard(day: DayView, onChoose: (Int) -> Unit) {
                 }
             }
         }
+        if (counting != null) TextButton({ onFix(counting) }) { Text(stringResource(R.string.correct_weigh_in)) }
     }
 }
 

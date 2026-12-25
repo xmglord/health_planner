@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.data
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -31,6 +32,13 @@ data class OutboxRow(
     @PrimaryKey(autoGenerate = true) val position: Long = 0,
 )
 
+/** Taken off the shopping list by hand, while the list still asks for the same amount. */
+@Entity(tableName = "hidden_shopping")
+data class HiddenItem(
+    @PrimaryKey @ColumnInfo(name = "product_id") val productId: Int,
+    val short: Double,
+)
+
 @Dao
 interface PlannerDao {
     @Query("SELECT * FROM cached_snapshot WHERE id = 1")
@@ -57,6 +65,18 @@ interface PlannerDao {
     @Query("DELETE FROM outbox WHERE write_key = :key")
     suspend fun remove(key: String)
 
+    @Query("SELECT * FROM hidden_shopping")
+    fun watchHidden(): Flow<List<HiddenItem>>
+
+    @Upsert
+    suspend fun hide(item: HiddenItem)
+
+    @Query("DELETE FROM hidden_shopping")
+    suspend fun clearHidden()
+
+    @Query("SELECT * FROM outbox WHERE write_key = :key")
+    suspend fun find(key: String): OutboxRow?
+
     @Query("DELETE FROM outbox")
     suspend fun clearOutbox()
 
@@ -64,7 +84,11 @@ interface PlannerDao {
     suspend fun clearSnapshot()
 }
 
-@Database(entities = [CachedSnapshot::class, OutboxRow::class], version = 1)
+@Database(
+    entities = [CachedSnapshot::class, OutboxRow::class, HiddenItem::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)], // the outbox may hold what nobody else has
+)
 abstract class PlannerDatabase : RoomDatabase() {
     abstract fun dao(): PlannerDao
 }

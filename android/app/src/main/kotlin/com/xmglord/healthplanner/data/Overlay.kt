@@ -5,6 +5,7 @@ import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
+import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.EstimatedItem
@@ -62,6 +63,7 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     }
     is CorrectEntry -> onDay(write.day) { correct(it, write) }
     is LogWeighIn -> onDay(dietDayOf(write.occurredAt)) { weighIn(it, write) }
+    is CorrectWeighIn -> onDay(write.day) { correctWeighIn(it, write) }
     is UpdateDay -> onDay(write.day) { update(it, write) }
     is Purchase -> copy(
         shopping = shopping.copy(items = shopping.items.filter { it.productId != write.productId }),
@@ -152,8 +154,27 @@ private fun weighIn(day: DayView, write: LogWeighIn): DayView = day.copy(
         musclePct = write.musclePct,
         visceralFat = write.visceralFat,
         countsForDay = day.weighIns.none { it.countsForDay }, // the first of a day counts (R1.13)
+        pendingKey = write.key,
     ),
 )
+
+private fun correctWeighIn(day: DayView, write: CorrectWeighIn): DayView {
+    val old = day.weighIns.find { it.id == write.weighInId } ?: return day
+    val figures = write.replacement
+    if (figures != null) {
+        val fixed = old.copy(
+            id = localId(write, 0),
+            weightKg = figures.weightKg,
+            fatPct = figures.fatPct,
+            musclePct = figures.musclePct,
+            visceralFat = figures.visceralFat,
+            pendingKey = write.key,
+        )
+        return day.copy(weighIns = day.weighIns.map { if (it == old) fixed else it })
+    }
+    val left = day.weighIns - old
+    return day.copy(weighIns = if (old.countsForDay) left.mapIndexed { i, w -> w.copy(countsForDay = i == 0) } else left)
+}
 
 private fun Snapshot.update(day: DayView, write: UpdateDay): DayView {
     val type = write.actualType?.let { day.dayType.copy(actual = it) } ?: day.dayType
