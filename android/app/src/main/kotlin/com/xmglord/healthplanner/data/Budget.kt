@@ -23,6 +23,9 @@ fun DayView.pending(meal: Meal): List<PlanItem> =
 fun PlanItem.expected(nutrient: String): Double? {
     val planned = nutrients?.get(nutrient) ?: return null
     val amount = quantity?.takeIf { it > 0 } ?: return null
+    val grams = preparedG
+    val piece = pieceWeightG
+    if (grams != null && piece != null) return planned * grams / (amount * piece)
     return planned * (preparedQuantity ?: amount) / amount
 }
 

@@ -71,6 +71,8 @@ class ContractTest {
             assertEquals(step, server.dayType, phone.dayType)
             assertEquals(step, server.plan.associate { it.id to it.status }, phone.plan.associate { it.id to it.status })
             assertEquals(step, server.plan.associate { it.id to it.preparedQuantity }, phone.plan.associate { it.id to it.preparedQuantity })
+            assertEquals(step, server.plan.associate { it.id to it.preparedG }, phone.plan.associate { it.id to it.preparedG })
+            assertEquals(step, server.entries.map { it.pieces }.sortedBy { it ?: 0.0 }, phone.entries.map { it.pieces }.sortedBy { it ?: 0.0 })
             assertEquals(step, server.plan.associate { it.id to it.adjustedFrom }, phone.plan.associate { it.id to it.adjustedFrom })
             for (item in phone.plan) {
                 val there = server.plan.single { it.id == item.id }

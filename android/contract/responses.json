@@ -76,6 +76,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -95,6 +97,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 142.5,
@@ -118,6 +122,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -137,6 +143,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -156,6 +164,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -175,6 +185,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -194,6 +206,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -213,6 +227,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 142.5,
@@ -496,6 +512,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -515,6 +533,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 142.5,
@@ -538,6 +558,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -557,6 +579,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -576,6 +600,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -595,6 +621,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -614,6 +642,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -633,6 +663,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 142.5,
@@ -1006,6 +1038,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -1025,6 +1059,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 142.5,
@@ -1048,6 +1084,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -1067,6 +1105,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -1086,6 +1126,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -1105,6 +1147,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -1124,6 +1168,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -1143,6 +1189,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 142.5,
@@ -1516,6 +1564,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -1535,6 +1585,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -1558,6 +1610,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -1577,6 +1631,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -1596,6 +1652,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -1615,6 +1673,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -1634,6 +1694,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -1653,6 +1715,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -2026,6 +2090,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 1.0,
+    "prepared_g": 345.0,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -2045,6 +2111,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 140.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -2068,6 +2136,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -2087,6 +2157,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -2106,6 +2178,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -2125,6 +2199,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -2144,6 +2220,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 1.0,
+    "prepared_g": 345.0,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -2163,6 +2241,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 140.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -2475,54 +2555,54 @@
   },
   "totals": {
    "kcal": {
-    "value": 1764.3500000000001,
+    "value": 1771.6227272727274,
     "coverage_pct": 100.0
    },
    "protein_g": {
-    "value": 113.60500000000002,
+    "value": 114.96863636363638,
     "coverage_pct": 100.0
    },
    "fat_g": {
-    "value": 85.665,
+    "value": 85.7559090909091,
     "coverage_pct": 100.0
    },
    "carbs_g": {
-    "value": 106.7,
-    "coverage_pct": 86.42533936651584
+    "value": 106.97272727272727,
+    "coverage_pct": 86.57718120805369
    },
    "saturated_fat_g": {
     "value": 4.9399999999999995,
-    "coverage_pct": 25.26395173453997
+    "coverage_pct": 24.981357196122296
    },
    "trans_fat_g": {
     "value": 0.265,
-    "coverage_pct": 25.26395173453997
+    "coverage_pct": 24.981357196122296
    },
    "sugars_g": {
     "value": 39.9,
-    "coverage_pct": 25.26395173453997
+    "coverage_pct": 24.981357196122296
    },
    "added_sugars_g": {
     "value": 28.6,
-    "coverage_pct": 25.26395173453997
+    "coverage_pct": 24.981357196122296
    },
    "fiber_g": {
     "value": 5.6,
-    "coverage_pct": 25.26395173453997
+    "coverage_pct": 24.981357196122296
    },
    "sodium_mg": {
     "value": 447.5,
-    "coverage_pct": 25.26395173453997
+    "coverage_pct": 24.981357196122296
    }
   },
   "energy_split": {
-   "measured": 1504.35,
+   "measured": 1511.6227272727272,
    "estimated": 260.0
   },
   "remaining": {
-   "kcal": 535.6499999999999,
-   "protein_g": 6.394999999999982,
-   "protein_g_to_max": 36.39499999999998
+   "kcal": 528.3772727272726,
+   "protein_g": 5.031363636363622,
+   "protein_g_to_max": 35.03136363636362
   },
   "unconfirmed_plan": [],
   "assumptions": [],
@@ -2539,6 +2619,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -2558,6 +2640,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -2577,6 +2661,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -2596,6 +2682,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -2615,6 +2703,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 1.0,
+    "prepared_g": 345.0,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -2634,6 +2724,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 140.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -2846,20 +2938,20 @@
     "logged_at": "2030-03-13T20:04:00Z",
     "product_id": 7,
     "name": "Protein shake",
-    "quantity": 1.0,
-    "unit": "piece",
+    "quantity": 345.0,
+    "unit": "g",
     "quantity_state": "as_sold",
-    "pieces": null,
-    "provenance": "label_portion",
+    "pieces": 1.0,
+    "provenance": "weighed",
     "confidence": null,
     "price": null,
     "occasion": null,
     "plan_item_id": 104,
     "nutrients": {
-     "kcal": 160.0,
-     "protein_g": 30.0,
-     "fat_g": 2.0,
-     "carbs_g": 6.0,
+     "kcal": 167.27272727272725,
+     "protein_g": 31.363636363636363,
+     "fat_g": 2.090909090909091,
+     "carbs_g": 6.2727272727272725,
      "saturated_fat_g": null,
      "trans_fat_g": null,
      "sugars_g": null,
@@ -2917,10 +3009,10 @@
     "carbs_g": 45.510000000000005
    },
    "dinner": {
-    "kcal": 293.0,
-    "protein_g": 34.9,
-    "fat_g": 5.5,
-    "carbs_g": 27.0
+    "kcal": 300.27272727272725,
+    "protein_g": 36.263636363636365,
+    "fat_g": 5.590909090909091,
+    "carbs_g": 27.272727272727273
    }
   },
   "subtotals_by_occasion": {},
@@ -3008,54 +3100,54 @@
   },
   "totals": {
    "kcal": {
-    "value": 1582.3500000000001,
+    "value": 1589.6227272727274,
     "coverage_pct": 100.0
    },
    "protein_g": {
-    "value": 105.905,
+    "value": 107.26863636363636,
     "coverage_pct": 100.0
    },
    "fat_g": {
-    "value": 81.465,
+    "value": 81.5559090909091,
     "coverage_pct": 100.0
    },
    "carbs_g": {
-    "value": 78.7,
-    "coverage_pct": 85.6687898089172
+    "value": 78.97272727272727,
+    "coverage_pct": 85.83792289535799
    },
    "saturated_fat_g": {
     "value": 4.24,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "trans_fat_g": {
     "value": 0.265,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "sugars_g": {
     "value": 37.099999999999994,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "added_sugars_g": {
     "value": 26.5,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "fiber_g": {
     "value": 0.0,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "sodium_mg": {
     "value": 132.5,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    }
   },
   "energy_split": {
-   "measured": 1322.35,
+   "measured": 1329.6227272727272,
    "estimated": 260.0
   },
   "remaining": {
-   "kcal": 717.6499999999999,
-   "protein_g": 14.094999999999999,
-   "protein_g_to_max": 44.095
+   "kcal": 710.3772727272726,
+   "protein_g": 12.731363636363639,
+   "protein_g_to_max": 42.73136363636364
   },
   "unconfirmed_plan": [
    {
@@ -3069,6 +3161,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 70.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -3092,6 +3186,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -3111,6 +3207,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 70.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -3130,6 +3228,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -3149,6 +3249,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -3168,6 +3270,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 1.0,
+    "prepared_g": 345.0,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -3187,6 +3291,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 140.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -3371,20 +3477,20 @@
     "logged_at": "2030-03-13T20:04:00Z",
     "product_id": 7,
     "name": "Protein shake",
-    "quantity": 1.0,
-    "unit": "piece",
+    "quantity": 345.0,
+    "unit": "g",
     "quantity_state": "as_sold",
-    "pieces": null,
-    "provenance": "label_portion",
+    "pieces": 1.0,
+    "provenance": "weighed",
     "confidence": null,
     "price": null,
     "occasion": null,
     "plan_item_id": 104,
     "nutrients": {
-     "kcal": 160.0,
-     "protein_g": 30.0,
-     "fat_g": 2.0,
-     "carbs_g": 6.0,
+     "kcal": 167.27272727272725,
+     "protein_g": 31.363636363636363,
+     "fat_g": 2.090909090909091,
+     "carbs_g": 6.2727272727272725,
      "saturated_fat_g": null,
      "trans_fat_g": null,
      "sugars_g": null,
@@ -3442,10 +3548,10 @@
     "carbs_g": 1.0499999999999998
    },
    "dinner": {
-    "kcal": 293.0,
-    "protein_g": 34.9,
-    "fat_g": 5.5,
-    "carbs_g": 27.0
+    "kcal": 300.27272727272725,
+    "protein_g": 36.263636363636365,
+    "fat_g": 5.590909090909091,
+    "carbs_g": 27.272727272727273
    }
   },
   "subtotals_by_occasion": {},
@@ -3533,54 +3639,54 @@
   },
   "totals": {
    "kcal": {
-    "value": 1582.3500000000001,
+    "value": 1589.6227272727274,
     "coverage_pct": 100.0
    },
    "protein_g": {
-    "value": 105.905,
+    "value": 107.26863636363636,
     "coverage_pct": 100.0
    },
    "fat_g": {
-    "value": 81.465,
+    "value": 81.5559090909091,
     "coverage_pct": 100.0
    },
    "carbs_g": {
-    "value": 78.7,
-    "coverage_pct": 85.6687898089172
+    "value": 78.97272727272727,
+    "coverage_pct": 85.83792289535799
    },
    "saturated_fat_g": {
     "value": 4.24,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "trans_fat_g": {
     "value": 0.265,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "sugars_g": {
     "value": 37.099999999999994,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "added_sugars_g": {
     "value": 26.5,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "fiber_g": {
     "value": 0.0,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "sodium_mg": {
     "value": 132.5,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    }
   },
   "energy_split": {
-   "measured": 1322.35,
+   "measured": 1329.6227272727272,
    "estimated": 260.0
   },
   "remaining": {
-   "kcal": 717.6499999999999,
-   "protein_g": 14.094999999999999,
-   "protein_g_to_max": 44.095
+   "kcal": 710.3772727272726,
+   "protein_g": 12.731363636363639,
+   "protein_g_to_max": 42.73136363636364
   },
   "unconfirmed_plan": [
    {
@@ -3594,6 +3700,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 70.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -3617,6 +3725,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -3636,6 +3746,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 70.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -3655,6 +3767,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -3674,6 +3788,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -3693,6 +3809,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 1.0,
+    "prepared_g": 345.0,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -3712,6 +3830,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 140.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -3896,20 +4016,20 @@
     "logged_at": "2030-03-13T20:04:00Z",
     "product_id": 7,
     "name": "Protein shake",
-    "quantity": 1.0,
-    "unit": "piece",
+    "quantity": 345.0,
+    "unit": "g",
     "quantity_state": "as_sold",
-    "pieces": null,
-    "provenance": "label_portion",
+    "pieces": 1.0,
+    "provenance": "weighed",
     "confidence": null,
     "price": null,
     "occasion": null,
     "plan_item_id": 104,
     "nutrients": {
-     "kcal": 160.0,
-     "protein_g": 30.0,
-     "fat_g": 2.0,
-     "carbs_g": 6.0,
+     "kcal": 167.27272727272725,
+     "protein_g": 31.363636363636363,
+     "fat_g": 2.090909090909091,
+     "carbs_g": 6.2727272727272725,
      "saturated_fat_g": null,
      "trans_fat_g": null,
      "sugars_g": null,
@@ -3967,10 +4087,10 @@
     "carbs_g": 1.0499999999999998
    },
    "dinner": {
-    "kcal": 293.0,
-    "protein_g": 34.9,
-    "fat_g": 5.5,
-    "carbs_g": 27.0
+    "kcal": 300.27272727272725,
+    "protein_g": 36.263636363636365,
+    "fat_g": 5.590909090909091,
+    "carbs_g": 27.272727272727273
    }
   },
   "subtotals_by_occasion": {},
@@ -4068,54 +4188,54 @@
   },
   "totals": {
    "kcal": {
-    "value": 1582.3500000000001,
+    "value": 1589.6227272727274,
     "coverage_pct": 100.0
    },
    "protein_g": {
-    "value": 105.905,
+    "value": 107.26863636363636,
     "coverage_pct": 100.0
    },
    "fat_g": {
-    "value": 81.465,
+    "value": 81.5559090909091,
     "coverage_pct": 100.0
    },
    "carbs_g": {
-    "value": 78.7,
-    "coverage_pct": 85.6687898089172
+    "value": 78.97272727272727,
+    "coverage_pct": 85.83792289535799
    },
    "saturated_fat_g": {
     "value": 4.24,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "trans_fat_g": {
     "value": 0.265,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "sugars_g": {
     "value": 37.099999999999994,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "added_sugars_g": {
     "value": 26.5,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "fiber_g": {
     "value": 0.0,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    },
    "sodium_mg": {
     "value": 132.5,
-    "coverage_pct": 21.098726114649683
+    "coverage_pct": 20.849724626278523
    }
   },
   "energy_split": {
-   "measured": 1322.35,
+   "measured": 1329.6227272727272,
    "estimated": 260.0
   },
   "remaining": {
-   "kcal": 417.64999999999986,
-   "protein_g": 14.094999999999999,
-   "protein_g_to_max": 44.095
+   "kcal": 410.3772727272726,
+   "protein_g": 12.731363636363639,
+   "protein_g_to_max": 42.73136363636364
   },
   "unconfirmed_plan": [
    {
@@ -4129,6 +4249,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 70.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -4152,6 +4274,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 257.40000000000003,
@@ -4171,6 +4295,8 @@
     "placeholder_text": null,
     "status": "pending",
     "prepared_quantity": 70.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 182.0,
@@ -4190,6 +4316,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 436.99999999999994,
@@ -4209,6 +4337,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 111.0,
@@ -4228,6 +4358,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 1.0,
+    "prepared_g": 345.0,
+    "piece_weight_g": 330.0,
     "adjusted_from": null,
     "nutrients": {
      "kcal": 160.0,
@@ -4247,6 +4379,8 @@
     "placeholder_text": null,
     "status": "confirmed",
     "prepared_quantity": 140.0,
+    "prepared_g": null,
+    "piece_weight_g": null,
     "adjusted_from": 150.0,
     "nutrients": {
      "kcal": 85.5,
@@ -4431,20 +4565,20 @@
     "logged_at": "2030-03-13T20:04:00Z",
     "product_id": 7,
     "name": "Protein shake",
-    "quantity": 1.0,
-    "unit": "piece",
+    "quantity": 345.0,
+    "unit": "g",
     "quantity_state": "as_sold",
-    "pieces": null,
-    "provenance": "label_portion",
+    "pieces": 1.0,
+    "provenance": "weighed",
     "confidence": null,
     "price": null,
     "occasion": null,
     "plan_item_id": 104,
     "nutrients": {
-     "kcal": 160.0,
-     "protein_g": 30.0,
-     "fat_g": 2.0,
-     "carbs_g": 6.0,
+     "kcal": 167.27272727272725,
+     "protein_g": 31.363636363636363,
+     "fat_g": 2.090909090909091,
+     "carbs_g": 6.2727272727272725,
      "saturated_fat_g": null,
      "trans_fat_g": null,
      "sugars_g": null,
@@ -4502,10 +4636,10 @@
     "carbs_g": 1.0499999999999998
    },
    "dinner": {
-    "kcal": 293.0,
-    "protein_g": 34.9,
-    "fat_g": 5.5,
-    "carbs_g": 27.0
+    "kcal": 300.27272727272725,
+    "protein_g": 36.263636363636365,
+    "fat_g": 5.590909090909091,
+    "carbs_g": 27.272727272727273
    }
   },
   "subtotals_by_occasion": {},

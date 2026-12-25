@@ -937,7 +937,7 @@
    }
   },
   "additionalProperties": false,
-  "description": "Weighed and left for later; every line kept says how much, in its own unit.",
+  "description": "Weighed and left for later; every line kept says how much, in its own unit. A line in\npieces that went on the scale gives its grams in quantity and its count in pieces.",
   "properties": {
    "day": {
     "format": "date",
@@ -1728,6 +1728,19 @@
       "description": "kcal, protein, fat and carbs of the planned quantity, computed; null for a placeholder",
       "title": "Nutrients"
      },
+     "piece_weight_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For a line in pieces that can also be weighed: what one usually weighs",
+      "title": "Piece Weight G"
+     },
      "placeholder_text": {
       "anyOf": [
        {
@@ -1751,6 +1764,19 @@
        }
       ],
       "title": "Planned Time"
+     },
+     "prepared_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "What those pieces weighed, for a line planned in pieces",
+      "title": "Prepared G"
      },
      "prepared_quantity": {
       "anyOf": [
@@ -3653,6 +3679,19 @@
       "description": "kcal, protein, fat and carbs of the planned quantity, computed; null for a placeholder",
       "title": "Nutrients"
      },
+     "piece_weight_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "For a line in pieces that can also be weighed: what one usually weighs",
+      "title": "Piece Weight G"
+     },
      "placeholder_text": {
       "anyOf": [
        {
@@ -3676,6 +3715,19 @@
        }
       ],
       "title": "Planned Time"
+     },
+     "prepared_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "What those pieces weighed, for a line planned in pieces",
+      "title": "Prepared G"
      },
      "prepared_quantity": {
       "anyOf": [

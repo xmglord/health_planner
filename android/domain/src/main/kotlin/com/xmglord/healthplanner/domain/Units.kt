@@ -31,7 +31,8 @@ public enum class Assumption(public val code: String) {
 public const val MAX_ITEM_G: Double = 5000.0
 private const val DEFAULT_DENSITY_G_PER_ML = 1.0
 private const val DEFAULT_YIELD = 1.0
-private val PIECE_RATIO = 0.5..2.0
+/** Grams a piece, as multiples of the piece weight (R2.18). */
+public val PIECE_RATIO: ClosedFloatingPointRange<Double> = 0.5..2.0
 
 /**
  * Half up to a multiple of [step]: floor(x / step + 0.5) * step. Kotlin's `round` sends ties to the

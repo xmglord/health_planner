@@ -25,7 +25,7 @@ from health_planner.domain.totals import (
     Target,
     day_total,
 )
-from health_planner.domain.units import Quantity, convert
+from health_planner.domain.units import Quantity, convert, convert_measured_pieces
 from health_planner.service.day_view import (
     day_view,
     planned_quantity,
@@ -79,9 +79,14 @@ def amount(line: sa.Row[Any]) -> Quantity:
     return Quantity(value, line.unit, None)
 
 
+def measured(line: sa.Row[Any]) -> Quantity:
+    """What its nutrients come from: the grams, when pieces were weighed (R2.18)."""
+    return amount(line) if line.prepared_g is None else Quantity(line.prepared_g, "g", None)
+
+
 def _line_item(conn: sa.Connection, line: sa.Row[Any]) -> Item:
     product = resolve_product(conn, line.product_id)
-    return ProductItem(to_product(product), amount(line), "weighed")
+    return ProductItem(to_product(product), measured(line), "weighed")
 
 
 def _domain_target(target: models.Target | None) -> Target | None:
@@ -468,21 +473,29 @@ def propose_plan(
 
 
 def prepare_planned(
-    conn: sa.Connection, day: date, meal: str, weighed: dict[int, float | None], now: datetime
+    conn: sa.Connection,
+    day: date,
+    meal: str,
+    weighed: dict[int, tuple[float, float | None] | None],
+    now: datetime,
 ) -> None:
     """Keep what the scale said for a meal eaten later (R9.17): nothing is logged and no stock
-    moves. None means the line will not be eaten and leaves the plan."""
+    moves. Each line gives its amount and, when it is pieces that were weighed, their grams. None
+    means the line will not be eaten and leaves the plan."""
     lines = [line for line in pending_lines(conn, day, meal) if line.product_id is not None]
     if not lines or {line.id for line in lines} != set(weighed):
         raise DomainError("plan_changed", f"the plan of {meal} on {day} is not the one shown")
     p = t.plan_item
     for line in lines:
         value = weighed[line.id]
-        change = (
-            {"removed_at": now}
-            if value is None
-            else {"prepared_quantity": value, "prepared_at": now}
-        )
+        if value is None:
+            change: dict[str, Any] = {"removed_at": now}
+        else:
+            quantity, grams = value
+            if grams is not None:  # refuses a product not counted in pieces, and a slipped digit
+                conversions = to_product(resolve_product(conn, line.product_id)).conversions
+                convert_measured_pieces(conversions, Quantity(grams, "g", None), quantity)
+            change = {"prepared_quantity": quantity, "prepared_g": grams, "prepared_at": now}
         conn.execute(sa.update(p).where(p.c.id == line.id).values(**change))
 
 
@@ -494,8 +507,11 @@ def wait_again(conn: sa.Connection, entry_id: int, now: datetime) -> None:
         raise DomainError("invalid_argument", f"entry {entry_id} was not planned")
     p = t.plan_item
     line = conn.execute(sa.select(p).where(p.c.id == e.plan_item_id)).one()
-    weighed = e.provenance == "weighed" and e.unit == line.unit
-    prepared = {"prepared_quantity": e.quantity, "prepared_at": now} if weighed else {}
+    prepared: dict[str, Any] = {}
+    if e.provenance == "weighed" and e.unit == line.unit:
+        prepared = {"prepared_quantity": e.quantity, "prepared_g": None, "prepared_at": now}
+    elif e.provenance == "weighed" and line.unit == "piece" and e.pieces is not None:
+        prepared = {"prepared_quantity": e.pieces, "prepared_g": e.quantity, "prepared_at": now}
     conn.execute(sa.update(p).where(p.c.id == line.id).values(removed_at=None, **prepared))
 
 
@@ -573,10 +589,14 @@ def confirm_planned(
                 provenance="weighed",
             )
         elif line.unit in FIXED_PORTION_UNITS or line.prepared_quantity is not None:
-            fixed = line.unit in FIXED_PORTION_UNITS
+            fixed = line.unit in FIXED_PORTION_UNITS and line.prepared_g is None
+            eaten = measured(line)
             item = models.ProductItemIn(
                 product_id=line.product_id,
-                quantity=models.QuantityIn(value=amount(line).value, unit=line.unit),
+                quantity=models.QuantityIn(
+                    value=eaten.value, unit="g" if line.prepared_g is not None else line.unit
+                ),
+                pieces=None if line.prepared_g is None else line.prepared_quantity,
                 provenance="label_portion" if fixed else "weighed",
             )
         else:

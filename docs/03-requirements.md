@@ -1526,6 +1526,8 @@ Decided by the user on 2026-12-24:
   nothing, moves no stock and adds nothing to the totals until it is confirmed; projections and the
   shopping list use the weighed amount. Weighing again replaces it. Both the app and the chat can
   confirm it without new weights. *Checked.*
+  What is planned in pieces can also go on the scale: the line keeps its pieces and their grams, as
+  an entry does (R2.18). *Checked.*
   A meal marked as eaten too soon goes back to waiting with its weight. *Checked.*
 - **R9.18** A craving is tried before it is eaten: the app says whether it fits, by how much it
   goes over and how much of it fits. It is searched for, not picked from fixed buttons, and what

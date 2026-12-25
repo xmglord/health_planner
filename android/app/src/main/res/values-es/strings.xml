@@ -198,4 +198,7 @@
     <string name="glass_ready">%1$s lista, %2$s kcal</string>
     <string name="glass_planned">%1$s planeada, %2$s kcal</string>
     <string name="uncounted">Falta contar, sin calorías: %1$s</string>
+    <string name="piece_grams">Gramos</string>
+    <string name="optional">Opcional</string>
+    <string name="piece_grams_wrong">Revisa los gramos</string>
 </resources>

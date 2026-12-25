@@ -152,6 +152,8 @@ plan_item = sa.Table(
     # Weighed and waiting to be eaten, in the line's unit (0009); the plan itself does not change.
     sa.Column("prepared_quantity", sa.Float),
     sa.Column("prepared_at", sa.DateTime(timezone=True)),
+    # The grams of a line planned in pieces (0010); prepared_quantity is then its pieces.
+    sa.Column("prepared_g", sa.Float),
     # Changed after eating more than planned (0009); `quantity` keeps what was first planned.
     sa.Column("adjusted_quantity", sa.Float),
     sa.Column("adjusted_at", sa.DateTime(timezone=True)),
@@ -164,6 +166,7 @@ plan_item = sa.Table(
     ),
     sa.CheckConstraint("prepared_quantity IS NULL OR prepared_quantity > 0", name="prepared"),
     sa.CheckConstraint("adjusted_quantity IS NULL OR adjusted_quantity > 0", name="adjusted"),
+    sa.CheckConstraint("prepared_g IS NULL OR prepared_g > 0", name="prepared_g"),
 )
 
 intake_entry = sa.Table(

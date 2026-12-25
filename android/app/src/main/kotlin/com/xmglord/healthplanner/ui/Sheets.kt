@@ -47,6 +47,7 @@ import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.data.nutrientsOf
+import com.xmglord.healthplanner.domain.PIECE_RATIO
 
 private const val MAX_RESULTS = 8
 private const val READ_CONFIDENCE = 0.9
@@ -96,12 +97,19 @@ fun ColumnScope.WeighMealForm(
     var typed by rememberSaveable(planned) {
         mutableStateOf(planned.associate { it.id to it.known()?.typed().orEmpty() })
     }
+    // Of the pieces that can go on the scale: a second field, and an optional one.
+    var grams by rememberSaveable(planned) {
+        mutableStateOf(planned.associate { it.id to it.preparedG?.typed().orEmpty() })
+    }
     var skipped by rememberSaveable(planned) { mutableStateOf(emptyList<Int>()) }
 
     fun line(item: PlanItem): ConfirmLine? {
         if (item.id in skipped) return ConfirmLine(item.id, removed = true)
         val value = typed[item.id].orEmpty().typedNumber()?.takeIf { it > 0 } ?: return null
-        return ConfirmLine(item.id, Amount(value, item.unit ?: return null))
+        val weight = grams[item.id].orEmpty()
+        if (item.pieceWeightG == null || weight.isBlank()) return ConfirmLine(item.id, Amount(value, item.unit ?: return null))
+        val total = weight.typedNumber()?.takeIf { it / value / item.pieceWeightG in PIECE_RATIO } ?: return null
+        return ConfirmLine(item.id, Amount(total, "g"), pieces = value)
     }
 
     Small(stringResource(R.string.weigh_hint))
@@ -124,8 +132,23 @@ fun ColumnScope.WeighMealForm(
                     null
                 },
                 enabled = on,
-                last = item == planned.last(),
+                last = item == planned.last() && item.pieceWeightG == null,
             )
+            if (item.pieceWeightG != null) {
+                val weight = if (on) grams[item.id].orEmpty() else ""
+                val each = weight.typedNumber()?.let { g -> typed[item.id].orEmpty().typedNumber()?.let { g / it } }
+                val strange = on && each != null && each / item.pieceWeightG !in PIECE_RATIO
+                NumberField(
+                    weight,
+                    { grams = grams + (item.id to it) },
+                    stringResource(R.string.piece_grams),
+                    Modifier.weight(0.8f).padding(start = 8.dp).semantics { contentDescription = "$name, g" },
+                    suffix = "g",
+                    hint = stringResource(if (strange) R.string.piece_grams_wrong else R.string.optional),
+                    enabled = on,
+                    last = item == planned.last(),
+                )
+            }
             Switch(
                 on,
                 { skipped = if (it) skipped - item.id else skipped + item.id },
@@ -134,7 +157,7 @@ fun ColumnScope.WeighMealForm(
         }
     }
     if (planned.any { it.unit !in FIXED_PORTIONS }) {
-        TextButton({ typed = planned.associate { it.id to it.quantity?.typed().orEmpty() } }) {
+        TextButton({ typed = typed + planned.filter { it.pieceWeightG == null }.associate { it.id to it.quantity?.typed().orEmpty() } }) {
             Text(stringResource(R.string.weighed_as_planned))
         }
     }
@@ -162,13 +185,18 @@ fun ColumnScope.WeighMealForm(
 /** What is known without asking: what the scale said before, or a portion that comes in pieces. */
 fun PlanItem.known(): Double? = preparedQuantity ?: quantity.takeIf { unit in FIXED_PORTIONS }
 
+/** Nothing to do before eating it: weighed, or a portion that never goes on the scale. */
+fun PlanItem.settled(): Boolean = preparedQuantity != null || (unit in FIXED_PORTIONS && pieceWeightG == null)
+
 /** A planned portion eaten whole is a label portion, not a weight. */
 private fun ConfirmLine.asEaten(item: PlanItem): ConfirmLine =
-    if (item.unit in FIXED_PORTIONS && quantity?.value == item.quantity) copy(quantity = null) else this
+    if (item.unit in FIXED_PORTIONS && pieces == null && quantity?.value == item.quantity) copy(quantity = null) else this
 
 /** The lines of a meal that is ready, with the amounts the screen shows; null if one is unknown. */
 fun List<PlanItem>.eatenAsReady(): List<ConfirmLine>? = map { item ->
-    ConfirmLine(item.id, Amount(item.known() ?: return null, item.unit ?: return null)).asEaten(item)
+    val amount = item.known() ?: return null
+    item.preparedG?.let { return@map ConfirmLine(item.id, Amount(it, "g"), pieces = amount) }
+    ConfirmLine(item.id, Amount(amount, item.unit ?: return null)).asEaten(item)
 }
 
 // Add food ----------------------------------------------------------------------------------------

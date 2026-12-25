@@ -313,6 +313,38 @@ def test_a_meal_is_not_left_ready_without_its_weights(signed_in: TestClient) -> 
     assert all(p["prepared_quantity"] is None for p in pending(signed_in, "lunch"))
 
 
+def test_pieces_left_ready_with_their_grams(signed_in: TestClient, engine: sa.Engine) -> None:
+    """Eggs are planned in pieces and weighed: the grams are eaten, the pieces leave the pantry."""
+    day = w.TODAY.isoformat()
+    first = pending(signed_in, "dinner")
+    shake = next(p for p in first if p["unit"] == "piece")
+    assert shake["piece_weight_g"] == 330
+
+    def prepare(key: str, grams: float) -> Any:
+        lines = as_weighed(first)
+        for line in lines:
+            if line["plan_item_id"] == shake["id"]:
+                line |= {"quantity": {"value": grams, "unit": "g"}, "pieces": 1}
+        return write(signed_in, "prepare_meal", key, day=day, meal="dinner", lines=lines)
+
+    assert prepare("key-pieces-1", 34).json()["code"] == "out_of_range"
+    assert prepare("key-pieces-2", 345).status_code == 200
+    ready = next(p for p in pending(signed_in, "dinner") if p["id"] == shake["id"])
+    assert (ready["prepared_quantity"], ready["prepared_g"]) == (1, 345)
+
+    with engine.begin() as conn:
+        logged = plan.confirm_planned(conn, w.TODAY, "dinner", [], w.POLICY, w.NOW)
+    entry = next(e for e in logged.entries if e.plan_item_id == shake["id"])
+    assert (entry.quantity, entry.unit, entry.pieces, entry.provenance) == (345, "g", 1, "weighed")
+
+    r = write(
+        signed_in, "correct_entry", "key-pieces-3",
+        day=day, entry_id=entry.id, remove=True, still_planned=True,
+    )  # fmt: skip
+    again = next(p for p in r.json()["day"]["unconfirmed_plan"] if p["id"] == shake["id"])
+    assert (again["prepared_quantity"], again["prepared_g"]) == (1, 345)
+
+
 def test_the_plan_is_cut_and_put_back(signed_in: TestClient) -> None:
     day = w.TODAY.isoformat()
     first = pending(signed_in, "dinner")

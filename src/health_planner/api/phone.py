@@ -97,7 +97,8 @@ class ConfirmMeal(MealLines):
 
 
 class PrepareMeal(MealLines):
-    """Weighed and left for later; every line kept says how much, in its own unit."""
+    """Weighed and left for later; every line kept says how much, in its own unit. A line in
+    pieces that went on the scale gives its grams in quantity and its count in pieces."""
 
 
 class AdjustLine(BaseModel):
@@ -295,12 +296,19 @@ class Phone:
         return result
 
     def _prepare(self, conn: sa.Connection, r: PrepareMeal) -> Written:
-        weighed: dict[int, float | None] = {}
+        weighed: dict[int, tuple[float, float | None] | None] = {}
         for line in r.lines:
             q = line.quantity
-            if line.removed == (q is not None) or line.pieces is not None:
+            if line.removed == (q is not None) or (q is None and line.pieces is not None):
                 raise DomainError("invalid_argument", "a line gives a quantity or removed: true")
-            weighed[line.plan_item_id] = None if q is None else q.value
+            if q is None:
+                weighed[line.plan_item_id] = None
+            elif line.pieces is None:
+                weighed[line.plan_item_id] = (q.value, None)
+            elif q.unit == "g":
+                weighed[line.plan_item_id] = (line.pieces, q.value)
+            else:
+                raise DomainError("invalid_argument", "pieces go with their weight in g")
         self._own_units(conn, r.day, r.lines)
         plan.prepare_planned(conn, r.day, r.meal, weighed, r.occurred_at)
         return Written(warnings=[])
@@ -319,7 +327,11 @@ class Phone:
         units = {line.id: line.unit for line in plan.pending_lines(conn, day)}
         for line in lines:
             q = line.quantity
-            if q is not None and q.unit != units.get(line.plan_item_id, q.unit):
+            unit = units.get(line.plan_item_id)
+            if isinstance(line, ConfirmLine) and line.pieces is not None:
+                if unit not in (None, "piece"):
+                    raise DomainError("invalid_argument", "that line is not planned in pieces")
+            elif q is not None and unit not in (None, q.unit):
                 raise DomainError("invalid_argument", "a line keeps its own unit")
 
 

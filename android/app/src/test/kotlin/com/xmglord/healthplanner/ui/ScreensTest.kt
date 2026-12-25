@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xmglord.healthplanner.Contract
@@ -52,6 +53,7 @@ import com.xmglord.healthplanner.data.pending
 import com.xmglord.healthplanner.data.withPending
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -247,7 +249,7 @@ class ScreensTest {
         compose.onNodeWithText("Ya me la comí").performScrollTo().performClick()
         val (shake, yogurt) = Contract.today.pending(Meal.DINNER).partition { it.unit == "piece" }
         assertEquals(
-            setOf(ConfirmLine(shake.single().id), ConfirmLine(yogurt.single().id, Amount(140.0, "g"))),
+            setOf(ConfirmLine(shake.single().id, Amount(345.0, "g"), pieces = 1.0), ConfirmLine(yogurt.single().id, Amount(140.0, "g"))),
             (done.single() as List<*>).toSet(),
         )
     }
@@ -278,6 +280,22 @@ class ScreensTest {
         compose.onNodeWithText("Pesada y ya me la comí").performClick()
         val expected = dinner.map { ConfirmLine(it.id, if (it.unit == "g") Amount(it.quantity!!, "g") else null) }
         assertEquals(expected, done.single())
+    }
+
+    @Test
+    fun `pieces can go on the scale, and a slipped digit is caught`() {
+        val dinner = Contract.today.pending(Meal.DINNER)
+        form { SheetBody("Cena") { WeighMealForm(dinner, onReady = { done.add(it) }) {} } }
+        compose.onNodeWithText("Pesé todo como lo planeado").performClick()
+        val grams = compose.onNodeWithContentDescription("Protein shake, g")
+        grams.performTextInput("34") // a shake weighs 330
+        compose.onNodeWithText("Revisa los gramos").assertExists()
+        compose.onNodeWithText("Pesada, la dejo lista").assertIsNotEnabled()
+        grams.performTextReplacement("345")
+        photograph("weigh_pieces")
+        compose.onNodeWithText("Pesada, la dejo lista").performClick()
+        val shake = dinner.single { it.unit == "piece" }
+        assertTrue(ConfirmLine(shake.id, Amount(345.0, "g"), pieces = 1.0) in done.single() as List<*>)
     }
 
     @Test

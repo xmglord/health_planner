@@ -198,4 +198,7 @@
     <string name="glass_ready">%1$s ready, %2$s kcal</string>
     <string name="glass_planned">%1$s planned, %2$s kcal</string>
     <string name="uncounted">Not counted, no figures: %1$s</string>
+    <string name="piece_grams">Grams</string>
+    <string name="optional">Optional</string>
+    <string name="piece_grams_wrong">Check the grams</string>
 </resources>

@@ -74,11 +74,11 @@ object Contract {
             ),
             PrepareMeal(
                 "contract-08", at(3), day, Meal.DINNER,
-                dinner.map { ConfirmLine(it.id, if (it.unit == "g") grams(140.0) else Amount(1.0, "piece")) },
+                dinner.map { if (it.unit == "g") ConfirmLine(it.id, grams(140.0)) else ConfirmLine(it.id, grams(345.0), pieces = 1.0) },
             ),
             ConfirmMeal(
                 "contract-04", at(4), day, Meal.DINNER,
-                dinner.map { ConfirmLine(it.id, if (it.unit == "g") grams(140.0) else null) },
+                dinner.map { if (it.unit == "g") ConfirmLine(it.id, grams(140.0)) else ConfirmLine(it.id, grams(345.0), pieces = 1.0) },
             ),
             // "Not eaten yet": the plan line of the last breakfast entry waits again.
             CorrectEntry("contract-10", at(4), day, today.entries.last().id, remove = true, stillPlanned = true),

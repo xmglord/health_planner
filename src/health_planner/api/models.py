@@ -93,6 +93,13 @@ class PlanItem(BaseModel):
         description="Already weighed and waiting to be eaten, in the line's unit; confirming the "
         "meal without adjustments logs this amount",
     )
+    prepared_g: float | None = Field(
+        default=None, description="What those pieces weighed, for a line planned in pieces"
+    )
+    piece_weight_g: float | None = Field(
+        default=None,
+        description="For a line in pieces that can also be weighed: what one usually weighs",
+    )
     adjusted_from: float | None = Field(
         default=None,
         description="What was first planned, when `quantity` was changed after eating more",

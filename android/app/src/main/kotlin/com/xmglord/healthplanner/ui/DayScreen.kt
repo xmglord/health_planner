@@ -151,7 +151,7 @@ enum class MealState(@param:StringRes val label: Int) {
 fun DayView.mealState(meal: Meal): MealState? {
     val waiting = pending(meal)
     return when {
-        waiting.isNotEmpty() -> if (waiting.all { it.known() != null }) MealState.READY else MealState.TO_WEIGH
+        waiting.isNotEmpty() -> if (waiting.all { it.settled() }) MealState.READY else MealState.TO_WEIGH
         plan.any { it.meal == meal && it.status == PlanStatus.PENDING } -> MealState.TO_LOG
         entries.any { it.meal == meal } -> MealState.DONE
         else -> null
@@ -421,7 +421,9 @@ fun PlanRow(item: PlanItem) = Row(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val shown = item.preparedQuantity ?: item.quantity
-        if (shown != null && item.unit != null) Small(amount(shown, item.unit))
+        if (shown != null && item.unit != null) {
+            Small(listOfNotNull(amount(shown, item.unit), item.preparedG?.let { amount(it, "g") }).joinToString(" · "))
+        }
     }
     item.expected("kcal")?.let { Small(stringResource(R.string.kcal, it.shown())) }
 }

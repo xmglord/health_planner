@@ -78,7 +78,8 @@ private fun Snapshot.confirm(day: DayView, write: ConfirmMeal): DayView {
     val eaten = planned.filter { it.id !in removed }.mapNotNull { item ->
         val measured = lines.getValue(item.id).quantity
         val amount = measured ?: Amount(item.quantity ?: return@mapNotNull null, item.unit ?: return@mapNotNull null)
-        item.id to CatalogItem(item.productId ?: return@mapNotNull null, amount, if (measured == null) LABEL_PORTION else WEIGHED)
+        val source = if (measured == null || measured.unit == "piece") LABEL_PORTION else WEIGHED
+        item.id to CatalogItem(item.productId ?: return@mapNotNull null, amount, source, pieces = lines.getValue(item.id).pieces)
     }
     val done = planned.map { it.id }.toSet()
     val after = day.copy(
@@ -94,7 +95,11 @@ private fun prepare(day: DayView, write: PrepareMeal): DayView {
     val lines = write.lines.associateBy { it.planItemId }
     return day.copy(
         plan = day.plan.filter { lines[it.id]?.removed != true }
-            .map { it.copy(preparedQuantity = lines[it.id]?.quantity?.value ?: it.preparedQuantity) },
+            .map { item ->
+                val line = lines[item.id] ?: return@map item
+                val weight = line.quantity?.value
+                item.copy(preparedQuantity = line.pieces ?: weight, preparedG = weight.takeIf { line.pieces != null })
+            },
     )
 }
 
@@ -128,7 +133,9 @@ private fun Snapshot.correct(day: DayView, write: CorrectEntry): DayView {
                     line.id != old.planItemId -> line
                     !write.stillPlanned -> null // not eaten at all: it leaves the plan
                     old.provenance == WEIGHED && old.unit == line.unit ->
-                        line.copy(status = PlanStatus.PENDING, preparedQuantity = old.quantity)
+                        line.copy(status = PlanStatus.PENDING, preparedQuantity = old.quantity, preparedG = null)
+                    old.provenance == WEIGHED && line.unit == "piece" && old.pieces != null ->
+                        line.copy(status = PlanStatus.PENDING, preparedQuantity = old.pieces, preparedG = old.quantity)
                     else -> line.copy(status = PlanStatus.PENDING)
                 }
             },
@@ -169,6 +176,7 @@ private fun Snapshot.update(day: DayView, write: UpdateDay): DayView {
 private fun Snapshot.entry(write: Write, index: Int, meal: Meal, item: IntakeItem): Entry {
     val product = (item as? CatalogItem)?.let { i -> products.find { it.id == i.productId } }
     return Entry(
+        pieces = (item as? CatalogItem)?.pieces,
         id = localId(write, index),
         meal = meal,
         loggedAt = write.occurredAt,

@@ -114,9 +114,10 @@
                 {
                     "plan_item_id": 104,
                     "quantity": {
-                        "value": 1.0,
-                        "unit": "piece"
-                    }
+                        "value": 345.0,
+                        "unit": "g"
+                    },
+                    "pieces": 1.0
                 },
                 {
                     "plan_item_id": 105,
@@ -137,7 +138,12 @@
             "meal": "dinner",
             "lines": [
                 {
-                    "plan_item_id": 104
+                    "plan_item_id": 104,
+                    "quantity": {
+                        "value": 345.0,
+                        "unit": "g"
+                    },
+                    "pieces": 1.0
                 },
                 {
                     "plan_item_id": 105,

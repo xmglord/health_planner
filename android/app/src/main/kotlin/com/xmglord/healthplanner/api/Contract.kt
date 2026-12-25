@@ -135,6 +135,10 @@ data class PlanItem(
     val status: PlanStatus,
     /** Weighed and waiting to be eaten, in [unit]. */
     val preparedQuantity: Double? = null,
+    /** What those pieces weighed, for a line planned in pieces. */
+    val preparedG: Double? = null,
+    /** What one piece usually weighs; only for lines in pieces that can go on the scale. */
+    val pieceWeightG: Double? = null,
     /** What was first planned, when [quantity] was changed after eating more. */
     val adjustedFrom: Double? = null,
     val nutrients: Map<String, Double?>? = null,
@@ -152,6 +156,7 @@ data class Entry(
     val provenance: String,
     val nutrients: Map<String, Double?>,
     val planItemId: Int? = null,
+    val pieces: Double? = null,
     /** The outbox key of an entry that is only on this phone. */
     @Transient val pendingKey: String? = null,
 ) {
@@ -358,6 +363,8 @@ data class CatalogItem(
     override val quantity: Amount,
     override val provenance: String,
     val confidence: Double? = null,
+    /** With [quantity] in grams: how many pieces were weighed. */
+    val pieces: Double? = null,
 ) : IntakeItem
 
 /** Food that is not in the catalog: an estimate, with the numbers the user read or was told. */

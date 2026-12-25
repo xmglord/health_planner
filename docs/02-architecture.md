@@ -110,7 +110,8 @@ meal weighed ahead of eating it, in the line's own unit. The planned amount stay
 Weighing again overwrites the first weight, which nothing had used; what is audited is the entry
 written when the meal is confirmed (R9.17). `adjusted_quantity` and `adjusted_at`, in the same
 migration, hold what a line went down to after eating more than planned (R9.20); `quantity` keeps the
-first plan, so it can be put back.
+first plan, so it can be put back. `prepared_g` (migration 0010) is what a line planned in pieces
+weighed; its `prepared_quantity` is then the pieces.
 
 ### Log
 

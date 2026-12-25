@@ -162,9 +162,13 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
     for p in plan_rows:
         quantity = planned_quantity(p)
         line_values: dict[str, float | None] | None = None
+        piece_weight_g: float | None = None
         if p.product_id is not None and quantity is not None and p.unit is not None:
+            planned_product = to_product(resolve_product(conn, p.product_id))
+            if p.unit == "piece" and planned_product.conversions.unit == "piece":
+                piece_weight_g = planned_product.conversions.piece_weight_g
             planned_item = ProductItem(
-                to_product(resolve_product(conn, p.product_id)),
+                planned_product,
                 Quantity(quantity, p.unit, None),
                 "weighed",
             )
@@ -189,6 +193,8 @@ def day_view(conn: sa.Connection, day: date) -> models.DayView:
                 placeholder_text=p.placeholder_text,
                 status=status,
                 prepared_quantity=p.prepared_quantity,
+                prepared_g=p.prepared_g,
+                piece_weight_g=piece_weight_g,
                 adjusted_from=None if p.adjusted_quantity is None else p.quantity,
                 nutrients=line_values,
             )

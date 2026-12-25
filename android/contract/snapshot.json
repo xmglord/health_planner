@@ -84,6 +84,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -103,6 +105,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -122,6 +126,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -141,6 +147,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -160,6 +168,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -179,6 +189,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -198,6 +210,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -563,6 +577,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -582,6 +598,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -601,6 +619,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -620,6 +640,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -639,6 +661,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -658,6 +682,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -677,6 +703,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -1053,6 +1081,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -1072,6 +1102,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -1091,6 +1123,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -1110,6 +1144,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -1129,6 +1165,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -1148,6 +1186,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -1167,6 +1207,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -1577,6 +1619,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -1596,6 +1640,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -1615,6 +1661,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -1634,6 +1682,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -1653,6 +1703,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -1672,6 +1724,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -1691,6 +1745,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -2067,6 +2123,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -2086,6 +2144,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -2105,6 +2165,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -2124,6 +2186,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -2143,6 +2207,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -2162,6 +2228,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -2181,6 +2249,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -2557,6 +2627,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -2576,6 +2648,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -2595,6 +2669,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -2614,6 +2690,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -2633,6 +2711,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -2652,6 +2732,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -2671,6 +2753,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -3047,6 +3131,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -3066,6 +3152,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -3085,6 +3173,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -3104,6 +3194,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -3123,6 +3215,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -3142,6 +3236,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -3161,6 +3257,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -3571,6 +3669,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -3590,6 +3690,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -3609,6 +3711,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -3628,6 +3732,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -3647,6 +3753,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -3666,6 +3774,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -3685,6 +3795,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -4061,6 +4173,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -4080,6 +4194,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -4099,6 +4215,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -4118,6 +4236,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -4137,6 +4257,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -4156,6 +4278,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -4175,6 +4299,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -4551,6 +4677,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -4570,6 +4698,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -4589,6 +4719,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -4608,6 +4740,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -4627,6 +4761,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -4646,6 +4782,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -4665,6 +4803,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -5025,6 +5165,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -5044,6 +5186,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -5063,6 +5207,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -5082,6 +5228,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -5101,6 +5249,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -5120,6 +5270,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -5139,6 +5291,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -5549,6 +5703,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -5568,6 +5724,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -5587,6 +5745,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -5606,6 +5766,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -5625,6 +5787,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -5644,6 +5808,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -5663,6 +5829,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -6039,6 +6207,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -6058,6 +6228,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -6077,6 +6249,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -6096,6 +6270,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -6115,6 +6291,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -6134,6 +6312,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -6153,6 +6333,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -6529,6 +6711,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -6548,6 +6732,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -6567,6 +6753,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -6586,6 +6774,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -6605,6 +6795,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -6624,6 +6816,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -6643,6 +6837,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -7016,6 +7212,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -7035,6 +7233,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -7054,6 +7254,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -7073,6 +7275,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -7092,6 +7296,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -7115,6 +7321,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -7134,6 +7342,8 @@
      "placeholder_text": null,
      "status": "confirmed",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -7153,6 +7363,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -7172,6 +7384,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -7191,6 +7405,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -7210,6 +7426,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -7229,6 +7447,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -7450,6 +7670,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -7469,6 +7691,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -7488,6 +7712,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -7507,6 +7733,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -7526,6 +7754,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -7545,6 +7775,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -7564,6 +7796,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -7587,6 +7821,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -7606,6 +7842,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -7625,6 +7863,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -7644,6 +7884,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -7663,6 +7905,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -7682,6 +7926,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -7701,6 +7947,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -7842,6 +8090,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -7861,6 +8111,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -7880,6 +8132,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -7899,6 +8153,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -7918,6 +8174,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -7937,6 +8195,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -7956,6 +8216,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -7979,6 +8241,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -7998,6 +8262,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -8017,6 +8283,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -8036,6 +8304,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -8055,6 +8325,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -8074,6 +8346,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -8093,6 +8367,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -8234,6 +8510,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -8253,6 +8531,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -8272,6 +8552,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -8291,6 +8573,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -8310,6 +8594,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -8329,6 +8615,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -8348,6 +8636,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -8371,6 +8661,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -8390,6 +8682,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -8409,6 +8703,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -8428,6 +8724,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -8447,6 +8745,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -8466,6 +8766,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -8485,6 +8787,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -8626,6 +8930,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -8645,6 +8951,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -8664,6 +8972,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -8683,6 +8993,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -8702,6 +9014,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -8721,6 +9035,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -8740,6 +9056,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -8763,6 +9081,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -8782,6 +9102,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -8801,6 +9123,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -8820,6 +9144,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -8839,6 +9165,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -8858,6 +9186,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -8877,6 +9207,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -9018,6 +9350,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -9037,6 +9371,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -9056,6 +9392,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -9075,6 +9413,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -9094,6 +9434,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -9113,6 +9455,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -9132,6 +9476,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -9155,6 +9501,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -9174,6 +9522,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -9193,6 +9543,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -9212,6 +9564,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -9231,6 +9585,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -9250,6 +9606,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -9269,6 +9627,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -9410,6 +9770,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -9429,6 +9791,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -9448,6 +9812,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -9467,6 +9833,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -9486,6 +9854,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -9505,6 +9875,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -9524,6 +9896,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -9547,6 +9921,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -9566,6 +9942,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -9585,6 +9963,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -9604,6 +9984,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -9623,6 +10005,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -9642,6 +10026,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -9661,6 +10047,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -9802,6 +10190,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -9821,6 +10211,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -9840,6 +10232,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -9859,6 +10253,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -9878,6 +10274,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -9897,6 +10295,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -9916,6 +10316,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
@@ -9939,6 +10341,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 257.40000000000003,
@@ -9958,6 +10362,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 182.0,
@@ -9977,6 +10383,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 436.99999999999994,
@@ -9996,6 +10404,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 336.0,
@@ -10015,6 +10425,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 111.0,
@@ -10034,6 +10446,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": 330.0,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 160.0,
@@ -10053,6 +10467,8 @@
      "placeholder_text": null,
      "status": "pending",
      "prepared_quantity": null,
+     "prepared_g": null,
+     "piece_weight_g": null,
      "adjusted_from": null,
      "nutrients": {
       "kcal": 142.5,
