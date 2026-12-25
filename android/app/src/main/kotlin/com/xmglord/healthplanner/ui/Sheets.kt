@@ -512,22 +512,6 @@ fun CorrectWeighInSheet(old: WeighIn, onClose: () -> Unit, onSave: (BodyFigures?
         ) { Text(stringResource(R.string.remove)) }
     }
 
-/** The weight alone, on the first screen; [onMore] opens the form with the other figures. */
-@Composable
-fun ColumnScope.QuickWeighIn(onMore: () -> Unit, onSave: (BodyFigures) -> Unit) {
-    var typed by rememberSaveable { mutableStateOf("") }
-    val weight = typed.typedNumber()?.takeIf { it in WEIGHT_KG }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        NumberField(typed, { typed = it }, stringResource(R.string.weight_today), Modifier.weight(1f), last = true)
-        Button(
-            { weight?.let { onSave(BodyFigures(it, null, null, null)) } },
-            Modifier.padding(start = 12.dp).heightIn(min = 52.dp),
-            enabled = weight != null,
-        ) { Text(stringResource(R.string.save)) }
-    }
-    TextButton(onMore) { Text(stringResource(R.string.more_figures)) }
-}
-
 @Composable
 fun ColumnScope.WeighInForm(old: WeighIn? = null, onSave: (BodyFigures) -> Unit) {
     val typed = remember {

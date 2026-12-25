@@ -149,8 +149,7 @@
     <string name="protein_left">%1$s g of protein to go</string>
     <string name="protein_reached">Protein target reached</string>
     <string name="fat_and_carbs">Fat %1$s g · Carbs %2$s g</string>
-    <string name="weight_today">Weight today, kg</string>
-    <string name="more_figures">Add fat and muscle</string>
+    <string name="log_weight">Log my weight</string>
     <string name="which_meal">Which meal?</string>
     <string name="weigh_hint">Write what the scale said. Turn off what you will not eat.</string>
     <string name="left_now">left</string>

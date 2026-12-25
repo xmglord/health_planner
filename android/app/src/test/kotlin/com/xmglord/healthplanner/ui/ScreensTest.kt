@@ -414,9 +414,11 @@ class ScreensTest {
         show(state(snapshot = morning))
         photograph("morning")
         compose.onNodeWithText("Linseed bread").assertExists()
-        compose.onNodeWithText("Peso de hoy, kg").performScrollTo().performTextInput("63.4")
-        compose.onNodeWithText("Guardar").performClick()
-        assertEquals(BodyFigures(63.4, null, null, null), done.single())
+        compose.onNodeWithText("Registrar mi peso").performScrollTo().performClick()
+        compose.onNodeWithText("Peso, kg").performTextInput("63.4")
+        compose.onNodeWithText("Grasa corporal, %").performTextInput("21.0")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        assertEquals(BodyFigures(63.4, 21.0, null, null), done.single())
     }
 
     // A craving -----------------------------------------------------------------------------------

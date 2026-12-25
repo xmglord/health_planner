@@ -149,8 +149,7 @@
     <string name="protein_left">Faltan %1$s g de proteína</string>
     <string name="protein_reached">Proteína completa</string>
     <string name="fat_and_carbs">Grasa %1$s g · Carbos %2$s g</string>
-    <string name="weight_today">Peso de hoy, kg</string>
-    <string name="more_figures">Agregar grasa y músculo</string>
+    <string name="log_weight">Registrar mi peso</string>
     <string name="which_meal">¿En qué comida?</string>
     <string name="weigh_hint">Escribe lo que marcó la báscula. Apaga lo que no te vas a comer.</string>
     <string name="left_now">te quedan</string>

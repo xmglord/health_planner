@@ -1562,6 +1562,8 @@ Decided by the user on 2026-12-24:
   per week in blocks of four weeks. Everything starts from the 7-day means, and from the first day
   with a whole window behind it and four weigh-ins in it. The share of fat needs a loss of 1 kg.
   The screen says that the scale estimates fat. The rules are the suite `body_progress`. *Checked.*
+- **R9.24** The weigh-in is logged from one button that opens every figure of the scale at once. Only
+  the weight is required. *Checked.*
 
 Open: the whole is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
 development machine's firmware; until then the app is tried on the user's phone.
