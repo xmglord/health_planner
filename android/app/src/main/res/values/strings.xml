@@ -187,6 +187,7 @@
     <string name="glass_planned">%1$s planned, %2$s kcal</string>
     <string name="uncounted">Not counted, no figures: %1$s</string>
     <string name="piece_grams">Grams</string>
+    <string name="piece_grams_usual">Not weighed: %1$s g</string>
     <string name="optional">Optional</string>
     <string name="piece_grams_wrong">Check the grams</string>
     <string name="correct_weigh_in">Correct the weight</string>

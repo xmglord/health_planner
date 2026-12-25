@@ -191,7 +191,11 @@ private fun CravingCard(
             actions.logFood(day.day, Meal.SNACK, item)
             adjustment?.let { actions.adjustPlan(day.day, it.lines) }
         }
-        FoodForm(snapshot.products, snapshot.past().filter { it.meal == Meal.SNACK }, "") { draft ->
+        val label = {
+            onClose()
+            actions.startLabel(day.day, Meal.SNACK)
+        }
+        FoodForm(snapshot.products, snapshot.past().filter { it.meal == Meal.SNACK }, "", label) { draft ->
             LaunchedEffect(draft.kcal) { onTry(draft.kcal) }
             verdict(draft, room) { day.adjustment(it, order) }?.let { over ->
                 CravingOver(over, { draft.item?.let { eat(it, over) } }) { draft.item?.let { eat(it, null) } }

@@ -1590,6 +1590,15 @@ Decided by the user on 2026-12-24:
   15% away from what the macros give. The rule is the suite `label_check`. *Checked.*
 - **R9.28** Reading stops at a monthly cost, 5 USD by default, recorded call by call. Neither the
   photo nor what it said is stored on the server or logged. *Checked.*
+- **R9.29** *(2026-12-25)* Food that is not in the catalog has the same ways in from every place that
+  asks for food: its label, or an estimate. A label read for today says whether it fits.
+- **R9.30** Once the day has a weigh-in, the menu offers to correct it, not to add another. A piece
+  left unweighed shows the grams it will count, its usual ones.
+- **R9.31** *(later)* A label that looks like a catalog product offers that product first, to avoid
+  duplicates.
+- **R9.32** *(2026-12-25)* In a strength session the phone never asks for repetitions: the watch
+  counts them and the server reads them from Garmin. The phone shows one set at a time and asks only
+  for its RIR, in one tap that moves on to the next set. Its sketch is being agreed.
 
 Open: the whole is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
 development machine's firmware; until then the app is tried on the user's phone.

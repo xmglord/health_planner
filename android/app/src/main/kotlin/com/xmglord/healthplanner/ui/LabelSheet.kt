@@ -47,6 +47,7 @@ import com.xmglord.healthplanner.domain.LabelCheck
 import com.xmglord.healthplanner.domain.Nutrient
 import com.xmglord.healthplanner.domain.labelCheck
 import java.time.LocalDate
+import kotlin.math.abs
 
 /*
  * Something new from its label (requirements R9.25-R9.28): a photo fills the form, the user checks
@@ -80,9 +81,9 @@ enum class LabelFailure(@param:StringRes val text: Int) {
     }
 }
 
-/** Always present, so the camera's answer arrives even if Android rebuilt the screen behind it. */
+/** [room] is what still fits today. Always present, so the camera's answer arrives even if Android rebuilt the screen behind it. */
 @Composable
-fun LabelSheet(label: LabelState?, actions: PlannerActions) {
+fun LabelSheet(label: LabelState?, actions: PlannerActions, room: Double? = null) {
     val camera = rememberLauncherForActivityResult(TakePicture()) { taken ->
         if (taken) actions.photoTarget()?.let(actions::labelPhoto)
     }
@@ -94,6 +95,7 @@ fun LabelSheet(label: LabelState?, actions: PlannerActions) {
         LabelSteps(
             label,
             actions,
+            room,
             onCamera = { actions.photoTarget()?.let(camera::launch) },
             onGallery = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
         )
@@ -101,7 +103,13 @@ fun LabelSheet(label: LabelState?, actions: PlannerActions) {
 }
 
 @Composable
-fun ColumnScope.LabelSteps(label: LabelState, actions: PlannerActions, onCamera: () -> Unit, onGallery: () -> Unit) {
+fun ColumnScope.LabelSteps(
+    label: LabelState,
+    actions: PlannerActions,
+    room: Double?,
+    onCamera: () -> Unit,
+    onGallery: () -> Unit,
+) {
     when (val step = label.step) {
         LabelStep.Choose -> {
             Small(stringResource(R.string.label_hint))
@@ -125,7 +133,7 @@ fun ColumnScope.LabelSteps(label: LabelState, actions: PlannerActions, onCamera:
                 TextButton(actions::dropLabelPhoto) { Text(stringResource(R.string.drop_photo)) }
             }
         }
-        is LabelStep.Form -> LabelForm(label.day, label.meal, step.reading) { product, purchased, eaten ->
+        is LabelStep.Form -> LabelForm(label.day, label.meal, step.reading, room) { product, purchased, eaten ->
             actions.closeLabel()
             actions.addProduct(product, purchased, eaten)
         }
@@ -164,6 +172,7 @@ fun ColumnScope.LabelForm(
     day: LocalDate,
     meal: Meal?,
     reading: LabelReading?,
+    room: Double?,
     onSave: (NewProduct, purchased: Amount?, Eaten?) -> Unit,
 ) {
     var name by remember { mutableStateOf(reading?.name.orEmpty()) }
@@ -263,6 +272,11 @@ fun ColumnScope.LabelForm(
     val counted = eaten?.takeIf { check != null }
         ?.let { nutrientsOf(CatalogItem(0, it.quantity, it.provenance, it.confidence), product.asProduct(0)) }
     Preview(counted.orEmpty())
+    val kcal = counted?.get("kcal")
+    if (room != null && kcal != null) {
+        val fits = if (kcal <= room) R.string.craving_fits else R.string.craving_over
+        Text(stringResource(fits, abs(room - kcal).shown()), style = MaterialTheme.typography.titleMedium)
+    }
     val figures = typed.values.all { it.isBlank() || (it.typedNumber() ?: -1.0) >= 0 }
     val ready = figures && product.name.isNotEmpty() && product.kcal != null && check?.over?.isEmpty() == true &&
         !ate.wrong && bought?.wrong != true && (eaten != null || !once)

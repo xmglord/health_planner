@@ -138,7 +138,8 @@ fun ColumnScope.WeighMealForm(
             )
             if (item.pieceWeightG != null) {
                 val weight = if (on) grams[item.id].orEmpty() else ""
-                val each = weight.typedNumber()?.let { g -> typed[item.id].orEmpty().typedNumber()?.let { g / it } }
+                val pieces = typed[item.id].orEmpty().typedNumber()?.takeIf { on && it > 0 }
+                val each = weight.typedNumber()?.let { g -> pieces?.let { g / it } }
                 val strange = on && each != null && each / item.pieceWeightG !in PIECE_RATIO
                 NumberField(
                     weight,
@@ -146,7 +147,11 @@ fun ColumnScope.WeighMealForm(
                     stringResource(R.string.piece_grams),
                     Modifier.weight(0.8f).padding(start = 8.dp).semantics { contentDescription = "$name, g" },
                     suffix = "g",
-                    hint = stringResource(if (strange) R.string.piece_grams_wrong else R.string.optional),
+                    hint = when {
+                        strange -> stringResource(R.string.piece_grams_wrong)
+                        weight.isNotBlank() || pieces == null -> stringResource(R.string.optional)
+                        else -> stringResource(R.string.piece_grams_usual, (pieces * item.pieceWeightG).shown())
+                    },
                     enabled = on,
                     last = item == planned.last(),
                 )
@@ -217,10 +222,7 @@ fun AddFoodSheet(
                 for (m in Meal.entries) FilterChip(m == chosen, { chosen = m }, { Text(stringResource(m.label)) })
             }
         }
-        OutlinedButton({ onLabel(chosen) }, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.label_photo))
-        }
-        AddFoodForm(products, past = past) {
+        AddFoodForm(products, past = past, onLabel = { onLabel(chosen) }) {
             onClose()
             onAdd(chosen, it)
         }
@@ -240,17 +242,32 @@ fun ColumnScope.AddFoodForm(
     products: List<Product>,
     initialQuery: String = "",
     past: List<Entry> = emptyList(),
+    onLabel: () -> Unit = {},
     onAdd: (IntakeItem) -> Unit,
-) = FoodForm(products, past, initialQuery, saving(onAdd))
+) = FoodForm(products, past, initialQuery, onLabel, saving(onAdd))
 
-/** Search first. [past] is what was eaten before: it comes first, and brings its own figures. */
+/**
+ * Search first. [past] is what was eaten before: it comes first, and brings its own figures. What
+ * is not found has the same ways in wherever it is asked from: its label, or an estimate.
+ */
 @Composable
-fun ColumnScope.FoodForm(products: List<Product>, past: List<Entry>, initialQuery: String, footer: DraftFooter) {
+fun ColumnScope.FoodForm(
+    products: List<Product>,
+    past: List<Entry>,
+    initialQuery: String,
+    onLabel: () -> Unit,
+    footer: DraftFooter,
+) {
     var query by remember { mutableStateOf(initialQuery) }
     var chosen by remember { mutableStateOf<Product?>(null) }
     var again by remember { mutableStateOf<Entry?>(null) }
     var outside by remember { mutableStateOf(false) }
     val product = chosen
+    if (product == null && again == null) {
+        OutlinedButton(onLabel, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) {
+            Text(stringResource(R.string.label_photo))
+        }
+    }
     when {
         outside -> EstimateForm(query, again, footer)
         product != null -> {

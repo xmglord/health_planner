@@ -265,6 +265,15 @@ class ScreensTest {
     }
 
     @Test
+    fun `once weighed, the menu corrects the weight instead of asking for another`() {
+        show()
+        compose.onNodeWithContentDescription("Registrar").performClick()
+        compose.onNodeWithText("Mi peso").assertDoesNotExist()
+        compose.onNode(hasText("Corregir peso") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("Peso, kg").assertExists()
+    }
+
+    @Test
     fun `a craving is tried from another screen`() {
         show(tab = Tab.PLAN)
         compose.onNodeWithContentDescription("Registrar").performClick()
@@ -402,6 +411,7 @@ class ScreensTest {
         form { SheetBody("Cena") { WeighMealForm(dinner, onReady = { done.add(it) }) {} } }
         compose.onNodeWithText("Pesé todo como lo planeado").performClick()
         val grams = compose.onNodeWithContentDescription("Protein shake, g")
+        compose.onNodeWithText("Sin pesar: 330 g").assertExists() // what it counts when left empty
         grams.performTextInput("34") // a shake weighs 330
         compose.onNodeWithText("Revisa los gramos").assertExists()
         compose.onNodeWithText("Pesada, la dejo lista").assertIsNotEnabled()
@@ -617,8 +627,8 @@ class ScreensTest {
         pieceWeightG = 3.0,
     )
 
-    private fun label(step: LabelStep, meal: Meal? = Meal.SNACK) = form {
-        SheetBody("Producto nuevo") { LabelSteps(LabelState(Contract.today.day, meal, step), actions, {}, {}) }
+    private fun label(step: LabelStep, meal: Meal? = Meal.SNACK, room: Double? = null) = form {
+        SheetBody("Producto nuevo") { LabelSteps(LabelState(Contract.today.day, meal, step), actions, room, {}, {}) }
     }
 
     @Test
@@ -628,6 +638,26 @@ class ScreensTest {
         compose.onNodeWithText("Agregar").performScrollTo().performClick()
         compose.onNodeWithText("Foto de la etiqueta").performClick()
         assertEquals(Contract.today.day to Meal.BREAKFAST, done.single())
+    }
+
+    @Test
+    fun `a craving that is not in the catalog has the same ways in`() {
+        show()
+        compose.onNodeWithText("Te cabe un antojo de").performClick()
+        compose.onNodeWithText("No está en el catálogo").performScrollTo().performClick()
+        photograph("craving_new")
+        compose.onNodeWithText("Foto de la etiqueta").performScrollTo().performClick()
+        assertEquals(Contract.today.day to Meal.SNACK, done.single())
+    }
+
+    @Test
+    fun `a craving read from its label is told whether it fits`() {
+        label(LabelStep.Form(gummies), room = 100.0)
+        val ate = compose.onNodeWithText("¿Cuánto comiste?").performScrollTo()
+        ate.performTextInput("30")
+        compose.onNodeWithText("Sí cabe. Después te sobran 1 kcal.").assertExists()
+        ate.performTextReplacement("60")
+        compose.onNodeWithText("No cabe completo: te pasas por 98 kcal.").assertExists()
     }
 
     @Test

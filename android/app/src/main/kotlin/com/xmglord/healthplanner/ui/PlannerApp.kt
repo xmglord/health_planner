@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.data.room
 
 enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     TODAY(R.string.tab_today, R.drawable.ic_today),
@@ -100,7 +101,8 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
             }
         }
     }
-    LabelSheet(state.label, actions)
+    // What fits is a question about today; another day is only being written down.
+    LabelSheet(state.label, actions, snapshot.days.find { it.day == today && it.day == state.label?.day }?.room())
     if (logging) {
         val day = snapshot.days.find { it.day == today }
         LogSheet(day, day?.let(snapshot::mealOrder).orEmpty(), { logging = false }) {
@@ -140,11 +142,16 @@ private fun LogSheet(day: DayView?, order: List<Meal>, onClose: () -> Unit, onAs
             Text(stringResource(if (day == null) R.string.no_plan else R.string.day_closed))
             return@Sheet
         }
+        val weighed = day.weighIns.find { it.countsForDay }
         val rows = order.filter { day.mealState(it) == MealState.TO_WEIGH }
             .map { stringResource(R.string.weigh_meal, stringResource(it.label)) to Open.Weigh(it) } + listOf(
             stringResource(R.string.try_one) to Open.TryCraving,
             stringResource(R.string.add_a_food) to Open.Add(null),
-            stringResource(R.string.my_weight) to Open.NewWeighIn,
+            if (weighed == null) {
+                stringResource(R.string.my_weight) to Open.NewWeighIn
+            } else {
+                stringResource(R.string.correct_weigh_in) to Open.FixWeighIn(weighed)
+            },
         )
         for ((text, ask) in rows) {
             HorizontalDivider()
