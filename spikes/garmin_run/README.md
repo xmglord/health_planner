@@ -38,4 +38,15 @@ command line are the prescription of the day; none are stored in the repository.
   deleted. Garmin stores a custom range as `heart.rate.zone` with `zoneNumber` empty.
 - 2026-12-24: an easy run with warm-up, one bpm-targeted step and cool-down uploaded and
   scheduled (`--cooldown-min` added for it).
-- Steps 2 and 3: pending the run on the watch.
+- 2026-12-24, steps 2 and 3: **passed**, on a treadmill. The scheduled run started from the watch,
+  which showed the bpm range and alerted outside it (reported by the user). The activity names the
+  workout it ran and brings its steps, targets and notes (`get_activity_workouts`).
+- Laps line up with the steps to the second: every lap carries `wktStepIndex`. Automatic laps by
+  distance also split a step, and what is recorded after the last step has no index, so a step is
+  read by adding up the laps that share an index.
+- `get_activity_details(maxchart=4000)` gives heart rate, speed and cadence once a second, enough to
+  compute the time inside the prescribed range. Garmin's own zones do not answer that: their limits
+  are the watch's, not the prescription's.
+- On a treadmill, speed is the watch's estimate. When the distance is corrected after the run, the
+  summary changes and the series does not.
+- Not measured: an interval run on the watch.

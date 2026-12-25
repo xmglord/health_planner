@@ -98,7 +98,7 @@ mensaje de commit:
   El backend es el registro; Garmin, un espejo.
 - **Arquitectura del incremento 2 (2026-12-16):** sección 7 de `docs/02-architecture.md`. Los
   requerimientos de fuerza están en borrador (`docs/03-requirements.md` §8); los de carrera esperan
-  al spike 6 (carrera estructurada en el reloj, tarea 4b).
+  al spike 6 (tarea 4b), que pasó el 2026-12-24: ya se pueden escribir.
 - **Enmienda al ADR 0007 (2026-12-16):** reglas de carrera R2–R8 y drop sets que progresan por
   tramo. Intervalos con el protocolo de la fuente: la evidencia gana sobre la costumbre.
 - **Enmiendas a los ADR 0007 y 0008 (2026-12-24):** los saltos de carga de más de 10% exigen 2 reps
