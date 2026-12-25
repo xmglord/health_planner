@@ -1281,8 +1281,9 @@ are part of the definition, exercised by the real code.
 ## 8. Increment 2: training over MCP (draft)
 
 **Status:** draft of 2026-12-24; its five open points were decided that day (8.9) and its
-scenarios (8.1) reviewed; the rest is not. Strength only; runs are to be written, spike 6 having passed on 2026-12-24 (phase plan,
-task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and
+scenarios (8.1) reviewed. The loads and the progression (8.2, 8.3) were approved by the user on
+2026-12-25; the rest (8.4–8.8) is to be reviewed. Strength only; runs are to be written, spike 6
+having passed on 2026-12-24 (phase plan, task 4b). The rules below come from ADR 0007 as amended, ADR 0008 and
 architecture §7. Section 3's rules for vectors and implementations (R3.1–R3.4) apply unchanged.
 
 ### 8.1 Scenarios
