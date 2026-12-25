@@ -259,4 +259,11 @@
         <item quantity="one">You have a label to read</item>
         <item quantity="other">You have %1$d labels to read</item>
     </plurals>
+    <string name="far_from_plan">Is it right? Planned: %1$s</string>
+    <string name="drop_meal_sure">It leaves today\'s plan and cannot be put back from here.</string>
+    <string name="drop_meal_yes">Yes, take it off the plan</string>
+    <string name="logs_today">It is logged for today.</string>
+    <string name="logs_today_closed">Today is closed; you can still log.</string>
+    <string name="weight_wrong">Check the weight</string>
+    <string name="weight_jump">Is it right? The last one was %1$s</string>
 </resources>

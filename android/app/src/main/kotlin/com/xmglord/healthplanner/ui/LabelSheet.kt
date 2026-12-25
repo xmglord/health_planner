@@ -133,9 +133,9 @@ fun ColumnScope.LabelSteps(
                 TextButton(actions::dropLabelPhoto) { Text(stringResource(R.string.drop_photo)) }
             }
         }
-        is LabelStep.Form -> LabelForm(label.day, label.meal, step.reading, room) { product, purchased, eaten ->
-            actions.closeLabel()
-            actions.addProduct(product, purchased, eaten)
+        is LabelStep.Form -> {
+            LabelForm(label.day, label.meal, step.reading, room, actions::addProduct)
+            if (step.reading != null) TextButton(actions::dropLabelPhoto) { Text(stringResource(R.string.drop_photo)) }
         }
     }
 }

@@ -106,7 +106,7 @@ def main(args: list[str]) -> None:
                 "| xargs input keyevent"
             )
         case ["swipe", "up" | "down" as way]:
-            a, b = (1700, 700) if way == "up" else (700, 1700)
+            a, b = (1300, 400) if way == "up" else (400, 1300)  # above the keyboard
             shell(f"input swipe 540 {a} 540 {b} 300")
             time.sleep(1)
         case ["back"]:
@@ -119,9 +119,11 @@ def main(args: list[str]) -> None:
         case ["shot"]:
             sys.stdout.buffer.write(adb("exec-out", "screencap", "-p"))
         case ["offline"]:
+            adb("reverse", "--remove-all")  # it does not go through the phone's network
             shell("cmd connectivity airplane-mode enable")
         case ["online"]:
             shell("cmd connectivity airplane-mode disable")
+            adb("reverse", "tcp:8000", "tcp:8000")
         case _:
             sys.exit(__doc__)
 

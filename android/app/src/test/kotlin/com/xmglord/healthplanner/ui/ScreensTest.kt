@@ -1,5 +1,7 @@
 package com.xmglord.healthplanner.ui
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Surface
@@ -392,6 +394,8 @@ class ScreensTest {
             compose.onNodeWithContentDescription("${item.productName}: Comido").performClick()
         }
         compose.onNodeWithText("No me la voy a comer").performClick()
+        assertTrue(done.isEmpty()) // it cannot be put back from the phone, so it asks
+        compose.onNodeWithText("Sí, quitarla del plan").performClick()
         assertEquals(Contract.pendingLunch.map { ConfirmLine(it.id, removed = true) }, done.single())
     }
 
@@ -547,6 +551,55 @@ class ScreensTest {
         val item = done.single() as EstimatedItem
         assertEquals("Street corn" to 180.0, item.name to item.quantity.value)
         assertEquals(260.0, item.nutrients.kcal!!, 0.0)
+    }
+
+    @Test
+    fun `half of what was eaten before is half its figures`() {
+        val corn = Contract.writes.filterIsInstance<LogIntake>().single()
+        val past = state(waiting = listOf(corn)).planner!!.snapshot!!.past()
+        form { SheetBody("Agregar") { AddFoodForm(Contract.snapshot.products, "corn", past) { done.add(it) } } }
+        compose.onNodeWithText("Street corn").performClick()
+        compose.onNodeWithText("Gramos, más o menos").performTextReplacement("90")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        assertEquals(130.0, (done.single() as EstimatedItem).nutrients.kcal!!, 0.0)
+    }
+
+    @Test
+    fun `an amount far from the plan is pointed out`() {
+        form { SheetBody("Comida") { WeighMealForm(Contract.pendingLunch, onReady = null) {} } }
+        val first = Contract.pendingLunch.first()
+        val name = first.productName.orEmpty()
+        compose.onNodeWithText(name).performTextInput("15000")
+        compose.onNodeWithText("¿Es correcto?", substring = true).assertExists()
+        compose.onNodeWithText(name).performTextReplacement(first.quantity!!.toInt().toString())
+        compose.onNodeWithText("¿Es correcto?", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a weight far from the last one is pointed out but can be saved`() {
+        form { SheetBody("Peso") { WeighInForm(before = 63.4) { done.add(it) } } }
+        compose.onNodeWithText("Peso, kg").performTextInput("73.4")
+        compose.onNodeWithText("¿Es correcto? El anterior fue 63.4 kg").assertExists()
+        compose.onNodeWithText("Guardar").assertIsEnabled()
+        compose.onNodeWithText("Peso, kg").performTextReplacement("6.34")
+        compose.onNodeWithText("Revisa el peso").assertExists()
+    }
+
+    @Test
+    fun `a craving half typed survives a look at another tab, and going back closes it`() {
+        lateinit var back: OnBackPressedDispatcher
+        compose.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            PlannerTheme { PlannerApp(state(), actions, Tab.TODAY) }
+        }
+        tryCraving("popcorn", "Microwave popcorn", "40")
+        compose.onNodeWithText("Progreso").performClick()
+        compose.onNodeWithText("Hoy").performClick()
+        compose.onNodeWithText("Sí cabe. Después te sobran 466 kcal.").assertExists()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.onNodeWithText("Microwave popcorn").assertDoesNotExist()
+        compose.onNodeWithText("Te cabe un antojo de").performClick()
+        compose.onNodeWithText("Busca en tu catálogo").assertExists() // a new one starts empty
     }
 
     @Test

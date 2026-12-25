@@ -57,7 +57,7 @@
     <string name="free_name">¿Qué fue?</string>
     <string name="free_grams">Gramos, más o menos</string>
     <string name="free_source_read">Leí los números</string>
-    <string name="free_source_guess">Los calculo yo</string>
+    <string name="free_source_guess">Es un cálculo</string>
     <string name="free_hint">Deja vacío lo que no sepas. Contará como estimado.</string>
     <string name="edit_entry">Editar</string>
     <string name="pending_entry_hint">Esto sigue en el teléfono. Descartarlo quita todo lo que se guardó junto.</string>
@@ -261,4 +261,11 @@
         <item quantity="many">Tienes %1$d etiquetas por leer</item>
         <item quantity="other">Tienes %1$d etiquetas por leer</item>
     </plurals>
+    <string name="far_from_plan">¿Es correcto? Lo planeado: %1$s</string>
+    <string name="drop_meal_sure">Sale del plan de hoy y desde aquí no se puede regresar.</string>
+    <string name="drop_meal_yes">Sí, quitarla del plan</string>
+    <string name="logs_today">Se registra en hoy.</string>
+    <string name="logs_today_closed">El día ya está cerrado, pero aún puedes registrar.</string>
+    <string name="weight_wrong">Revisa el peso</string>
+    <string name="weight_jump">¿Es correcto? El anterior fue %1$s</string>
 </resources>

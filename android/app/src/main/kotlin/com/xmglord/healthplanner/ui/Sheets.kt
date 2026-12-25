@@ -50,6 +50,7 @@ import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.data.nutrientsOf
 import com.xmglord.healthplanner.domain.PIECE_RATIO
+import kotlin.math.abs
 
 private const val MAX_RESULTS = 8
 private const val READ_CONFIDENCE = 0.9
@@ -57,6 +58,9 @@ internal const val GUESS_CONFIDENCE = 0.7
 
 /** The server's own bounds (rule 4), so a slipped digit is caught here and not hours later. */
 private val WEIGHT_KG = 30.0..300.0
+/** From one weigh-in to the next, more than this is a slipped digit. */
+private const val WEIGHT_JUMP = 0.05
+private val PLAUSIBLE_SHARE = 0.2..3.0
 internal val FIXED_PORTIONS = setOf("piece", "package")
 
 // Weigh a meal ------------------------------------------------------------------------------------
@@ -114,6 +118,12 @@ fun ColumnScope.WeighMealForm(
         return ConfirmLine(item.id, Amount(total, "g"), pieces = value)
     }
 
+    /** A slipped decimal point: said, not refused, since a plan can be off too. */
+    fun far(item: PlanItem): Boolean {
+        val planned = item.quantity?.takeIf { it > 0 && item.id !in skipped } ?: return false
+        return typed[item.id].orEmpty().typedNumber()?.let { it / planned !in PLAUSIBLE_SHARE } ?: false
+    }
+
     Small(stringResource(R.string.weigh_hint))
     for (item in planned) {
         val on = item.id !in skipped
@@ -128,13 +138,14 @@ fun ColumnScope.WeighMealForm(
                 suffix = item.unit?.let { stringResource(unitLabel(it)) },
                 hint = if (item.quantity != null && item.unit != null) {
                     val now = amount(item.quantity, item.unit)
-                    item.adjustedFrom?.let { stringResource(R.string.adjusted_amount, now, amount(it, item.unit)) }
+                    if (far(item)) stringResource(R.string.far_from_plan, now) else item.adjustedFrom?.let { stringResource(R.string.adjusted_amount, now, amount(it, item.unit)) }
                         ?: stringResource(R.string.planned_amount, now)
                 } else {
                     null
                 },
                 enabled = on,
                 last = item == planned.last() && item.pieceWeightG == null,
+                wrong = far(item),
             )
             if (item.pieceWeightG != null) {
                 val weight = if (on) grams[item.id].orEmpty() else ""
@@ -154,6 +165,7 @@ fun ColumnScope.WeighMealForm(
                     },
                     enabled = on,
                     last = item == planned.last(),
+                    wrong = strange,
                 )
             }
             Switch(
@@ -172,7 +184,11 @@ fun ColumnScope.WeighMealForm(
     val complete = lines.none { it == null }
     val big = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)
     if (skipped.size == planned.size) {
-        Button({ onEaten(lines.filterNotNull()) }, big) { Text(stringResource(R.string.drop_meal)) }
+        var sure by remember { mutableStateOf(false) }
+        if (sure) Text(stringResource(R.string.drop_meal_sure), Modifier.padding(top = 8.dp))
+        Button({ if (sure) onEaten(lines.filterNotNull()) else sure = true }, big) {
+            Text(stringResource(if (sure) R.string.drop_meal_yes else R.string.drop_meal))
+        }
         return
     }
     val eat = { onEaten(planned.zip(lines.filterNotNull()).map { (item, line) -> line.asEaten(item) }) }
@@ -258,11 +274,13 @@ fun ColumnScope.FoodForm(
     onLabel: () -> Unit,
     footer: DraftFooter,
 ) {
-    var query by remember { mutableStateOf(initialQuery) }
-    var chosen by remember { mutableStateOf<Product?>(null) }
-    var again by remember { mutableStateOf<Entry?>(null) }
-    var outside by remember { mutableStateOf(false) }
-    val product = chosen
+    // Saved, so that what was typed is still there after a look at another tab.
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
+    var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
+    var before by rememberSaveable { mutableStateOf<String?>(null) }
+    var outside by rememberSaveable { mutableStateOf(false) }
+    val product = products.find { it.id == chosen }
+    val again = before?.let { name -> past.find { it.productId == null && it.unit == "g" && it.name == name } }
     if (product == null && again == null) {
         OutlinedButton(onLabel, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) {
             Text(stringResource(R.string.label_photo))
@@ -291,24 +309,24 @@ fun ColumnScope.FoodForm(
                     .sortedWith(compareBy({ -(times[it.id] ?: 0) }, { it.category == "one_off" }))
                     .take(MAX_RESULTS)
             }
-            val before = if (query.isBlank()) {
+            val eaten = if (query.isBlank()) {
                 emptyList()
             } else {
                 past.filter { it.productId == null && it.unit == "g" && it.name.matches(query) }
                     .distinctBy { it.name.lowercase() }
                     .take(MAX_RESULTS / 2)
             }
-            for (e in before) {
+            for (e in eaten) {
                 FoodRow(e.name, amount(e.quantity, e.unit)) {
                     query = e.name
-                    again = e
+                    before = e.name
                     outside = true
                 }
             }
             for (p in found) {
-                FoodRow(p.name, p.brand) { chosen = p }
+                FoodRow(p.name, p.brand) { chosen = p.id }
             }
-            if (query.isNotBlank() && found.isEmpty() && before.isEmpty()) {
+            if (query.isNotBlank() && found.isEmpty() && eaten.isEmpty()) {
                 Small(stringResource(R.string.no_results), Modifier.padding(vertical = 12.dp))
             }
             TextButton({ outside = true }) { Text(stringResource(R.string.not_in_catalog)) }
@@ -333,9 +351,9 @@ private fun FoodRow(name: String, detail: String?, onChoose: () -> Unit) {
 @Composable
 private fun ColumnScope.AmountForm(product: Product, entry: Entry?, footer: DraftFooter) {
     val units = product.units()
-    var unit by remember { mutableStateOf(entry?.unit ?: units.first()) }
-    var typed by remember { mutableStateOf(entry?.quantity?.typed().orEmpty()) }
-    var weighed by remember { mutableStateOf(entry?.estimated != true) }
+    var unit by rememberSaveable { mutableStateOf(entry?.unit ?: units.first()) }
+    var typed by rememberSaveable { mutableStateOf(entry?.quantity?.typed().orEmpty()) }
+    var weighed by rememberSaveable { mutableStateOf(entry?.estimated != true) }
     NumberField(
         typed,
         { typed = it },
@@ -388,23 +406,32 @@ internal fun Preview(nutrients: Map<String, Double?>) {
     Small(parts.joinToString(" · ").ifEmpty { " " }, Modifier.padding(top = 8.dp))
 }
 
+private val FREE_FIGURES = listOf(
+    R.string.energy to "kcal",
+    R.string.protein to "protein_g",
+    R.string.fat to "fat_g",
+    R.string.carbs to "carbs_g",
+)
+
+private fun round1(x: Double) = Math.round(x * 10) / 10.0
+
 /** Food the catalog does not have: always an estimate, with whatever numbers are known. */
 @Composable
 private fun ColumnScope.EstimateForm(name: String, again: Entry?, footer: DraftFooter) {
-    var what by remember { mutableStateOf(name) }
-    var read by remember { mutableStateOf(false) }
-    val typed = remember {
-        mutableStateMapOf<Int, String>().apply {
-            if (again == null) return@apply
-            put(R.string.free_grams, again.quantity.typed())
-            val figures = listOf(
-                R.string.energy to "kcal",
-                R.string.protein to "protein_g",
-                R.string.fat to "fat_g",
-                R.string.carbs to "carbs_g",
-            )
-            for ((label, nutrient) in figures) again.nutrients[nutrient]?.let { put(label, it.typed()) }
-        }
+    var what by rememberSaveable { mutableStateOf(name) }
+    var read by rememberSaveable { mutableStateOf(false) }
+    // The figures of last time, for the grams of this one, until the user writes their own.
+    fun lastTime(grams: Double): Map<Int, String> = FREE_FIGURES.mapNotNull { (label, nutrient) ->
+        again?.nutrients?.get(nutrient)?.let { label to round1(it * grams / again.quantity).typed() }
+    }.toMap()
+    var typed by rememberSaveable {
+        mutableStateOf(again?.let { lastTime(it.quantity) + (R.string.free_grams to it.quantity.typed()) }.orEmpty())
+    }
+    var own by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    fun change(label: Int, value: String) {
+        val grams = value.typedNumber()?.takeIf { label == R.string.free_grams && it > 0 }
+        typed = typed + grams?.let(::lastTime).orEmpty().filterKeys { it !in own } + (label to value)
+        if (label != R.string.free_grams) own = own + label
     }
     Small(stringResource(R.string.free_hint))
     OutlinedTextField(
@@ -417,7 +444,7 @@ private fun ColumnScope.EstimateForm(name: String, again: Entry?, footer: DraftF
     @Composable
     fun Field(label: Int, suffix: String, modifier: Modifier, last: Boolean = false) = NumberField(
         typed[label].orEmpty(),
-        { typed[label] = it },
+        { change(label, it) },
         stringResource(label),
         modifier,
         suffix,
@@ -508,9 +535,9 @@ fun EditEntrySheet(
 // Weigh-in ----------------------------------------------------------------------------------------
 
 @Composable
-fun WeighInSheet(onClose: () -> Unit, onSave: (BodyFigures) -> Unit) =
+fun WeighInSheet(before: Double?, onClose: () -> Unit, onSave: (BodyFigures) -> Unit) =
     Sheet(stringResource(R.string.weigh_in), onClose) {
-        WeighInForm {
+        WeighInForm(before = before) {
             onClose()
             onSave(it)
         }
@@ -518,9 +545,9 @@ fun WeighInSheet(onClose: () -> Unit, onSave: (BodyFigures) -> Unit) =
 
 /** What was typed wrong is typed again; [onSave] without figures takes the weigh-in back. */
 @Composable
-fun CorrectWeighInSheet(old: WeighIn, onClose: () -> Unit, onSave: (BodyFigures?) -> Unit) =
+fun CorrectWeighInSheet(old: WeighIn, before: Double?, onClose: () -> Unit, onSave: (BodyFigures?) -> Unit) =
     Sheet(stringResource(R.string.correct_weigh_in), onClose) {
-        WeighInForm(old) {
+        WeighInForm(old, before) {
             onClose()
             onSave(it)
         }
@@ -534,7 +561,7 @@ fun CorrectWeighInSheet(old: WeighIn, onClose: () -> Unit, onSave: (BodyFigures?
     }
 
 @Composable
-fun ColumnScope.WeighInForm(old: WeighIn? = null, onSave: (BodyFigures) -> Unit) {
+fun ColumnScope.WeighInForm(old: WeighIn? = null, before: Double? = null, onSave: (BodyFigures) -> Unit) {
     val typed = remember {
         mutableStateMapOf<Int, String>().apply {
             old ?: return@apply
@@ -545,16 +572,26 @@ fun ColumnScope.WeighInForm(old: WeighIn? = null, onSave: (BodyFigures) -> Unit)
         }
     }
     val fields = listOf(R.string.weight, R.string.fat_pct, R.string.muscle_pct, R.string.visceral_fat)
+    fun number(label: Int) = typed[label].orEmpty().typedNumber()
+    val hint = number(R.string.weight)?.let {
+        when {
+            it !in WEIGHT_KG -> stringResource(R.string.weight_wrong)
+            before != null && abs(it - before) / before > WEIGHT_JUMP ->
+                stringResource(R.string.weight_jump, stringResource(R.string.weight_kg, before.shown(1)))
+            else -> null
+        }
+    }
     for (label in fields) {
         NumberField(
             typed[label].orEmpty(),
             { typed[label] = it },
             stringResource(label),
             Modifier.fillMaxWidth().padding(top = 8.dp),
+            hint = hint.takeIf { label == R.string.weight },
             last = label == fields.last(),
+            wrong = hint != null && label == R.string.weight,
         )
     }
-    fun number(label: Int) = typed[label].orEmpty().typedNumber()
     val wrong = typed.values.any { it.isNotBlank() && it.typedNumber() == null }
     val weight = number(R.string.weight)?.takeIf { it in WEIGHT_KG }
     val fat = number(R.string.fat_pct)

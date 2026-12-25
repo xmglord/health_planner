@@ -1614,6 +1614,12 @@ Decided by the user on 2026-12-24:
 - **R9.32** *(2026-12-25)* In a strength session the phone never asks for repetitions: the watch
   counts them and the server reads them from Garmin. The phone shows one set at a time and asks only
   for its RIR, in one tap that moves on to the next set. Agreed on a sketch that day.
+- **R9.33** *(2026-12-25, from using the app on the emulator)* Nothing typed or read is lost by
+  accident: a label's photo stays, without being read again, until its product is saved or the photo
+  is deleted; a craving survives another tab; going back closes what is open before leaving. An
+  amount far from the plan, or a weight far from the last one, is pointed out and can still be saved.
+  Taking a whole meal off the plan asks first. Eating again something estimated scales its figures.
+  *Later:* putting back what was taken off, correcting an estimate, refusals in the user's words.
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an
 emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

@@ -18,7 +18,7 @@ server() {
   docker rm -f hp-emulator-server >/dev/null 2>&1 || true
   # Shares the emulator's network; `adb reverse` takes the phone's own port 8000 to it.
   docker run -d --name hp-emulator-server --network container:hp-emulator --tmpfs /tmp -v "$PWD:/app:ro" \
-    -e DATABASE_URL=sqlite:////tmp/e2e.db -e PUBLIC_URL=https://health.example.test \
+    -e CLOCK_RUNS=1 -e DATABASE_URL=sqlite:////tmp/e2e.db -e PUBLIC_URL=https://health.example.test \
     "${HP_DEV_IMAGE:-health-planner-dev}" python -m tests.phone_server >/dev/null
   for _ in $(seq 60); do
     docker exec hp-emulator-server python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health')" \
@@ -58,7 +58,8 @@ case "${1:-}" in
     docker exec hp-emulator timeout 240 sh -c \
       'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
     on_phone "settings put global window_animation_scale 0; settings put global transition_animation_scale 0; \
-      settings put global animator_duration_scale 0; settings put secure show_ime_with_hard_keyboard 0"
+      settings put global animator_duration_scale 0; settings put secure show_ime_with_hard_keyboard 0; \
+      settings put global captive_portal_mode 0"
     put
     on_phone "cmd locale set-app-locales $app --locales es-MX"
     today

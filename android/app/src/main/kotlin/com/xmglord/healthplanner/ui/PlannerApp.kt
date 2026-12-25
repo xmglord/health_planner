@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +57,11 @@ enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int
 }
 
 @Composable
-fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TODAY) {
+fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TODAY) =
+    CompositionLocalProvider(LocalStrayTaps provides remember { StrayTaps() }) { Screens(state, actions, start) }
+
+@Composable
+private fun Screens(state: PlannerState, actions: PlannerActions, start: Tab) {
     val snapshot = state.planner?.snapshot
     val today = state.today
     if (snapshot == null || today == null) {
@@ -71,7 +76,9 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
     var logging by rememberSaveable { mutableStateOf(false) }
     var ask by remember { mutableStateOf<Open?>(null) }
     BackHandler(account) { account = false }
+    BackHandler(!account && tab != Tab.TODAY) { tab = Tab.TODAY }
     Scaffold(
+        LocalStrayTaps.current.guard,
         bottomBar = {
             Menu(tab.takeIf { !account }, { logging = true }) {
                 tab = it
@@ -138,10 +145,11 @@ private fun Menu(selected: Tab?, onLog: () -> Unit, onTab: (Tab) -> Unit) = Navi
 @Composable
 private fun LogSheet(day: DayView?, order: List<Meal>, onClose: () -> Unit, onAsk: (Open) -> Unit) =
     Sheet(stringResource(R.string.log_title), onClose) {
-        if (day == null || day.closed) {
-            Text(stringResource(if (day == null) R.string.no_plan else R.string.day_closed))
+        if (day == null) {
+            Text(stringResource(R.string.no_plan))
             return@Sheet
         }
+        Small(stringResource(if (day.closed) R.string.logs_today_closed else R.string.logs_today))
         val weighed = day.weighIns.find { it.countsForDay }
         val rows = order.filter { day.mealState(it) == MealState.TO_WEIGH }
             .map { stringResource(R.string.weigh_meal, stringResource(it.label)) to Open.Weigh(it) } + listOf(

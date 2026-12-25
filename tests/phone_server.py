@@ -11,6 +11,7 @@ cannot take part: an expired access token and a refresh token, so the app has to
 import os
 import time
 from dataclasses import replace
+from datetime import datetime, timedelta
 
 import sqlalchemy as sa
 import uvicorn
@@ -69,7 +70,14 @@ def main() -> None:
                 )
             )
     settings = replace(phone_world.SETTINGS, auth=auth)
-    app = build_app(settings, engine, now=lambda: phone_world.NOW, label_reader=Reader())
+    started = time.monotonic()
+
+    def running() -> datetime:
+        """The invented afternoon, going by: the emulator's own clock does not stand still."""
+        return phone_world.NOW + timedelta(seconds=time.monotonic() - started)
+
+    clock = running if os.environ.get("CLOCK_RUNS") else lambda: phone_world.NOW
+    app = build_app(settings, engine, now=clock, label_reader=Reader())
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")  # noqa: S104 - in a container
 
 

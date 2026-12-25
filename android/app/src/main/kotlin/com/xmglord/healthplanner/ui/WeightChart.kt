@@ -94,7 +94,12 @@ fun WeightChart(points: List<WeightPoint>, name: String, modifier: Modifier = Mo
                 drawText(text, topLeft = Offset(0f, y(tick) - text.size.height / 2f))
                 tick += step
             }
-            for ((i, anchor) in listOf(0 to 0f, points.size / 2 to 0.5f, points.size - 1 to 1f)) {
+            val dates = listOfNotNull(
+                0 to 0f,
+                (points.size / 2 to 0.5f).takeIf { points.size >= ENOUGH_FOR_THREE_DATES },
+                (points.size - 1 to 1f).takeIf { points.size > 1 },
+            )
+            for ((i, anchor) in dates) {
                 val text = measurer.measure(points[i].day.format(days), axis)
                 drawText(text, topLeft = Offset(x(i) - anchor * text.size.width, size.height - text.size.height))
             }
@@ -127,6 +132,8 @@ fun WeightChart(points: List<WeightPoint>, name: String, modifier: Modifier = Mo
             if (started) area.lineTo(lastX, bottom)
             drawPath(area, colors.primary.copy(alpha = 0.14f))
             drawPath(line, colors.primary, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            // A single day has no line to draw.
+            if (points.size == 1) points[0].average?.let { drawCircle(colors.primary, 5.dp.toPx(), Offset(x(0), y(it))) }
             selected?.let { i ->
                 points[i].average?.let {
                     drawCircle(colors.surfaceContainerLow, 7.dp.toPx(), Offset(x(i), y(it)))
@@ -138,6 +145,7 @@ fun WeightChart(points: List<WeightPoint>, name: String, modifier: Modifier = Mo
 }
 
 private val GUTTER = 32.dp
+private const val ENOUGH_FOR_THREE_DATES = 5
 
 private fun nearest(x: Float, width: Float, gutter: Float, count: Int): Int =
     ((x - gutter) / (width - gutter) * (count - 1)).let { kotlin.math.round(it).toInt() }.coerceIn(0, count - 1)

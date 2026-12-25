@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +57,7 @@ import com.xmglord.healthplanner.data.pending
 import com.xmglord.healthplanner.data.pendingKcal
 import com.xmglord.healthplanner.data.room
 import com.xmglord.healthplanner.data.uncounted
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -62,7 +65,11 @@ import kotlin.math.floor
 private const val WORTH_ADJUSTING_KCAL = 50.0
 
 /** What is being tried in the glass; its energy is null while nothing is typed. */
-data class Craving(val kcal: Double? = null)
+data class Craving(val kcal: Double? = null, val id: String = UUID.randomUUID().toString())
+
+/** Each try has its own [Craving.id], so a new one does not start with what was typed in the last. */
+val CravingSaver: Saver<Craving?, Any> =
+    listSaver({ c -> if (c == null) emptyList() else listOf(c.id, c.kcal) }, { Craving(it[1] as Double?, it[0] as String) })
 
 /** What was eaten lately, the last first: extras are often the same ones. */
 fun Snapshot.past(): List<Entry> = days.flatMap { it.entries }.sortedByDescending { it.loggedAt }
@@ -85,8 +92,8 @@ fun LazyListScope.todayItems(
         }
     }
     if (craving != null && room != null) {
-        item(key = "craving") {
-            CravingCard(day, snapshot, order, room, actions, { onCraving(Craving(it)) }) { onCraving(null) }
+        item(key = "craving ${craving.id}") {
+            CravingCard(day, snapshot, order, room, actions, { onCraving(craving.copy(kcal = it)) }) { onCraving(null) }
         }
     }
     if (day.weighIns.isEmpty() && !day.closed) {

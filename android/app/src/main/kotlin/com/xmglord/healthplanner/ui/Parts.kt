@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +32,16 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -116,6 +121,7 @@ fun NumberField(
     hint: String? = null,
     enabled: Boolean = true,
     last: Boolean = false,
+    wrong: Boolean = false,
 ) = OutlinedTextField(
     value = value,
     onValueChange = onChange,
@@ -124,7 +130,7 @@ fun NumberField(
     label = { Text(label) },
     suffix = suffix?.let { { Text(it) } },
     supportingText = hint?.let { { Text(it) } },
-    isError = value.isNotBlank() && value.typedNumber() == null,
+    isError = wrong || (value.isNotBlank() && value.typedNumber() == null),
     singleLine = true,
     keyboardOptions = KeyboardOptions(
         keyboardType = KeyboardType.Decimal,
@@ -137,7 +143,35 @@ fun NumberField(
 fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
     onDismissRequest = onClose,
     sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
-) { SheetBody(title, content) }
+) {
+    val taps = LocalStrayTaps.current
+    DisposableEffect(taps) { onDispose { taps.sheetClosed() } }
+    SheetBody(title, content)
+}
+
+/** The second tap of a double tap on a sheet's button would land on what is under it. */
+class StrayTaps {
+    private var until = 0L
+
+    fun sheetClosed() {
+        until = SystemClock.uptimeMillis() + DOUBLE_TAP_MS
+    }
+
+    val guard = Modifier.pointerInput(this) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (SystemClock.uptimeMillis() < until) event.changes.forEach { it.consume() }
+            }
+        }
+    }
+
+    private companion object {
+        const val DOUBLE_TAP_MS = 350L
+    }
+}
+
+val LocalStrayTaps = staticCompositionLocalOf { StrayTaps() }
 
 /** Apart from the sheet, which is a window of its own, so the tests can draw it. */
 @Composable

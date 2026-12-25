@@ -17,6 +17,7 @@ import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
+import com.xmglord.healthplanner.api.LabelReading
 import com.xmglord.healthplanner.api.LabelResult
 import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.LogWeighIn
@@ -69,6 +70,10 @@ class PlannerViewModel(
     private val photos = container.labelPhotos
     private val label = MutableStateFlow<LabelState?>(null)
     private var reading: Job? = null
+
+    /** The photo behind the open form, and what was read of each: it goes only once it is saved. */
+    private var current: WaitingLabel? = null
+    private val readings = mutableMapOf<String, LabelReading>()
     private val clock = flow {
         while (true) {
             emit(Instant.now())
@@ -158,6 +163,7 @@ class PlannerViewModel(
     }
 
     override fun startLabel(day: LocalDate, meal: Meal?) {
+        current = null
         label.value = LabelState(day, meal, LabelStep.Choose)
     }
 
@@ -177,26 +183,31 @@ class PlannerViewModel(
     }
 
     override fun readLabel() {
-        val next = photos.waiting.value.firstOrNull() ?: return
+        val next = current ?: photos.waiting.value.firstOrNull() ?: return
         reading = viewModelScope.launch { read(next) }
     }
 
-    /** The photo goes once it is read, or once it is known that it cannot be; otherwise it waits. */
+    /** Closing the form by accident costs nothing: the photo waits, and is not read (nor paid) again. */
     private suspend fun read(photo: WaitingLabel) {
         fun show(step: LabelStep) {
             label.value = LabelState(photo.day, photo.meal, step)
         }
+        current = photo
+        readings[photo.file]?.let { return show(LabelStep.Form(it)) }
         show(LabelStep.Reading)
         try {
             when (val result = container.api.readLabel(photos.bytes(photo))) {
                 is LabelResult.Read -> {
+                    readings[photo.file] = result.reading
                     show(LabelStep.Form(result.reading))
-                    photos.drop(photo)
                 }
                 is LabelResult.Refused -> {
                     val why = LabelFailure.of(result.code)
                     show(LabelStep.Failed(why))
-                    if (why == LabelFailure.UNREADABLE) photos.drop(photo)
+                    if (why == LabelFailure.UNREADABLE) {
+                        current = null
+                        photos.drop(photo)
+                    }
                 }
             }
         } catch (_: SignedOutException) {
@@ -211,18 +222,23 @@ class PlannerViewModel(
     }
 
     override fun dropLabelPhoto() {
-        val next = photos.waiting.value.firstOrNull() ?: return
-        viewModelScope.launch { photos.drop(next) }
+        val photo = current ?: photos.waiting.value.firstOrNull()
         closeLabel()
+        if (photo != null) viewModelScope.launch { photos.drop(photo) }
     }
 
     override fun closeLabel() {
         reading?.cancel()
+        current = null
         label.value = null
     }
 
-    override fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) =
+    /** Read or typed, it is what the photo was for. */
+    override fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) {
         add { key, at -> AddProduct(key, at, product, purchased, eaten) }
+        current?.let { viewModelScope.launch { photos.drop(it) } }
+        closeLabel()
+    }
 
     override fun sync() {
         if (container.session.signedIn.value) container.requestSync()

@@ -57,6 +57,8 @@ interface PlannerActions {
     fun typeLabel() {}
     fun dropLabelPhoto() {}
     fun closeLabel() {}
+
+    /** Saves it and closes the form. */
     fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) {}
     fun retry(key: String) {}
     fun sync() {}

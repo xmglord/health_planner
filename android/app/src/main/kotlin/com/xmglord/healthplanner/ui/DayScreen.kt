@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,9 @@ fun DayScreen(
     var offset by rememberSaveable { mutableStateOf(0L) }
     var open by remember { mutableStateOf<Open?>(null) }
     // What is being tried in the glass; null when nothing is.
-    var craving by remember { mutableStateOf<Craving?>(null) }
+    var craving by rememberSaveable(stateSaver = CravingSaver) { mutableStateOf<Craving?>(null) }
+    BackHandler(offset != 0L) { offset = 0 }
+    BackHandler(craving != null) { craving = null }
     val date = today.plusDays(offset)
     val day = snapshot.days.find { it.day == date }
     LaunchedEffect(ask) {
@@ -156,8 +159,8 @@ fun DayScreen(
             is Open.Edit -> EditEntrySheet(now.entry, snapshot.products, close, actions) { replacement ->
                 actions.correctEntry(date, now.entry.id, replacement)
             }
-            Open.NewWeighIn -> WeighInSheet(close, actions::weighIn)
-            is Open.FixWeighIn -> CorrectWeighInSheet(now.old, close) {
+            Open.NewWeighIn -> WeighInSheet(day.previousWeighIn?.weightKg, close, actions::weighIn)
+            is Open.FixWeighIn -> CorrectWeighInSheet(now.old, day.previousWeighIn?.weightKg, close) {
                 actions.correctWeighIn(date, now.old, it)
             }
             Open.Close -> CloseDialog(day, close) { actions.closeDay(date) }
