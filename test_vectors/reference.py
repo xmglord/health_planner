@@ -831,6 +831,49 @@ def _check_window(window: int) -> None:
         raise RuleError("invalid_argument", f"the window is {low}-{high} days")
 
 
+MIN_LOSS_KG = 1.0  # under it, what the loss was made of is noise
+PACE_BLOCK_DAYS = 28
+PACE_BLOCKS = 4
+
+
+def body_change(start: dict, end: dict) -> dict:
+    """What a change of weight was made of, from two moving averages {weight_kg, fat_pct} (R9.23).
+
+    Fat is the mean weight times the mean fat percentage; the rest is water, muscle and all else.
+    Changes are end minus start. The share of fat is given only for a loss of MIN_LOSS_KG or more
+    in which fat went down, and is at most 100: losing more fat than weight is all fat.
+    """
+    fat = [x["weight_kg"] * x["fat_pct"] / 100 for x in (start, end)]
+    weight = end["weight_kg"] - start["weight_kg"]
+    fat_change = fat[1] - fat[0]
+    share = None
+    if weight <= -MIN_LOSS_KG and fat_change < 0:
+        share = min(100 * fat_change / weight, 100.0)
+    return {
+        "weight_kg": weight,
+        "fat_kg": fat_change,
+        "lean_kg": weight - fat_change,
+        "fat_share_pct": share,
+    }
+
+
+def weekly_pace(averages: list[float | None]) -> list[dict]:
+    """The change per week in the last blocks of four weeks, the oldest first (R9.23). averages are
+    the moving averages of consecutive days; blocks count back from the last day and share their
+    ends. A block with no average at either end is left out."""
+    out = []
+    to = len(averages) - 1
+    for _ in range(PACE_BLOCKS):
+        since = to - PACE_BLOCK_DAYS
+        if since < 0:
+            break
+        a, b = averages[since], averages[to]
+        if a is not None and b is not None:
+            out.append({"from": since, "to": to, "per_week": (b - a) / PACE_BLOCK_DAYS * 7})
+        to = since
+    return out[::-1]
+
+
 def ols_slope(ys: list[float]) -> float:
     n = len(ys)
     x_mean, y_mean = (n - 1) / 2, sum(ys) / n

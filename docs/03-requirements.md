@@ -1172,8 +1172,8 @@ are part of the definition, exercised by the real code.
 - **D1** The seventeen tools of section 2 exist with their typed schemas (R2.1), and the scenarios
   S1–S5 of section 1 pass as end-to-end tests: an MCP client calls the server as the connector
   would, and every figure matches the `day_total` vectors.
-- **D2** The Python implementation passes every suite of `test_vectors/` (R3.1; `plan_cut`, added
-  2026-12-24, is computed on the phone only), and
+- **D2** The Python implementation passes every suite of `test_vectors/` (R3.1; `plan_cut` and
+  `body_progress`, added 2026-12-24, are computed on the phone only), and
   `generate.py --check` is green.
 - **D3** The import of section 4 runs against the synthetic workbooks in CI (R4.6) with the
   committed report, and against the real exports with a clean report.
@@ -1483,8 +1483,8 @@ rest needs a phone.
   nothing is written and the user sees `plan_changed`. *Checked.*
 - **R9.7** Grams are never assumed: a line planned in grams or millilitres is confirmed with a
   measured amount, or by stating that everything was weighed as planned (R2.10). *Checked.*
-- **R9.8** The weekly figures are the mean of the last seven finished days with entries against the
-  mean of their targets, by the shared rule `period_summary`. *Checked.*
+- **R9.8** *(Withdrawn 2026-12-24: the user found seven days of energy and protein of little use.
+  R9.23 took its place.)*
 
 ### 9.3 Offline and sync
 
@@ -1517,13 +1517,19 @@ Decided by the user on 2026-12-24:
 
 1. Editing the plan, proposing products and recounts stay in the chat for now.
 2. The app sends no notifications.
-3. The first screen is a glass that fills with the day's meals, one colour each: solid once eaten,
-   striped when ready, dark while planned, up to the target's line. The large number is the target
-   minus what was eaten and nothing else. Beside it, how much more fits once the plan is eaten,
-   which is what the user looks for in the afternoon. Chosen among three sketches, the others being
-   one next step and the day as a timeline, for being the most visual.
+3. The first screen is a ring that fills with the day's meals, one colour each: solid once eaten,
+   half when ready, faint while planned, the whole turn being the target. The number in the middle
+   is the target minus what was eaten and nothing else. Under it, how much more fits once the plan
+   is eaten, which is what the user looks for in the afternoon. It was a glass for its first day;
+   the ring came with the theme.
 4. A meal can be weighed and left ready, and eaten later with one tap. The tap does not ask for the
    amounts again: what is left ready is eaten whole, and anything extra is added apart.
+
+5. One theme, "Calma": deep green and sand, thin large figures, the same whatever the phone's light
+   or dark setting. Chosen among five drawn over every screen, for looking professional.
+6. The menu is Today, Plan, a button that logs from any screen, Training and Progress. The shopping
+   list is part of Plan and the account is behind the gear. Training says it is not ready until
+   increment 2 gives it something to show.
 
 - **R9.17** A meal weighed ahead is stored on its plan lines, next to the planned amounts. It logs
   nothing, moves no stock and adds nothing to the totals until it is confirmed; projections and the
@@ -1551,7 +1557,11 @@ Decided by the user on 2026-12-24:
   *Checked.*
 - **R9.22** The weight is seen over 30 days, 90, all of it, or between two chosen dates, with the
   change of its 7-day average in that stretch. The phone keeps up to a year. *Checked.*
+- **R9.23** Progress shows, over the chosen dates and in this order: the chart, of weight, fat or
+  the rest; where each stands and how much it changed; how much of the loss was fat; and the pace
+  per week in blocks of four weeks. Everything starts from the 7-day means, and from the first day
+  with a whole window behind it and four weigh-ins in it. The share of fat needs a loss of 1 kg.
+  The screen says that the scale estimates fat. The rules are the suite `body_progress`. *Checked.*
 
-Open: the other screens (week, progress, account) are still those of the prototype, and the whole
-is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
+Open: the whole is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
 development machine's firmware; until then the app is tried on the user's phone.

@@ -42,11 +42,13 @@ import com.xmglord.healthplanner.api.IntakeItem
 import com.xmglord.healthplanner.api.LABEL_PORTION
 import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.MetricMean
 import com.xmglord.healthplanner.api.NutrientTotal
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.ServerError
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.api.TrendDay
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
@@ -127,17 +129,20 @@ class ScreensTest {
         today = snapshot?.currentDay,
     )
 
-    private fun show(state: PlannerState = state(), tab: Tab = Tab.TODAY, dark: Boolean = false) =
-        compose.setContent { PlannerTheme(dark) { PlannerApp(state, actions, tab) } }
+    private fun show(state: PlannerState = state(), tab: Tab = Tab.TODAY) =
+        compose.setContent { PlannerTheme { PlannerApp(state, actions, tab) } }
 
     private fun form(content: @Composable () -> Unit) =
-        compose.setContent { PlannerTheme(false) { Surface(Modifier.fillMaxWidth()) { content() } } }
+        compose.setContent { PlannerTheme { Surface(Modifier.fillMaxWidth()) { content() } } }
 
     private fun photograph(name: String) = compose.onRoot().captureRoboImage("build/screens/$name.png")
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
-    private fun openLunch() = compose.onNodeWithText("Comida").performScrollTo().performClick()
+    /** By its card: the ring's key names the meals too. */
+    private fun openMeal(name: String) = compose.onNode(hasText(name) and hasClickAction()).performScrollTo().performClick()
+
+    private fun openLunch() = openMeal("Comida")
 
     /** The sample day with some of its writes on top. */
     private fun afterwards(vararg writes: Write) = state(waiting = writes.toList())
@@ -155,15 +160,15 @@ class ScreensTest {
     }
 
     @Test
-    fun `today in the dark with a meal ready and writes waiting`() {
-        show(state(waiting = Contract.writes.take(5)), dark = true)
+    fun `today with a meal ready and writes waiting`() {
+        show(state(waiting = Contract.writes.take(5)))
         compose.onNodeWithText("Ya me la comí").assertExists() // the dinner that was left ready
-        photograph("today_dark_waiting")
+        photograph("today_ready")
     }
 
     @Test
     fun `the week and what to buy`() {
-        show(tab = Tab.WEEK)
+        show(tab = Tab.PLAN)
         photograph("week")
         compose.onAllNodesWithText("Comprado").onFirst().performClick()
         compose.onNodeWithText("Guardar").performClick()
@@ -172,7 +177,7 @@ class ScreensTest {
 
     @Test
     fun `something is taken off the shopping list`() {
-        show(tab = Tab.WEEK)
+        show(tab = Tab.PLAN)
         compose.onNodeWithContentDescription("Quitar Bacon burger patty de la lista").performClick()
         assertEquals("Bacon burger patty", (done.single() as ShoppingItem).name)
     }
@@ -190,10 +195,39 @@ class ScreensTest {
         assertEquals(old.fatPct, figures.fatPct)
     }
 
+    /** Nineteen weeks of weigh-ins losing 0.05 kg a day, of which 80% is fat. */
+    private val longer = Contract.snapshot.copy(
+        weight = Contract.snapshot.weight.copy(
+            days = List(133) { i ->
+                val weight = 80 - 0.05 * i
+                val fat = 100 * (20 - 0.04 * i) / weight
+                val means = mapOf("weight_kg" to MetricMean(weight, minOf(i + 1, 7)), "fat_pct" to MetricMean(fat, minOf(i + 1, 7)))
+                TrendDay(Contract.today.day.minusDays(132L - i), mapOf("weight_kg" to weight + (i % 5 - 2) * 0.2), means)
+            },
+        ),
+    )
+
     @Test
-    fun `the weight is seen between two dates`() {
-        show(tab = Tab.PROGRESS)
-        compose.onNodeWithText("Todo").performClick()
+    fun progress() {
+        show(state(longer), Tab.PROGRESS)
+        photograph("progress")
+        val chart = compose.onNodeWithContentDescription("Peso del", substring = true)
+        chart.performTouchInput { click(centerRight.copy(x = width * 0.8f)) }
+        compose.onNodeWithText("promedio", substring = true).assertExists()
+        // From the first full week on: 126 days, 6.3 kg, 5.04 of them fat.
+        scrollTo("80% fue grasa")
+        compose.onNodeWithText("-5 kg").assertExists()
+        scrollTo("Ritmo: -0.35 kg por semana")
+        photograph("progress_end")
+    }
+
+    @Test
+    fun `progress between two dates, and of fat alone`() {
+        show(state(longer), Tab.PROGRESS)
+        compose.onNodeWithText("30 días").performClick()
+        compose.onNodeWithText("Grasa: 14.7 kg").assertDoesNotExist()
+        compose.onNode(hasText("Grasa") and hasClickAction()).performClick()
+        compose.onNodeWithText("Grasa: 14.7 kg").assertExists() // 20 - 0.04 * 132
         compose.onNodeWithText("Elegir fechas").performClick()
         compose.onNodeWithText("Ver").assertIsNotEnabled()
         photograph("progress_dates")
@@ -201,19 +235,48 @@ class ScreensTest {
     }
 
     @Test
-    fun progress() {
+    fun `with two weeks of weigh-ins nothing is made up`() {
         show(tab = Tab.PROGRESS)
-        photograph("progress")
-        val chart = compose.onNodeWithContentDescription("Peso del", substring = true)
-        chart.performTouchInput { click(centerRight.copy(x = width * 0.8f)) }
-        compose.onNodeWithText("promedio", substring = true).assertExists()
-        photograph("progress_reading")
+        compose.onNodeWithText("fue grasa", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ritmo", substring = true).assertDoesNotExist()
+    }
+
+    // The menu -------------------------------------------------------------------------------------
+
+    @Test
+    fun `the button in the middle logs from any screen`() {
+        show(tab = Tab.PROGRESS)
+        compose.onNodeWithContentDescription("Registrar").performClick()
+        compose.onNode(isDialog()).captureRoboImage("build/screens/log.png")
+        compose.onNodeWithText("Pesar: Comida").performClick()
+        compose.onNode(hasText("Pesada y ya me la comí") and hasAnyAncestor(isDialog())).assertExists()
     }
 
     @Test
-    fun `progress in the dark`() {
-        show(tab = Tab.PROGRESS, dark = true)
-        photograph("progress_dark")
+    fun `a craving is tried from another screen`() {
+        show(tab = Tab.PLAN)
+        compose.onNodeWithContentDescription("Registrar").performClick()
+        compose.onNodeWithText("Probar un antojo").performClick()
+        compose.onNodeWithText("Busca en tu catálogo").assertExists()
+    }
+
+    @Test
+    fun `a day of the week is opened from its column`() {
+        show(tab = Tab.PLAN)
+        photograph("plan")
+        compose.onNodeWithContentDescription("Viernes", substring = true).performClick()
+        scrollTo("Viernes 15 mar")
+    }
+
+    @Test
+    fun `the account is behind the gear, and one goes back`() {
+        show(tab = Tab.TRAINING)
+        compose.onNodeWithText("Todavía no está lista").assertExists()
+        compose.onNodeWithContentDescription("Cuenta").performClick()
+        compose.onNodeWithText("Sincronizar").assertExists()
+        photograph("account")
+        compose.onNodeWithContentDescription("Regresar").performClick()
+        compose.onNodeWithText("Todavía no está lista").assertExists()
     }
 
     @Test
@@ -276,7 +339,7 @@ class ScreensTest {
         show()
         openLunch()
         compose.onNodeWithText("Bacon burger patty").performTextInput("243")
-        compose.onNodeWithText("Semana").performClick()
+        compose.onNodeWithText("Plan").performClick()
         compose.onNodeWithText("Hoy").performClick()
         compose.onNodeWithText("243").assertExists()
     }
@@ -359,7 +422,7 @@ class ScreensTest {
     // A craving -----------------------------------------------------------------------------------
 
     private fun tryCraving(search: String, name: String, grams: String) {
-        compose.onNodeWithText("Probar un antojo").performClick()
+        compose.onNodeWithText("Te cabe un antojo de").performClick()
         compose.onNodeWithText("Busca en tu catálogo").performTextInput(search)
         compose.onNodeWithText(name).performClick()
         compose.onNodeWithText("Cantidad").performTextInput(grams)
@@ -370,7 +433,7 @@ class ScreensTest {
     @Test
     fun `a craving that fits is said to fit`() {
         show()
-        compose.onNodeWithText("Probar un antojo").performClick()
+        compose.onNodeWithText("Te cabe un antojo de").performClick()
         compose.onNodeWithText("Busca en tu catálogo").performTextInput("popcorn")
         compose.onNodeWithText("Microwave popcorn").performClick()
         compose.onNodeWithText("Te caben hasta 129 g.").assertExists() // 674.1 / 5.2
@@ -436,7 +499,7 @@ class ScreensTest {
     fun `an adjusted plan can be put back`() {
         val yogurt = Contract.today.plan.single { it.productName == "Strawberry yogurt" }
         show(afterwards(AdjustPlan("adjust-1", Contract.now, Contract.today.day, listOf(AdjustLine(yogurt.id, Amount(75.0, "g"))))))
-        compose.onNodeWithText("Cena").performScrollTo().performClick()
+        openMeal("Cena")
         compose.onNodeWithText("Ajustado: 75 g (antes 150 g)").assertExists()
         compose.onNodeWithText("Volver al plan original").performScrollTo().performClick()
         assertEquals("adjust" to listOf(AdjustLine(yogurt.id, Amount(150.0, "g"))), done.single())
@@ -445,7 +508,7 @@ class ScreensTest {
     @Test
     fun `eaten by mistake is taken back`() {
         show()
-        compose.onNodeWithText("Desayuno").performScrollTo().performClick()
+        openMeal("Desayuno")
         compose.onNodeWithText("Todavía no me la como").performScrollTo().performClick()
         assertEquals(Contract.today.entries, done.single())
     }
@@ -549,7 +612,7 @@ class ScreensTest {
     @Test
     fun `an entry can be removed`() {
         show()
-        compose.onNodeWithText("Desayuno").performScrollTo().performClick()
+        openMeal("Desayuno")
         compose.onNodeWithText("Egg").performScrollTo().performClick()
         compose.onNodeWithText("Quitar").performScrollTo().performClick()
         assertEquals(Contract.today.entries.first { it.name == "Egg" }.id to null, done.single())

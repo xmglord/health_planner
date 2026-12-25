@@ -31,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -94,69 +96,58 @@ fun LazyListScope.todayItems(
     item(key = "details") { Details(day) { actions.setDayType(day.day, it) } }
 }
 
-// The glass ---------------------------------------------------------------------------------------
+// The ring ----------------------------------------------------------------------------------------
 
 @Composable
-private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: (Craving?) -> Unit) {
-    val hero = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) HeroLight else HeroDark
+private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: (Craving?) -> Unit) = Section {
     val layers = day.layers(order, craving?.kcal)
     val eaten = day.total("kcal") ?: 0.0
     val target = day.target?.kcal
-    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp), color = hero, contentColor = Color.White) {
-        Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
-            Glass(layers, target ?: maxOf(layers.sumOf { it.kcal }, 1.0), hero, Modifier.width(128.dp))
-            Column(Modifier.weight(1f)) {
-                val left = target?.minus(eaten)
-                val title = when {
-                    left == null -> R.string.eaten_now
-                    left >= 0 -> R.string.left_now
-                    else -> R.string.over_now
-                }
-                Text(stringResource(title))
-                Text(
-                    abs(left ?: eaten).shown(),
-                    autoSize = TextAutoSize.StepBased(28.sp, 58.sp),
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                )
-                Text(stringResource(R.string.unit_kcal))
-                val room = day.room()
-                if (room != null && !day.closed) FitBox(room, day.uncounted(), craving != null) { onCraving(if (craving == null) Craving() else null) }
-                HeroProtein(day)
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Ring(layers, target, target?.minus(eaten), eaten)
+        Column(Modifier.weight(1f)) {
+            if (target != null) {
+                Small(stringResource(R.string.goal))
+                Text(stringResource(R.string.kcal, target.shown()), style = MaterialTheme.typography.titleLarge)
             }
+            HeroProtein(day)
+        }
+    }
+    MealKey(layers, Modifier.padding(top = 12.dp))
+    val room = day.room()
+    if (room != null && !day.closed) {
+        FitButton(room, craving != null) { onCraving(if (craving == null) Craving() else null) }
+        val uncounted = day.uncounted()
+        if (uncounted.isNotEmpty()) {
+            val meals = uncounted.map { stringResource(it.label) }.joinToString()
+            Small(stringResource(R.string.uncounted, meals), Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onSurface)
         }
     }
 }
 
+/** The answer to the question of the afternoon; touching it tries one. */
 @Composable
-private fun FitBox(room: Double, uncounted: List<Meal>, trying: Boolean, onTry: () -> Unit) = Surface(
-    onTry,
-    Modifier.fillMaxWidth().padding(top = 12.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = Meal.SNACK.color,
-    contentColor = MealInk,
-) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-        val fits = room >= 0
-        val style = MaterialTheme.typography.bodyMedium
-        Text(stringResource(if (fits) R.string.fits else R.string.fits_not), style = style)
-        Text(
-            stringResource(R.string.kcal, abs(room).shown()),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-        )
-        if (fits) Text(stringResource(R.string.fits_after), style = style)
-        if (uncounted.isNotEmpty()) {
-            val meals = uncounted.map { stringResource(it.label) }.joinToString()
-            Text(stringResource(R.string.uncounted, meals), style = style, fontWeight = FontWeight.Bold)
+private fun FitButton(room: Double, trying: Boolean, onTry: () -> Unit) {
+    val action = stringResource(if (trying) R.string.close else R.string.try_one)
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(17.dp))
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onTry),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Row(
+            Modifier.heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            Arrangement.spacedBy(10.dp),
+            Alignment.CenterVertically,
+        ) {
+            val text = if (room >= 0) R.string.fits else R.string.fits_not
+            Text(stringResource(text), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.kcal, abs(room).shown()),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
         }
-        Text(
-            stringResource(if (trying) R.string.close else R.string.try_one),
-            Modifier.padding(top = 6.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            textDecoration = TextDecoration.Underline,
-        )
     }
 }
 
@@ -169,13 +160,7 @@ private fun HeroProtein(day: DayView) {
         Modifier.padding(top = 12.dp, bottom = 6.dp),
         style = MaterialTheme.typography.bodyMedium,
     )
-    LinearProgressIndicator(
-        { if (target > 0) (eaten / target).coerceIn(0.0, 1.0).toFloat() else 0f },
-        Modifier.fillMaxWidth(),
-        color = Color.White,
-        trackColor = Color.White.copy(alpha = 0.2f),
-        drawStopIndicator = {},
-    )
+    Meter(eaten, target, height = 8.dp)
 }
 
 // A craving ---------------------------------------------------------------------------------------
@@ -338,43 +323,25 @@ private fun MealCard(
     open: (Open) -> Unit,
 ) {
     val state = day.mealState(meal) ?: return
-    val solid = state == MealState.DONE || state == MealState.READY
-    val colors = MaterialTheme.colorScheme
-    val card = @Composable {
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = if (solid) meal.color else meal.color.copy(alpha = 0.28f).compositeOver(colors.surfaceContainerLow),
-            contentColor = if (solid) MealInk else colors.onSurface,
+    Section(edge = meal.color) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = 64.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                        CardTitle(stringResource(meal.label))
-                        Text(stringResource(state.label), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    val kcal = day.eatenKcal(meal) + day.pendingKcal(meal)
-                    if (kcal > 0) Text(stringResource(R.string.kcal, kcal.shown()), fontWeight = FontWeight.Bold)
-                }
-                val ready = day.pending(meal).takeIf { state == MealState.READY }?.eatenAsReady()
-                if (ready != null && !day.closed) {
-                    BigButton(stringResource(R.string.eat_ready), Modifier.padding(bottom = 12.dp)) {
-                        actions.confirmMeal(day.day, meal, ready)
-                    }
-                }
-                if (expanded) {
-                    Column(Modifier.padding(bottom = 12.dp)) { MealInside(meal, day, state, onToggle, actions, open) }
-                }
+            Column(Modifier.weight(1f)) {
+                CardTitle(stringResource(meal.label))
+                Small(stringResource(state.label))
             }
+            val kcal = day.eatenKcal(meal) + day.pendingKcal(meal)
+            if (kcal > 0) Text(stringResource(R.string.kcal, kcal.shown()), style = MaterialTheme.typography.titleMedium)
         }
-    }
-    if (solid) {
-        OnMeal(card)
-    } else {
-        MaterialTheme(colors.copy(primary = colors.onSurface, onPrimary = colors.surface), content = card)
+        val ready = day.pending(meal).takeIf { state == MealState.READY }?.eatenAsReady()
+        if (ready != null && !day.closed) {
+            BigButton(stringResource(R.string.eat_ready)) { actions.confirmMeal(day.day, meal, ready) }
+        }
+        if (expanded) {
+            Column(Modifier.padding(top = 8.dp)) { MealInside(meal, day, state, onToggle, actions, open) }
+        }
     }
 }
 
@@ -431,17 +398,3 @@ private fun ColumnScope.MealInside(
         TextButton({ open(Open.Add(meal)) }) { Text(stringResource(R.string.add_food)) }
     }
 }
-
-@Composable
-private fun CardTitle(text: String) = Text(
-    text,
-    Modifier.semantics { heading() },
-    style = MaterialTheme.typography.titleLarge,
-    fontWeight = FontWeight.ExtraBold,
-)
-
-@Composable
-private fun BigButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
-    Button(onClick, modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 54.dp), enabled) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
-    }

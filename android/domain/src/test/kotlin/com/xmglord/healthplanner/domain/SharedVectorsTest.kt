@@ -66,6 +66,27 @@ class SharedVectorsTest {
     }
 
     @TestFactory
+    fun bodyProgress() = suite("body_progress") { i ->
+        val averages = i["averages"]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull }
+        if (averages != null) {
+            val pace = weeklyPace(averages).map {
+                json("from" to JsonPrimitive(it.from), "to" to JsonPrimitive(it.to), "per_week" to num(it.perWeek))
+            }
+            return@suite json("pace" to JsonArray(pace))
+        }
+        fun mean(key: String) = i.obj(key).let { BodyMean(it.number("weight_kg"), it.number("fat_pct")) }
+        val c = bodyChange(mean("start"), mean("end"))
+        json(
+            "change" to json(
+                "weight_kg" to num(c.weightKg),
+                "fat_kg" to num(c.fatKg),
+                "lean_kg" to num(c.leanKg),
+                "fat_share_pct" to num(c.fatSharePct),
+            ),
+        )
+    }
+
+    @TestFactory
     fun planCut() = suite("plan_cut") { i ->
         val meals = i.list("meals").map { meal ->
             meal.jsonArray.map { it.jsonObject }.map { line ->
@@ -190,6 +211,7 @@ class SharedVectorsTest {
         val IMPLEMENTED = setOf(
             "unit_conversion", "measured_pieces", "day_total", "weight_trend", "weight_average",
             "diet_day", "period_summary", "training_loads", "training_progression", "plan_cut",
+            "body_progress",
         )
 
         /** Planning, targets, stock and Garmin need the server's data, so the phone asks for them. */

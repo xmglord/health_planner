@@ -43,7 +43,7 @@ data class WeightPoint(val day: LocalDate, val weighIn: Double?, val average: Do
  * 7-day average is the line to read. Dragging a finger reads a day.
  */
 @Composable
-fun WeightChart(points: List<WeightPoint>, modifier: Modifier = Modifier) {
+fun WeightChart(points: List<WeightPoint>, name: String, modifier: Modifier = Modifier) {
     var selected by remember(points) { mutableStateOf<Int?>(null) }
     val colors = MaterialTheme.colorScheme
     val locale = locale()
@@ -62,6 +62,7 @@ fun WeightChart(points: List<WeightPoint>, modifier: Modifier = Modifier) {
         points.last().day.short(),
         averages.first().average!!.shown(1),
         averages.last().average!!.shown(1),
+        name,
     )
 
     Column(modifier) {
@@ -103,16 +104,28 @@ fun WeightChart(points: List<WeightPoint>, modifier: Modifier = Modifier) {
                 p.weighIn?.let { drawCircle(colors.primary.copy(alpha = 0.35f), 3.dp.toPx(), Offset(x(i), y(it))) }
             }
             val line = Path()
+            val area = Path()
             var started = false
+            var lastX = 0f
             points.forEachIndexed { i, p ->
                 val average = p.average
                 if (average == null) {
+                    if (started) area.lineTo(lastX, bottom)
                     started = false // no weigh-in in that window: a gap, not an invented slope
                 } else {
-                    if (started) line.lineTo(x(i), y(average)) else line.moveTo(x(i), y(average))
+                    if (started) {
+                        line.lineTo(x(i), y(average))
+                    } else {
+                        line.moveTo(x(i), y(average))
+                        area.moveTo(x(i), bottom)
+                    }
+                    area.lineTo(x(i), y(average))
                     started = true
+                    lastX = x(i)
                 }
             }
+            if (started) area.lineTo(lastX, bottom)
+            drawPath(area, colors.primary.copy(alpha = 0.14f))
             drawPath(line, colors.primary, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             selected?.let { i ->
                 points[i].average?.let {
@@ -153,7 +166,7 @@ private fun Legend(points: List<WeightPoint>, selected: Int?) {
             }
             Text(stringResource(R.string.chart_legend_line), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (points.any { it.weighIn != null }) Row(verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(12.dp)) { drawCircle(primary.copy(alpha = 0.35f), 3.dp.toPx()) }
             Text(stringResource(R.string.chart_legend_dot), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
         }

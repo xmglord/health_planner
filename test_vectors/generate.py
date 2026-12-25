@@ -1124,6 +1124,60 @@ def solver() -> dict:
     )
 
 
+# --- body_progress.json ---------------------------------------------------------------------------
+
+
+def body_progress() -> dict:
+    def change(cid, description, start, end, want, derivation):
+        a, b = ({"weight_kg": w, "fat_pct": f} for w, f in (start, end))
+        out = ref.body_change(a, b)
+        for k, x in want.items():
+            assert out[k] == x if x is None else close(out[k], x), (cid, k, out)
+        return case(cid, description, {"start": a, "end": b}, {"change": out}, derivation)
+
+    def pace(cid, description, averages, want, derivation):
+        out = ref.weekly_pace(averages)
+        assert [(p["from"], p["to"]) for p in out] == [w[:2] for w in want], (cid, out)
+        assert all(close(p["per_week"], w[2]) for p, w in zip(out, want, strict=True)), (cid, out)
+        return case(cid, description, {"averages": averages}, {"pace": out}, derivation)
+
+    def line(days, start, per_day):
+        return [start + per_day * i for i in range(days)]
+
+    gap = line(57, 70, -0.05)
+    gap[28] = None
+    cases = [
+        change("mostly_fat", "Most of the loss was fat", (80, 25), (75, 21),
+               {"weight_kg": -5, "fat_kg": -4.25, "lean_kg": -0.75, "fat_share_pct": 85},
+               "20 kg of fat to 15.75 kg; 4.25 / 5 = 85%"),
+        change("more_fat_than_weight", "Fat down more than weight: all of it was fat", (70, 25),
+               (68.5, 22), {"fat_kg": -2.43, "lean_kg": 0.93, "fat_share_pct": 100},
+               "17.5 kg to 15.07 kg = -2.43 kg against -1.5 kg of weight: 162%, shown as 100"),
+        change("too_little", "Half a kilo is noise", (70, 25), (69.5, 24.5),
+               {"weight_kg": -0.5, "fat_share_pct": None}, "Under 1 kg lost"),
+        change("gained", "A gain has no share", (70, 20), (72, 20),
+               {"weight_kg": 2, "fat_kg": 0.4, "lean_kg": 1.6, "fat_share_pct": None},
+               "20% of 2 kg = 0.4 kg"),
+        change("fat_up", "Weight down and fat up", (70, 20), (68, 21),
+               {"fat_kg": 0.28, "lean_kg": -2.28, "fat_share_pct": None}, "14 kg to 14.28 kg"),
+        pace("two_blocks", "Nine weeks hold two blocks", line(63, 80, -0.1),
+             [(6, 34, -0.7), (34, 62, -0.7)], "0.1 kg a day is 0.7 kg a week"),
+        pace("four_at_most", "Only the last four blocks", line(200, 80, 0.02),
+             [(87, 115, 0.14), (115, 143, 0.14), (143, 171, 0.14), (171, 199, 0.14)],
+             "0.02 kg a day is 0.14 kg a week"),
+        pace("gap", "No average where two blocks meet: neither is told", gap, [],
+             "Both blocks have day 28 at one end"),
+        pace("too_short", "Less than four weeks", line(28, 80, -0.1), [], "28 days span 27"),
+    ]  # fmt: skip
+    return suite(
+        "body_progress",
+        "What a change of weight was made of, from two moving averages, and the weekly pace in "
+        "blocks of four weeks.",
+        ["R9.23"],
+        cases,
+    )
+
+
 # --- plan_cut.json --------------------------------------------------------------------------------
 
 
@@ -1552,6 +1606,7 @@ SUITES = {
     "targets": targets,
     "solver": solver,
     "plan_cut": plan_cut,
+    "body_progress": body_progress,
     "stock": stock,
     "diet_day": diet_day,
     "period_summary": period_summary,

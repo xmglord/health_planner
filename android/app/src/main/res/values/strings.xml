@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">Health Planner</string>
     <string name="tab_today">Today</string>
-    <string name="tab_week">Week</string>
     <string name="tab_progress">Progress</string>
     <string name="tab_account">Account</string>
     <string name="previous_day">Previous day</string>
@@ -25,7 +24,6 @@
     <string name="kcal_over">%1$s kcal over</string>
     <string name="kcal_of">%1$s of %2$s kcal</string>
     <string name="kcal" translatable="false">%1$s kcal</string>
-    <string name="unit_kcal" translatable="false">kcal</string>
     <string name="grams" translatable="false">%1$s g</string>
     <string name="protein">Protein</string>
     <string name="fat">Fat</string>
@@ -78,17 +76,10 @@
     <string name="short_by">Short by %1$s</string>
     <string name="bought">Bought</string>
     <string name="bought_title">How much did you buy?</string>
-    <string name="last_week">Last 7 days</string>
-    <string name="week_before">The 7 before</string>
-    <string name="target_short">target %1$s</string>
-    <plurals name="days_counted">
-        <item quantity="one">%1$d day with data</item>
-        <item quantity="other">%1$d days with data</item>
-    </plurals>
     <string name="weight_trend">Weight</string>
     <string name="chart_legend_dot">Each weigh-in</string>
     <string name="chart_legend_line">7-day average</string>
-    <string name="chart_description">Weight from %1$s to %2$s: the 7-day average goes from %3$s to %4$s kg</string>
+    <string name="chart_description">%5$s from %1$s to %2$s: the 7-day average goes from %3$s to %4$s kg</string>
     <string name="no_weigh_ins">No weigh-ins yet</string>
     <string name="average_value">average %1$s</string>
     <string name="days_30">30 days</string>
@@ -162,11 +153,10 @@
     <string name="more_figures">Add fat and muscle</string>
     <string name="which_meal">Which meal?</string>
     <string name="weigh_hint">Write what the scale said. Turn off what you will not eat.</string>
-    <string name="left_now">You have left</string>
-    <string name="over_now">You are over by</string>
-    <string name="eaten_now">So far</string>
+    <string name="left_now">left</string>
+    <string name="over_now">over</string>
+    <string name="eaten_now">so far</string>
     <string name="fits">A craving fits, up to</string>
-    <string name="fits_after">without leaving the plan</string>
     <string name="fits_not">With what is planned you go over by</string>
     <string name="try_one">Try a craving</string>
     <string name="close">Close</string>
@@ -209,4 +199,27 @@
         <item quantity="one">%1$d taken off · Show</item>
         <item quantity="other">%1$d taken off · Show</item>
     </plurals>
+    <string name="tab_plan">Plan</string>
+    <string name="tab_training">Training</string>
+    <string name="back">Back</string>
+    <string name="log_something">Log</string>
+    <string name="log_title">What do you log?</string>
+    <string name="weigh_meal">Weigh: %1$s</string>
+    <string name="add_a_food">Add a food</string>
+    <string name="my_weight">My weight</string>
+    <string name="training_soon">Not ready yet</string>
+    <string name="training_soon_body">Your routines and runs will be here. Until then, keep to Claude and the watch.</string>
+    <string name="week_hint">The filled part is already planned. Tap a day to see it below.</string>
+    <string name="fat_mass">Fat</string>
+    <string name="lean_mass">Lean</string>
+    <string name="summary_since">Since %1$s</string>
+    <string name="made_of">Of what you lost</string>
+    <string name="was_fat">%1$d%% was fat</string>
+    <string name="was_rest">%1$d%% was water, muscle and the rest</string>
+    <string name="pace_title">Pace: %1$s kg per week</string>
+    <string name="pace_before">The 4 weeks before: %1$s</string>
+    <string name="pace_faster">Faster than the 4 weeks before (%1$s)</string>
+    <string name="pace_slower">Slower than the 4 weeks before (%1$s)</string>
+    <string name="until">to %1$s</string>
+    <string name="fat_is_estimated">The scale estimates fat: read the trend, not the exact figure.</string>
 </resources>

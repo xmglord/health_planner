@@ -1,7 +1,9 @@
 package com.xmglord.healthplanner.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -26,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -37,12 +44,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
+import com.xmglord.healthplanner.api.DayView
+import com.xmglord.healthplanner.api.Meal
 
 enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     TODAY(R.string.tab_today, R.drawable.ic_today),
-    WEEK(R.string.tab_week, R.drawable.ic_list),
+    PLAN(R.string.tab_plan, R.drawable.ic_list),
+    TRAINING(R.string.tab_training, R.drawable.ic_training),
     PROGRESS(R.string.tab_progress, R.drawable.ic_progress),
-    ACCOUNT(R.string.tab_account, R.drawable.ic_account),
 }
 
 @Composable
@@ -57,33 +66,109 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
     }
     val tabs = rememberSaveableStateHolder()
     var tab by rememberSaveable { mutableStateOf(start) }
+    var account by rememberSaveable { mutableStateOf(false) }
+    var logging by rememberSaveable { mutableStateOf(false) }
+    var ask by remember { mutableStateOf<Open?>(null) }
+    BackHandler(account) { account = false }
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                for (t in Tab.entries) {
-                    NavigationBarItem(
-                        selected = t == tab,
-                        onClick = { tab = t },
-                        icon = { Icon(painterResource(t.icon), contentDescription = null) },
-                        label = { Text(stringResource(t.label)) },
-                    )
-                }
+            Menu(tab.takeIf { !account }, { logging = true }) {
+                tab = it
+                account = false
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
-            if (tab != Tab.ACCOUNT) Banners(state, actions) { tab = Tab.ACCOUNT }
+            if (account) {
+                AccountBar { account = false }
+                AccountScreen(state, actions)
+                return@Column
+            }
+            val openAccount = { account = true }
+            Banners(state, actions, openAccount)
             // Half-typed weights are still there after a look at another tab.
             tabs.SaveableStateProvider(tab) {
-                when (tab) {
-                    Tab.TODAY -> DayScreen(snapshot, today, actions)
-                    Tab.WEEK -> WeekScreen(snapshot, today, actions, state.planner.hidden)
-                    Tab.PROGRESS -> ProgressScreen(snapshot, today)
-                    Tab.ACCOUNT -> AccountScreen(state, actions)
+                Column {
+                    if (tab != Tab.TODAY) ScreenBar(stringResource(tab.label), openAccount)
+                    when (tab) {
+                        Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask) { ask = null }
+                        Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden)
+                        Tab.TRAINING -> TrainingScreen()
+                        Tab.PROGRESS -> ProgressScreen(snapshot)
+                    }
                 }
             }
         }
     }
+    if (logging) {
+        val day = snapshot.days.find { it.day == today }
+        LogSheet(day, day?.let(snapshot::mealOrder).orEmpty(), { logging = false }) {
+            logging = false
+            account = false
+            tab = Tab.TODAY
+            ask = it
+        }
+    }
+}
+
+/** Two screens, the button to log from any of them, and two more. */
+@Composable
+private fun Menu(selected: Tab?, onLog: () -> Unit, onTab: (Tab) -> Unit) = NavigationBar {
+    for (t in Tab.entries) {
+        if (t == Tab.TRAINING) {
+            Box(Modifier.weight(1f).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+                FilledIconButton(onLog, Modifier.size(56.dp)) {
+                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.log_something))
+                }
+            }
+        }
+        NavigationBarItem(
+            selected = t == selected,
+            onClick = { onTab(t) },
+            icon = { Icon(painterResource(t.icon), contentDescription = null) },
+            label = { Text(stringResource(t.label), maxLines = 1) },
+        )
+    }
+}
+
+/** What can be logged now, whatever screen it is asked from; today opens with it. */
+@Composable
+private fun LogSheet(day: DayView?, order: List<Meal>, onClose: () -> Unit, onAsk: (Open) -> Unit) =
+    Sheet(stringResource(R.string.log_title), onClose) {
+        if (day == null || day.closed) {
+            Text(stringResource(if (day == null) R.string.no_plan else R.string.day_closed))
+            return@Sheet
+        }
+        val rows = order.filter { day.mealState(it) == MealState.TO_WEIGH }
+            .map { stringResource(R.string.weigh_meal, stringResource(it.label)) to Open.Weigh(it) } + listOf(
+            stringResource(R.string.try_one) to Open.TryCraving,
+            stringResource(R.string.add_a_food) to Open.Add(null),
+            stringResource(R.string.my_weight) to Open.NewWeighIn,
+        )
+        for ((text, ask) in rows) {
+            HorizontalDivider()
+            Text(
+                text,
+                Modifier.fillMaxWidth().clickable { onAsk(ask) }.padding(vertical = 18.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+
+@Composable
+private fun AccountBar(onBack: () -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    IconButton(onBack) { Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.back)) }
+    Text(stringResource(R.string.tab_account), style = MaterialTheme.typography.titleLarge)
+}
+
+/** Nothing to show until the server has the training tools (increment 2). */
+@Composable
+private fun TrainingScreen() = Section(Modifier.padding(16.dp)) {
+    CardTitle(stringResource(R.string.training_soon))
+    Small(stringResource(R.string.training_soon_body), Modifier.padding(top = 4.dp))
 }
 
 @Composable

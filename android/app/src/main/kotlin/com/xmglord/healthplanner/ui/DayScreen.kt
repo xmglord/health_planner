@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,16 +65,24 @@ sealed interface Open {
     data class Add(val meal: Meal?) : Open
     data class Edit(val entry: Entry) : Open
     data object NewWeighIn : Open
+    data object TryCraving : Open
     data class FixWeighIn(val old: WeighIn) : Open
     data object Close : Open
 }
 
 /**
- * Today is a glass that fills with its meals (requirements §9.6, TodayScreen.kt). Any other day is
- * read as a list.
+ * Today is a ring that fills with its meals (requirements §9.6, TodayScreen.kt). Any other day is
+ * read as a list. [ask] is what the button in the middle of the menu wants opened here.
  */
 @Composable
-fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
+fun DayScreen(
+    snapshot: Snapshot,
+    today: LocalDate,
+    actions: PlannerActions,
+    onAccount: () -> Unit,
+    ask: Open? = null,
+    onAsked: () -> Unit = {},
+) {
     // Follows the clock while the user is on today, and stays put on a day they went to.
     var offset by rememberSaveable { mutableStateOf(0L) }
     var open by remember { mutableStateOf<Open?>(null) }
@@ -81,12 +90,19 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
     var craving by remember { mutableStateOf<Craving?>(null) }
     val date = today.plusDays(offset)
     val day = snapshot.days.find { it.day == date }
+    LaunchedEffect(ask) {
+        if (ask == null) return@LaunchedEffect
+        offset = 0
+        if (ask == Open.TryCraving) craving = Craving() else open = ask
+        onAsked()
+    }
     Column(Modifier.fillMaxSize()) {
         DayBar(
             date.relativeTo(today),
             onPrevious = { offset -= 1 }.takeIf { snapshot.days.any { it.day == date.minusDays(1) } },
             onNext = { offset += 1 }.takeIf { snapshot.days.any { it.day == date.plusDays(1) } },
             onToday = { offset = 0 }.takeIf { offset != 0L },
+            onAccount,
         )
         if (day == null) return // the phone has been offline for longer than the snapshot covers
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -120,7 +136,7 @@ fun DayScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
     val close = { open = null }
     if (day != null) {
         when (val now = open) {
-            null -> Unit
+            null, Open.TryCraving -> Unit
             is Open.Weigh -> WeighMealSheet(
                 now.meal,
                 day.pending(now.meal),
@@ -232,7 +248,13 @@ private fun MealBody(meal: Meal, day: DayView, future: Boolean, open: (Open) -> 
 }
 
 @Composable
-private fun DayBar(title: String, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, onToday: (() -> Unit)?) = Row(
+private fun DayBar(
+    title: String,
+    onPrevious: (() -> Unit)?,
+    onNext: (() -> Unit)?,
+    onToday: (() -> Unit)?,
+    onAccount: () -> Unit,
+) = Row(
     Modifier.fillMaxWidth().padding(horizontal = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -244,6 +266,7 @@ private fun DayBar(title: String, onPrevious: (() -> Unit)?, onNext: (() -> Unit
     IconButton(onNext ?: {}, enabled = onNext != null) {
         Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_day))
     }
+    AccountButton(onAccount)
 }
 
 @Composable

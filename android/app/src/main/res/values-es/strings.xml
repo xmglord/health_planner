@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_today">Hoy</string>
-    <string name="tab_week">Semana</string>
     <string name="tab_progress">Progreso</string>
     <string name="tab_account">Cuenta</string>
     <string name="previous_day">Día anterior</string>
@@ -73,18 +72,10 @@
     <string name="short_by">Faltan %1$s</string>
     <string name="bought">Comprado</string>
     <string name="bought_title">¿Cuánto compraste?</string>
-    <string name="last_week">Últimos 7 días</string>
-    <string name="week_before">Los 7 anteriores</string>
-    <string name="target_short">meta %1$s</string>
-    <plurals name="days_counted">
-        <item quantity="one">%1$d día con datos</item>
-        <item quantity="many">%1$d días con datos</item>
-        <item quantity="other">%1$d días con datos</item>
-    </plurals>
     <string name="weight_trend">Peso</string>
     <string name="chart_legend_dot">Cada pesaje</string>
     <string name="chart_legend_line">Promedio de 7 días</string>
-    <string name="chart_description">Peso del %1$s al %2$s: el promedio de 7 días va de %3$s a %4$s kg</string>
+    <string name="chart_description">%5$s del %1$s al %2$s: el promedio de 7 días va de %3$s a %4$s kg</string>
     <string name="no_weigh_ins">Aún no hay pesajes</string>
     <string name="average_value">promedio %1$s</string>
     <string name="days_30">30 días</string>
@@ -162,11 +153,10 @@
     <string name="more_figures">Agregar grasa y músculo</string>
     <string name="which_meal">¿En qué comida?</string>
     <string name="weigh_hint">Escribe lo que marcó la báscula. Apaga lo que no te vas a comer.</string>
-    <string name="left_now">Te quedan</string>
-    <string name="over_now">Te pasaste por</string>
-    <string name="eaten_now">Llevas</string>
+    <string name="left_now">te quedan</string>
+    <string name="over_now">de más</string>
+    <string name="eaten_now">llevas</string>
     <string name="fits">Te cabe un antojo de</string>
-    <string name="fits_after">sin salirte del plan</string>
     <string name="fits_not">Con lo planeado te pasas por</string>
     <string name="try_one">Probar un antojo</string>
     <string name="close">Cerrar</string>
@@ -210,4 +200,27 @@
         <item quantity="many">%1$d quitados · Mostrar</item>
         <item quantity="other">%1$d quitados · Mostrar</item>
     </plurals>
+    <string name="tab_plan">Plan</string>
+    <string name="tab_training">Entreno</string>
+    <string name="back">Regresar</string>
+    <string name="log_something">Registrar</string>
+    <string name="log_title">¿Qué registras?</string>
+    <string name="weigh_meal">Pesar: %1$s</string>
+    <string name="add_a_food">Agregar un alimento</string>
+    <string name="my_weight">Mi peso</string>
+    <string name="training_soon">Todavía no está lista</string>
+    <string name="training_soon_body">Aquí van a salir tus rutinas y carreras. Mientras, sigue con Claude y el reloj.</string>
+    <string name="week_hint">La parte llena es lo que ya está planeado. Toca un día para verlo abajo.</string>
+    <string name="fat_mass">Grasa</string>
+    <string name="lean_mass">Sin grasa</string>
+    <string name="summary_since">Desde el %1$s</string>
+    <string name="made_of">De lo que bajaste</string>
+    <string name="was_fat">%1$d%% fue grasa</string>
+    <string name="was_rest">%1$d%% fue agua, músculo y lo demás</string>
+    <string name="pace_title">Ritmo: %1$s kg por semana</string>
+    <string name="pace_before">Las 4 semanas anteriores: %1$s</string>
+    <string name="pace_faster">Más rápido que las 4 semanas anteriores (%1$s)</string>
+    <string name="pace_slower">Más lento que las 4 semanas anteriores (%1$s)</string>
+    <string name="until">al %1$s</string>
+    <string name="fat_is_estimated">La báscula estima la grasa: fíjate en la tendencia, no en el número exacto.</string>
 </resources>
