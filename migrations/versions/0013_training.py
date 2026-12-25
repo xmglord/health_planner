@@ -4,7 +4,8 @@ Revision ID: 0013
 Revises: 0012
 Create Date: 2026-12-25 14:13:00
 
-The program, the planned sessions and the sets done (architecture §7.4). Only new tables.
+The program, the planned sessions, the sets done and what the watch returned (architecture §7.4).
+Only new tables.
 """
 
 from collections.abc import Sequence
@@ -19,6 +20,28 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.create_table(
+        "garmin_snapshot",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("(CURRENT_TIMESTAMP)"),
+            nullable=False,
+        ),
+        sa.Column("garmin_activity_id", sa.BigInteger(), nullable=False),
+        sa.Column("read_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("workout_ids", sa.JSON(), nullable=False),
+        sa.Column("payload", sa.JSON(), nullable=False),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_garmin_snapshot")),
+    )
+    with op.batch_alter_table("garmin_snapshot", schema=None) as batch_op:
+        batch_op.create_index(
+            batch_op.f("ix_garmin_snapshot_garmin_activity_id"),
+            ["garmin_activity_id"],
+            unique=False,
+        )
+
     op.create_table(
         "implement",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -162,6 +185,7 @@ def upgrade() -> None:
         sa.Column("session_type_id", sa.Integer(), nullable=False),
         sa.Column("status", sa.Text(), nullable=False),
         sa.Column("request", sa.JSON(), nullable=False),
+        sa.Column("garmin_workout_id", sa.BigInteger(), nullable=True),
         sa.Column("removed_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint("status IN ('saved', 'done')", name=op.f("ck_planned_session_status")),
         sa.ForeignKeyConstraint(
@@ -287,16 +311,26 @@ def upgrade() -> None:
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("source", sa.Text(), nullable=False),
         sa.Column("planned_session_id", sa.Integer(), nullable=True),
+        sa.Column("garmin_activity_id", sa.BigInteger(), nullable=True),
         sa.Column("logged_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("note", sa.Text(), nullable=True),
+        sa.CheckConstraint(
+            "(source = 'garmin') = (garmin_activity_id IS NOT NULL)",
+            name=op.f("ck_training_session_activity"),
+        ),
         sa.CheckConstraint("kind IN ('strength')", name=op.f("ck_training_session_kind")),
-        sa.CheckConstraint("source IN ('manual')", name=op.f("ck_training_session_source")),
+        sa.CheckConstraint(
+            "source IN ('manual', 'garmin')", name=op.f("ck_training_session_source")
+        ),
         sa.ForeignKeyConstraint(
             ["planned_session_id"],
             ["planned_session.id"],
             name=op.f("fk_training_session_planned_session_id_planned_session"),
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_training_session")),
+        sa.UniqueConstraint(
+            "garmin_activity_id", name=op.f("uq_training_session_garmin_activity_id")
+        ),
         sa.UniqueConstraint(
             "planned_session_id", name=op.f("uq_training_session_planned_session_id")
         ),
@@ -474,12 +508,16 @@ def upgrade() -> None:
         sa.Column("load", sa.JSON(), nullable=False),
         sa.Column("rir", sa.Float(), nullable=True),
         sa.Column("origin", sa.Text(), nullable=False),
+        sa.Column("garmin_set_index", sa.Integer(), nullable=True),
         sa.Column("note", sa.Text(), nullable=True),
         sa.Column("superseded_by", sa.Integer(), nullable=True),
         sa.CheckConstraint(
             "kind IN ('regular', 'hold', 'override', 'deload')", name=op.f("ck_logged_set_kind")
         ),
-        sa.CheckConstraint("origin IN ('manual')", name=op.f("ck_logged_set_origin")),
+        sa.CheckConstraint(
+            "origin IN ('manual', 'watch_planned', 'watch_confirmed')",
+            name=op.f("ck_logged_set_origin"),
+        ),
         sa.CheckConstraint(
             "set_type IN ('working', 'drop', 'max_test', 'warmup', 'skill')",
             name=op.f("ck_logged_set_set_type"),
@@ -572,3 +610,7 @@ def downgrade() -> None:
     op.drop_table("session_type")
     op.drop_table("ladder")
     op.drop_table("implement")
+    with op.batch_alter_table("garmin_snapshot", schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f("ix_garmin_snapshot_garmin_activity_id"))
+
+    op.drop_table("garmin_snapshot")

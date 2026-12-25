@@ -506,8 +506,11 @@ reference):
   user asked for, so an older plan can be computed again (R8.20a).
 - `logged_set.kind` says how the rules read a set (`regular`, `hold`, `override`, `deload`).
 - The segments of a drop set are template items of one position, each with its own track.
-- Not created until something needs them: `restriction`, `run_prescription`, `hr_zones` and
-  `garmin_snapshot`, and the columns that only the watch or a run fills.
+- `garmin_snapshot` keeps every read with the workouts the activity was recorded from. A set read
+  from the watch always ends with a load made of parts, matched or stated by the user, so there is
+  no `load_kg` nor `load_precision`.
+- Not created until something needs them: `restriction`, `run_prescription` and `hr_zones`, and the
+  columns that only a run fills.
 - The program is loaded whole from a private JSON file by `python -m health_planner program`,
   which prints the changes and writes them only with `--apply`.
 

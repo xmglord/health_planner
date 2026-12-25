@@ -62,8 +62,8 @@ def by_name(lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 async def plan(c: Client, day: date = w.MONDAY, **asked: Any) -> dict[str, Any]:
     p = await call(c, "propose_session", day=day.isoformat(), session_type="Full body", **asked)
     saved = await call(c, "save_session", proposal_id=p["proposal_id"], day=day.isoformat(),
-                       key=next(KEYS))  # fmt: skip
-    return dict(saved["planned"][-1])
+                       key=next(KEYS), send_to_watch=False)  # fmt: skip
+    return dict(saved["training_day"]["planned"][-1])
 
 
 async def log(c: Client, day: date, *exercises: dict[str, Any], **extra: Any) -> dict[str, Any]:
@@ -98,6 +98,8 @@ async def test_proposing_plans_nothing_and_saving_does(client: Client) -> None:
     saved = await call(
         client, "save_session", proposal_id=p["proposal_id"], day="2027-03-01", key=next(KEYS)
     )
+    assert not saved["on_watch"]  # no Garmin here: the plan is stored anyway
+    saved = saved["training_day"]
     (session,) = saved["planned"]
     assert session["exercises"] == p["exercises"]  # exactly what the user read
     assert (session["status"], session["outdated"]) == ("saved", [])

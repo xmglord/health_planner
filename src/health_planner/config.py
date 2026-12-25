@@ -46,6 +46,11 @@ class AuthSettings:
         )
 
 
+def _words(text: str) -> tuple[str, str, str]:
+    left, right, segment = (w.strip() for w in text.split(","))
+    return left, right, segment
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str
@@ -60,6 +65,10 @@ class Settings:
     label_monthly_usd: float = 5.0
     # Off until the program is loaded and reviewed, so the diet's chat sees only its own tools.
     training_tools: bool = False
+    # The watch (ADR 0008): where the tokens of the backend's own login are kept. None: no Garmin.
+    garmin_tokens: str | None = None
+    # The words on the watch's steps, in the user's language.
+    watch_words: tuple[str, str, str] = ("left", "right", "segment")
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -76,4 +85,6 @@ class Settings:
             label_model=os.environ.get("LABEL_MODEL", "claude-haiku-5-5"),
             label_monthly_usd=float(os.environ.get("LABEL_MONTHLY_USD", "5")),
             training_tools=os.environ.get("TRAINING_TOOLS", "off") == "on",
+            garmin_tokens=os.environ.get("GARMIN_TOKENS_PATH") or None,
+            watch_words=_words(os.environ.get("WATCH_WORDS", "left,right,segment")),
         )

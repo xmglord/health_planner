@@ -157,6 +157,16 @@ def is_large(before_kg: float, after_kg: float, body_kg: float | None) -> bool:
     return moved > EPSILON and (after_kg - before_kg) / moved > LARGE_STEP + EPSILON
 
 
+def loads_shown_as(slots: Sequence[Slot], bodyweight: bool, shown_kg: float) -> list[Load]:
+    """The loads the watch would show as this many kilograms: more than one is a question for the
+    user, not a guess (R8.18)."""
+    return [
+        c.load(slots)
+        for c in _combinations(slots, bodyweight)
+        if abs(watch_kg(c.kg) - shown_kg) <= EPSILON
+    ]
+
+
 def lighter_load(slots: Sequence[Slot], bodyweight: bool, load: Load, share: float) -> Load:
     """The heaviest load at or under a share of this one; or the same load (R8.4)."""
     worn = _worn(slots, load)

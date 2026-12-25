@@ -1415,6 +1415,21 @@ and restrictions, exercises flagged `exhausted`).
 - **R8.21c** `log_session` takes the sets, or `as_prescribed` for an exercise done exactly as
   planned; `others_as_prescribed` says so of the rest. A planned exercise left out was not done. An
   exercise already logged that day is refused.
+**Second slice (2026-12-25), the watch:** `save_session` with `send_to_watch`, `read_session` and
+`confirm_mapping`.
+
+- **R8.21e** Garmin is called outside any transaction. A plan is stored first and sent after; the
+  same call with the same key sends only what is missing. A replaced session's workout is deleted.
+- **R8.21f** What Garmin returns is kept as it came before anything is made of it. `read_session`
+  stores only a session that ran its planned workout, with every set in its place and nothing in
+  question; for the rest it lists each set with what has to be asked: `which_exercise`,
+  `other_name`, `which_load` (no single combination weighs what the watch says) or `how_many`.
+- **R8.21g** `confirm_mapping` stores the proposal with the user's answers on top, and refuses while
+  a question is open. Both take the RIR the user already told, so the watch and the notes arrive
+  together.
+- **R8.21h** Writing the names back to Garmin for a session done without its workout waits: the
+  backend is the record, and it is the one write there that replaces what the user logged.
+
 - **R8.21d** The training tools are off (`TRAINING_TOOLS`) until the program is loaded and
   reviewed, so the diet's chat keeps its own tools only.
 
@@ -1598,7 +1613,7 @@ Decided by the user on 2026-12-24:
   duplicates.
 - **R9.32** *(2026-12-25)* In a strength session the phone never asks for repetitions: the watch
   counts them and the server reads them from Garmin. The phone shows one set at a time and asks only
-  for its RIR, in one tap that moves on to the next set. Its sketch is being agreed.
+  for its RIR, in one tap that moves on to the next set. Agreed on a sketch that day.
 
-Open: the whole is reviewed after the first days of use. An emulator needs hardware virtualization turned on in the
-development machine's firmware; until then the app is tried on the user's phone.
+Open: the whole is reviewed after the first days of use. The app is also tried on an
+emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

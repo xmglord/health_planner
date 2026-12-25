@@ -91,6 +91,22 @@ PROGRAM: dict[str, Any] = {
 }
 
 
+# How the watch calls them, by category, name and name with load.
+WATCH_NAMES: dict[str, tuple[str, str | None, str | None]] = {
+    "Ring row": ("ROW", "INVERTED_ROW", "WEIGHTED_INVERTED_ROW"),
+    "Feet-up row": ("ROW", "INVERTED_ROW", "WEIGHTED_INVERTED_ROW"),
+    "Split squat": ("LUNGE", "DUMBBELL_BULGARIAN_SPLIT_SQUAT", None),
+    "Diamond push-up": ("PUSH_UP", "DIAMOND_PUSH_UP", "WEIGHTED_DIAMOND_PUSH_UP"),
+    "Push-up": ("PUSH_UP", "PUSH_UP", "WEIGHTED_PUSH_UP"),
+    "Plank": ("CORE", None, None),
+    "Side bend": ("CORE", "SIDE_BEND", "WEIGHTED_SIDE_BEND"),
+}
+for _exercise in PROGRAM["exercises"]:
+    _names = WATCH_NAMES[_exercise["name"]]
+    _exercise["garmin_category"], _exercise["garmin_name"] = _names[:2]
+    _exercise["garmin_weighted_name"] = _names[2]
+
+
 def seed(engine: sa.Engine) -> None:
     with engine.begin() as conn:
         load_program(conn, ProgramIn.model_validate(PROGRAM), MONDAY, NOW)

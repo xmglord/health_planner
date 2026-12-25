@@ -14,8 +14,10 @@ from health_planner.api.models import DayView
 from health_planner.config import Settings
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
+from health_planner.domain.session_builder import Labels
 from health_planner.service import body, catalog, intake, inventory, plan, weight_trend
 from health_planner.service.day_view import day_view
+from health_planner.service.garmin import GarminWatch, NoWatch, Watch
 from health_planner.service.writes import idempotent
 from health_planner.tooling import KEY_DESCRIPTION, READ, WRITE, payload, refusal, refusals
 
@@ -37,10 +39,15 @@ INSTRUCTIONS = (
 )
 
 
+def _watch(settings: Settings) -> Watch:
+    return GarminWatch(settings.garmin_tokens) if settings.garmin_tokens else NoWatch()
+
+
 def build_server(
     settings: Settings,
     engine: sa.Engine,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    watch: Watch | None = None,
     **kwargs: object,
 ) -> MCPServer:
     instructions = INSTRUCTIONS + (server_training.INSTRUCTIONS if settings.training_tools else "")
@@ -502,5 +509,6 @@ def build_server(
         )
 
     if settings.training_tools:
-        server_training.register(server, engine, current_day, now)
+        words = Labels(*settings.watch_words)
+        server_training.register(server, engine, current_day, now, watch or _watch(settings), words)
     return server

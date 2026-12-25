@@ -1,6 +1,8 @@
-"""The real server over the phone's invented fortnight, for the app's end-to-end test.
+"""The real server over the phone's invented fortnight, for the app's end-to-end test and the
+emulator.
 
     sh scripts/phone_e2e.sh
+    sh scripts/emulator.sh start
 
 It listens only inside the test's own network. The sign-in is seeded, since a browser and Google
 cannot take part: an expired access token and a refresh token, so the app has to refresh first.
@@ -21,7 +23,20 @@ from health_planner.auth.provider import token_hash
 from health_planner.config import AuthSettings
 from health_planner.db import schema as t
 from health_planner.db.engine import create_engine
+from health_planner.service.labels import Printed, Transcription, Usage
 from tests import phone_world
+
+
+class Reader:
+    """Reads the same invented label in every photo: no model is called."""
+
+    def read(self, image: bytes) -> tuple[Transcription | None, Usage]:
+        figures = {"basis": 30.0, "kcal": 99.0, "protein_g": 1.5, "fat_g": 0.0, "carbs_g": 23.4}
+        printed = [Printed.model_validate({"field": k, "value": v}) for k, v in figures.items()]
+        return (
+            Transcription(is_label=True, name="Fruit gummies", brand="", unit="g", figures=printed),
+            Usage("claude-haiku-5-5", 4000, 1000),
+        )
 
 
 def main() -> None:
@@ -54,7 +69,7 @@ def main() -> None:
                 )
             )
     settings = replace(phone_world.SETTINGS, auth=auth)
-    app = build_app(settings, engine, now=lambda: phone_world.NOW)
+    app = build_app(settings, engine, now=lambda: phone_world.NOW, label_reader=Reader())
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")  # noqa: S104 - in a container
 
 

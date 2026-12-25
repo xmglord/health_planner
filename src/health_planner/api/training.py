@@ -113,6 +113,7 @@ class PlannedSession(BaseModel):
     session_type: str
     status: Literal["saved", "done"]
     exercises: list[Line]
+    on_watch: bool
     outdated: list[OutdatedLine] = Field(
         description="What would change if it were proposed again. Replace it only if the user "
         "accepts"
@@ -208,3 +209,61 @@ class AnnotateResult(BaseModel):
 
     session: SessionDone
     not_placed: list[SetNote] = Field(description="Notes that fit no set: ask the user")
+
+
+# The watch ----------------------------------------------------------------------------------------
+
+
+class WatchSet(BaseModel):
+    """A set read from the watch, and the planned one it looks like."""
+
+    index: int = Field(description="Its number in the activity; confirm_mapping names it so")
+    watch_name: str | None = Field(
+        description="Only a name the planned workout gave; the watch's guesses are left out"
+    )
+    reps: float | None
+    seconds: float | None
+    watch_kg: float
+    exercise: str | None = Field(description="Proposed, by its place in the plan; null: ask")
+    number: int | None
+    side: Side | None
+    target: float | None
+    questions: list[Literal["which_exercise", "other_name", "which_load", "how_many"]] = Field(
+        description="What only the user can say about it"
+    )
+    load_options: list[Load] = Field(description="With which_load: what could weigh that")
+
+
+class WatchReading(BaseModel):
+    activity_id: int
+    started_at: str
+    planned_session_id: int | None
+    ran_plan: bool = Field(description="It was recorded from the workout sent to the watch")
+    stored: SessionDone | None = Field(
+        description="Stored without asking: it ran the plan and everything fits. Null: show the "
+        "sets to the user and store them with confirm_mapping"
+    )
+    sets: list[WatchSet]
+    missing: list[str] = Field(description="Planned sets with none on the watch")
+    not_placed: list[SetNote] = Field(description="RIR notes that fit no set")
+
+
+class ReadResult(BaseModel):
+    readings: list[WatchReading] = Field(description="Empty: nothing new on Garmin for that day")
+
+
+class SetAnswer(BaseModel):
+    index: int
+    discard: bool = Field(default=False, description="It was not a set")
+    exercise: str | None = Field(default=None, description="What it was, as the user says")
+    side: Side | None = None
+    value: float | None = Field(default=None, gt=0, le=3600)
+    load: Load | None = None
+
+
+class SaveResult(BaseModel):
+    training_day: TrainingDay
+    on_watch: bool = Field(description="The workout is on Garmin for its day")
+    watch_problem: str | None = Field(
+        description="Why it is not on the watch; the plan is stored anyway"
+    )

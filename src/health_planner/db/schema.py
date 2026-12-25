@@ -504,6 +504,7 @@ planned_session = sa.Table(
     sa.Column("status", sa.Text, nullable=False),
     # What the user asked for, to compute it again when something it read changes (R8.20a).
     sa.Column("request", sa.JSON, nullable=False),
+    sa.Column("garmin_workout_id", sa.BigInteger),  # on the watch, until it is deleted there
     sa.Column("removed_at", sa.DateTime(timezone=True)),
     sa.CheckConstraint("status IN ('saved', 'done')", name="status"),
 )
@@ -562,10 +563,24 @@ training_session = sa.Table(
     sa.Column("kind", sa.Text, nullable=False),
     sa.Column("source", sa.Text, nullable=False),
     sa.Column("planned_session_id", sa.Integer, sa.ForeignKey("planned_session.id"), unique=True),
+    sa.Column("garmin_activity_id", sa.BigInteger, unique=True),  # stored once (T6)
     sa.Column("logged_at", sa.DateTime(timezone=True), nullable=False),
     sa.Column("note", sa.Text),
     sa.CheckConstraint("kind IN ('strength')", name="kind"),
-    sa.CheckConstraint("source IN ('manual')", name="source"),
+    sa.CheckConstraint("source IN ('manual', 'garmin')", name="source"),
+    sa.CheckConstraint("(source = 'garmin') = (garmin_activity_id IS NOT NULL)", name="activity"),
+)
+
+# What Garmin returned, as it came: the audit trail of every set read (T5, T6).
+garmin_snapshot = sa.Table(
+    "garmin_snapshot",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("garmin_activity_id", sa.BigInteger, nullable=False, index=True),
+    sa.Column("read_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("workout_ids", sa.JSON, nullable=False),
+    sa.Column("payload", sa.JSON, nullable=False),
 )
 
 logged_set = sa.Table(
@@ -593,6 +608,7 @@ logged_set = sa.Table(
     sa.Column("load", sa.JSON, nullable=False),
     sa.Column("rir", sa.Float),
     sa.Column("origin", sa.Text, nullable=False),
+    sa.Column("garmin_set_index", sa.Integer),
     sa.Column("note", sa.Text),
     _superseded_by("logged_set"),
     sa.CheckConstraint(f"set_type IN {SET_TYPES}", name="set_type"),
@@ -600,7 +616,7 @@ logged_set = sa.Table(
     sa.CheckConstraint(SIDES, name="side"),
     sa.CheckConstraint("(reps IS NULL) <> (seconds IS NULL)", name="measure"),
     sa.CheckConstraint("rir IS NULL OR (rir >= 0 AND rir <= 10)", name="rir"),
-    sa.CheckConstraint("origin IN ('manual')", name="origin"),
+    sa.CheckConstraint("origin IN ('manual', 'watch_planned', 'watch_confirmed')", name="origin"),
 )
 
 # Authorization (ADR 0005). Only a hash of each token is stored, so a copy of the database or

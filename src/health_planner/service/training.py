@@ -301,6 +301,11 @@ def _overridden(h: History, p: Prescription, c: api.Change) -> Prescription:
     return replace(p, load=load, targets=targets)
 
 
+def load_text(load: loads.Load) -> str:
+    """The parts of a load as they are read during the session."""
+    return "; ".join(f"{k}: {' + '.join(v)}" for k, v in load.items())
+
+
 def _last_time(rules: _Rules, h: History) -> api.LastTime | None:
     if not h.exposures:
         return None
@@ -406,7 +411,7 @@ def save_session(
     return get_training_day(conn, day)
 
 
-def _track_id(conn: sa.Connection, track: Track) -> int:
+def track_id(conn: sa.Connection, track: Track) -> int:
     """An exercise the user added gets its own history from the day it is saved."""
     if track.id is not None:
         return track.id
@@ -427,7 +432,7 @@ def _store_line(conn: sa.Connection, program: Program, session_id: int, line: ap
             sa.insert(t.prescription).values(
                 planned_session_id=session_id,
                 position=line.position,
-                track_id=_track_id(conn, track),
+                track_id=track_id(conn, track),
                 exercise_id=v.id,
                 params_id=v.params_id,
                 set_type=line.set_type,
@@ -484,7 +489,7 @@ def _store_holds(conn: sa.Connection, day: date, request: api.Request) -> None:
 # Reading a day ------------------------------------------------------------------------------------
 
 
-def _stored_lines(conn: sa.Connection, program: Program, session_id: int) -> list[api.Line]:
+def stored_lines(conn: sa.Connection, program: Program, session_id: int) -> list[api.Line]:
     p, s = t.prescription, t.prescribed_set
     lines = []
     for r in conn.execute(
@@ -555,7 +560,7 @@ def get_training_day(conn: sa.Connection, day: date) -> api.TrainingDay:
         .where(s.c.day == day, s.c.removed_at.is_(None))
         .order_by(s.c.id)
     ).all():
-        lines = _stored_lines(conn, program, r.id)
+        lines = stored_lines(conn, program, r.id)
         request = api.Request.model_validate(r.request)
         planned.append(
             api.PlannedSession(
@@ -563,6 +568,7 @@ def get_training_day(conn: sa.Connection, day: date) -> api.TrainingDay:
                 session_type=r.name,
                 status=r.status,
                 exercises=lines,
+                on_watch=r.garmin_workout_id is not None,
                 outdated=_outdated(conn, lines, request, day) if r.status == "saved" else [],
             )
         )
@@ -640,7 +646,7 @@ def session_done(conn: sa.Connection, session_id: int) -> api.SessionDone:
         )
     done_tracks = {e.track for e in exercises}
     planned = (
-        _stored_lines(conn, rules.program, session.planned_session_id)
+        stored_lines(conn, rules.program, session.planned_session_id)
         if session.planned_session_id
         else []
     )
@@ -669,8 +675,8 @@ def log_session(
 ) -> api.SessionDone:
     """A session told by the user. It belongs to its planned one, when there is one (T8)."""
     program = read_program(conn, day)
-    planned = _pending(conn, day, planned_session_id)
-    lines = _stored_lines(conn, program, planned.id) if planned is not None else []
+    planned = pending(conn, day, planned_session_id)
+    lines = stored_lines(conn, program, planned.id) if planned is not None else []
     done: dict[str, tuple[Track, api.ExerciseLog]] = {}
     for log in logs:
         wanted = log.exercise.strip().casefold()
@@ -692,7 +698,7 @@ def log_session(
                 done[x.track] = (program.find(x.track), log)
     if not done:
         raise DomainError("invalid_argument", "nothing was done: there is no set to log")
-    _refuse_repeated(conn, day, [k for k, _ in done.values()])
+    refuse_repeated(conn, day, [k for k, _ in done.values()])
     session_id = inserted_id(
         conn.execute(
             sa.insert(t.training_session).values(
@@ -716,7 +722,7 @@ def log_session(
     return session_done(conn, session_id)
 
 
-def _pending(conn: sa.Connection, day: date, planned_id: int | None) -> Any:
+def pending(conn: sa.Connection, day: date, planned_id: int | None) -> Any:
     s = t.planned_session
     query = sa.select(s).where(s.c.removed_at.is_(None), s.c.status == "saved").order_by(s.c.id)
     if planned_id is not None:
@@ -731,7 +737,7 @@ def _pending(conn: sa.Connection, day: date, planned_id: int | None) -> Any:
     return rows[0] if rows else None
 
 
-def _refuse_repeated(conn: sa.Connection, day: date, tracks: list[Track]) -> None:
+def refuse_repeated(conn: sa.Connection, day: date, tracks: list[Track]) -> None:
     s, x = t.logged_set, t.training_session
     before = set(
         conn.execute(
@@ -774,7 +780,7 @@ def _log_exercise(
             sa.insert(t.logged_set).values(
                 training_session_id=session_id,
                 position=position,
-                track_id=_track_id(conn, program.find(track.name)),
+                track_id=track_id(conn, program.find(track.name)),
                 exercise_id=v.id,
                 prescribed_set_id=planned_sets[(n, side)][0] if (n, side) in planned_sets else None,
                 set_type=line.set_type if line is not None else "working",

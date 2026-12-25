@@ -9,7 +9,11 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from health_planner.api import training as api
+from health_planner.domain.errors import DomainError
+from health_planner.domain.session_builder import Labels
 from health_planner.service import training
+from health_planner.service import watch as sessions
+from health_planner.service.garmin import Watch
 from health_planner.service.writes import idempotent
 from health_planner.tooling import KEY_DESCRIPTION, READ, WRITE, payload, refusals
 
@@ -29,6 +33,8 @@ def register(
     engine: sa.Engine,
     current_day: Callable[[], date],
     now: Callable[[], datetime],
+    watch: Watch,
+    labels: Labels,
 ) -> None:
     @server.tool(annotations=READ)
     @refusals
@@ -76,16 +82,70 @@ def register(
         proposal_id: int,
         day: Annotated[date, Field(description="The proposal's day")],
         key: Annotated[str, Field(description=KEY_DESCRIPTION)],
-    ) -> api.TrainingDay:
+        send_to_watch: Annotated[
+            bool, Field(description="Also put it on the user's watch for its day")
+        ] = True,
+    ) -> api.SaveResult:
         """Store a proposal the user accepted. It replaces the pending session of the same type
-        that day."""
-        return idempotent(
+        that day, also on the watch. If Garmin does not answer the plan is stored anyway; the same
+        call with the same key tries the watch again."""
+        saved = idempotent(
             engine,
             "save_session",
             key,
             payload(proposal_id=proposal_id, day=day),
             api.TrainingDay,
             lambda conn: training.save_session(conn, day, proposal_id, now()),
+        )
+        if not send_to_watch:
+            return api.SaveResult(training_day=saved, on_watch=False, watch_problem=None)
+        problem = None
+        try:
+            sessions.send(engine, watch, day, labels)
+        except DomainError as e:
+            problem = e.message
+        with engine.connect() as conn:
+            state = training.get_training_day(conn, day)
+        pending = [p for p in state.planned if p.status == "saved"]
+        on_watch = bool(pending) and all(p.on_watch for p in pending)
+        return api.SaveResult(training_day=state, on_watch=on_watch, watch_problem=problem)
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def read_session(
+        day: Annotated[date | None, Field(description=DAY_DESCRIPTION)] = None,
+        rir: Annotated[
+            list[api.SetNote] | None, Field(description="The RIR the user already told, per set")
+        ] = None,
+    ) -> api.ReadResult:
+        """Read from Garmin the strength session of a day. One that ran its planned workout is
+        stored, and never twice; for any other, show its sets, ask what is in question and store it
+        with confirm_mapping."""
+        return sessions.read_session(engine, watch, day or current_day(), rir or [], now())
+
+    @server.tool(annotations=WRITE)
+    @refusals
+    def confirm_mapping(
+        activity_id: int,
+        day: Annotated[date, Field(description="The day it was read for")],
+        key: Annotated[str, Field(description=KEY_DESCRIPTION)],
+        answers: Annotated[
+            list[api.SetAnswer] | None,
+            Field(description="Only the sets the user corrected or was asked about"),
+        ] = None,
+        rir: list[api.SetNote] | None = None,
+        note: str | None = None,
+    ) -> api.AnnotateResult:
+        """Store a session read from the watch once the user has confirmed what each set was."""
+        return idempotent(
+            engine,
+            "confirm_mapping",
+            key,
+            payload(activity=activity_id, day=day, answers=answers or [], rir=rir or [], note=note),
+            api.AnnotateResult,
+            lambda conn: sessions.confirm_mapping(
+                conn, day, activity_id, answers or [], rir or [], note, now()
+            ),
         )
 
     @server.tool(annotations=WRITE)

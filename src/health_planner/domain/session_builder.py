@@ -28,6 +28,16 @@ class Labels:
 
 
 @dataclass(frozen=True)
+class Named:
+    """How the watch calls an exercise."""
+
+    name: str
+    garmin_category: str
+    garmin_name: str | None
+    garmin_weighted_name: str | None = None
+
+
+@dataclass(frozen=True)
 class PlannedSet:
     round: int
     target: float | None  # None for a skill attempt
@@ -35,6 +45,7 @@ class PlannedSet:
     segment: int | None = None
     load_kg: float = 0.0
     load_label: str | None = None
+    named: Named | None = None  # a drop set's segment that is another exercise
 
 
 @dataclass(frozen=True)
@@ -110,9 +121,10 @@ def _work(e: PlannedExercise, s: PlannedSet, labels: Labels, *, opens_round: boo
     end: Literal["reps", "time", "lap"] = "time" if e.measure == "seconds" else "reps"
     if e.set_type == "skill":
         end = "lap"
+    n = s.named or e
     return Work(
-        category=e.garmin_category,
-        name=(e.garmin_weighted_name if kg > 0 else None) or e.garmin_name,
+        category=n.garmin_category,
+        name=(n.garmin_weighted_name if kg > 0 else None) or n.garmin_name,
         weight_kg=kg if kg > 0 else None,
         description=_note(e, s, labels, opens_round),
         end=end,
@@ -122,8 +134,9 @@ def _work(e: PlannedExercise, s: PlannedSet, labels: Labels, *, opens_round: boo
 
 def _note(e: PlannedExercise, s: PlannedSet, labels: Labels, opens_round: bool) -> str:
     side = {"left": labels.left, "right": labels.right}[s.side] if s.side else None
+    n = s.named or e
     parts = (
-        e.name if e.garmin_name is None else None,
+        n.name if n.garmin_name is None else None,
         f"{labels.segment} {s.segment}" if s.segment is not None else None,
         side,
         s.load_label,

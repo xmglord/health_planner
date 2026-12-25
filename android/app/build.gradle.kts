@@ -53,6 +53,14 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("owner")
         }
+        // The app against the test server, for the emulator (scripts/emulator.sh). It exists only when
+        // asked for, so no other build carries its session or its plain connection.
+        if (providers.gradleProperty("trial").isPresent) {
+            create("trial") {
+                initWith(getByName("debug"))
+                matchingFallbacks += "debug"
+            }
+        }
     }
 
     compileOptions {

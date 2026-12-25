@@ -35,6 +35,7 @@ from health_planner.config import Settings
 from health_planner.db.engine import create_engine
 from health_planner.ops import CHECKS, OpsSettings, run_job
 from health_planner.request_log import keep_on_disk, kept_files, report, summarize
+from health_planner.service.garmin import seed_tokens
 from health_planner.service.labels import ClaudeReader
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
@@ -244,6 +245,8 @@ def main(argv: list[str]) -> int:
     if argv[1:]:
         print(__doc__)
         return 2
+    if settings.garmin_tokens:
+        seed_tokens(settings.garmin_tokens, os.environ.get("GARMIN_TOKENS_SEED"))
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
     if path := os.environ.get("REQUEST_LOG_PATH"):
         keep_on_disk(path, int(os.environ.get("REQUEST_LOG_DAYS", "35")))

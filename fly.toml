@@ -21,6 +21,9 @@ primary_region = "iad"
   REQUEST_LOG_PATH = "/data/logs/requests.jsonl"
   # What reading labels may cost in a calendar month (ADR 0010).
   LABEL_MONTHLY_USD = "5"
+  # The backend's own Garmin login (ADR 0008), seeded once from the secret GARMIN_TOKENS_SEED.
+  GARMIN_TOKENS_PATH = "/data/garmin_tokens.json"
+  WATCH_WORDS = "izquierda,derecha,tramo"  # on the steps of a workout, in the user's language
 
 [[mounts]]
   source = "hp_data"

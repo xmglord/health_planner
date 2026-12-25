@@ -20,6 +20,12 @@ The screen tests leave their pictures in `app/build/screens`:
 
     docker compose run --rm android ./gradlew --no-daemon :app:recordRoborazziDebug
 
+To use it as a person does, on an emulated phone against a test server with invented data (needs
+`/dev/kvm`; the first time it builds a 12 GB image):
+
+    sh scripts/emulator.sh start
+    docker exec hp-emulator phone see     # and tap, type, swipe, shot, offline
+
 **After changing the contract**, on either side, in this order, and review the diff:
 
     docker compose run --rm -e UPDATE_CONTRACT=1 dev pytest -p no:cacheprovider tests/test_phone_api.py -k committed

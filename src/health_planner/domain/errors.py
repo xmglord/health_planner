@@ -15,6 +15,7 @@ ErrorCode = Literal[
     "label_unreadable",
     "budget_reached",
     "reader_unavailable",
+    "garmin_unavailable",
 ]
 
 
