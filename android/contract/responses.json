@@ -5876,5 +5876,890 @@
    }
   }
  },
+ null,
+ {
+  "day": "2030-03-14",
+  "closed": false,
+  "day_type": {
+   "planned": "cardio",
+   "actual": null,
+   "effective": "cardio"
+  },
+  "target": {
+   "kcal": 2200.0,
+   "protein_g": 120.0,
+   "protein_g_max": 150.0,
+   "fat_g_min": 50.0
+  },
+  "totals": {
+   "kcal": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "protein_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "fat_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "carbs_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "saturated_fat_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "trans_fat_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "sugars_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "added_sugars_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "fiber_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "sodium_mg": {
+    "value": 0.0,
+    "coverage_pct": null
+   }
+  },
+  "energy_split": {
+   "measured": 0.0,
+   "estimated": 0.0
+  },
+  "remaining": {
+   "kcal": 2200.0,
+   "protein_g": 120.0,
+   "protein_g_to_max": 150.0
+  },
+  "unconfirmed_plan": [
+   {
+    "id": 106,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 1,
+    "product_name": "Egg",
+    "quantity": 180.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 257.40000000000003,
+     "protein_g": 22.68,
+     "fat_g": 17.1,
+     "carbs_g": 1.26
+    }
+   },
+   {
+    "id": 107,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 3,
+    "product_name": "Linseed bread",
+    "quantity": 70.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 182.0,
+     "protein_g": 7.699999999999999,
+     "fat_g": 4.199999999999999,
+     "carbs_g": 28.0
+    }
+   },
+   {
+    "id": 108,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 10,
+    "product_name": "Bacon burger patty",
+    "quantity": 200.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": 230.0,
+    "nutrients": {
+     "kcal": 380.0,
+     "protein_g": 26.0,
+     "fat_g": 30.0,
+     "carbs_g": 4.0
+    }
+   },
+   {
+    "id": 110,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 5,
+    "product_name": "Monterey Jack cheese",
+    "quantity": 30.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 111.0,
+     "protein_g": 7.199999999999999,
+     "fat_g": 9.0,
+     "carbs_g": 0.3
+    }
+   },
+   {
+    "id": 155,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 24,
+    "product_name": "Corn tortilla",
+    "quantity": 3.0,
+    "unit": "piece",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 30.0,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 196.20000000000002,
+     "protein_g": 5.13,
+     "fat_g": 2.61,
+     "carbs_g": 40.14
+    }
+   },
+   {
+    "id": 156,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 1,
+    "product_name": "Egg",
+    "quantity": 110.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 157.3,
+     "protein_g": 13.860000000000001,
+     "fat_g": 10.450000000000001,
+     "carbs_g": 0.77
+    }
+   },
+   {
+    "id": 111,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 7,
+    "product_name": "Protein shake",
+    "quantity": 1.0,
+    "unit": "piece",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 160.0,
+     "protein_g": 30.0,
+     "fat_g": 2.0,
+     "carbs_g": 6.0
+    }
+   },
+   {
+    "id": 112,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 12,
+    "product_name": "Strawberry yogurt",
+    "quantity": 150.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 142.5,
+     "protein_g": 5.25,
+     "fat_g": 3.75,
+     "carbs_g": 22.5
+    }
+   }
+  ],
+  "assumptions": [],
+  "legacy_summary": null,
+  "plan": [
+   {
+    "id": 106,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 1,
+    "product_name": "Egg",
+    "quantity": 180.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 257.40000000000003,
+     "protein_g": 22.68,
+     "fat_g": 17.1,
+     "carbs_g": 1.26
+    }
+   },
+   {
+    "id": 107,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 3,
+    "product_name": "Linseed bread",
+    "quantity": 70.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 182.0,
+     "protein_g": 7.699999999999999,
+     "fat_g": 4.199999999999999,
+     "carbs_g": 28.0
+    }
+   },
+   {
+    "id": 108,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 10,
+    "product_name": "Bacon burger patty",
+    "quantity": 200.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": 230.0,
+    "nutrients": {
+     "kcal": 380.0,
+     "protein_g": 26.0,
+     "fat_g": 30.0,
+     "carbs_g": 4.0
+    }
+   },
+   {
+    "id": 110,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 5,
+    "product_name": "Monterey Jack cheese",
+    "quantity": 30.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 111.0,
+     "protein_g": 7.199999999999999,
+     "fat_g": 9.0,
+     "carbs_g": 0.3
+    }
+   },
+   {
+    "id": 155,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 24,
+    "product_name": "Corn tortilla",
+    "quantity": 3.0,
+    "unit": "piece",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 30.0,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 196.20000000000002,
+     "protein_g": 5.13,
+     "fat_g": 2.61,
+     "carbs_g": 40.14
+    }
+   },
+   {
+    "id": 156,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 1,
+    "product_name": "Egg",
+    "quantity": 110.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 157.3,
+     "protein_g": 13.860000000000001,
+     "fat_g": 10.450000000000001,
+     "carbs_g": 0.77
+    }
+   },
+   {
+    "id": 111,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 7,
+    "product_name": "Protein shake",
+    "quantity": 1.0,
+    "unit": "piece",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 160.0,
+     "protein_g": 30.0,
+     "fat_g": 2.0,
+     "carbs_g": 6.0
+    }
+   },
+   {
+    "id": 112,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 12,
+    "product_name": "Strawberry yogurt",
+    "quantity": 150.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 142.5,
+     "protein_g": 5.25,
+     "fat_g": 3.75,
+     "carbs_g": 22.5
+    }
+   }
+  ],
+  "entries": [],
+  "subtotals_by_meal": {},
+  "subtotals_by_occasion": {},
+  "planned_by_meal": {
+   "breakfast": {
+    "kcal": 439.40000000000003,
+    "protein_g": 30.38,
+    "fat_g": 21.3,
+    "carbs_g": 29.26
+   },
+   "lunch": {
+    "kcal": 844.5,
+    "protein_g": 52.190000000000005,
+    "fat_g": 52.06,
+    "carbs_g": 45.21
+   },
+   "dinner": {
+    "kcal": 302.5,
+    "protein_g": 35.25,
+    "fat_g": 5.75,
+    "carbs_g": 28.5
+   }
+  },
+  "weigh_ins": [],
+  "previous_weigh_in": {
+   "day": "2030-03-13",
+   "weight_kg": 63.9,
+   "fat_pct": 21.0,
+   "muscle_pct": null,
+   "visceral_fat": null
+  },
+  "change_since_previous": null,
+  "moving_average": {
+   "from_day": "2030-03-08",
+   "to_day": "2030-03-14",
+   "metrics": {
+    "weight_kg": {
+     "mean": 63.38,
+     "n": 5
+    },
+    "fat_pct": {
+     "mean": 21.0,
+     "n": 5
+    },
+    "muscle_pct": {
+     "mean": 38.0,
+     "n": 4
+    },
+    "visceral_fat": {
+     "mean": 6.0,
+     "n": 4
+    }
+   }
+  }
+ },
+ {
+  "day": "2030-03-15",
+  "closed": false,
+  "day_type": {
+   "planned": "rest",
+   "actual": null,
+   "effective": "rest"
+  },
+  "target": {
+   "kcal": 2000.0,
+   "protein_g": 120.0,
+   "protein_g_max": 150.0,
+   "fat_g_min": 45.0
+  },
+  "totals": {
+   "kcal": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "protein_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "fat_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "carbs_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "saturated_fat_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "trans_fat_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "sugars_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "added_sugars_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "fiber_g": {
+    "value": 0.0,
+    "coverage_pct": null
+   },
+   "sodium_mg": {
+    "value": 0.0,
+    "coverage_pct": null
+   }
+  },
+  "energy_split": {
+   "measured": 0.0,
+   "estimated": 0.0
+  },
+  "remaining": {
+   "kcal": 2000.0,
+   "protein_g": 120.0,
+   "protein_g_to_max": 150.0
+  },
+  "unconfirmed_plan": [
+   {
+    "id": 113,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 1,
+    "product_name": "Egg",
+    "quantity": 180.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 257.40000000000003,
+     "protein_g": 22.68,
+     "fat_g": 17.1,
+     "carbs_g": 1.26
+    }
+   },
+   {
+    "id": 114,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 3,
+    "product_name": "Linseed bread",
+    "quantity": 70.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 182.0,
+     "protein_g": 7.699999999999999,
+     "fat_g": 4.199999999999999,
+     "carbs_g": 28.0
+    }
+   },
+   {
+    "id": 115,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 10,
+    "product_name": "Bacon burger patty",
+    "quantity": 230.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 436.99999999999994,
+     "protein_g": 29.9,
+     "fat_g": 34.5,
+     "carbs_g": 4.6
+    }
+   },
+   {
+    "id": 116,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 11,
+    "product_name": "Burger bun",
+    "quantity": 120.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 336.0,
+     "protein_g": 10.799999999999999,
+     "fat_g": 6.0,
+     "carbs_g": 60.0
+    }
+   },
+   {
+    "id": 117,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 5,
+    "product_name": "Monterey Jack cheese",
+    "quantity": 30.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 111.0,
+     "protein_g": 7.199999999999999,
+     "fat_g": 9.0,
+     "carbs_g": 0.3
+    }
+   },
+   {
+    "id": 118,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 7,
+    "product_name": "Protein shake",
+    "quantity": 1.0,
+    "unit": "piece",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 160.0,
+     "protein_g": 30.0,
+     "fat_g": 2.0,
+     "carbs_g": 6.0
+    }
+   },
+   {
+    "id": 119,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 12,
+    "product_name": "Strawberry yogurt",
+    "quantity": 150.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 142.5,
+     "protein_g": 5.25,
+     "fat_g": 3.75,
+     "carbs_g": 22.5
+    }
+   }
+  ],
+  "assumptions": [],
+  "legacy_summary": null,
+  "plan": [
+   {
+    "id": 113,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 1,
+    "product_name": "Egg",
+    "quantity": 180.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 257.40000000000003,
+     "protein_g": 22.68,
+     "fat_g": 17.1,
+     "carbs_g": 1.26
+    }
+   },
+   {
+    "id": 114,
+    "meal": "breakfast",
+    "planned_time": "08:00",
+    "product_id": 3,
+    "product_name": "Linseed bread",
+    "quantity": 70.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 182.0,
+     "protein_g": 7.699999999999999,
+     "fat_g": 4.199999999999999,
+     "carbs_g": 28.0
+    }
+   },
+   {
+    "id": 115,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 10,
+    "product_name": "Bacon burger patty",
+    "quantity": 230.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 436.99999999999994,
+     "protein_g": 29.9,
+     "fat_g": 34.5,
+     "carbs_g": 4.6
+    }
+   },
+   {
+    "id": 116,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 11,
+    "product_name": "Burger bun",
+    "quantity": 120.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 336.0,
+     "protein_g": 10.799999999999999,
+     "fat_g": 6.0,
+     "carbs_g": 60.0
+    }
+   },
+   {
+    "id": 117,
+    "meal": "lunch",
+    "planned_time": "14:00",
+    "product_id": 5,
+    "product_name": "Monterey Jack cheese",
+    "quantity": 30.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 111.0,
+     "protein_g": 7.199999999999999,
+     "fat_g": 9.0,
+     "carbs_g": 0.3
+    }
+   },
+   {
+    "id": 118,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 7,
+    "product_name": "Protein shake",
+    "quantity": 1.0,
+    "unit": "piece",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": 330.0,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 160.0,
+     "protein_g": 30.0,
+     "fat_g": 2.0,
+     "carbs_g": 6.0
+    }
+   },
+   {
+    "id": 119,
+    "meal": "dinner",
+    "planned_time": "21:00",
+    "product_id": 12,
+    "product_name": "Strawberry yogurt",
+    "quantity": 150.0,
+    "unit": "g",
+    "placeholder_text": null,
+    "status": "pending",
+    "prepared_quantity": null,
+    "prepared_g": null,
+    "piece_weight_g": null,
+    "adjusted_from": null,
+    "nutrients": {
+     "kcal": 142.5,
+     "protein_g": 5.25,
+     "fat_g": 3.75,
+     "carbs_g": 22.5
+    }
+   }
+  ],
+  "entries": [],
+  "subtotals_by_meal": {},
+  "subtotals_by_occasion": {},
+  "planned_by_meal": {
+   "breakfast": {
+    "kcal": 439.40000000000003,
+    "protein_g": 30.38,
+    "fat_g": 21.3,
+    "carbs_g": 29.26
+   },
+   "lunch": {
+    "kcal": 884.0,
+    "protein_g": 47.89999999999999,
+    "fat_g": 49.5,
+    "carbs_g": 64.89999999999999
+   },
+   "dinner": {
+    "kcal": 302.5,
+    "protein_g": 35.25,
+    "fat_g": 5.75,
+    "carbs_g": 28.5
+   }
+  },
+  "weigh_ins": [],
+  "previous_weigh_in": {
+   "day": "2030-03-13",
+   "weight_kg": 63.9,
+   "fat_pct": 21.0,
+   "muscle_pct": null,
+   "visceral_fat": null
+  },
+  "change_since_previous": null,
+  "moving_average": {
+   "from_day": "2030-03-09",
+   "to_day": "2030-03-15",
+   "metrics": {
+    "weight_kg": {
+     "mean": 63.38,
+     "n": 5
+    },
+    "fat_pct": {
+     "mean": 21.0,
+     "n": 5
+    },
+    "muscle_pct": {
+     "mean": 38.0,
+     "n": 4
+    },
+    "visceral_fat": {
+     "mean": 6.0,
+     "n": 4
+    }
+   }
+  }
+ },
+ null,
+ null,
  null
 ]

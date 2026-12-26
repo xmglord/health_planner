@@ -10,6 +10,7 @@ import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.BodyFigures
 import com.xmglord.healthplanner.api.ConfirmLine
+import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.CorrectWeighIn
@@ -24,7 +25,10 @@ import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.PrepareMeal
+import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.Purchase
+import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.WeighIn
@@ -148,12 +152,22 @@ class PlannerViewModel(
     override fun chooseWeighIn(day: LocalDate, id: Int) =
         add { key, at -> UpdateDay(key, at, day, countingWeighIn = id) }
 
-    override fun setDayType(day: LocalDate, type: DayTypeName) =
-        add { key, at -> UpdateDay(key, at, day, actualType = type) }
+    override fun setDayType(day: LocalDate, type: DayTypeName) {
+        val ahead = state.value.today?.let { day > it } == true
+        add { key, at -> if (ahead) UpdateDay(key, at, day, plannedType = type) else UpdateDay(key, at, day, actualType = type) }
+    }
 
     override fun closeDay(day: LocalDate) = add { key, at -> UpdateDay(key, at, day, close = true) }
 
     override fun buy(productId: Int, amount: Amount) = add { key, at -> Purchase(key, at, productId, amount) }
+
+    override fun recount(productId: Int, counted: Amount) = add { key, at -> Recount(key, at, productId, counted) }
+
+    override fun stockOut(productId: Int, reason: OutReason, amount: Amount?) =
+        add { key, at -> StockOut(key, at, productId, reason, amount) }
+
+    override fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) =
+        add { key, at -> ChangeMeal(key, at, day, meal, change.removed, change.changed, change.added) }
 
     override fun hide(item: ShoppingItem) {
         viewModelScope.launch { repository.hide(item) }

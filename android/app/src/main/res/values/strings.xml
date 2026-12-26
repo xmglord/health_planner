@@ -70,7 +70,6 @@
     <string name="visceral_fat">Visceral fat</string>
     <string name="weight">Weight, kg</string>
     <string name="week_title">The week ahead</string>
-    <string name="nothing_planned">Nothing planned</string>
     <string name="shopping">To buy</string>
     <string name="shopping_none">You have everything for the week</string>
     <string name="short_by">Short by %1$s</string>
@@ -353,4 +352,34 @@
     </plurals>
     <string name="training_keep">Back to my session</string>
     <string name="training_not_stored">It could not be stored like this. Check your answers; it may already be logged from the chat.</string>
+    <string name="write_pantry">Pantry change</string>
+    <string name="write_change_meal">Change to the plan: %1$s, %2$s</string>
+    <string name="uses_ai">Uses AI</string>
+    <string name="read_by_ai">Read by AI</string>
+    <string name="pantry">Pantry</string>
+    <string name="pantry_hint">It follows what you buy and eat. Tap something if it is off.</string>
+    <string name="pantry_empty">Nothing on record. Search the catalog to say what you have.</string>
+    <string name="stock_below">Below zero: count it</string>
+    <string name="stock_now">On record: %1$s</string>
+    <string name="stock_after">It will be: %1$s</string>
+    <string name="move_buy">I bought</string>
+    <string name="move_count">I counted it</string>
+    <string name="move_out">It is gone</string>
+    <string name="out_waste">It went bad</string>
+    <string name="out_other_use">Used for something else</string>
+    <string name="out_all">All of it</string>
+    <string name="out_part">A part</string>
+    <string name="change_plan">Change</string>
+    <string name="plan_something">Plan</string>
+    <string name="change_meal_title">Change: %1$s</string>
+    <string name="change_unsent">This change is waiting for a connection. It can be weighed or changed again once it is sent.</string>
+    <string name="add_to_meal">Add another food</string>
+    <string name="add_this">Add to the meal</string>
+    <string name="another_product">Another one</string>
+    <string name="take_off">Take off %1$s</string>
+    <string name="put_back">Undo</string>
+    <string name="already_weighed">Already weighed: %1$s</string>
+    <string name="meal_adds_up">This meal: %1$s kcal</string>
+    <string name="day_would_be">The day would be %1$s of %2$s kcal</string>
+    <string name="day_would_be_alone">The day would be %1$s kcal</string>
 </resources>

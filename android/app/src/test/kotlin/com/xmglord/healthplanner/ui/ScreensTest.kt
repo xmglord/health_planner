@@ -3,6 +3,7 @@ package com.xmglord.healthplanner.ui
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import android.app.Application
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -33,7 +34,10 @@ import com.xmglord.healthplanner.Contract.today
 import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.LabelReading
 import com.xmglord.healthplanner.api.NewProduct
+import com.xmglord.healthplanner.api.AddedLine
 import com.xmglord.healthplanner.api.AdjustLine
+import com.xmglord.healthplanner.api.ChangeMeal
+import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.BodyFigures
@@ -115,6 +119,15 @@ class ScreensTest {
         override fun buy(productId: Int, amount: Amount) {
             done.add(productId to amount)
         }
+        override fun recount(productId: Int, counted: Amount) {
+            done.add(Triple("count", productId, counted))
+        }
+        override fun stockOut(productId: Int, reason: OutReason, amount: Amount?) {
+            done.add(Triple(reason, productId, amount))
+        }
+        override fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) {
+            done.add(Triple(day, meal, change))
+        }
         override fun discard(key: String) {
             done.add(key)
         }
@@ -187,6 +200,76 @@ class ScreensTest {
         compose.onAllNodesWithText("Comprado").onFirst().performClick()
         compose.onNodeWithText("Guardar").performClick()
         assertEquals(Contract.product("Bacon burger patty").id to Amount(3.0, "package"), done.single())
+    }
+
+    @Test
+    fun `the pantry is found, bought and counted`() {
+        show(tab = Tab.PLAN)
+        scrollTo("Despensa")
+        compose.onNodeWithText("Despensa").performClick()
+        compose.onNodeWithText("Bacon burger patty").assertExists()
+        photograph("pantry")
+        compose.onNodeWithText("Busca en tu catálogo").performTextInput("egg")
+        compose.onNode(hasText("Egg") and hasClickAction()).performClick()
+        compose.onNodeWithText("Lo conté").performClick()
+        compose.onNodeWithText("Guardar").assertIsNotEnabled()
+        compose.onNodeWithText("Cantidad").performTextInput("0")
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals(Triple("count", Contract.product("Egg").id, Amount(0.0, "g")), done.single())
+    }
+
+    @Test
+    fun `what went bad leaves the pantry whole or in part`() {
+        val cheese = Contract.product("Monterey Jack cheese")
+        form { Column { PantryForm(cheese, Contract.snapshot, actions) {} } }
+        compose.onNodeWithText("Ya no está").performClick()
+        compose.onNodeWithText("Quedará en: 0 g").assertExists()
+        photograph("pantry_out")
+        compose.onNodeWithText("Una parte").performClick()
+        compose.onNodeWithText("Cantidad").performTextInput("40")
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals(Triple(OutReason.WASTE, cheese.id, Amount(40.0, "g")), done.single())
+    }
+
+    @Test
+    fun `a planned meal is changed`() {
+        val tomorrow = Contract.snapshot.days.single { it.day == Contract.snapshot.currentDay.plusDays(1) }
+        val lunch = tomorrow.plan.filter { it.meal == Meal.LUNCH }
+        form {
+            Column {
+                ChangeMealForm(Meal.LUNCH, tomorrow, Contract.snapshot.products, emptyMap()) { done.add(it) }
+            }
+        }
+        compose.onNodeWithText("Guardar").assertIsNotEnabled()
+        compose.onNodeWithText(lunch[0].productName!!).performTextReplacement("200")
+        compose.onNodeWithContentDescription("Quitar ${lunch[1].productName}").performClick()
+        compose.onNodeWithText("Agregar otro alimento").performClick()
+        compose.onNodeWithText("Busca en tu catálogo").performTextInput("tortilla")
+        compose.onNode(hasText("Corn tortilla") and hasClickAction()).performClick()
+        compose.onNodeWithText("Cantidad").performTextInput("3")
+        compose.onNodeWithText("Agregar a la comida").performClick()
+        photograph("change_meal")
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals(
+            MealChange(
+                listOf(lunch[1].id),
+                listOf(AdjustLine(lunch[0].id, Amount(200.0, "g"))),
+                listOf(AddedLine(Contract.product("Corn tortilla").id, Amount(3.0, Contract.product("Corn tortilla").units().first()))),
+            ),
+            done.single(),
+        )
+    }
+
+    @Test
+    fun `a change without a connection waits before it is weighed`() {
+        val snack = ChangeMeal(
+            "k", Contract.now, Contract.snapshot.currentDay, Meal.SNACK,
+            added = listOf(AddedLine(Contract.product("Corn tortilla").id, Amount(2.0, "piece"))),
+        )
+        show(afterwards(snack))
+        openMeal("Colación")
+        compose.onNodeWithText("Este cambio espera conexión. Podrás pesarla o cambiarla cuando se envíe.").assertExists()
+        compose.onNodeWithText("Ya me la comí").assertDoesNotExist()
     }
 
     @Test

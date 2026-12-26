@@ -11,6 +11,7 @@ import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NewProduct
+import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.WeighIn
 import java.time.LocalDate
@@ -38,9 +39,19 @@ interface PlannerActions {
     /** Without figures, the weigh-in is taken back. */
     fun correctWeighIn(day: LocalDate, weighIn: WeighIn, figures: BodyFigures?) {}
     fun chooseWeighIn(day: LocalDate, id: Int) {}
+    /** What the day turned out to be; ahead of today, what it is planned to be. */
     fun setDayType(day: LocalDate, type: DayTypeName) {}
     fun closeDay(day: LocalDate) {}
     fun buy(productId: Int, amount: Amount) {}
+
+    /** What is really there; zero is none left. */
+    fun recount(productId: Int, counted: Amount) {}
+
+    /** Gone without being eaten; null is all of it. */
+    fun stockOut(productId: Int, reason: OutReason, amount: Amount?) {}
+
+    /** A planned meal edited by hand, today or later. */
+    fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) {}
 
     /** Out of sight on this phone until the amount changes. */
     fun hide(item: ShoppingItem) {}

@@ -9,7 +9,7 @@ were eaten, so the model never adds anything up (I2).
 
 import dataclasses
 from datetime import date, datetime
-from typing import Any
+from typing import Any, cast
 
 import sqlalchemy as sa
 
@@ -532,6 +532,49 @@ def adjust_planned(
             .where(p.c.id == line_id)
             .values(adjusted_quantity=None if back else value, adjusted_at=None if back else now)
         )
+
+
+def change_meal(
+    conn: sa.Connection,
+    day: date,
+    meal: str,
+    removed: list[int],
+    amounts: dict[int, float],
+    added: list[tuple[int, models.QuantityIn]],
+    now: datetime,
+) -> None:
+    """Edit a planned meal by hand (R9.38). Lines keep their ids, so what the phone wrote about
+    them later still finds them; a weighed line can go but its amount is what the scale said."""
+    lines = {line.id: line for line in pending_lines(conn, day, meal)}
+    if not {*removed, *amounts} <= set(lines):
+        raise DomainError("plan_changed", f"the plan of {meal} on {day} is not the one shown")
+    if set(removed) & set(amounts):
+        raise DomainError("invalid_argument", "a line is changed or removed, not both")
+    p = t.plan_item
+    if amounts:
+        adjust_planned(conn, day, amounts, now)
+    for line_id in removed:
+        conn.execute(sa.update(p).where(p.c.id == line_id).values(removed_at=now))
+    time = _usual_time(conn, day, meal)
+    for product_id, quantity in added:
+        line = models.PlannedProduct(
+            meal=cast(models.Meal, meal),
+            product_id=product_id,
+            quantity=quantity,
+            planned_time=time,
+        )
+        conn.execute(sa.insert(p).values(day=day, **_check_line(conn, line)))
+
+
+def _usual_time(conn: sa.Connection, day: date, meal: str) -> Any:
+    """The hour of the meal's other lines that day, or else of the last time it was planned."""
+    p = t.plan_item
+    return conn.execute(
+        sa.select(p.c.planned_time)
+        .where(p.c.meal == meal, p.c.day <= day, p.c.planned_time.is_not(None))
+        .order_by(p.c.day.desc(), p.c.id.desc())
+        .limit(1)
+    ).scalar_one_or_none()
 
 
 # confirm_planned ------------------------------------------------------------------------------

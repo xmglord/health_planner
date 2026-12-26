@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +42,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.Amount
+import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.DayView
+import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
 import java.time.LocalDate
@@ -49,6 +53,13 @@ import java.time.format.TextStyle
 /** The week ahead, what is missing for it, and one of its days. */
 @Composable
 fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0) {
+    var pantry by rememberSaveable { mutableStateOf(false) }
+    if (pantry) {
+        BackHandler { pantry = false }
+        PantryScreen(snapshot, today, actions) { pantry = false }
+        return
+    }
+    var changing by rememberSaveable { mutableStateOf<Meal?>(null) }
     var buying by remember { mutableStateOf<ShoppingItem?>(null) }
     val week = snapshot.days.filter { it.day > today }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -58,7 +69,17 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
             item { WeekCard(week, day) { chosen = it.toEpochDay() } }
         }
         item { Shopping(snapshot.shopping.items, hidden, actions) { buying = it } }
-        if (day != null) item { PlannedDay(day, today) }
+        item {
+            OutlinedButton({ pantry = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.pantry))
+            }
+        }
+        if (day != null) item { PlannedDay(day, today, { actions.setDayType(day.day, it) }) { changing = it } }
+    }
+    changing?.let { meal ->
+        val close = { changing = null }
+        if (day == null) return@let
+        ChangeMealSheet(meal, day, snapshot.products, snapshot.timesEaten(), close) { actions.changeMeal(day.day, meal, it) }
     }
     buying?.let { item ->
         Sheet(stringResource(R.string.bought_title), { buying = null }) {
@@ -165,11 +186,11 @@ private fun ColumnScope.PurchaseForm(item: ShoppingItem, onBuy: (Amount) -> Unit
 }
 
 @Composable
-private fun PlannedDay(day: DayView, today: LocalDate) = Section {
+private fun PlannedDay(day: DayView, today: LocalDate, onType: (DayTypeName) -> Unit, onChange: (Meal) -> Unit) = Section {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(day.day.relativeTo(today), style = MaterialTheme.typography.titleMedium)
-            Small(stringResource(day.dayType.effective.label))
+            DayTypeChip(day.dayType.effective, onType)
         }
         val planned = day.plan.mapNotNull { it.nutrients?.get("kcal") }
         val target = day.target?.kcal
@@ -177,9 +198,16 @@ private fun PlannedDay(day: DayView, today: LocalDate) = Section {
             Small(stringResource(R.string.kcal_of, planned.sum().shown(), target.shown()))
         }
     }
-    if (day.plan.isEmpty()) Small(stringResource(R.string.nothing_planned), Modifier.padding(top = 8.dp))
-    for ((meal, items) in day.plan.groupBy { it.meal }.toSortedMap()) {
-        Small(stringResource(meal.label), Modifier.padding(top = 8.dp), meal.color)
+    for (meal in Meal.entries) {
+        val items = day.plan.filter { it.meal == meal }
+        val waiting = day.unsent(meal)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val name = stringResource(meal.label)
+            Small(name, Modifier.weight(1f), meal.color)
+            val label = stringResource(if (items.isEmpty()) R.string.plan_something else R.string.change_plan)
+            TextButton({ onChange(meal) }, Modifier.semantics { contentDescription = "$label: $name" }, enabled = !waiting) { Text(label) }
+        }
+        if (waiting) Small(stringResource(R.string.change_unsent))
         for (item in items) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 Text(

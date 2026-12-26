@@ -13,7 +13,7 @@ import json
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import date, datetime, timedelta
 from functools import partial
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import sqlalchemy as sa
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
@@ -128,6 +128,23 @@ class AdjustPlan(PhoneWrite):
     lines: Annotated[list[AdjustLine], Field(min_length=1)]
 
 
+class AddedLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: int
+    quantity: models.QuantityIn
+
+
+class ChangeMeal(PhoneWrite):
+    """A planned meal edited by hand, today or later (R9.38)."""
+
+    day: date
+    meal: models.Meal
+    removed: list[int] = Field(default=[], description="Plan items taken off")
+    changed: list[AdjustLine] = Field(default=[], description="New amounts, in the line's unit")
+    added: list[AddedLine] = []
+
+
 class LogIntake(PhoneWrite):
     day: date
     meal: models.Meal
@@ -181,6 +198,21 @@ class UpdateDay(PhoneWrite):
 class Purchase(PhoneWrite):
     product_id: int
     quantity: models.QuantityIn
+
+
+class Recount(PhoneWrite):
+    """What is really there; zero is "none left"."""
+
+    product_id: int
+    counted: models.CountIn
+
+
+class StockOut(PhoneWrite):
+    """Gone without being eaten. Without a quantity, all of it."""
+
+    product_id: int
+    reason: Literal["waste", "other_use"]
+    quantity: models.QuantityIn | None = None
 
 
 class Eaten(BaseModel):
@@ -314,6 +346,16 @@ class Phone:
                 return None, lambda conn: _written(
                     inventory.record_purchase(conn, r.product_id, r.quantity, None, at)
                 )
+            case Recount():
+                return None, lambda conn: _written(
+                    inventory.recount(conn, r.product_id, r.counted, at)
+                )
+            case StockOut():
+                return None, lambda conn: _written(
+                    inventory.record_stock_out(conn, r.product_id, r.quantity, r.reason, at)
+                )
+            case ChangeMeal():
+                return r.day, lambda conn: self._change_meal(conn, r)
             case AddProduct():
                 eaten_on = r.eaten.day if r.eaten else None
                 return eaten_on, lambda conn: self._add_product(conn, r)
@@ -409,6 +451,23 @@ class Phone:
         plan.adjust_planned(conn, r.day, amounts, r.occurred_at)
         return Written(warnings=[])
 
+    def _change_meal(self, conn: sa.Connection, r: ChangeMeal) -> Written:
+        if r.day < self.diet_day(r.occurred_at):
+            raise DomainError("invalid_argument", "a past day is logged, not planned")
+        if not (r.removed or r.changed or r.added):
+            raise DomainError("invalid_argument", "nothing to change")
+        self._own_units(conn, r.day, r.changed)
+        plan.change_meal(
+            conn,
+            r.day,
+            r.meal,
+            r.removed,
+            {line.plan_item_id: line.quantity.value for line in r.changed},
+            [(line.product_id, line.quantity) for line in r.added],
+            r.occurred_at,
+        )
+        return Written(warnings=[])
+
     @staticmethod
     def _own_units(
         conn: sa.Connection, day: date, lines: Sequence[ConfirmLine | AdjustLine]
@@ -445,6 +504,9 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "correct_weigh_in": CorrectWeighIn,
     "update_day": UpdateDay,
     "purchase": Purchase,
+    "recount": Recount,
+    "stock_out": StockOut,
+    "change_meal": ChangeMeal,
     "add_product": AddProduct,
 }
 

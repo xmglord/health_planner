@@ -1503,7 +1503,8 @@ rest needs a phone.
 - **R9.1** Without a connection the app shows any day from two weeks back to a week ahead, the
   shopping list and the weight trend, and takes every write: weigh a meal ahead, confirm it, add food, correct or
   remove an entry, weigh in, set the day type, close the day, record a purchase. *Checked.*
-- **R9.2** A model is never needed for any of it, and the app calls none.
+- **R9.2** A model is never needed for any of it, and the app calls none. *(Since ADR 0010 and ADR
+  0011 the server calls one where the user asks for it; without it everything else still works.)*
 
 ### 9.2 The contract
 
@@ -1551,7 +1552,7 @@ rest needs a phone.
 Decided by the user on 2026-12-24:
 
 1. Editing the plan and recounts stay in the chat for now. *(2026-12-25: adding products moved to
-   the app, R9.25.)*
+   the app, R9.25. 2026-12-26: so did the rest, ADR 0011.)*
 2. The app sends no notifications.
 3. The first screen is a ring that fills with the day's meals, one colour each: solid once eaten,
    half when ready, faint while planned, the whole turn being the target. The number in the middle
@@ -1638,6 +1639,30 @@ Decided by the user on 2026-12-24:
   again. *Checked.*
 - **R9.37** Of what the watch recorded, the phone asks only about the sets in question (R8.21f), and
   does not save until each has an answer. *Checked.*
+
+### 9.7 The daily flow in the app (ADR 0011)
+
+In this order, agreed on 2026-12-26: the pantry, purchases and editing the plan; the week of meals;
+the week of training, with runs; and eating out, from a photo. The first is built:
+
+- **R9.38** A planned meal, today's or a later one, is edited on the phone: other amounts, food taken
+  off, food of the catalog added, all or nothing. A line keeps its id and its first amount, so what
+  the phone wrote about it still finds it. A line already weighed can be taken off but not given
+  another amount. A past day is logged, not planned. *Checked.*
+- **R9.39** A line added without a connection has no id on the server, so its meal cannot be weighed
+  or edited again until the change is sent, and the screen says why. *Checked.*
+- **R9.40** The pantry shows what there is. A product is bought, counted, or taken out without being
+  eaten, and what will be left shows before saving. What is below zero comes first. Without a
+  connection the stock and the shopping list follow every write by the rules of the server, suite
+  `stock`. *Checked.*
+- **R9.41** What calls a model has one colour and one mark, used for nothing else, and nothing calls
+  one until the user taps it. What a model read or proposed keeps the mark until the user accepts it.
+
+Agreed for the week of meals: code builds it from meals accepted before and from the pantry, within
+the day's targets, with a snack only on training days. The user reviews the whole week, taps a meal
+to swap it, and then confirms only the stock the plan uses, with a way to add what the app does not
+know of. A model turns a free note into rules the user checks, and proposes a new combination when
+none of the options is liked; it never gives an amount.
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an
 emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

@@ -350,7 +350,7 @@ private fun MealCard(
             val kcal = day.eatenKcal(meal) + day.pendingKcal(meal)
             if (kcal > 0) Text(stringResource(R.string.kcal, kcal.shown()), style = MaterialTheme.typography.titleMedium)
         }
-        val ready = day.pending(meal).takeIf { state == MealState.READY }?.eatenAsReady()
+        val ready = day.pending(meal).takeIf { state == MealState.READY && !day.unsent(meal) }?.eatenAsReady()
         if (ready != null && !day.closed) {
             BigButton(stringResource(R.string.eat_ready)) { actions.confirmMeal(day.day, meal, ready) }
         }
@@ -372,6 +372,11 @@ private fun ColumnScope.MealInside(
     val waiting = day.pending(meal)
     val entries = day.entries.filter { it.meal == meal }
     for (e in entries) EntryRow(e) { open(Open.Edit(e)) }
+    if (day.unsent(meal)) {
+        for (item in waiting) PlanRow(item)
+        Small(stringResource(R.string.change_unsent))
+        return
+    }
     when (state) {
         MealState.TO_WEIGH -> {
             WeighMealForm(
@@ -409,7 +414,10 @@ private fun ColumnScope.MealInside(
             }
         }
     }
-    if (state != MealState.TO_LOG) {
-        TextButton({ open(Open.Add(meal)) }) { Text(stringResource(R.string.add_food)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state != MealState.TO_LOG) TextButton({ open(Open.Add(meal)) }) { Text(stringResource(R.string.add_food)) }
+        if (state != MealState.DONE && !day.closed) {
+            TextButton({ open(Open.Change(meal)) }) { Text(stringResource(R.string.change_plan)) }
+        }
     }
 }

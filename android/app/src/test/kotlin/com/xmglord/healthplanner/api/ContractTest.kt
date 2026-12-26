@@ -4,6 +4,7 @@ import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.Contract.today
 import com.xmglord.healthplanner.data.withPending
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -59,7 +60,7 @@ class ContractTest {
         for ((n, answer) in answers.withIndex()) {
             if (answer is JsonNull) continue // a purchase changes no day
             val server = ServerJson.decodeFromJsonElement(DayView.serializer(), answer)
-            val phone = Contract.snapshot.withPending(Contract.writes.take(n + 1)).today()
+            val phone = Contract.snapshot.withPending(Contract.writes.take(n + 1)).days.single { it.day == server.day }.sameIds(server)
             val step = Contract.writes[n].key
             for (nutrient in listOf("kcal", "protein_g", "fat_g", "carbs_g")) {
                 assertEquals("$step $nutrient", server.total(nutrient)!!, phone.total(nutrient)!!, 1e-6)
@@ -83,9 +84,37 @@ class ContractTest {
             assertEquals(step, server.entries.map(::shown).sorted(), phone.entries.map(::shown).sorted())
             assertEquals(step, server.weighIns.map { it.weightKg to it.countsForDay }, phone.weighIns.map { it.weightKg to it.countsForDay })
         }
-        val bought = Contract.snapshot.withPending(Contract.writes).shopping.items
-        assertEquals(3, bought.size)
     }
+
+    /** The pantry after all of it: what was eaten, bought, counted and thrown away, and what is short. */
+    @Test
+    fun `the pantry is the server's`() {
+        val server = ServerJson.decodeFromString(Pantry.serializer(), Contract.folder.resolve("pantry.json").readText())
+        val phone = Contract.snapshot.withPending(Contract.writes)
+        // What was just added to the catalog has no id here until the server answers.
+        val known = phone.products.map { it.id }.toSet()
+        val there = server.stock.filter { it.productId in known }.sortedBy { it.productId }
+        val here = phone.stock.sortedBy { it.productId }
+        assertEquals(there.map { it.productId }, here.map { it.productId })
+        for ((s, p) in there.zip(here)) {
+            assertEquals(s.name, s.stock, p.stock, 1e-6)
+            assertEquals(s.name, s.pieces ?: 0.0, p.pieces ?: 0.0, 1e-6)
+            assertEquals(s.name, s.packages ?: 0.0, p.packages ?: 0.0, 1e-6)
+        }
+        assertEquals(server.shopping.items.map { it.productId to it.packagesToBuy }, phone.shopping.items.map { it.productId to it.packagesToBuy })
+        for ((s, p) in server.shopping.items.zip(phone.shopping.items)) assertEquals(s.name, s.short, p.short, 1e-6)
+    }
+
+    @Serializable
+    private data class Pantry(val stock: List<StockLevel>, val shopping: ShoppingList)
+
+    /** A line added here takes its id from the server; until then it is known by what it says. */
+    private fun DayView.sameIds(server: DayView) = copy(
+        plan = plan.map { mine ->
+            val theirs = server.plan.find { it.meal == mine.meal && it.productId == mine.productId && it.quantity == mine.quantity }
+            if (mine.id < 0 && theirs != null) mine.copy(id = theirs.id) else mine
+        },
+    )
 
     private companion object {
         val PRETTY = Json { prettyPrint = true }

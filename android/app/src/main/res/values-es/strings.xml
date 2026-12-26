@@ -66,7 +66,6 @@
     <string name="visceral_fat">Grasa visceral</string>
     <string name="weight">Peso, kg</string>
     <string name="week_title">La semana que viene</string>
-    <string name="nothing_planned">Nada planeado</string>
     <string name="shopping">Por comprar</string>
     <string name="shopping_none">Tienes todo para la semana</string>
     <string name="short_by">Faltan %1$s</string>
@@ -356,4 +355,34 @@
     </plurals>
     <string name="training_keep">Volver a mi sesión</string>
     <string name="training_not_stored">No se pudo guardar así. Revisa lo que contestaste; quizá ya la habías registrado en el chat.</string>
+    <string name="write_pantry">Cambio en la despensa</string>
+    <string name="write_change_meal">Cambio al plan: %1$s, %2$s</string>
+    <string name="uses_ai">Usa IA</string>
+    <string name="read_by_ai">Leído por IA</string>
+    <string name="pantry">Despensa</string>
+    <string name="pantry_hint">Se actualiza con lo que compras y comes. Toca un producto si no cuadra.</string>
+    <string name="pantry_empty">Sin registro. Busca en tu catálogo para decir qué tienes.</string>
+    <string name="stock_below">Bajo cero: hay que contarlo</string>
+    <string name="stock_now">Según el registro: %1$s</string>
+    <string name="stock_after">Quedará en: %1$s</string>
+    <string name="move_buy">Compré</string>
+    <string name="move_count">Lo conté</string>
+    <string name="move_out">Ya no está</string>
+    <string name="out_waste">Se echó a perder</string>
+    <string name="out_other_use">Se usó para otra cosa</string>
+    <string name="out_all">Todo</string>
+    <string name="out_part">Una parte</string>
+    <string name="change_plan">Cambiar</string>
+    <string name="plan_something">Planear</string>
+    <string name="change_meal_title">Cambiar: %1$s</string>
+    <string name="change_unsent">Este cambio espera conexión. Podrás pesarla o cambiarla cuando se envíe.</string>
+    <string name="add_to_meal">Agregar otro alimento</string>
+    <string name="add_this">Agregar a la comida</string>
+    <string name="another_product">Otro producto</string>
+    <string name="take_off">Quitar %1$s</string>
+    <string name="put_back">Deshacer</string>
+    <string name="already_weighed">Ya pesado: %1$s</string>
+    <string name="meal_adds_up">Esta comida: %1$s kcal</string>
+    <string name="day_would_be">El día quedaría en %1$s de %2$s kcal</string>
+    <string name="day_would_be_alone">El día quedaría en %1$s kcal</string>
 </resources>

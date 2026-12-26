@@ -512,6 +512,155 @@
   "title": "AdjustPlan",
   "type": "object"
  },
+ "change_meal": {
+  "$defs": {
+   "AddedLine": {
+    "additionalProperties": false,
+    "properties": {
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "product_id",
+     "quantity"
+    ],
+    "title": "AddedLine",
+    "type": "object"
+   },
+   "AdjustLine": {
+    "additionalProperties": false,
+    "properties": {
+     "plan_item_id": {
+      "title": "Plan Item Id",
+      "type": "integer"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "plan_item_id",
+     "quantity"
+    ],
+    "title": "AdjustLine",
+    "type": "object"
+   },
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A planned meal edited by hand, today or later (R9.38).",
+  "properties": {
+   "added": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/AddedLine"
+    },
+    "title": "Added",
+    "type": "array"
+   },
+   "changed": {
+    "default": [],
+    "description": "New amounts, in the line's unit",
+    "items": {
+     "$ref": "#/$defs/AdjustLine"
+    },
+    "title": "Changed",
+    "type": "array"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "meal": {
+    "enum": [
+     "breakfast",
+     "lunch",
+     "dinner",
+     "snack"
+    ],
+    "title": "Meal",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "removed": {
+    "default": [],
+    "description": "Plan items taken off",
+    "items": {
+     "type": "integer"
+    },
+    "title": "Removed",
+    "type": "array"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "day",
+   "meal"
+  ],
+  "title": "ChangeMeal",
+  "type": "object"
+ },
  "confirm_meal": {
   "$defs": {
    "ConfirmLine": {
@@ -1764,6 +1913,86 @@
    "quantity"
   ],
   "title": "Purchase",
+  "type": "object"
+ },
+ "recount": {
+  "$defs": {
+   "CountIn": {
+    "description": "A recount: zero is a real count, \"none left\" (R1.5, 2026-11-21).",
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "minimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "CountIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "What is really there; zero is \"none left\".",
+  "properties": {
+   "counted": {
+    "$ref": "#/$defs/CountIn"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "product_id": {
+    "title": "Product Id",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "product_id",
+   "counted"
+  ],
+  "title": "Recount",
   "type": "object"
  },
  "snapshot": {
@@ -4319,6 +4548,101 @@
    "training"
   ],
   "title": "Snapshot",
+  "type": "object"
+ },
+ "stock_out": {
+  "$defs": {
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Gone without being eaten. Without a quantity, all of it.",
+  "properties": {
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "product_id": {
+    "title": "Product Id",
+    "type": "integer"
+   },
+   "quantity": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/QuantityIn"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "reason": {
+    "enum": [
+     "waste",
+     "other_use"
+    ],
+    "title": "Reason",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "product_id",
+   "reason"
+  ],
+  "title": "StockOut",
   "type": "object"
  },
  "training/confirm": {

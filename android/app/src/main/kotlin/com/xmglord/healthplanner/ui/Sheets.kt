@@ -46,6 +46,7 @@ import com.xmglord.healthplanner.api.LABEL_PORTION
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.Product
+import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.data.nutrientsOf
@@ -282,9 +283,7 @@ fun ColumnScope.FoodForm(
     val product = products.find { it.id == chosen }
     val again = before?.let { name -> past.find { it.productId == null && it.unit == "g" && it.name == name } }
     if (product == null && again == null) {
-        OutlinedButton(onLabel, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.label_photo))
-        }
+        AiButton(stringResource(R.string.label_photo), Modifier.padding(bottom = 8.dp), onLabel)
     }
     when {
         outside -> EstimateForm(query, again, footer)
@@ -304,10 +303,7 @@ fun ColumnScope.FoodForm(
             val found = if (query.isBlank()) {
                 emptyList()
             } else {
-                products.filter { "${it.name} ${it.brand.orEmpty()}".matches(query) }
-                    // What was eaten before, then what is bought regularly.
-                    .sortedWith(compareBy({ -(times[it.id] ?: 0) }, { it.category == "one_off" }))
-                    .take(MAX_RESULTS)
+                products.search(query, times)
             }
             val eaten = if (query.isBlank()) {
                 emptyList()
@@ -334,8 +330,17 @@ fun ColumnScope.FoodForm(
     }
 }
 
+/** What was eaten before first, then what is bought regularly. */
+fun List<Product>.search(query: String, times: Map<Int?, Int>): List<Product> =
+    filter { "${it.name} ${it.brand.orEmpty()}".matches(query) }
+        .sortedWith(compareBy({ -(times[it.id] ?: 0) }, { it.category == "one_off" }))
+        .take(MAX_RESULTS)
+
+/** How often each product was eaten in the days this phone has. */
+fun Snapshot.timesEaten(): Map<Int?, Int> = days.flatMap { it.entries }.groupingBy { it.productId }.eachCount()
+
 @Composable
-private fun FoodRow(name: String, detail: String?, onChoose: () -> Unit) {
+internal fun FoodRow(name: String, detail: String?, onChoose: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clickable(onClick = onChoose).heightIn(min = 48.dp).padding(vertical = 8.dp),
         verticalArrangement = Arrangement.Center,
@@ -389,7 +394,7 @@ private fun ColumnScope.AmountForm(product: Product, entry: Entry?, footer: Draf
 }
 
 /** The units this product can be measured in, its own first. */
-private fun Product.units(): List<String> = buildList {
+internal fun Product.units(): List<String> = buildList {
     add(unit)
     if (pieceWeightG != null) add("piece")
     if (unit != "piece" || pieceWeightG != null) add("g")

@@ -108,6 +108,11 @@ mensaje de commit:
 - **Leer etiquetas con la API de Claude (ADR 0010, 2026-12-25):** primer componente que llama a un
   modelo. Foto desde la app → el servidor la lee con Haiku 5.5 → el usuario revisa y guarda. El modelo
   solo copia lo impreso; tope de 5 USD al mes en el servidor; la foto no se guarda.
+- **El día a día vive en la app (ADR 0011, 2026-12-26):** claude.ai queda para análisis y Claude Code
+  para mejoras. El código hace el trabajo pesado al planear y un modelo barato (Haiku) solo
+  interpreta notas o propone combinaciones, nunca cantidades. Todo lo que llama a un modelo lleva la
+  marca menta con estrella. Orden: despensa y edición del plan → semana de dieta → semana de
+  entrenamiento con carrera → comer fuera con foto.
 - **Inferencia local / `InferenceProvider`:** fuera de la ruta crítica mientras el LLM sea el
   cliente de Claude del usuario. Vuelve solo si un componente del sistema llama a un modelo.
 

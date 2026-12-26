@@ -214,10 +214,16 @@ def test_the_phones_own_requests(signed_in: TestClient) -> None:
         assert r.status_code == 200, (request["path"], r.text)
         answers.append(r.json()["day"])
     text = json.dumps(answers, indent=1, ensure_ascii=False) + "\n"
-    path = w.CONTRACT / "responses.json"
-    if os.environ.get("UPDATE_CONTRACT"):
-        path.write_text(text)
-    assert path.read_text() == text, "responses.json is stale"
+    after = signed_in.get(SNAPSHOT).json()
+    pantry = {"stock": after["stock"], "shopping": after["shopping"]}
+    for name, content in (
+        ("responses.json", text),
+        ("pantry.json", json.dumps(pantry, indent=1, ensure_ascii=False) + "\n"),
+    ):
+        path = w.CONTRACT / name
+        if os.environ.get("UPDATE_CONTRACT"):
+            path.write_text(content)
+        assert path.read_text() == content, f"{name} is stale"
 
 
 # Training -----------------------------------------------------------------------------------------
@@ -483,6 +489,94 @@ def test_the_plan_is_cut_and_put_back(signed_in: TestClient) -> None:
     assert r.status_code == 200, r.text
     r = adjust("key-adjust-4", 50)
     assert (r.status_code, r.json()["code"]) == (409, "plan_changed")
+
+
+def test_a_planned_meal_is_edited(signed_in: TestClient, products: dict[str, int]) -> None:
+    tomorrow = (w.TODAY + timedelta(1)).isoformat()
+
+    def lunch() -> list[dict[str, Any]]:
+        days = signed_in.get(SNAPSHOT).json()["days"]
+        plan = next(d for d in days if d["day"] == tomorrow)["plan"]
+        return [p for p in plan if p["meal"] == "lunch"]
+
+    burger, bun, cheese = lunch()
+
+    def change(key: str, **fields: Any) -> Any:
+        return write(signed_in, "change_meal", key, day=tomorrow, meal="lunch", **fields)
+
+    r = change(
+        "key-change-1",
+        removed=[bun["id"]],
+        changed=[{"plan_item_id": burger["id"], "quantity": {"value": 200, "unit": "g"}}],
+        added=[{"product_id": products["egg"], "quantity": {"value": 2, "unit": "piece"}}],
+    )
+    assert r.status_code == 200, r.text
+    after = lunch()
+    assert [(p["product_name"], p["quantity"], p["unit"]) for p in after] == [
+        (burger["product_name"], 200, "g"),
+        (cheese["product_name"], 30, "g"),
+        ("Egg", 2, "piece"),
+    ]
+    assert after[0]["id"] == burger["id"]  # what the phone still says of it finds it
+    assert after[2]["planned_time"] == burger["planned_time"]
+    assert r.json()["day"]["plan"] == [
+        p for d in signed_in.get(SNAPSHOT).json()["days"] if d["day"] == tomorrow for p in d["plan"]
+    ]
+
+    assert change("key-change-2", removed=[bun["id"]]).json()["code"] == "plan_changed"
+    assert change("key-change-3").json()["code"] == "invalid_argument"
+    both = [{"plan_item_id": burger["id"], "quantity": {"value": 90, "unit": "g"}}]
+    assert change("key-change-4", removed=[burger["id"]], changed=both).status_code == 422
+    unknown = [{"product_id": 9999, "quantity": {"value": 1, "unit": "g"}}]
+    refused = change("key-change-5", removed=[burger["id"]], added=unknown)
+    assert refused.json()["code"] == "not_found"
+    assert lunch() == after  # all of it or nothing
+
+
+def test_a_meal_with_nothing_planned_gets_food(
+    signed_in: TestClient, products: dict[str, int]
+) -> None:
+    added = [{"product_id": products["yogurt"], "quantity": {"value": 120, "unit": "g"}}]
+    day = w.TODAY.isoformat()
+    r = write(signed_in, "change_meal", day=day, meal="snack", added=added)
+    (snack,) = [p for p in r.json()["day"]["plan"] if p["meal"] == "snack"]
+    assert (snack["quantity"], snack["planned_time"], snack["status"]) == (120, None, "pending")
+    past = (w.TODAY - timedelta(1)).isoformat()
+    r = write(signed_in, "change_meal", "key-past-01", day=past, meal="snack", added=added)
+    assert (r.status_code, r.json()["code"]) == (422, "invalid_argument")
+
+
+def test_a_day_ahead_gets_its_type(signed_in: TestClient) -> None:
+    day = (w.TODAY + timedelta(2)).isoformat()
+    r = write(signed_in, "update_day", day=day, planned_type="rest")
+    assert r.json()["day"]["day_type"]["planned"] == "rest"
+    assert r.json()["day"]["day_type"]["actual"] is None
+    assert r.json()["day"]["target"]["kcal"] == 2000
+
+
+def test_the_pantry_is_counted(signed_in: TestClient, products: dict[str, int]) -> None:
+    def on_hand(key: str) -> float:
+        stock = signed_in.get(SNAPSHOT).json()["stock"]
+        return float(next(x["stock"] for x in stock if x["product_id"] == products[key]))
+
+    def move(kind: str, key: str, product: str, **fields: Any) -> Any:
+        return write(signed_in, kind, key, product_id=products[product], **fields)
+
+    counted = {"value": 13, "unit": "piece"}
+    r = move("recount", "key-count-1", "bun", counted=counted)
+    assert r.json()["day"] is None
+    assert on_hand("bun") == 13 * 62
+    assert move("recount", "key-count-1", "bun", counted=counted).status_code == 200
+    out = {"value": 2, "unit": "piece"}
+    move("stock_out", "key-out-1", "bun", reason="waste", quantity=out)
+    assert on_hand("bun") == 11 * 62
+    move("stock_out", "key-out-2", "bun", reason="other_use")
+    assert on_hand("bun") == 0
+    nothing = move("stock_out", "key-out-3", "bun", reason="other_use")
+    assert nothing.json()["code"] == "invalid_argument"
+    move("recount", "key-count-2", "yogurt", counted={"value": 0, "unit": "g"})
+    assert on_hand("yogurt") == 0
+    assert move("stock_out", "key-out-4", "bun", reason="eaten").status_code == 422
 
 
 def test_a_meal_not_eaten_yet_waits_again(signed_in: TestClient) -> None:

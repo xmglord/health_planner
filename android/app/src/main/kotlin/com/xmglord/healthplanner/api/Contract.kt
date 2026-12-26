@@ -288,6 +288,22 @@ data class AdjustPlan(
 @Serializable
 data class AdjustLine(val planItemId: Int, val quantity: Amount)
 
+/** A planned meal edited by hand: amounts keep their line, and the rest comes or goes. */
+@Serializable
+@SerialName("change_meal")
+data class ChangeMeal(
+    override val key: String,
+    override val occurredAt: Moment,
+    val day: Day,
+    val meal: Meal,
+    val removed: List<Int> = emptyList(),
+    val changed: List<AdjustLine> = emptyList(),
+    val added: List<AddedLine> = emptyList(),
+) : Write
+
+@Serializable
+data class AddedLine(val productId: Int, val quantity: Amount)
+
 /** Without a quantity, the line was eaten as planned. */
 @Serializable
 data class ConfirmLine(
@@ -357,6 +373,7 @@ data class UpdateDay(
     override val key: String,
     override val occurredAt: Moment,
     val day: Day,
+    val plannedType: DayTypeName? = null,
     val actualType: DayTypeName? = null,
     val close: Boolean = false,
     val countingWeighIn: Int? = null,
@@ -370,6 +387,33 @@ data class Purchase(
     val productId: Int,
     val quantity: Amount,
 ) : Write
+
+/** What is really there. Zero is a real count. */
+@Serializable
+@SerialName("recount")
+data class Recount(
+    override val key: String,
+    override val occurredAt: Moment,
+    val productId: Int,
+    val counted: Amount,
+) : Write
+
+/** Gone without being eaten; without a quantity, all of it. */
+@Serializable
+@SerialName("stock_out")
+data class StockOut(
+    override val key: String,
+    override val occurredAt: Moment,
+    val productId: Int,
+    val reason: OutReason,
+    val quantity: Amount? = null,
+) : Write
+
+@Serializable
+enum class OutReason {
+    @SerialName("waste") WASTE,
+    @SerialName("other_use") OTHER_USE,
+}
 
 /** A product checked against its label, and what was eaten of it. Bought and eaten at once, it leaves no stock. */
 @Serializable
@@ -511,5 +555,8 @@ fun Write.request(): Pair<String, String> = when (this) {
     is CorrectWeighIn -> "correct_weigh_in" to ServerJson.encodeToString(CorrectWeighIn.serializer(), this)
     is UpdateDay -> "update_day" to ServerJson.encodeToString(UpdateDay.serializer(), this)
     is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
+    is ChangeMeal -> "change_meal" to ServerJson.encodeToString(ChangeMeal.serializer(), this)
+    is Recount -> "recount" to ServerJson.encodeToString(Recount.serializer(), this)
+    is StockOut -> "stock_out" to ServerJson.encodeToString(StockOut.serializer(), this)
     is AddProduct -> "add_product" to ServerJson.encodeToString(AddProduct.serializer(), this)
 }

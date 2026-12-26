@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 sealed interface Open {
     data class Weigh(val meal: Meal) : Open
     data class Add(val meal: Meal?) : Open
+    data class Change(val meal: Meal) : Open
     data class Edit(val entry: Entry) : Open
     data object NewWeighIn : Open
     data object TryCraving : Open
@@ -156,6 +157,9 @@ fun DayScreen(
                     actions.startLabel(date, it)
                 },
             ) { meal, item -> actions.logFood(date, meal, item) }
+            is Open.Change -> ChangeMealSheet(now.meal, day, snapshot.products, snapshot.timesEaten(), close) {
+                actions.changeMeal(date, now.meal, it)
+            }
             is Open.Edit -> EditEntrySheet(now.entry, snapshot.products, close, actions) { replacement ->
                 actions.correctEntry(date, now.entry.id, replacement)
             }
@@ -247,7 +251,14 @@ private fun MealBody(meal: Meal, day: DayView, future: Boolean, open: (Open) -> 
     for (e in entries) EntryRow(e) { open(Open.Edit(e)) }
     if (entries.isNotEmpty() && waiting.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
     for (p in waiting) PlanRow(p)
-    if (!future) {
+    if (future) {
+        TextButton({ open(Open.Change(meal)) }, enabled = !day.unsent(meal)) {
+            Text(stringResource(if (waiting.isEmpty()) R.string.plan_something else R.string.change_plan))
+        }
+        if (day.unsent(meal)) Small(stringResource(R.string.change_unsent))
+    } else if (day.unsent(meal)) {
+        Small(stringResource(R.string.change_unsent))
+    } else {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
             TextButton({ open(Open.Add(meal)) }) { Text(stringResource(R.string.add_food)) }
             if (waiting.any { it.productId != null }) {
@@ -360,7 +371,7 @@ private fun Protein(day: DayView) {
 }
 
 @Composable
-private fun DayTypeChip(type: DayTypeName?, onType: (DayTypeName) -> Unit) = Box {
+internal fun DayTypeChip(type: DayTypeName?, onType: (DayTypeName) -> Unit) = Box {
     var choosing by remember { mutableStateOf(false) }
     val change = stringResource(R.string.change_type)
     AssistChip(

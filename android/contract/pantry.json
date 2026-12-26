@@ -1,0 +1,158 @@
+{
+ "stock": [
+  {
+   "product_id": 10,
+   "name": "Bacon burger patty",
+   "unit": "g",
+   "stock": -284.0,
+   "pieces": -2.5132743362831858,
+   "packages": -0.41887905604719766,
+   "piece_weight_g": 113.0,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 11,
+   "name": "Burger bun",
+   "unit": "g",
+   "stock": 689.0,
+   "pieces": 11.112903225806452,
+   "packages": 1.3891129032258065,
+   "piece_weight_g": 62.0,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 24,
+   "name": "Corn tortilla",
+   "unit": "piece",
+   "stock": -2.0,
+   "pieces": -2.0,
+   "packages": null,
+   "piece_weight_g": 30.0,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 1,
+   "name": "Egg",
+   "unit": "g",
+   "stock": 0.0,
+   "pieces": 0.0,
+   "packages": 0.0,
+   "piece_weight_g": 60.0,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 27,
+   "name": "Fruit gummies",
+   "unit": "g",
+   "stock": 0.0,
+   "pieces": 0.0,
+   "packages": null,
+   "piece_weight_g": 3.0,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 3,
+   "name": "Linseed bread",
+   "unit": "g",
+   "stock": 165.0,
+   "pieces": null,
+   "packages": 0.275,
+   "piece_weight_g": null,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 5,
+   "name": "Monterey Jack cheese",
+   "unit": "g",
+   "stock": 35.0,
+   "pieces": null,
+   "packages": 0.0875,
+   "piece_weight_g": null,
+   "measured_piece_weight": null
+  },
+  {
+   "product_id": 7,
+   "name": "Protein shake",
+   "unit": "piece",
+   "stock": 17.0,
+   "pieces": 17.0,
+   "packages": null,
+   "piece_weight_g": 330.0,
+   "measured_piece_weight": {
+    "grams_per_piece": 345.0,
+    "pieces": 1.0,
+    "entries": 1
+   }
+  },
+  {
+   "product_id": 12,
+   "name": "Strawberry yogurt",
+   "unit": "g",
+   "stock": 1435.0,
+   "pieces": null,
+   "packages": 1.435,
+   "piece_weight_g": null,
+   "measured_piece_weight": null
+  }
+ ],
+ "shopping": {
+  "from_day": "2030-03-13",
+  "to_day": "2030-03-20",
+  "items": [
+   {
+    "product_id": 1,
+    "name": "Egg",
+    "unit": "g",
+    "planned": 1370.0,
+    "on_hand": 0.0,
+    "short": 1370.0,
+    "packages_to_buy": 1
+   },
+   {
+    "product_id": 10,
+    "name": "Bacon burger patty",
+    "unit": "g",
+    "planned": 1580.0,
+    "on_hand": -284.0,
+    "short": 1580.0,
+    "packages_to_buy": 3
+   },
+   {
+    "product_id": 11,
+    "name": "Burger bun",
+    "unit": "g",
+    "planned": 720.0,
+    "on_hand": 689.0,
+    "short": 31.0,
+    "packages_to_buy": 1
+   },
+   {
+    "product_id": 24,
+    "name": "Corn tortilla",
+    "unit": "piece",
+    "planned": 3.0,
+    "on_hand": -2.0,
+    "short": 3.0,
+    "packages_to_buy": null
+   },
+   {
+    "product_id": 3,
+    "name": "Linseed bread",
+    "unit": "g",
+    "planned": 560.0,
+    "on_hand": 165.0,
+    "short": 395.0,
+    "packages_to_buy": 1
+   },
+   {
+    "product_id": 5,
+    "name": "Monterey Jack cheese",
+    "unit": "g",
+    "planned": 210.0,
+    "on_hand": 35.0,
+    "short": 175.0,
+    "packages_to_buy": 1
+   }
+  ]
+ }
+}

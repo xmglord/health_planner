@@ -261,5 +261,85 @@
                 "unit": "piece"
             }
         }
+    },
+    {
+        "path": "change_meal",
+        "body": {
+            "key": "contract-14",
+            "occurred_at": "2030-03-13T20:08:00Z",
+            "day": "2030-03-14",
+            "meal": "lunch",
+            "removed": [
+                109
+            ],
+            "changed": [
+                {
+                    "plan_item_id": 108,
+                    "quantity": {
+                        "value": 200.0,
+                        "unit": "g"
+                    }
+                }
+            ],
+            "added": [
+                {
+                    "product_id": 24,
+                    "quantity": {
+                        "value": 3.0,
+                        "unit": "piece"
+                    }
+                },
+                {
+                    "product_id": 1,
+                    "quantity": {
+                        "value": 110.0,
+                        "unit": "g"
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "path": "update_day",
+        "body": {
+            "key": "contract-15",
+            "occurred_at": "2030-03-13T20:08:00Z",
+            "day": "2030-03-15",
+            "planned_type": "rest"
+        }
+    },
+    {
+        "path": "recount",
+        "body": {
+            "key": "contract-16",
+            "occurred_at": "2030-03-13T20:09:00Z",
+            "product_id": 5,
+            "counted": {
+                "value": 35.0,
+                "unit": "g"
+            }
+        }
+    },
+    {
+        "path": "stock_out",
+        "body": {
+            "key": "contract-17",
+            "occurred_at": "2030-03-13T20:09:00Z",
+            "product_id": 12,
+            "reason": "waste",
+            "quantity": {
+                "value": 200.0,
+                "unit": "g"
+            }
+        }
+    },
+    {
+        "path": "stock_out",
+        "body": {
+            "key": "contract-18",
+            "occurred_at": "2030-03-13T20:09:00Z",
+            "product_id": 1,
+            "reason": "other_use"
+        }
     }
 ]

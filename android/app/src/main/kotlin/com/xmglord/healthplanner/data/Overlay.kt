@@ -1,9 +1,11 @@
 package com.xmglord.healthplanner.data
 
 import com.xmglord.healthplanner.api.AddProduct
+import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.CatalogItem
+import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.CorrectWeighIn
@@ -17,11 +19,14 @@ import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NutrientTotal
+import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Purchase
+import com.xmglord.healthplanner.api.Recount
 import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
@@ -54,7 +59,8 @@ private val CORE = listOf(Nutrient.KCAL, Nutrient.PROTEIN, Nutrient.FAT, Nutrien
 fun Snapshot.dietDayOf(moment: Instant): LocalDate =
     dietDay(moment, ZoneId.of(timeZone), LocalTime.parse(dayCutoff))
 
-fun Snapshot.withPending(writes: List<Write>): Snapshot = writes.fold(this, Snapshot::with)
+fun Snapshot.withPending(writes: List<Write>): Snapshot =
+    if (writes.isEmpty()) this else writes.fold(this) { s, write -> s.with(write).eatenSince(s.days) }.shoppingAgain()
 
 private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is ConfirmMeal -> onDay(write.day) { confirm(it, write) }
@@ -67,9 +73,10 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is LogWeighIn -> onDay(dietDayOf(write.occurredAt)) { weighIn(it, write) }
     is CorrectWeighIn -> onDay(write.day) { correctWeighIn(it, write) }
     is UpdateDay -> onDay(write.day) { update(it, write) }
-    is Purchase -> copy(
-        shopping = shopping.copy(items = shopping.items.filter { it.productId != write.productId }),
-    )
+    is ChangeMeal -> onDay(write.day) { change(it, write) }
+    is Purchase -> moved(write.productId, PantryMove.BUY, write.quantity)
+    is Recount -> moved(write.productId, PantryMove.COUNT, write.counted)
+    is StockOut -> moved(write.productId, PantryMove.OUT, write.quantity)
     // The product itself waits for the server: what is logged of it needs its real id.
     is AddProduct -> write.eaten?.let { eaten ->
         onDay(eaten.day) { it.plus(entry(write, eaten)) }
@@ -111,8 +118,31 @@ private fun prepare(day: DayView, write: PrepareMeal): DayView {
     )
 }
 
-private fun adjust(day: DayView, write: AdjustPlan): DayView {
-    val amounts = write.lines.associate { it.planItemId to it.quantity.value }
+private fun Snapshot.change(day: DayView, write: ChangeMeal): DayView {
+    val kept = adjusted(day.copy(plan = day.plan.filter { it.id !in write.removed }), write.changed)
+    val time = day.plan.filter { it.meal == write.meal }.firstNotNullOfOrNull { it.plannedTime }
+    val added = write.added.mapIndexed { i, line ->
+        val product = products.find { it.id == line.productId }
+        PlanItem(
+            id = localId(write, i),
+            meal = write.meal,
+            plannedTime = time,
+            productId = line.productId,
+            productName = product?.name,
+            quantity = line.quantity.value,
+            unit = line.quantity.unit,
+            status = PlanStatus.PENDING,
+            pieceWeightG = product?.pieceWeightG?.takeIf { line.quantity.unit == "piece" && product.unit == "piece" },
+            nutrients = nutrientsOf(CatalogItem(line.productId, line.quantity, WEIGHED), product),
+        )
+    }
+    return kept.copy(plan = kept.plan + added)
+}
+
+private fun adjust(day: DayView, write: AdjustPlan): DayView = adjusted(day, write.lines)
+
+private fun adjusted(day: DayView, lines: List<AdjustLine>): DayView {
+    val amounts = lines.associate { it.planItemId to it.quantity.value }
     return day.copy(
         plan = day.plan.map { item ->
             val from = item.quantity
@@ -183,7 +213,10 @@ private fun correctWeighIn(day: DayView, write: CorrectWeighIn): DayView {
 }
 
 private fun Snapshot.update(day: DayView, write: UpdateDay): DayView {
-    val type = write.actualType?.let { day.dayType.copy(actual = it) } ?: day.dayType
+    val type = day.dayType.copy(
+        planned = write.plannedType ?: day.dayType.planned,
+        actual = write.actualType ?: day.dayType.actual,
+    )
     // Another day of the same type has that type's target; without one the old target stays.
     val target = if (type.effective == day.dayType.effective) {
         day.target
@@ -266,7 +299,7 @@ private fun IntakeItem.toDomain(product: Product?): Item? {
 private fun known(vararg values: Double?): Map<Nutrient, Double> =
     CORE.zip(values.toList()).mapNotNull { (n, v) -> v?.let { n to it } }.toMap()
 
-private fun Product.conversions(): ProductConversions? = ProductConversions(
+internal fun Product.conversions(): ProductConversions? = ProductConversions(
     unit = MeasureUnit.entries.find { it.key == unit } ?: return null,
     basisQuantity = basisQuantity,
     basisUnit = MeasureUnit.entries.find { it.key == basisUnit } ?: return null,

@@ -128,12 +128,13 @@ fun ColumnScope.LabelSteps(
             if (step.why == LabelFailure.UNREADABLE) {
                 PhotoButtons(onCamera, onGallery, actions::typeLabel)
             } else {
-                BigButton(stringResource(R.string.retry), onClick = actions::readLabel)
+                AiButton(stringResource(R.string.retry), onClick = actions::readLabel)
                 TextButton(actions::typeLabel) { Text(stringResource(R.string.type_label)) }
                 TextButton(actions::dropLabelPhoto) { Text(stringResource(R.string.drop_photo)) }
             }
         }
         is LabelStep.Form -> {
+            if (step.reading != null) AiTag(stringResource(R.string.read_by_ai), Modifier.padding(bottom = 8.dp))
             LabelForm(label.day, label.meal, step.reading, room, actions::addProduct)
             if (step.reading != null) TextButton(actions::dropLabelPhoto) { Text(stringResource(R.string.drop_photo)) }
         }
@@ -142,10 +143,8 @@ fun ColumnScope.LabelSteps(
 
 @Composable
 private fun PhotoButtons(onCamera: () -> Unit, onGallery: () -> Unit, onType: () -> Unit) {
-    BigButton(stringResource(R.string.take_photo), onClick = onCamera)
-    OutlinedButton(onGallery, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)) {
-        Text(stringResource(R.string.pick_photo))
-    }
+    AiButton(stringResource(R.string.take_photo), onClick = onCamera)
+    AiButton(stringResource(R.string.pick_photo), onClick = onGallery)
     TextButton(onType) { Text(stringResource(R.string.type_label)) }
 }
 

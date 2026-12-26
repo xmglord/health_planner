@@ -22,7 +22,12 @@ import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.PrepareMeal
+import com.xmglord.healthplanner.api.AddedLine
+import com.xmglord.healthplanner.api.ChangeMeal
+import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.Purchase
+import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.ServerJson
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.UpdateDay
@@ -97,6 +102,17 @@ object Contract {
             AddProduct("contract-13", at(5), GUMMIES.copy(name = "Oat milk", category = "occasional", unit = "ml", basisUnit = "ml", pieceWeightG = null)),
             UpdateDay("contract-06", at(6), day, actualType = DayTypeName.REST, close = true),
             Purchase("contract-07", at(7), product("Protein shake").id, Amount(12.0, "piece")),
+            // The week ahead edited by hand, and the pantry put right.
+            ChangeMeal(
+                "contract-14", at(8), day.plusDays(1), Meal.LUNCH,
+                removed = listOf(tomorrowsLunch[1].id),
+                changed = listOf(AdjustLine(tomorrowsLunch[0].id, grams(200.0))),
+                added = listOf(AddedLine(product("Corn tortilla").id, Amount(3.0, "piece")), AddedLine(product("Egg").id, grams(110.0))),
+            ),
+            UpdateDay("contract-15", at(8), day.plusDays(2), plannedType = DayTypeName.REST),
+            Recount("contract-16", at(9), product("Monterey Jack cheese").id, grams(35.0)),
+            StockOut("contract-17", at(9), product("Strawberry yogurt").id, OutReason.WASTE, grams(200.0)),
+            StockOut("contract-18", at(9), product("Egg").id, OutReason.OTHER_USE),
         )
     }
 
@@ -115,6 +131,8 @@ object Contract {
     )
 
     val prepareDinner get() = writes.filterIsInstance<PrepareMeal>().single()
+
+    private val tomorrowsLunch get() = snapshot.days.single { it.day == snapshot.currentDay.plusDays(1) }.plan.filter { it.meal == Meal.LUNCH }
 
     val pendingLunch get() = today.plan.filter { it.meal == Meal.LUNCH && it.status == PlanStatus.PENDING }
 }

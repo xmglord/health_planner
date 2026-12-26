@@ -136,6 +136,51 @@ class SharedVectorsTest {
     }
 
     @TestFactory
+    fun stock() = suite("stock") { i ->
+        val list = i["shopping_list"]?.jsonObject
+        if (list != null) {
+            val needed = list.list("planned").map { it.jsonObject }.groupBy { it.text("product") }.toSortedMap()
+            val rows = shoppingList(
+                needed.map { (key, lines) ->
+                    val p = product(key).first
+                    val need = lines.sumOf { asStock(p, quantity(it.obj("quantity"))) }
+                    Need(key, need, list.obj("on_hand").number(key), p.packageQuantity)
+                },
+            )
+            return@suite json(
+                "rows" to JsonArray(
+                    rows.map {
+                        json(
+                            "product" to str(it.key),
+                            "planned" to num(it.planned),
+                            "on_hand" to num(it.onHand),
+                            "short" to num(it.short),
+                            "packages_to_buy" to num(it.packagesToBuy?.toDouble()),
+                        )
+                    },
+                ),
+            )
+        }
+        val move = i.obj("move")
+        val op = move.obj("op")
+        val p = product(move.text("product")).first
+        val onHand = move.number("on_hand")
+        fun amount(key: String) = op[key]?.let { quantity(it.jsonObject) }
+        val m = when (op.text("kind")) {
+            "purchase" -> purchase(p, onHand, amount("quantity")!!, amount("stated_total"))
+            "recount" -> recount(p, onHand, amount("counted")!!)
+            else -> stockOut(p, onHand, amount("quantity"))
+        }
+        json(
+            "movement" to num(m.movement),
+            "stock" to num(m.after.stock),
+            "pieces" to num(m.after.pieces),
+            "packages" to num(m.after.packages),
+            "warnings" to JsonArray(m.warnings.map { str(it.code) }),
+        )
+    }
+
+    @TestFactory
     fun weightTrend() = suite("weight_trend") { i ->
         json("trend" to JsonArray(weightTrend(i.list("weights_kg").map { it.jsonPrimitive.doubleOrNull }).map(::num)))
     }
@@ -224,12 +269,12 @@ class SharedVectorsTest {
         val IMPLEMENTED = setOf(
             "unit_conversion", "measured_pieces", "day_total", "weight_trend", "weight_average",
             "diet_day", "period_summary", "training_loads", "training_progression", "plan_cut",
-            "body_progress", "label_check",
+            "body_progress", "label_check", "stock",
         )
 
-        /** Planning, targets, stock and Garmin need the server's data, so the phone asks for them. */
+        /** Planning, targets and Garmin need the server's data, so the phone asks for them. */
         val SERVER_ONLY = setOf(
-            "expenditure", "targets", "solver", "stock", "training_session", "training_matching",
+            "expenditure", "targets", "solver", "training_session", "training_matching",
         )
         val CATALOGS = setOf("catalog", "training_catalog")
 
