@@ -117,6 +117,10 @@ fun ColumnScope.ChangeMealForm(
             added = added + it
             adding = false
         }
+        // Until it is added or left, there is nothing to save: a half-chosen food would be lost.
+        if (lines.isNotEmpty() || added.isNotEmpty()) {
+            TextButton({ adding = false }) { Text(stringResource(R.string.cancel)) }
+        }
     } else {
         OutlinedButton({ adding = true }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.add_to_meal))
@@ -145,7 +149,7 @@ fun ColumnScope.ChangeMealForm(
     val changed = lines.filter { it.id !in removed && it.id in typed && amountOf(it) != it.quantity }
     val valid = lines.all { it.id in removed || it.quantity == null || amountOf(it) != null }
     val any = removed.isNotEmpty() || changed.isNotEmpty() || added.isNotEmpty()
-    SaveButton(enabled = valid && any) {
+    if (!adding) SaveButton(enabled = valid && any) {
         onSave(MealChange(removed, changed.map { AdjustLine(it.id, Amount(amountOf(it)!!, it.unit!!)) }, added))
     }
 }

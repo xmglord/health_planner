@@ -247,6 +247,7 @@ class ScreensTest {
         compose.onNodeWithText("Busca en tu catálogo").performTextInput("tortilla")
         compose.onNode(hasText("Corn tortilla") and hasClickAction()).performClick()
         compose.onNodeWithText("Cantidad").performTextInput("3")
+        compose.onNodeWithText("Guardar").assertDoesNotExist() // the tortillas are not in yet
         compose.onNodeWithText("Agregar a la comida").performClick()
         photograph("change_meal")
         compose.onNodeWithText("Guardar").performClick()
