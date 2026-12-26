@@ -119,6 +119,26 @@ class ServerApi(private val server: String, private val http: HttpClient, privat
         }
     }
 
+    /** Nothing waits in the outbox: it computes, or asks a model, while the user looks. */
+    suspend fun <R> week(call: WeekCall<R>): WeekResult<R> {
+        val response = authorized { token ->
+            http.post("$server/api/v1/week/${call.path}") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                setBody(TextContent(call.body(), ContentType.Application.Json))
+            }
+        }
+        val text = response.bodyAsText()
+        return try {
+            if (response.status.isSuccess()) {
+                WeekResult.Done(ServerJson.decodeFromString(call.answer, text))
+            } else {
+                WeekResult.Refused(ServerJson.decodeFromString(ServerError.serializer(), text))
+            }
+        } catch (e: SerializationException) {
+            throw IOException("the server answered ${response.status.value}", e)
+        }
+    }
+
     private suspend fun authorized(call: suspend (String) -> HttpResponse): HttpResponse {
         val token = session.accessToken()
         val first = call(token)

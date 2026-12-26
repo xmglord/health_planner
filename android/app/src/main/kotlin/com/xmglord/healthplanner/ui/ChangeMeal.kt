@@ -186,24 +186,29 @@ private fun PlannedLine(item: PlanItem, off: Boolean, typed: String?, onType: (S
     }
 }
 
+@Composable
+fun ColumnScope.ProductSearch(products: List<Product>, eaten: Map<Int?, Int>, onChoose: (Product) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    OutlinedTextField(
+        query,
+        { query = it },
+        Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.search_food)) },
+        singleLine = true,
+    )
+    if (query.isBlank()) return
+    val found = products.search(query, eaten)
+    for (p in found) FoodRow(p.name, p.brand) { onChoose(p) }
+    if (found.isEmpty()) Small(stringResource(R.string.no_results), Modifier.padding(vertical = 12.dp))
+}
+
 /** A catalog product and how much of it. [eaten] says how often each was, to put the usual first. */
 @Composable
 fun ColumnScope.ProductPicker(products: List<Product>, eaten: Map<Int?, Int>, onPick: (AddedLine) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
     val product = products.find { it.id == chosen }
     if (product == null) {
-        OutlinedTextField(
-            query,
-            { query = it },
-            Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.search_food)) },
-            singleLine = true,
-        )
-        if (query.isBlank()) return
-        val found = products.search(query, eaten)
-        for (p in found) FoodRow(p.name, p.brand) { chosen = p.id }
-        if (found.isEmpty()) Small(stringResource(R.string.no_results), Modifier.padding(vertical = 12.dp))
+        ProductSearch(products, eaten) { chosen = it.id }
         return
     }
     Text(product.name, style = MaterialTheme.typography.titleMedium)

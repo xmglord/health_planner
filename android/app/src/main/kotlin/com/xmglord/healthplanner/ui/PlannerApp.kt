@@ -100,7 +100,7 @@ private fun Screens(state: PlannerState, actions: PlannerActions, start: Tab) {
                     if (tab != Tab.TODAY) ScreenBar(stringResource(tab.label), openAccount)
                     when (tab) {
                         Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask) { ask = null }
-                        Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden)
+                        Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden, state.week)
                         Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training)
                         Tab.PROGRESS -> ProgressScreen(snapshot)
                     }

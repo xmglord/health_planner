@@ -341,5 +341,49 @@
             "product_id": 1,
             "reason": "other_use"
         }
+    },
+    {
+        "path": "save_week",
+        "body": {
+            "key": "contract-19",
+            "occurred_at": "2030-03-13T20:10:00Z",
+            "days": [
+                {
+                    "day": "2030-03-16",
+                    "type": "rest",
+                    "meals": [
+                        {
+                            "meal": "breakfast",
+                            "lines": [
+                                {
+                                    "product_id": 1,
+                                    "quantity": {
+                                        "value": 180.0,
+                                        "unit": "g"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "meal": "lunch",
+                            "out": true
+                        },
+                        {
+                            "meal": "dinner",
+                            "lines": [
+                                {
+                                    "product_id": 7,
+                                    "quantity": {
+                                        "value": 2.0,
+                                        "unit": "piece"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ],
+            "out_text": "Eating out"
+        }
     }
 ]

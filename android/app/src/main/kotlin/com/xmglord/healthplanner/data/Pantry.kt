@@ -89,29 +89,32 @@ private fun Snapshot.shifted(entry: Entry, sign: Int): Snapshot {
 
 /** The shopping list again, from the plan and the pantry as they are here. */
 internal fun Snapshot.shoppingAgain(): Snapshot {
+    val rows = shoppingList(needs() ?: return this)
+    return copy(
+        shopping = shopping.copy(items = rows.map { ShoppingItem(it.key.id, it.key.name, it.key.unit, it.short, it.packagesToBuy) }),
+    )
+}
+
+/** What the pending plan uses of each product, with what there is. Null when it cannot be counted here. */
+fun Snapshot.needs(): List<Need<Product>>? {
     val catalog = products.associateBy { it.id }
     val needed = sortedMapOf<String, Pair<Product, Double>>()
     for (line in days.filter { it.day in shopping.fromDay..shopping.toDay }.flatMap { it.plan }) {
         if (line.status != PlanStatus.PENDING || line.productId == null) continue
         // A line this phone cannot count: the server's list is the better one.
-        val product = catalog[line.productId] ?: return this
-        val rules = product.conversions() ?: return this
-        val amount = Amount(line.preparedQuantity ?: line.quantity ?: return this, line.unit ?: return this)
+        val product = catalog[line.productId] ?: return null
+        val rules = product.conversions() ?: return null
+        val amount = Amount(line.preparedQuantity ?: line.quantity ?: return null, line.unit ?: return null)
         val need = try {
-            asStock(rules, amount.quantity() ?: return this)
+            asStock(rules, amount.quantity() ?: return null)
         } catch (_: DomainException) {
-            return this
+            return null
         }
         needed.merge(product.id.toString(), product to need) { a, b -> a.first to a.second + b.second }
     }
-    val rows = shoppingList(
-        needed.values.map { (product, need) ->
-            Need(product, need, stock.find { it.productId == product.id }?.stock ?: 0.0, product.packageQuantity)
-        },
-    )
-    return copy(
-        shopping = shopping.copy(items = rows.map { ShoppingItem(it.key.id, it.key.name, it.key.unit, it.short, it.packagesToBuy) }),
-    )
+    return needed.values.map { (product, need) ->
+        Need(product, need, stock.find { it.productId == product.id }?.stock ?: 0.0, product.packageQuantity)
+    }
 }
 
 private fun Amount.quantity(): Quantity? = MeasureUnit.entries.find { it.key == unit }?.let { Quantity(value, it) }

@@ -1643,7 +1643,7 @@ Decided by the user on 2026-12-24:
 ### 9.7 The daily flow in the app (ADR 0011)
 
 In this order, agreed on 2026-12-26: the pantry, purchases and editing the plan; the week of meals;
-the week of training, with runs; and eating out, from a photo. The first is built:
+the week of training, with runs; and eating out, from a photo. The first two are built:
 
 - **R9.38** A planned meal, today's or a later one, is edited on the phone: other amounts, food taken
   off, food of the catalog added, all or nothing. A line keeps its id and its first amount, so what
@@ -1658,11 +1658,26 @@ the week of training, with runs; and eating out, from a photo. The first is buil
 - **R9.41** What calls a model has one colour and one mark, used for nothing else, and nothing calls
   one until the user taps it. What a model read or proposed keeps the mark until the user accepts it.
 
-Agreed for the week of meals: code builds it from meals accepted before and from the pantry, within
-the day's targets, with a snack only on training days. The user reviews the whole week, taps a meal
-to swap it, and then confirms only the stock the plan uses, with a way to add what the app does not
-know of. A model turns a free note into rules the user checks, and proposes a new combination when
-none of the options is liked; it never gives an amount.
+- **R9.42** Code proposes the week, without a model, out of the meals accepted in the last 90 days:
+  the same combination, or a main dish with the sides of another when that meal has no fixed base.
+  Amounts move only between the least and the most planned of that food in that meal, and a portion
+  that was nearly always the same does not move. A day is judged by its energy, its protein, what
+  has to be bought, food repeated that day, and a dish repeated in the week as much as that meal
+  used to vary. The snack is for training days. A meal eaten out leaves its usual share free. Each
+  day starts from the pantry the last one leaves. The weights are defaults to be reviewed with use.
+  *Checked.*
+- **R9.43** The user sees the whole week, and other options for each meal that fit the rest of its
+  day. Before accepting, only the food the week uses is confirmed against the pantry, and what the
+  app does not know of can be added. Proposing writes nothing; accepting is one write, all or
+  nothing, and replaces only what was pending on the days chosen. Days already planned are left
+  alone unless the user asks. *Checked.*
+- **R9.44** A free note becomes rules through a model: meals out, day types, food wanted or not. The
+  server drops any product or day that does not exist. The user sees each rule and can take it off,
+  sees what was not understood, and is told that a note not read does not count. *Checked.*
+- **R9.45** When no option is liked, a model names foods of the catalog that go together. Code gives
+  the amounts: the portion planned before, or a plate's worth for food never planned. *Checked.*
+
+Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea.
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an
 emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

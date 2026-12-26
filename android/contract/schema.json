@@ -1995,6 +1995,180 @@
   "title": "Recount",
   "type": "object"
  },
+ "save_week": {
+  "$defs": {
+   "QuantityIn": {
+    "properties": {
+     "state": {
+      "anyOf": [
+       {
+        "enum": [
+         "as_sold",
+         "thawed",
+         "prepared"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Defaults to the product's basis state; name it only if it differs",
+      "title": "State"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "exclusiveMinimum": 0,
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit"
+    ],
+    "title": "QuantityIn",
+    "type": "object"
+   },
+   "SavedDay": {
+    "additionalProperties": false,
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "meals": {
+      "items": {
+       "$ref": "#/$defs/SavedMeal"
+      },
+      "title": "Meals",
+      "type": "array"
+     },
+     "type": {
+      "enum": [
+       "strength",
+       "cardio",
+       "rest",
+       "strength_cardio"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "day",
+     "type",
+     "meals"
+    ],
+    "title": "SavedDay",
+    "type": "object"
+   },
+   "SavedLine": {
+    "additionalProperties": false,
+    "properties": {
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "quantity": {
+      "$ref": "#/$defs/QuantityIn"
+     }
+    },
+    "required": [
+     "product_id",
+     "quantity"
+    ],
+    "title": "SavedLine",
+    "type": "object"
+   },
+   "SavedMeal": {
+    "additionalProperties": false,
+    "description": "Lines, or eaten out, or neither: then nothing is planned for it.",
+    "properties": {
+     "lines": {
+      "default": [],
+      "items": {
+       "$ref": "#/$defs/SavedLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "meal": {
+      "enum": [
+       "breakfast",
+       "lunch",
+       "dinner",
+       "snack"
+      ],
+      "title": "Meal",
+      "type": "string"
+     },
+     "out": {
+      "default": false,
+      "title": "Out",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "meal"
+    ],
+    "title": "SavedMeal",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "The week the user accepted, in place of what was pending on its days.",
+  "properties": {
+   "days": {
+    "items": {
+     "$ref": "#/$defs/SavedDay"
+    },
+    "maxItems": 7,
+    "minItems": 1,
+    "title": "Days",
+    "type": "array"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "out_text": {
+    "description": "What a meal eaten out says",
+    "maxLength": 80,
+    "minLength": 1,
+    "title": "Out Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "days",
+   "out_text"
+  ],
+  "title": "SaveWeek",
+  "type": "object"
+ },
  "snapshot": {
   "$defs": {
    "Assumption": {
@@ -7180,6 +7354,659 @@
    "day"
   ],
   "title": "UpdateDay",
+  "type": "object"
+ },
+ "week/idea": {
+  "additionalProperties": false,
+  "properties": {
+   "kcal": {
+    "description": "What the meal has room for",
+    "exclusiveMinimum": 0,
+    "maximum": 3000,
+    "title": "Kcal",
+    "type": "number"
+   },
+   "meal": {
+    "enum": [
+     "breakfast",
+     "lunch",
+     "dinner",
+     "snack"
+    ],
+    "title": "Meal",
+    "type": "string"
+   },
+   "others": {
+    "default": [],
+    "description": "Products in the rest of the day",
+    "items": {
+     "type": "integer"
+    },
+    "title": "Others",
+    "type": "array"
+   }
+  },
+  "required": [
+   "meal",
+   "kcal"
+  ],
+  "title": "Idea",
+  "type": "object"
+ },
+ "week/idea_response": {
+  "$defs": {
+   "WeekLine": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "number"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "product_id",
+     "name",
+     "quantity",
+     "unit",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekLine",
+    "type": "object"
+   },
+   "WeekMeal": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/$defs/WeekLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lines",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekMeal",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "options": {
+    "items": {
+     "$ref": "#/$defs/WeekMeal"
+    },
+    "title": "Options",
+    "type": "array"
+   }
+  },
+  "required": [
+   "options"
+  ],
+  "title": "Ideas",
+  "type": "object"
+ },
+ "week/note": {
+  "$defs": {
+   "WeekDay": {
+    "additionalProperties": false,
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "out": {
+      "default": [],
+      "description": "Meals eaten out",
+      "items": {
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ],
+       "type": "string"
+      },
+      "title": "Out",
+      "type": "array"
+     },
+     "type": {
+      "enum": [
+       "strength",
+       "cardio",
+       "rest",
+       "strength_cardio"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "day",
+     "type"
+    ],
+    "title": "WeekDay",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "days": {
+    "items": {
+     "$ref": "#/$defs/WeekDay"
+    },
+    "maxItems": 7,
+    "minItems": 1,
+    "title": "Days",
+    "type": "array"
+   },
+   "text": {
+    "maxLength": 500,
+    "minLength": 1,
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "text",
+   "days"
+  ],
+  "title": "ReadNote",
+  "type": "object"
+ },
+ "week/note_response": {
+  "$defs": {
+   "NoteRule": {
+    "properties": {
+     "day_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "strength",
+         "cardio",
+         "rest",
+         "strength_cardio"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day Type"
+     },
+     "days": {
+      "items": {
+       "format": "date",
+       "type": "string"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "eat_out",
+       "day_type",
+       "want",
+       "avoid"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "meals": {
+      "items": {
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ],
+       "type": "string"
+      },
+      "title": "Meals",
+      "type": "array"
+     },
+     "product_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Product Ids",
+      "type": "array"
+     },
+     "times": {
+      "title": "Times",
+      "type": "integer"
+     },
+     "words": {
+      "title": "Words",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "words",
+     "days",
+     "meals",
+     "day_type",
+     "product_ids",
+     "times"
+    ],
+    "title": "NoteRule",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "not_understood": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Not Understood",
+    "type": "array"
+   },
+   "rules": {
+    "items": {
+     "$ref": "#/$defs/NoteRule"
+    },
+    "title": "Rules",
+    "type": "array"
+   }
+  },
+  "required": [
+   "rules",
+   "not_understood"
+  ],
+  "title": "NoteAnswer",
+  "type": "object"
+ },
+ "week/propose": {
+  "$defs": {
+   "Wanted": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "default": [],
+      "description": "Only on these; empty is any",
+      "items": {
+       "format": "date",
+       "type": "string"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "product_ids": {
+      "description": "Any of these",
+      "items": {
+       "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Product Ids",
+      "type": "array"
+     },
+     "times": {
+      "default": 1,
+      "maximum": 7,
+      "minimum": 1,
+      "title": "Times",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "product_ids"
+    ],
+    "title": "Wanted",
+    "type": "object"
+   },
+   "WeekDay": {
+    "additionalProperties": false,
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "out": {
+      "default": [],
+      "description": "Meals eaten out",
+      "items": {
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ],
+       "type": "string"
+      },
+      "title": "Out",
+      "type": "array"
+     },
+     "type": {
+      "enum": [
+       "strength",
+       "cardio",
+       "rest",
+       "strength_cardio"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "day",
+     "type"
+    ],
+    "title": "WeekDay",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "avoid": {
+    "default": [],
+    "description": "Products to leave out",
+    "items": {
+     "type": "integer"
+    },
+    "maxItems": 50,
+    "title": "Avoid",
+    "type": "array"
+   },
+   "days": {
+    "items": {
+     "$ref": "#/$defs/WeekDay"
+    },
+    "maxItems": 7,
+    "minItems": 1,
+    "title": "Days",
+    "type": "array"
+   },
+   "wants": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Wanted"
+    },
+    "maxItems": 20,
+    "title": "Wants",
+    "type": "array"
+   }
+  },
+  "required": [
+   "days"
+  ],
+  "title": "ProposeWeek",
+  "type": "object"
+ },
+ "week/propose_response": {
+  "$defs": {
+   "MealSlot": {
+    "properties": {
+     "chosen": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/WeekMeal"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when eaten out, or when nothing past fits"
+     },
+     "meal": {
+      "enum": [
+       "breakfast",
+       "lunch",
+       "dinner",
+       "snack"
+      ],
+      "title": "Meal",
+      "type": "string"
+     },
+     "options": {
+      "description": "Others that fit with the rest of the day",
+      "items": {
+       "$ref": "#/$defs/WeekMeal"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "out": {
+      "title": "Out",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "meal",
+     "out",
+     "chosen",
+     "options"
+    ],
+    "title": "MealSlot",
+    "type": "object"
+   },
+   "ProposedDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "free_kcal": {
+      "description": "Left for what is eaten out",
+      "title": "Free Kcal",
+      "type": "number"
+     },
+     "meals": {
+      "items": {
+       "$ref": "#/$defs/MealSlot"
+      },
+      "title": "Meals",
+      "type": "array"
+     },
+     "target": {
+      "$ref": "#/$defs/Target"
+     },
+     "type": {
+      "enum": [
+       "strength",
+       "cardio",
+       "rest",
+       "strength_cardio"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "day",
+     "type",
+     "target",
+     "free_kcal",
+     "meals"
+    ],
+    "title": "ProposedDay",
+    "type": "object"
+   },
+   "Target": {
+    "properties": {
+     "fat_g_min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fat G Min"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "protein_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G"
+     },
+     "protein_g_max": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Protein G Max"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "protein_g_max",
+     "fat_g_min"
+    ],
+    "title": "Target",
+    "type": "object"
+   },
+   "WeekLine": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "number"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "product_id",
+     "name",
+     "quantity",
+     "unit",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekLine",
+    "type": "object"
+   },
+   "WeekMeal": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/$defs/WeekLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lines",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekMeal",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "days": {
+    "items": {
+     "$ref": "#/$defs/ProposedDay"
+    },
+    "title": "Days",
+    "type": "array"
+   }
+  },
+  "required": [
+   "days"
+  ],
+  "title": "ProposedWeek",
   "type": "object"
  },
  "weigh_in": {

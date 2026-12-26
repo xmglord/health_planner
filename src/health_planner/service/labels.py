@@ -8,29 +8,16 @@ twice, stays empty. The photo is never stored, and neither is what was read.
 
 import base64
 from collections import Counter
-from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime
 from typing import Literal, Protocol
-from zoneinfo import ZoneInfo
 
 import anthropic
-import sqlalchemy as sa
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
-from health_planner.db import schema as t
 from health_planner.domain.errors import DomainError
+from health_planner.service.model_calls import Claude, Meter, Usage
 
 MAX_IMAGE = 4 * 1024 * 1024
 JPEG = b"\xff\xd8\xff"
-MAX_TOKENS = 4000
-TIMEOUT_S = 25.0  # the phone gives up at 30, so there is no time to try twice
-# USD per million tokens, input and output (platform.claude.com pricing, read 2026-12-25).
-PRICES = {
-    "claude-haiku-5-5": (0.10, 0.50),
-    "claude-sonnet-5-6": (2.0, 10.0),
-    "claude-opus-5-6": (4.0, 20.0),
-}
 
 Nutrient = Literal[
     "kcal",
@@ -101,18 +88,6 @@ class LabelReading(BaseModel):
     piece_weight_g: float | None
 
 
-@dataclass(frozen=True)
-class Usage:
-    model: str
-    input_tokens: int
-    output_tokens: int
-
-    @property
-    def cost_usd(self) -> float:
-        into, out = PRICES[self.model]
-        return (self.input_tokens * into + self.output_tokens * out) / 1_000_000
-
-
 class Reader(Protocol):
     def read(self, image: bytes) -> tuple[Transcription | None, Usage]:
         """None when the model gave nothing usable; it is paid for all the same."""
@@ -120,42 +95,24 @@ class Reader(Protocol):
 
 
 class ClaudeReader:
-    def __init__(self, api_key: str, model: str, client: anthropic.Anthropic | None = None) -> None:
-        if model not in PRICES:
-            raise ValueError(f"no price for {model}: its cost could not be limited")
-        self.model = model
-        self.client = client or anthropic.Anthropic(
-            api_key=api_key, timeout=TIMEOUT_S, max_retries=0
-        )
+    def __init__(self, claude: Claude) -> None:
+        self.claude = claude
 
     def read(self, image: bytes) -> tuple[Transcription | None, Usage]:
         try:
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=MAX_TOKENS,
-                output_config={
-                    "effort": "low",
-                    "format": {
-                        "type": "json_schema",
-                        "schema": anthropic.transform_schema(Transcription),
-                    },
-                },
-                messages=[
+            return self.claude.ask(
+                [
                     {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "image",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": "image/jpeg",
-                                    "data": base64.standard_b64encode(image).decode(),
-                                },
-                            },
-                            {"type": "text", "text": PROMPT},
-                        ],
-                    }
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": "image/jpeg",
+                            "data": base64.standard_b64encode(image).decode(),
+                        },
+                    },
+                    {"type": "text", "text": PROMPT},
                 ],
+                Transcription,
             )
         except anthropic.BadRequestError as exc:
             if "credit" in exc.message:
@@ -163,14 +120,6 @@ class ClaudeReader:
             raise DomainError("label_unreadable", "the reader could not open the photo") from exc
         except anthropic.APIError as exc:
             raise DomainError("reader_unavailable", "the label reader did not answer") from exc
-        usage = Usage(self.model, response.usage.input_tokens, response.usage.output_tokens)
-        if response.stop_reason != "end_turn":
-            return None, usage
-        text = "".join(block.text for block in response.content if block.type == "text")
-        try:
-            return Transcription.model_validate_json(text), usage
-        except ValidationError:
-            return None, usage
 
 
 def to_reading(seen: Transcription) -> LabelReading:
@@ -199,47 +148,17 @@ def to_reading(seen: Transcription) -> LabelReading:
 class Labels:
     """Reads within the month's limit. Each call is recorded even when it read nothing."""
 
-    def __init__(
-        self,
-        engine: sa.Engine,
-        reader: Reader | None,
-        monthly_usd: float,
-        zone: ZoneInfo,
-        now: Callable[[], datetime],
-    ) -> None:
-        self.engine, self.reader, self.monthly_usd = engine, reader, monthly_usd
-        self.zone, self.now = zone, now
-
-    def spent(self) -> float:
-        month = self.now().astimezone(self.zone).replace(day=1, hour=0, minute=0, second=0)
-        c = t.model_call.c
-        with self.engine.connect() as conn:
-            total = conn.execute(
-                sa.select(sa.func.coalesce(sa.func.sum(c.cost_usd), 0.0)).where(
-                    c.called_at >= month.replace(microsecond=0)
-                )
-            )
-            return float(total.scalar_one())
+    def __init__(self, reader: Reader | None, meter: Meter) -> None:
+        self.reader, self.meter = reader, meter
 
     def read(self, image: bytes) -> LabelReading:
         if not image.startswith(JPEG):
             raise DomainError("invalid_argument", "the photo must be a JPEG")
         if self.reader is None:
             raise DomainError("reader_unavailable", "reading labels is not set up")
-        if self.spent() >= self.monthly_usd:
-            raise DomainError("budget_reached", "this month's limit for reading labels is spent")
+        self.meter.refuse_over_limit()
         seen, usage = self.reader.read(image)
-        with self.engine.begin() as conn:
-            conn.execute(
-                sa.insert(t.model_call).values(
-                    called_at=self.now(),
-                    purpose="label",
-                    model=usage.model,
-                    input_tokens=usage.input_tokens,
-                    output_tokens=usage.output_tokens,
-                    cost_usd=usage.cost_usd,
-                )
-            )
+        self.meter.record("label", usage)
         if seen is None or not seen.is_label or not seen.figures:
             raise DomainError("label_unreadable", "no nutrition table could be read in the photo")
         return to_reading(seen)

@@ -34,9 +34,10 @@ private val Mint = Color(0xFF7DF0CF)
 private val DeepMint = Color(0xFF123F39)
 
 @Composable
-fun AiButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) = OutlinedButton(
+fun AiButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) = OutlinedButton(
     onClick,
     modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 54.dp),
+    enabled,
     border = BorderStroke(1.5.dp, Mint),
     colors = ButtonDefaults.outlinedButtonColors(containerColor = DeepMint, contentColor = Mint),
 ) {

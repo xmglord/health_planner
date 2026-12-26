@@ -24,9 +24,11 @@ from health_planner.auth.provider import token_hash
 from health_planner.config import AuthSettings
 from health_planner.db import schema as t
 from health_planner.db.engine import create_engine
-from health_planner.service.labels import Printed, Transcription, Usage
+from health_planner.service.labels import Printed, Transcription
+from health_planner.service.model_calls import Usage
 from tests import phone_world
 from tests.fake_watch import DoneWatch
+from tests.fake_week import FixedHelper
 
 
 class Reader:
@@ -78,7 +80,14 @@ def main() -> None:
         return phone_world.NOW + timedelta(seconds=time.monotonic() - started)
 
     clock = running if os.environ.get("CLOCK_RUNS") else lambda: phone_world.NOW
-    app = build_app(settings, engine, now=clock, label_reader=Reader(), watch=DoneWatch())
+    app = build_app(
+        settings,
+        engine,
+        now=clock,
+        label_reader=Reader(),
+        week_helper=FixedHelper(),
+        watch=DoneWatch(),
+    )
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")  # noqa: S104 - in a container
 
 

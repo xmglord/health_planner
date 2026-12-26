@@ -112,19 +112,10 @@
     "product_id": 10,
     "name": "Bacon burger patty",
     "unit": "g",
-    "planned": 1580.0,
+    "planned": 1350.0,
     "on_hand": -284.0,
-    "short": 1580.0,
-    "packages_to_buy": 3
-   },
-   {
-    "product_id": 11,
-    "name": "Burger bun",
-    "unit": "g",
-    "planned": 720.0,
-    "on_hand": 689.0,
-    "short": 31.0,
-    "packages_to_buy": 1
+    "short": 1350.0,
+    "packages_to_buy": 2
    },
    {
     "product_id": 24,
@@ -139,18 +130,18 @@
     "product_id": 3,
     "name": "Linseed bread",
     "unit": "g",
-    "planned": 560.0,
+    "planned": 490.0,
     "on_hand": 165.0,
-    "short": 395.0,
+    "short": 325.0,
     "packages_to_buy": 1
    },
    {
     "product_id": 5,
     "name": "Monterey Jack cheese",
     "unit": "g",
-    "planned": 210.0,
+    "planned": 180.0,
     "on_hand": 35.0,
-    "short": 175.0,
+    "short": 145.0,
     "packages_to_buy": 1
    }
   ]

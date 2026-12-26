@@ -1,0 +1,827 @@
+{
+ "propose": {
+  "days": [
+   {
+    "day": "2030-03-14",
+    "type": "cardio",
+    "target": {
+     "kcal": 2200.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 50.0
+    },
+    "free_kcal": 0.0,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "snack",
+      "out": false,
+      "chosen": null,
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 7,
+         "name": "Protein shake",
+         "quantity": 1.0,
+         "unit": "piece",
+         "kcal": 160.0,
+         "protein_g": 30.0
+        },
+        {
+         "product_id": 12,
+         "name": "Strawberry yogurt",
+         "quantity": 150.0,
+         "unit": "g",
+         "kcal": 142.5,
+         "protein_g": 5.250000000000001
+        }
+       ],
+       "kcal": 302.5,
+       "protein_g": 35.25
+      },
+      "options": []
+     }
+    ]
+   },
+   {
+    "day": "2030-03-15",
+    "type": "rest",
+    "target": {
+     "kcal": 2000.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 45.0
+    },
+    "free_kcal": 372.1016052647764,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": true,
+      "chosen": null,
+      "options": []
+     }
+    ]
+   },
+   {
+    "day": "2030-03-16",
+    "type": "strength_cardio",
+    "target": {
+     "kcal": 2400.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 55.0
+    },
+    "free_kcal": 0.0,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "snack",
+      "out": false,
+      "chosen": null,
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 7,
+         "name": "Protein shake",
+         "quantity": 1.0,
+         "unit": "piece",
+         "kcal": 160.0,
+         "protein_g": 30.0
+        },
+        {
+         "product_id": 12,
+         "name": "Strawberry yogurt",
+         "quantity": 150.0,
+         "unit": "g",
+         "kcal": 142.5,
+         "protein_g": 5.250000000000001
+        }
+       ],
+       "kcal": 302.5,
+       "protein_g": 35.25
+      },
+      "options": []
+     }
+    ]
+   },
+   {
+    "day": "2030-03-17",
+    "type": "rest",
+    "target": {
+     "kcal": 2000.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 45.0
+    },
+    "free_kcal": 0.0,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 7,
+         "name": "Protein shake",
+         "quantity": 1.0,
+         "unit": "piece",
+         "kcal": 160.0,
+         "protein_g": 30.0
+        },
+        {
+         "product_id": 12,
+         "name": "Strawberry yogurt",
+         "quantity": 150.0,
+         "unit": "g",
+         "kcal": 142.5,
+         "protein_g": 5.250000000000001
+        }
+       ],
+       "kcal": 302.5,
+       "protein_g": 35.25
+      },
+      "options": []
+     }
+    ]
+   },
+   {
+    "day": "2030-03-18",
+    "type": "strength",
+    "target": {
+     "kcal": 2300.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 50.0
+    },
+    "free_kcal": 0.0,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "snack",
+      "out": false,
+      "chosen": null,
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 7,
+         "name": "Protein shake",
+         "quantity": 1.0,
+         "unit": "piece",
+         "kcal": 160.0,
+         "protein_g": 30.0
+        },
+        {
+         "product_id": 12,
+         "name": "Strawberry yogurt",
+         "quantity": 150.0,
+         "unit": "g",
+         "kcal": 142.5,
+         "protein_g": 5.250000000000001
+        }
+       ],
+       "kcal": 302.5,
+       "protein_g": 35.25
+      },
+      "options": []
+     }
+    ]
+   },
+   {
+    "day": "2030-03-19",
+    "type": "strength_cardio",
+    "target": {
+     "kcal": 2400.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 55.0
+    },
+    "free_kcal": 0.0,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "snack",
+      "out": false,
+      "chosen": null,
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 7,
+         "name": "Protein shake",
+         "quantity": 1.0,
+         "unit": "piece",
+         "kcal": 160.0,
+         "protein_g": 30.0
+        },
+        {
+         "product_id": 12,
+         "name": "Strawberry yogurt",
+         "quantity": 150.0,
+         "unit": "g",
+         "kcal": 142.5,
+         "protein_g": 5.250000000000001
+        }
+       ],
+       "kcal": 302.5,
+       "protein_g": 35.25
+      },
+      "options": []
+     }
+    ]
+   },
+   {
+    "day": "2030-03-20",
+    "type": "strength",
+    "target": {
+     "kcal": 2300.0,
+     "protein_g": 120.0,
+     "protein_g_max": 150.0,
+     "fat_g_min": 50.0
+    },
+    "free_kcal": 0.0,
+    "meals": [
+     {
+      "meal": "breakfast",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 1,
+         "name": "Egg",
+         "quantity": 180.0,
+         "unit": "g",
+         "kcal": 257.4,
+         "protein_g": 22.68
+        },
+        {
+         "product_id": 3,
+         "name": "Linseed bread",
+         "quantity": 70.0,
+         "unit": "g",
+         "kcal": 182.0,
+         "protein_g": 7.7
+        }
+       ],
+       "kcal": 439.4,
+       "protein_g": 30.38
+      },
+      "options": []
+     },
+     {
+      "meal": "lunch",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 10,
+         "name": "Bacon burger patty",
+         "quantity": 230.0,
+         "unit": "g",
+         "kcal": 437.00000000000006,
+         "protein_g": 29.900000000000002
+        },
+        {
+         "product_id": 11,
+         "name": "Burger bun",
+         "quantity": 120.0,
+         "unit": "g",
+         "kcal": 336.00000000000006,
+         "protein_g": 10.799999999999999
+        },
+        {
+         "product_id": 5,
+         "name": "Monterey Jack cheese",
+         "quantity": 30.0,
+         "unit": "g",
+         "kcal": 111.0,
+         "protein_g": 7.199999999999999
+        }
+       ],
+       "kcal": 884.0000000000001,
+       "protein_g": 47.9
+      },
+      "options": []
+     },
+     {
+      "meal": "snack",
+      "out": false,
+      "chosen": null,
+      "options": []
+     },
+     {
+      "meal": "dinner",
+      "out": false,
+      "chosen": {
+       "lines": [
+        {
+         "product_id": 7,
+         "name": "Protein shake",
+         "quantity": 1.0,
+         "unit": "piece",
+         "kcal": 160.0,
+         "protein_g": 30.0
+        },
+        {
+         "product_id": 12,
+         "name": "Strawberry yogurt",
+         "quantity": 150.0,
+         "unit": "g",
+         "kcal": 142.5,
+         "protein_g": 5.250000000000001
+        }
+       ],
+       "kcal": 302.5,
+       "protein_g": 35.25
+      },
+      "options": []
+     }
+    ]
+   }
+  ]
+ },
+ "note": {
+  "rules": [
+   {
+    "kind": "want",
+    "words": "burger",
+    "days": [],
+    "meals": [],
+    "day_type": null,
+    "product_ids": [
+     10
+    ],
+    "times": 1
+   },
+   {
+    "kind": "eat_out",
+    "words": "lunch out",
+    "days": [
+     "2030-03-14"
+    ],
+    "meals": [
+     "lunch"
+    ],
+    "day_type": null,
+    "product_ids": [],
+    "times": 1
+   },
+   {
+    "kind": "avoid",
+    "words": "yogurt",
+    "days": [],
+    "meals": [],
+    "day_type": null,
+    "product_ids": [
+     12
+    ],
+    "times": 1
+   }
+  ],
+  "not_understood": [
+   "something light"
+  ]
+ },
+ "idea": {
+  "options": [
+   {
+    "lines": [
+     {
+      "product_id": 3,
+      "name": "Linseed bread",
+      "quantity": 70.0,
+      "unit": "g",
+      "kcal": 182.0,
+      "protein_g": 7.7
+     },
+     {
+      "product_id": 5,
+      "name": "Monterey Jack cheese",
+      "quantity": 30.0,
+      "unit": "g",
+      "kcal": 111.0,
+      "protein_g": 7.199999999999999
+     }
+    ],
+    "kcal": 293.0,
+    "protein_g": 14.899999999999999
+   },
+   {
+    "lines": [
+     {
+      "product_id": 5,
+      "name": "Monterey Jack cheese",
+      "quantity": 30.0,
+      "unit": "g",
+      "kcal": 111.0,
+      "protein_g": 7.199999999999999
+     },
+     {
+      "product_id": 7,
+      "name": "Protein shake",
+      "quantity": 1.0,
+      "unit": "piece",
+      "kcal": 160.0,
+      "protein_g": 30.0
+     },
+     {
+      "product_id": 11,
+      "name": "Burger bun",
+      "quantity": 120.0,
+      "unit": "g",
+      "kcal": 336.00000000000006,
+      "protein_g": 10.799999999999999
+     }
+    ],
+    "kcal": 607.0,
+    "protein_g": 48.0
+   }
+  ]
+ }
+}

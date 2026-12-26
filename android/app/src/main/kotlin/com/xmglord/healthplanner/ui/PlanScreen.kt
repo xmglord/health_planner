@@ -52,7 +52,8 @@ import java.time.format.TextStyle
 
 /** The week ahead, what is missing for it, and one of its days. */
 @Composable
-fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0) {
+fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0, planning: WeekState? = null) {
+    if (planning != null) return WeekScreen(planning, snapshot, today, actions)
     var pantry by rememberSaveable { mutableStateOf(false) }
     if (pantry) {
         BackHandler { pantry = false }
@@ -67,6 +68,7 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
     LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (day != null) {
             item { WeekCard(week, day) { chosen = it.toEpochDay() } }
+            item { BigButton(stringResource(R.string.plan_week)) { actions.week.begin(snapshot, today) } }
         }
         item { Shopping(snapshot.shopping.items, hidden, actions) { buying = it } }
         item {

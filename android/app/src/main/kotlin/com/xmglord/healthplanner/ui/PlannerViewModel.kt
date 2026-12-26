@@ -64,6 +64,8 @@ data class PlannerState(
     val label: LabelState? = null,
     val waitingLabels: Int = 0,
     val training: TrainingState = TrainingState(),
+    /** The week being planned, if one is. */
+    val week: WeekState? = null,
 )
 
 class PlannerViewModel(
@@ -81,6 +83,8 @@ class PlannerViewModel(
     private val readings = mutableMapOf<String, LabelReading>()
     private val desk = TrainingDesk(container, viewModelScope)
     override val training: TrainingActions = desk
+    private val weekDesk = WeekDesk(container, viewModelScope)
+    override val week: WeekActions = weekDesk
     private val clock = flow {
         while (true) {
             emit(Instant.now())
@@ -106,7 +110,8 @@ class PlannerViewModel(
         desk.notes,
     ) { state, label, waiting, training, notes ->
         state.copy(label = label, waitingLabels = waiting.size, training = training.against(state.planner?.fetchedAt).copy(notes = notes))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
+    }.combine(weekDesk.state) { state, week -> state.copy(week = week) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
 
     private fun add(write: (key: String, at: Instant) -> Write) {
         val now = Instant.now().truncatedTo(ChronoUnit.SECONDS)
@@ -293,6 +298,7 @@ class PlannerViewModel(
             repository.forget()
             photos.clear()
             container.trainingNotes.set(null)
+            weekDesk.leave()
         }
     }
 

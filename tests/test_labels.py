@@ -16,7 +16,8 @@ from health_planner.app import build_app
 from health_planner.db import schema as t
 from health_planner.domain.errors import DomainError
 from health_planner.service import labels
-from health_planner.service.labels import Printed, Transcription, Usage, to_reading
+from health_planner.service.labels import Printed, Transcription, to_reading
+from health_planner.service.model_calls import Claude, Meter, Usage
 from tests import phone_world as w
 from tests.test_auth import PUBLIC_URL, FakeWorld
 from tests.test_phone_api import AUTH, PHONE, REDIRECT, SNAPSHOT, today, token, write
@@ -146,7 +147,7 @@ def test_what_is_not_a_photo_never_reaches_the_model(phone: TestClient, reader: 
 
 
 def test_without_a_key_it_says_so(engine: sa.Engine) -> None:
-    unset = labels.Labels(engine, None, 5, w.TZ, lambda: w.NOW)
+    unset = labels.Labels(None, Meter(engine, 5, w.TZ, lambda: w.NOW))
     with pytest.raises(DomainError) as refused:
         unset.read(PHOTO)
     assert refused.value.code == "reader_unavailable"
@@ -162,7 +163,7 @@ def claude(answer: httpx2.Response, seen: list[Any]) -> labels.ClaudeReader:
 
     http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handle))
     client = anthropic.Anthropic(api_key="test", http_client=http, max_retries=0)
-    return labels.ClaudeReader("test", "claude-haiku-5-5", client)
+    return labels.ClaudeReader(Claude("test", "claude-haiku-5-5", client))
 
 
 def message(text: str, stop_reason: str = "end_turn") -> httpx2.Response:
@@ -220,7 +221,7 @@ def test_a_refused_call_says_what_the_phone_can_do(status: int, text: str, code:
 
 def test_a_model_without_a_price_is_refused() -> None:
     with pytest.raises(ValueError, match="no price"):
-        labels.ClaudeReader("key", "claude-unknown")
+        Claude("key", "claude-unknown")
 
 
 # Adding the product -------------------------------------------------------------------------------

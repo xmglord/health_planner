@@ -283,7 +283,7 @@ fun ColumnScope.FoodForm(
     val product = products.find { it.id == chosen }
     val again = before?.let { name -> past.find { it.productId == null && it.unit == "g" && it.name == name } }
     if (product == null && again == null) {
-        AiButton(stringResource(R.string.label_photo), Modifier.padding(bottom = 8.dp), onLabel)
+        AiButton(stringResource(R.string.label_photo), Modifier.padding(bottom = 8.dp), onClick = onLabel)
     }
     when {
         outside -> EstimateForm(query, again, footer)

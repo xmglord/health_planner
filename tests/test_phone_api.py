@@ -23,6 +23,7 @@ from health_planner.db import schema as t
 from health_planner.service import plan
 from tests import phone_world as w
 from tests.fake_watch import DoneWatch
+from tests.fake_week import FixedHelper
 from tests.test_auth import (
     CODE,
     DOCUMENTS,
@@ -69,10 +70,16 @@ def serve(
     auth: AuthSettings,
     settings: Settings = w.SETTINGS,
     watch: DoneWatch | None = None,
+    helper: FixedHelper | None = None,
 ) -> TestClient:
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(world.handle))
     app = build_app(
-        replace(settings, auth=auth), engine, http, now=lambda: w.NOW, watch=watch or DoneWatch()
+        replace(settings, auth=auth),
+        engine,
+        http,
+        now=lambda: w.NOW,
+        watch=watch or DoneWatch(),
+        week_helper=helper or FixedHelper(),
     )
     return TestClient(app, base_url=PUBLIC_URL)
 

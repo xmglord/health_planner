@@ -304,6 +304,17 @@ data class ChangeMeal(
 @Serializable
 data class AddedLine(val productId: Int, val quantity: Amount)
 
+/** The week the user accepted, in place of what was pending on its days. */
+@Serializable
+@SerialName("save_week")
+data class SaveWeek(
+    override val key: String,
+    override val occurredAt: Moment,
+    val days: List<SavedDay>,
+    /** What the plan says of a meal eaten out. */
+    val outText: String,
+) : Write
+
 /** Without a quantity, the line was eaten as planned. */
 @Serializable
 data class ConfirmLine(
@@ -556,6 +567,7 @@ fun Write.request(): Pair<String, String> = when (this) {
     is UpdateDay -> "update_day" to ServerJson.encodeToString(UpdateDay.serializer(), this)
     is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
     is ChangeMeal -> "change_meal" to ServerJson.encodeToString(ChangeMeal.serializer(), this)
+    is SaveWeek -> "save_week" to ServerJson.encodeToString(SaveWeek.serializer(), this)
     is Recount -> "recount" to ServerJson.encodeToString(Recount.serializer(), this)
     is StockOut -> "stock_out" to ServerJson.encodeToString(StockOut.serializer(), this)
     is AddProduct -> "add_product" to ServerJson.encodeToString(AddProduct.serializer(), this)

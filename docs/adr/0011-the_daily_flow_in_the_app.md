@@ -34,7 +34,7 @@ above all, so most of a week needs no model.
 
 ## Consequences
 
-- The cost has to be measured once the week of meals is built; it is expected to be cents a month.
+- Measured with Haiku 5.5 on 2026-12-26: about 0.0005 USD for a note or an idea, so cents a month.
 - Plans are as varied as what was accepted before, plus what the pantry allows. If that is too
   little, the suggestion of a model is the way out, not the default.
 - Changing exercises, reviews and targets stay in analysis with Claude.

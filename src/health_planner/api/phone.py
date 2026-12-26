@@ -22,7 +22,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from health_planner.api import models, phone_training
+from health_planner.api import models, phone_training, phone_week
 from health_planner.auth import android
 from health_planner.auth.cimd import SCOPE
 from health_planner.auth.provider import OwnerAuthProvider
@@ -32,10 +32,21 @@ from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
 from health_planner.domain.session_builder import Labels
 from health_planner.request_log import log_refusal
-from health_planner.service import body, catalog, intake, inventory, labels, plan, weight_trend
+from health_planner.service import (
+    body,
+    catalog,
+    intake,
+    inventory,
+    labels,
+    plan,
+    week,
+    week_ideas,
+    weight_trend,
+)
 from health_planner.service.catalog import product_out
 from health_planner.service.day_view import day_view
 from health_planner.service.garmin import NoWatch, Watch
+from health_planner.service.model_calls import Meter
 from health_planner.service.writes import idempotent
 
 PREFIX = "/api/v1"
@@ -143,6 +154,13 @@ class ChangeMeal(PhoneWrite):
     removed: list[int] = Field(default=[], description="Plan items taken off")
     changed: list[AdjustLine] = Field(default=[], description="New amounts, in the line's unit")
     added: list[AddedLine] = []
+
+
+class SaveWeek(PhoneWrite):
+    """The week the user accepted, in place of what was pending on its days."""
+
+    days: Annotated[list[week.SavedDay], Field(min_length=1, max_length=week.MAX_DAYS)]
+    out_text: str = Field(min_length=1, max_length=80, description="What a meal eaten out says")
 
 
 class LogIntake(PhoneWrite):
@@ -356,6 +374,8 @@ class Phone:
                 )
             case ChangeMeal():
                 return r.day, lambda conn: self._change_meal(conn, r)
+            case SaveWeek():
+                return None, lambda conn: self._save_week(conn, r)
             case AddProduct():
                 eaten_on = r.eaten.day if r.eaten else None
                 return eaten_on, lambda conn: self._add_product(conn, r)
@@ -451,6 +471,11 @@ class Phone:
         plan.adjust_planned(conn, r.day, amounts, r.occurred_at)
         return Written(warnings=[])
 
+    def _save_week(self, conn: sa.Connection, r: SaveWeek) -> Written:
+        at = r.occurred_at
+        week.save_week(conn, r.days, r.out_text, self.diet_day(at), at)
+        return Written(warnings=[])
+
     def _change_meal(self, conn: sa.Connection, r: ChangeMeal) -> Written:
         if r.day < self.diet_day(r.occurred_at):
             raise DomainError("invalid_argument", "a past day is logged, not planned")
@@ -507,6 +532,7 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "recount": Recount,
     "stock_out": StockOut,
     "change_meal": ChangeMeal,
+    "save_week": SaveWeek,
     "add_product": AddProduct,
 }
 
@@ -534,13 +560,16 @@ def phone_routes(
     now: Callable[[], datetime],
     reader: labels.Reader | None = None,
     watch: Watch | None = None,
+    helper: week_ideas.Helper | None = None,
 ) -> list[Route]:
     phone = Phone(settings, engine, now)
     training = phone_training.PhoneTraining(
         engine, watch or NoWatch(), Labels(*settings.watch_words), now
     )
-    label_reader = labels.Labels(
-        engine, reader, settings.label_monthly_usd, settings.time_zone, now
+    meter = Meter(engine, settings.label_monthly_usd, settings.time_zone, now)
+    label_reader = labels.Labels(reader, meter)
+    weeks = phone_week.PhoneWeek(
+        engine, week_ideas.WeekHelp(engine, helper, meter), lambda: phone.diet_day(now())
     )
     allowed_client = android.client_id(auth)
 
@@ -630,6 +659,14 @@ def phone_routes(
             for kind, model in phone_training.CALLS.items()
             if settings.training_tools
         ),
+        *(
+            Route(
+                f"{PREFIX}/week/{kind}",
+                answering(f"phone_week_{kind}", model, weeks.answer),
+                methods=["POST"],
+            )
+            for kind, model in phone_week.CALLS.items()
+        ),
     ]
 
 
@@ -658,10 +695,11 @@ def schema() -> dict[str, Any]:
     out["write_response"] = WriteResponse.model_json_schema(mode="serialization")
     out["label_reading"] = labels.LabelReading.model_json_schema(mode="serialization")
     out |= {kind: model.model_json_schema() for kind, model in WRITES.items()}
-    for kind, model in phone_training.CALLS.items():
-        out[f"training/{kind}"] = model.model_json_schema()
-    for kind, model in phone_training.RESULTS.items():
-        out[f"training/{kind}_response"] = model.model_json_schema(mode="serialization")
+    for name, module in (("training", phone_training), ("week", phone_week)):
+        for kind, model in module.CALLS.items():
+            out[f"{name}/{kind}"] = model.model_json_schema()
+        for kind, model in module.RESULTS.items():
+            out[f"{name}/{kind}_response"] = model.model_json_schema(mode="serialization")
     return out
 
 

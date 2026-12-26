@@ -1,6 +1,7 @@
 package com.xmglord.healthplanner.data
 
 import com.xmglord.healthplanner.api.AddProduct
+import com.xmglord.healthplanner.api.AddedLine
 import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
@@ -9,6 +10,7 @@ import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.CorrectWeighIn
+import com.xmglord.healthplanner.api.DayType
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.Entry
@@ -25,6 +27,8 @@ import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.SaveWeek
+import com.xmglord.healthplanner.api.SavedDay
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.UpdateDay
@@ -74,6 +78,7 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is CorrectWeighIn -> onDay(write.day) { correctWeighIn(it, write) }
     is UpdateDay -> onDay(write.day) { update(it, write) }
     is ChangeMeal -> onDay(write.day) { change(it, write) }
+    is SaveWeek -> write.days.fold(this) { s, saved -> s.onDay(saved.day) { week(it, saved, write) } }
     is Purchase -> moved(write.productId, PantryMove.BUY, write.quantity)
     is Recount -> moved(write.productId, PantryMove.COUNT, write.counted)
     is StockOut -> moved(write.productId, PantryMove.OUT, write.quantity)
@@ -121,22 +126,39 @@ private fun prepare(day: DayView, write: PrepareMeal): DayView {
 private fun Snapshot.change(day: DayView, write: ChangeMeal): DayView {
     val kept = adjusted(day.copy(plan = day.plan.filter { it.id !in write.removed }), write.changed)
     val time = day.plan.filter { it.meal == write.meal }.firstNotNullOfOrNull { it.plannedTime }
-    val added = write.added.mapIndexed { i, line ->
-        val product = products.find { it.id == line.productId }
-        PlanItem(
-            id = localId(write, i),
-            meal = write.meal,
-            plannedTime = time,
-            productId = line.productId,
-            productName = product?.name,
-            quantity = line.quantity.value,
-            unit = line.quantity.unit,
-            status = PlanStatus.PENDING,
-            pieceWeightG = product?.pieceWeightG?.takeIf { line.quantity.unit == "piece" && product.unit == "piece" },
-            nutrients = nutrientsOf(CatalogItem(line.productId, line.quantity, WEIGHED), product),
-        )
-    }
+    val added = write.added.mapIndexed { i, line -> planned(localId(write, i), write.meal, time, line) }
     return kept.copy(plan = kept.plan + added)
+}
+
+private fun Snapshot.planned(id: Int, meal: Meal, time: String?, line: AddedLine): PlanItem {
+    val product = products.find { it.id == line.productId }
+    return PlanItem(
+        id = id,
+        meal = meal,
+        plannedTime = time,
+        productId = line.productId,
+        productName = product?.name,
+        quantity = line.quantity.value,
+        unit = line.quantity.unit,
+        status = PlanStatus.PENDING,
+        pieceWeightG = product?.pieceWeightG?.takeIf { line.quantity.unit == "piece" && product.unit == "piece" },
+        nutrients = nutrientsOf(CatalogItem(line.productId, line.quantity, WEIGHED), product),
+    )
+}
+
+private fun Snapshot.week(day: DayView, saved: SavedDay, write: SaveWeek): DayView {
+    var n = 64 * write.days.indexOf(saved) // apart from the lines of the other days
+    fun next() = localId(write, 0) - n++
+    val lines = saved.meals.flatMap { m ->
+        val time = days.flatMap { it.plan }.findLast { it.meal == m.meal && it.plannedTime != null }?.plannedTime
+        if (m.out) {
+            listOf(PlanItem(id = next(), meal = m.meal, plannedTime = time, placeholderText = write.outText, status = PlanStatus.PENDING))
+        } else {
+            m.lines.map { planned(next(), m.meal, time, it) }
+        }
+    }
+    val type = day.dayType.copy(planned = saved.type)
+    return update(day, type).copy(plan = day.plan.filter { it.status != PlanStatus.PENDING } + lines)
 }
 
 private fun adjust(day: DayView, write: AdjustPlan): DayView = adjusted(day, write.lines)
@@ -217,20 +239,22 @@ private fun Snapshot.update(day: DayView, write: UpdateDay): DayView {
         planned = write.plannedType ?: day.dayType.planned,
         actual = write.actualType ?: day.dayType.actual,
     )
-    // Another day of the same type has that type's target; without one the old target stays.
+    return update(day, type).copy(
+        closed = day.closed || write.close,
+        weighIns = write.countingWeighIn?.let { id ->
+            day.weighIns.map { it.copy(countsForDay = it.id == id) }
+        } ?: day.weighIns,
+    )
+}
+
+/** Another day of the same type has that type's target; without one the old target stays. */
+private fun Snapshot.update(day: DayView, type: DayType): DayView {
     val target = if (type.effective == day.dayType.effective) {
         day.target
     } else {
         days.lastOrNull { it.dayType.effective == type.effective && it.day <= currentDay }?.target ?: day.target
     }
-    return day.copy(
-        closed = day.closed || write.close,
-        dayType = type,
-        target = target,
-        weighIns = write.countingWeighIn?.let { id ->
-            day.weighIns.map { it.copy(countsForDay = it.id == id) }
-        } ?: day.weighIns,
-    )
+    return day.copy(dayType = type, target = target)
 }
 
 private fun Snapshot.entry(write: Write, index: Int, meal: Meal, item: IntakeItem): Entry {

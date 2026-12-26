@@ -27,6 +27,9 @@ import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.SaveWeek
+import com.xmglord.healthplanner.api.SavedDay
+import com.xmglord.healthplanner.api.SavedMeal
 import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.ServerJson
 import com.xmglord.healthplanner.api.Snapshot
@@ -113,6 +116,21 @@ object Contract {
             Recount("contract-16", at(9), product("Monterey Jack cheese").id, grams(35.0)),
             StockOut("contract-17", at(9), product("Strawberry yogurt").id, OutReason.WASTE, grams(200.0)),
             StockOut("contract-18", at(9), product("Egg").id, OutReason.OTHER_USE),
+            // A day of an accepted week, in place of what was planned for it.
+            SaveWeek(
+                "contract-19", at(10),
+                listOf(
+                    SavedDay(
+                        day.plusDays(3), DayTypeName.REST,
+                        listOf(
+                            SavedMeal(Meal.BREAKFAST, lines = listOf(AddedLine(product("Egg").id, grams(180.0)))),
+                            SavedMeal(Meal.LUNCH, out = true),
+                            SavedMeal(Meal.DINNER, lines = listOf(AddedLine(product("Protein shake").id, Amount(2.0, "piece")))),
+                        ),
+                    ),
+                ),
+                "Eating out",
+            ),
         )
     }
 

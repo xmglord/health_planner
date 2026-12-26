@@ -1,0 +1,89 @@
+[
+    {
+        "path": "propose",
+        "body": {
+            "days": [
+                {
+                    "day": "2030-03-14",
+                    "type": "cardio"
+                },
+                {
+                    "day": "2030-03-15",
+                    "type": "rest",
+                    "out": [
+                        "dinner"
+                    ]
+                },
+                {
+                    "day": "2030-03-16",
+                    "type": "strength_cardio"
+                },
+                {
+                    "day": "2030-03-17",
+                    "type": "rest"
+                },
+                {
+                    "day": "2030-03-18",
+                    "type": "strength"
+                },
+                {
+                    "day": "2030-03-19",
+                    "type": "strength_cardio"
+                },
+                {
+                    "day": "2030-03-20",
+                    "type": "strength"
+                }
+            ]
+        }
+    },
+    {
+        "path": "note",
+        "body": {
+            "text": "a burger one day, lunch out tomorrow",
+            "days": [
+                {
+                    "day": "2030-03-14",
+                    "type": "cardio"
+                },
+                {
+                    "day": "2030-03-15",
+                    "type": "rest",
+                    "out": [
+                        "dinner"
+                    ]
+                },
+                {
+                    "day": "2030-03-16",
+                    "type": "strength_cardio"
+                },
+                {
+                    "day": "2030-03-17",
+                    "type": "rest"
+                },
+                {
+                    "day": "2030-03-18",
+                    "type": "strength"
+                },
+                {
+                    "day": "2030-03-19",
+                    "type": "strength_cardio"
+                },
+                {
+                    "day": "2030-03-20",
+                    "type": "strength"
+                }
+            ]
+        }
+    },
+    {
+        "path": "idea",
+        "body": {
+            "meal": "lunch",
+            "kcal": 700.0,
+            "others": [
+                1
+            ]
+        }
+    }
+]
