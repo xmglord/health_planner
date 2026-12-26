@@ -99,6 +99,26 @@ class ServerApi(private val server: String, private val http: HttpClient, privat
         }
     }
 
+    /** Nothing waits in the outbox: it computes, or reaches Garmin, while the user looks. */
+    suspend fun <R> training(call: TrainingCall<R>): TrainingResult<R> {
+        val response = authorized { token ->
+            http.post("$server/api/v1/training/${call.path}") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                setBody(TextContent(call.body(), ContentType.Application.Json))
+            }
+        }
+        val text = response.bodyAsText()
+        return try {
+            if (response.status.isSuccess()) {
+                TrainingResult.Done(ServerJson.decodeFromString(call.answer, text))
+            } else {
+                TrainingResult.Refused(ServerJson.decodeFromString(ServerError.serializer(), text))
+            }
+        } catch (e: SerializationException) {
+            throw IOException("the server answered ${response.status.value}", e)
+        }
+    }
+
     private suspend fun authorized(call: suspend (String) -> HttpResponse): HttpResponse {
         val token = session.accessToken()
         val first = call(token)

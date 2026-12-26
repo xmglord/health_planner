@@ -11,6 +11,7 @@ import com.xmglord.healthplanner.data.LabelPhotos
 import com.xmglord.healthplanner.data.PlannerDatabase
 import com.xmglord.healthplanner.data.PlannerRepository
 import com.xmglord.healthplanner.data.SyncWorker
+import com.xmglord.healthplanner.data.TrainingNotes
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +49,7 @@ class Container(
     val session = Session(BuildConfig.SERVER, http, credentials)
     val api = ServerApi(BuildConfig.SERVER, http, session)
     val labelPhotos = LabelPhotos(context)
+    val trainingNotes = TrainingNotes(context)
     val repository = PlannerRepository(
         database = database,
         api = api,

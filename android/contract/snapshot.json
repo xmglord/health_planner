@@ -11935,5 +11935,250 @@
    "kg_per_week": null,
    "window_days": 28
   }
+ },
+ "training": {
+  "days": [
+   {
+    "day": "2030-03-12",
+    "suggested_session": null,
+    "session_types": [
+     "Full body",
+     "Core"
+    ],
+    "planned": [],
+    "done": [],
+    "holds": []
+   },
+   {
+    "day": "2030-03-13",
+    "suggested_session": "Full body",
+    "session_types": [
+     "Full body",
+     "Core"
+    ],
+    "planned": [],
+    "done": [],
+    "holds": []
+   },
+   {
+    "day": "2030-03-14",
+    "suggested_session": null,
+    "session_types": [
+     "Full body",
+     "Core"
+    ],
+    "planned": [],
+    "done": [],
+    "holds": []
+   }
+  ],
+  "exercises": [
+   {
+    "name": "Diamond push-up",
+    "per_side": false,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     }
+    ]
+   },
+   {
+    "name": "Feet-up row",
+    "per_side": false,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell"
+       ]
+      },
+      "load_kg": 1.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell",
+        "small pair"
+       ]
+      },
+      "load_kg": 3.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell",
+        "large pair"
+       ]
+      },
+      "load_kg": 6.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell",
+        "small pair",
+        "large pair"
+       ]
+      },
+      "load_kg": 8.0
+     }
+    ]
+   },
+   {
+    "name": "Plank",
+    "per_side": false,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     }
+    ]
+   },
+   {
+    "name": "Push-up",
+    "per_side": false,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     }
+    ]
+   },
+   {
+    "name": "Ring row",
+    "per_side": false,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell"
+       ]
+      },
+      "load_kg": 1.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell",
+        "small pair"
+       ]
+      },
+      "load_kg": 3.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell",
+        "large pair"
+       ]
+      },
+      "load_kg": 6.0
+     },
+     {
+      "load": {
+       "Vest": [
+        "shell",
+        "small pair",
+        "large pair"
+       ]
+      },
+      "load_kg": 8.0
+     }
+    ]
+   },
+   {
+    "name": "Side bend",
+    "per_side": false,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "4 kg"
+       ]
+      },
+      "load_kg": 4.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "6 kg"
+       ]
+      },
+      "load_kg": 6.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "8 kg"
+       ]
+      },
+      "load_kg": 8.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "10 kg"
+       ]
+      },
+      "load_kg": 10.0
+     }
+    ]
+   },
+   {
+    "name": "Split squat",
+    "per_side": true,
+    "loads": [
+     {
+      "load": {},
+      "load_kg": 0.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "4 kg"
+       ]
+      },
+      "load_kg": 8.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "6 kg"
+       ]
+      },
+      "load_kg": 12.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "8 kg"
+       ]
+      },
+      "load_kg": 16.0
+     },
+     {
+      "load": {
+       "Dumbbells": [
+        "10 kg"
+       ]
+      },
+      "load_kg": 20.0
+     }
+    ]
+   }
+  ]
  }
 }

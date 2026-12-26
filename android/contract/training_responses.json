@@ -1,0 +1,888 @@
+{
+ "propose": {
+  "proposal_id": 1,
+  "day": "2030-03-13",
+  "session_type": "Full body",
+  "exercises": [
+   {
+    "position": 1,
+    "segment": null,
+    "exercise": "Ring row",
+    "track": "Row",
+    "set_type": "working",
+    "measure": "reps",
+    "per_side": false,
+    "outcome": "progress_reps",
+    "flags": [],
+    "kind": "regular",
+    "targets": [
+     9.0,
+     9.0,
+     8.0
+    ],
+    "load": {
+     "Vest": [
+      "shell"
+     ]
+    },
+    "load_kg": 1.0,
+    "last_time": {
+     "day": "2030-03-06",
+     "exercise": "Ring row",
+     "values": [
+      8.0,
+      8.0,
+      7.0
+     ],
+     "load": {
+      "Vest": [
+       "shell"
+      ]
+     },
+     "load_kg": 1.0
+    },
+    "marks": [],
+    "override_reason": null,
+    "station": "Rings",
+    "transition_note": null,
+    "note": "palms facing",
+    "setup_note": null
+   },
+   {
+    "position": 2,
+    "segment": null,
+    "exercise": "Split squat",
+    "track": "Split squat",
+    "set_type": "working",
+    "measure": "reps",
+    "per_side": true,
+    "outcome": "progress_load",
+    "flags": [],
+    "kind": "regular",
+    "targets": [
+     10.0,
+     10.0
+    ],
+    "load": {
+     "Dumbbells": [
+      "8 kg"
+     ]
+    },
+    "load_kg": 16.0,
+    "last_time": {
+     "day": "2030-03-06",
+     "exercise": "Split squat",
+     "values": [
+      12.0,
+      12.0
+     ],
+     "load": {
+      "Dumbbells": [
+       "6 kg"
+      ]
+     },
+     "load_kg": 12.0
+    },
+    "marks": [],
+    "override_reason": null,
+    "station": null,
+    "transition_note": null,
+    "note": null,
+    "setup_note": null
+   },
+   {
+    "position": 3,
+    "segment": 1,
+    "exercise": "Diamond push-up",
+    "track": "Diamond push-up",
+    "set_type": "drop",
+    "measure": "reps",
+    "per_side": false,
+    "outcome": "progress_reps",
+    "flags": [],
+    "kind": "regular",
+    "targets": [
+     7.0,
+     7.0
+    ],
+    "load": {},
+    "load_kg": 0.0,
+    "last_time": {
+     "day": "2030-03-06",
+     "exercise": "Diamond push-up",
+     "values": [
+      6.0,
+      6.0
+     ],
+     "load": {},
+     "load_kg": 0.0
+    },
+    "marks": [],
+    "override_reason": null,
+    "station": null,
+    "transition_note": null,
+    "note": null,
+    "setup_note": null
+   },
+   {
+    "position": 3,
+    "segment": 2,
+    "exercise": "Push-up",
+    "track": "Push-up",
+    "set_type": "drop",
+    "measure": "reps",
+    "per_side": false,
+    "outcome": "progress_reps",
+    "flags": [],
+    "kind": "regular",
+    "targets": [
+     7.0,
+     7.0
+    ],
+    "load": {},
+    "load_kg": 0.0,
+    "last_time": {
+     "day": "2030-03-06",
+     "exercise": "Push-up",
+     "values": [
+      6.0,
+      6.0
+     ],
+     "load": {},
+     "load_kg": 0.0
+    },
+    "marks": [],
+    "override_reason": null,
+    "station": null,
+    "transition_note": null,
+    "note": null,
+    "setup_note": null
+   },
+   {
+    "position": 4,
+    "segment": null,
+    "exercise": "Plank",
+    "track": "Plank",
+    "set_type": "working",
+    "measure": "seconds",
+    "per_side": false,
+    "outcome": "progress_reps",
+    "flags": [],
+    "kind": "regular",
+    "targets": [
+     45.0,
+     40.0
+    ],
+    "load": {},
+    "load_kg": 0.0,
+    "last_time": {
+     "day": "2030-03-06",
+     "exercise": "Plank",
+     "values": [
+      40.0,
+      35.0
+     ],
+     "load": {},
+     "load_kg": 0.0
+    },
+    "marks": [],
+    "override_reason": null,
+    "station": null,
+    "transition_note": null,
+    "note": null,
+    "setup_note": null
+   }
+  ]
+ },
+ "save": {
+  "training_day": {
+   "day": "2030-03-13",
+   "suggested_session": "Full body",
+   "session_types": [
+    "Full body",
+    "Core"
+   ],
+   "planned": [
+    {
+     "id": 1,
+     "session_type": "Full body",
+     "status": "saved",
+     "exercises": [
+      {
+       "position": 1,
+       "segment": null,
+       "exercise": "Ring row",
+       "track": "Row",
+       "set_type": "working",
+       "measure": "reps",
+       "per_side": false,
+       "outcome": "progress_reps",
+       "flags": [],
+       "kind": "regular",
+       "targets": [
+        9.0,
+        9.0,
+        8.0
+       ],
+       "load": {
+        "Vest": [
+         "shell"
+        ]
+       },
+       "load_kg": 1.0,
+       "last_time": {
+        "day": "2030-03-06",
+        "exercise": "Ring row",
+        "values": [
+         8.0,
+         8.0,
+         7.0
+        ],
+        "load": {
+         "Vest": [
+          "shell"
+         ]
+        },
+        "load_kg": 1.0
+       },
+       "marks": [],
+       "override_reason": null,
+       "station": "Rings",
+       "transition_note": null,
+       "note": "palms facing",
+       "setup_note": null
+      },
+      {
+       "position": 2,
+       "segment": null,
+       "exercise": "Split squat",
+       "track": "Split squat",
+       "set_type": "working",
+       "measure": "reps",
+       "per_side": true,
+       "outcome": "progress_load",
+       "flags": [],
+       "kind": "regular",
+       "targets": [
+        10.0,
+        10.0
+       ],
+       "load": {
+        "Dumbbells": [
+         "8 kg"
+        ]
+       },
+       "load_kg": 16.0,
+       "last_time": {
+        "day": "2030-03-06",
+        "exercise": "Split squat",
+        "values": [
+         12.0,
+         12.0
+        ],
+        "load": {
+         "Dumbbells": [
+          "6 kg"
+         ]
+        },
+        "load_kg": 12.0
+       },
+       "marks": [],
+       "override_reason": null,
+       "station": null,
+       "transition_note": null,
+       "note": null,
+       "setup_note": null
+      },
+      {
+       "position": 3,
+       "segment": 1,
+       "exercise": "Diamond push-up",
+       "track": "Diamond push-up",
+       "set_type": "drop",
+       "measure": "reps",
+       "per_side": false,
+       "outcome": "progress_reps",
+       "flags": [],
+       "kind": "regular",
+       "targets": [
+        7.0,
+        7.0
+       ],
+       "load": {},
+       "load_kg": 0.0,
+       "last_time": {
+        "day": "2030-03-06",
+        "exercise": "Diamond push-up",
+        "values": [
+         6.0,
+         6.0
+        ],
+        "load": {},
+        "load_kg": 0.0
+       },
+       "marks": [],
+       "override_reason": null,
+       "station": null,
+       "transition_note": null,
+       "note": null,
+       "setup_note": null
+      },
+      {
+       "position": 3,
+       "segment": 2,
+       "exercise": "Push-up",
+       "track": "Push-up",
+       "set_type": "drop",
+       "measure": "reps",
+       "per_side": false,
+       "outcome": "progress_reps",
+       "flags": [],
+       "kind": "regular",
+       "targets": [
+        7.0,
+        7.0
+       ],
+       "load": {},
+       "load_kg": 0.0,
+       "last_time": {
+        "day": "2030-03-06",
+        "exercise": "Push-up",
+        "values": [
+         6.0,
+         6.0
+        ],
+        "load": {},
+        "load_kg": 0.0
+       },
+       "marks": [],
+       "override_reason": null,
+       "station": null,
+       "transition_note": null,
+       "note": null,
+       "setup_note": null
+      },
+      {
+       "position": 4,
+       "segment": null,
+       "exercise": "Plank",
+       "track": "Plank",
+       "set_type": "working",
+       "measure": "seconds",
+       "per_side": false,
+       "outcome": "progress_reps",
+       "flags": [],
+       "kind": "regular",
+       "targets": [
+        45.0,
+        40.0
+       ],
+       "load": {},
+       "load_kg": 0.0,
+       "last_time": {
+        "day": "2030-03-06",
+        "exercise": "Plank",
+        "values": [
+         40.0,
+         35.0
+        ],
+        "load": {},
+        "load_kg": 0.0
+       },
+       "marks": [],
+       "override_reason": null,
+       "station": null,
+       "transition_note": null,
+       "note": null,
+       "setup_note": null
+      }
+     ],
+     "on_watch": true,
+     "outdated": []
+    }
+   ],
+   "done": [],
+   "holds": []
+  },
+  "on_watch": true,
+  "watch_problem": null
+ },
+ "read": {
+  "readings": [
+   {
+    "activity_id": 9000,
+    "started_at": "2030-03-13 18:00:00",
+    "planned_session_id": 1,
+    "ran_plan": true,
+    "stored": null,
+    "sets": [
+     {
+      "index": 1,
+      "watch_name": "ROW/INVERTED_ROW",
+      "reps": 9.0,
+      "seconds": 30.0,
+      "watch_kg": 1.0,
+      "exercise": "Ring row",
+      "number": 1,
+      "side": null,
+      "target": 9.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 2,
+      "watch_name": "ROW/INVERTED_ROW",
+      "reps": 9.0,
+      "seconds": 30.0,
+      "watch_kg": 1.0,
+      "exercise": "Ring row",
+      "number": 2,
+      "side": null,
+      "target": 9.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 3,
+      "watch_name": "ROW/INVERTED_ROW",
+      "reps": 8.0,
+      "seconds": 30.0,
+      "watch_kg": 1.0,
+      "exercise": "Ring row",
+      "number": 3,
+      "side": null,
+      "target": 8.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 4,
+      "watch_name": "LUNGE/DUMBBELL_BULGARIAN_SPLIT_SQUAT",
+      "reps": 10.0,
+      "seconds": 30.0,
+      "watch_kg": 16.0,
+      "exercise": "Split squat",
+      "number": 1,
+      "side": "left",
+      "target": 10.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 5,
+      "watch_name": "LUNGE/DUMBBELL_BULGARIAN_SPLIT_SQUAT",
+      "reps": 10.0,
+      "seconds": 30.0,
+      "watch_kg": 16.0,
+      "exercise": "Split squat",
+      "number": 1,
+      "side": "right",
+      "target": 10.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 6,
+      "watch_name": "LUNGE/DUMBBELL_BULGARIAN_SPLIT_SQUAT",
+      "reps": 10.0,
+      "seconds": 30.0,
+      "watch_kg": 16.0,
+      "exercise": "Split squat",
+      "number": 2,
+      "side": "left",
+      "target": 10.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 7,
+      "watch_name": "LUNGE/DUMBBELL_BULGARIAN_SPLIT_SQUAT",
+      "reps": 10.0,
+      "seconds": 30.0,
+      "watch_kg": 16.0,
+      "exercise": "Split squat",
+      "number": 2,
+      "side": "right",
+      "target": 10.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 8,
+      "watch_name": "PUSH_UP/DIAMOND_PUSH_UP",
+      "reps": 7.0,
+      "seconds": 30.0,
+      "watch_kg": 0.0,
+      "exercise": "Diamond push-up",
+      "number": 1,
+      "side": null,
+      "target": 7.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 9,
+      "watch_name": "PUSH_UP/PUSH_UP",
+      "reps": 7.0,
+      "seconds": 30.0,
+      "watch_kg": 0.0,
+      "exercise": "Push-up",
+      "number": 1,
+      "side": null,
+      "target": 7.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 10,
+      "watch_name": "PUSH_UP/DIAMOND_PUSH_UP",
+      "reps": 7.0,
+      "seconds": 30.0,
+      "watch_kg": 0.0,
+      "exercise": "Diamond push-up",
+      "number": 2,
+      "side": null,
+      "target": 7.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 11,
+      "watch_name": "PUSH_UP/PUSH_UP",
+      "reps": 7.0,
+      "seconds": 30.0,
+      "watch_kg": 0.0,
+      "exercise": "Push-up",
+      "number": 2,
+      "side": null,
+      "target": 7.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 12,
+      "watch_name": "CORE/None",
+      "reps": null,
+      "seconds": 45.0,
+      "watch_kg": 0.0,
+      "exercise": "Plank",
+      "number": 1,
+      "side": null,
+      "target": 45.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 13,
+      "watch_name": "CORE/None",
+      "reps": null,
+      "seconds": 40.0,
+      "watch_kg": 0.0,
+      "exercise": "Plank",
+      "number": 2,
+      "side": null,
+      "target": 40.0,
+      "questions": [],
+      "load_options": []
+     },
+     {
+      "index": 14,
+      "watch_name": null,
+      "reps": 12.0,
+      "seconds": 31.0,
+      "watch_kg": 0.0,
+      "exercise": null,
+      "number": null,
+      "side": null,
+      "target": null,
+      "questions": [
+       "which_exercise"
+      ],
+      "load_options": []
+     }
+    ],
+    "missing": [],
+    "not_placed": []
+   }
+  ]
+ },
+ "confirm": {
+  "session": {
+   "id": 2,
+   "day": "2030-03-13",
+   "session_type": "Full body",
+   "exercises": [
+    {
+     "exercise": "Ring row",
+     "track": "Row",
+     "set_type": "working",
+     "measure": "reps",
+     "sets": [
+      {
+       "number": 1,
+       "side": null,
+       "value": 9.0,
+       "target": 9.0,
+       "load": {
+        "Vest": [
+         "shell"
+        ]
+       },
+       "load_kg": 1.0,
+       "rir": 2.0,
+       "note": null
+      },
+      {
+       "number": 2,
+       "side": null,
+       "value": 9.0,
+       "target": 9.0,
+       "load": {
+        "Vest": [
+         "shell"
+        ]
+       },
+       "load_kg": 1.0,
+       "rir": 1.0,
+       "note": null
+      },
+      {
+       "number": 3,
+       "side": null,
+       "value": 8.0,
+       "target": 8.0,
+       "load": {
+        "Vest": [
+         "shell"
+        ]
+       },
+       "load_kg": 1.0,
+       "rir": 0.0,
+       "note": null
+      }
+     ],
+     "next": {
+      "outcome": "progress_reps",
+      "flags": [],
+      "exercise": "Ring row",
+      "targets": [
+       10.0,
+       10.0,
+       9.0
+      ],
+      "load": {
+       "Vest": [
+        "shell"
+       ]
+      },
+      "load_kg": 1.0
+     }
+    },
+    {
+     "exercise": "Split squat",
+     "track": "Split squat",
+     "set_type": "working",
+     "measure": "reps",
+     "sets": [
+      {
+       "number": 1,
+       "side": "left",
+       "value": 10.0,
+       "target": 10.0,
+       "load": {
+        "Dumbbells": [
+         "8 kg"
+        ]
+       },
+       "load_kg": 16.0,
+       "rir": 2.0,
+       "note": null
+      },
+      {
+       "number": 1,
+       "side": "right",
+       "value": 10.0,
+       "target": 10.0,
+       "load": {
+        "Dumbbells": [
+         "8 kg"
+        ]
+       },
+       "load_kg": 16.0,
+       "rir": 2.0,
+       "note": null
+      },
+      {
+       "number": 2,
+       "side": "left",
+       "value": 10.0,
+       "target": 10.0,
+       "load": {
+        "Dumbbells": [
+         "8 kg"
+        ]
+       },
+       "load_kg": 16.0,
+       "rir": 2.0,
+       "note": null
+      },
+      {
+       "number": 2,
+       "side": "right",
+       "value": 10.0,
+       "target": 10.0,
+       "load": {
+        "Dumbbells": [
+         "8 kg"
+        ]
+       },
+       "load_kg": 16.0,
+       "rir": 2.0,
+       "note": null
+      }
+     ],
+     "next": {
+      "outcome": "progress_reps",
+      "flags": [],
+      "exercise": "Split squat",
+      "targets": [
+       11.0,
+       11.0
+      ],
+      "load": {
+       "Dumbbells": [
+        "8 kg"
+       ]
+      },
+      "load_kg": 16.0
+     }
+    },
+    {
+     "exercise": "Diamond push-up",
+     "track": "Diamond push-up",
+     "set_type": "drop",
+     "measure": "reps",
+     "sets": [
+      {
+       "number": 1,
+       "side": null,
+       "value": 7.0,
+       "target": 7.0,
+       "load": {},
+       "load_kg": 0.0,
+       "rir": null,
+       "note": null
+      },
+      {
+       "number": 2,
+       "side": null,
+       "value": 7.0,
+       "target": 7.0,
+       "load": {},
+       "load_kg": 0.0,
+       "rir": null,
+       "note": null
+      }
+     ],
+     "next": {
+      "outcome": "progress_reps",
+      "flags": [],
+      "exercise": "Diamond push-up",
+      "targets": [
+       8.0,
+       8.0
+      ],
+      "load": {},
+      "load_kg": 0.0
+     }
+    },
+    {
+     "exercise": "Push-up",
+     "track": "Push-up",
+     "set_type": "drop",
+     "measure": "reps",
+     "sets": [
+      {
+       "number": 1,
+       "side": null,
+       "value": 7.0,
+       "target": 7.0,
+       "load": {},
+       "load_kg": 0.0,
+       "rir": null,
+       "note": null
+      },
+      {
+       "number": 2,
+       "side": null,
+       "value": 7.0,
+       "target": 7.0,
+       "load": {},
+       "load_kg": 0.0,
+       "rir": null,
+       "note": null
+      }
+     ],
+     "next": {
+      "outcome": "progress_reps",
+      "flags": [],
+      "exercise": "Push-up",
+      "targets": [
+       8.0,
+       8.0
+      ],
+      "load": {},
+      "load_kg": 0.0
+     }
+    },
+    {
+     "exercise": "Plank",
+     "track": "Plank",
+     "set_type": "working",
+     "measure": "seconds",
+     "sets": [
+      {
+       "number": 1,
+       "side": null,
+       "value": 45.0,
+       "target": 45.0,
+       "load": {},
+       "load_kg": 0.0,
+       "rir": null,
+       "note": null
+      },
+      {
+       "number": 2,
+       "side": null,
+       "value": 40.0,
+       "target": 40.0,
+       "load": {},
+       "load_kg": 0.0,
+       "rir": null,
+       "note": null
+      }
+     ],
+     "next": {
+      "outcome": "progress_reps",
+      "flags": [],
+      "exercise": "Plank",
+      "targets": [
+       50.0,
+       45.0
+      ],
+      "load": {},
+      "load_kg": 0.0
+     }
+    }
+   ],
+   "not_done": [],
+   "missing_rir": [
+    "Diamond push-up",
+    "Push-up",
+    "Plank"
+   ],
+   "note": null
+  },
+  "not_placed": []
+ }
+}

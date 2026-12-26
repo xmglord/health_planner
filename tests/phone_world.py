@@ -4,6 +4,7 @@ Everything goes through the services, as real use does. Dates, ids and values ar
 snapshot is the same on every run and can be committed (requirements R9.3).
 """
 
+from copy import deepcopy
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -11,10 +12,13 @@ from zoneinfo import ZoneInfo
 import sqlalchemy as sa
 
 from health_planner.api import models
+from health_planner.api import training as training_api
 from health_planner.config import Settings
 from health_planner.db import schema as t
-from health_planner.service import body, intake, inventory, plan
+from health_planner.service import body, intake, inventory, plan, training
+from health_planner.service.program import ProgramIn, load_program
 from tests.test_get_day import insert, seed_catalog
+from tests.training_world import PROGRAM
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "android" / "contract"
@@ -22,7 +26,7 @@ CONTRACT = ROOT / "android" / "contract"
 TZ = ZoneInfo("America/Mexico_City")
 TODAY = date(2030, 3, 13)  # a Wednesday
 NOW = datetime(2030, 3, 13, 20, 15, tzinfo=UTC)  # 14:15 in the user's zone
-SETTINGS = Settings(database_url="unused", time_zone=TZ, day_cutoff=time(4))
+SETTINGS = Settings(database_url="unused", time_zone=TZ, day_cutoff=time(4), training_tools=True)
 POLICY = intake.Policy()
 TARGETS = {
     "rest": (2000.0, 120.0, 150.0, 45.0),
@@ -148,6 +152,7 @@ def seed(engine: sa.Engine) -> dict[str, int]:
                     False, POLICY, at(day, 18),
                 )  # fmt: skip
             body.update_day(conn, day, None, WEEK[day.weekday()], None, True, None, at(day, 23))
+    _train(engine)
     return products
 
 
@@ -165,3 +170,32 @@ def _eat(conn: sa.Connection, day: date, meal: models.Meal, factor: float) -> No
         ],
         POLICY, at(day, {"breakfast": 8, "lunch": 14, "dinner": 21}[meal], 30),
     )  # fmt: skip
+
+
+def _train(engine: sa.Engine) -> None:
+    """Strength today, and the same session done a week ago."""
+    program = deepcopy(PROGRAM)
+    program["session_types"][0]["weekdays"] = [TODAY.weekday()]
+    before = TODAY - timedelta(7)
+
+    def did(exercise: str, values: list[float], **load: list[str]) -> training_api.ExerciseLog:
+        sets = [training_api.SetIn(value=v, rir=2) for v in values]
+        return training_api.ExerciseLog(exercise=exercise, sets=sets, load=load or None)
+
+    with engine.begin() as conn:
+        load_program(conn, ProgramIn.model_validate(program), TODAY, at(before, 8))
+        training.log_session(
+            conn,
+            before,
+            [
+                did("Ring row", [8, 8, 7], Vest=["shell"]),
+                did("Split squat", [12, 12], Dumbbells=["6 kg"]),
+                did("Diamond push-up", [6, 6]),
+                did("Push-up", [6, 6]),
+                did("Plank", [40, 35]),
+            ],
+            False,
+            None,
+            None,
+            at(before, 19),
+        )

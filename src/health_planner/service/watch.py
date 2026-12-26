@@ -21,7 +21,7 @@ from health_planner.domain.session_builder import Labels, Named, PlannedExercise
 from health_planner.service import training
 from health_planner.service.garmin import GRAMS, Activity, Watch
 from health_planner.service.program import Program, Track, Variation, read_program
-from health_planner.service.writes import inserted_id
+from health_planner.service.writes import idempotent, inserted_id
 
 
 @dataclass(frozen=True)
@@ -165,6 +165,42 @@ def send(engine: sa.Engine, watch: Watch, day: date, labels: Labels) -> None:
             conn.execute(sa.update(s).where(s.c.id == r.id).values(garmin_workout_id=None))
 
 
+def save_and_send(
+    engine: sa.Engine,
+    watch: Watch,
+    labels: Labels,
+    day: date,
+    proposal_id: int | None,
+    key: str,
+    now: datetime,
+    tool: str,
+    send_to_watch: bool = True,
+) -> api.SaveResult:
+    """Store an accepted proposal and put it on the watch. The plan stays when Garmin does not
+    answer; the same call, or one without a proposal, tries the watch again."""
+    if proposal_id is not None:
+        saved = idempotent(
+            engine,
+            tool,
+            key,
+            {"proposal_id": proposal_id, "day": day.isoformat()},
+            api.TrainingDay,
+            lambda conn: training.save_session(conn, day, proposal_id, now),
+        )
+        if not send_to_watch:
+            return api.SaveResult(training_day=saved, on_watch=False, watch_problem=None)
+    problem = None
+    try:
+        send(engine, watch, day, labels)
+    except DomainError as e:
+        problem = e.message
+    with engine.connect() as conn:
+        state = training.get_training_day(conn, day)
+    pending = [p for p in state.planned if p.status == "saved"]
+    on_watch = bool(pending) and all(p.on_watch for p in pending)
+    return api.SaveResult(training_day=state, on_watch=on_watch, watch_problem=problem)
+
+
 # Back from it -------------------------------------------------------------------------------------
 
 
@@ -268,12 +304,6 @@ def _reading(conn: sa.Connection, program: Program, activity: Activity, day: dat
     )
 
 
-def _load_options(v: Variation, kg: float) -> list[loads.Load]:
-    if kg <= loads.EPSILON:
-        return [{}]
-    return loads.loads_shown_as(v.domain.slots, v.domain.bodyweight, kg)
-
-
 def _shown(r: _Reading) -> list[api.WatchSet]:
     out = []
     for index, x in r.read.items():
@@ -287,7 +317,7 @@ def _shown(r: _Reading) -> list[api.WatchSet]:
             if pair.name_conflict:
                 questions.append("other_name")
             if pair.load_precision == "watch_rounded":
-                options = _load_options(planned.variation, x.weight_kg)
+                options = training.load_options(planned.variation, x.weight_kg)
                 if len(options) != 1:
                     questions.append("which_load")
             if not pair.value:
@@ -467,7 +497,7 @@ def _resolve(program: Program, r: _Reading, said: dict[int, api.SetAnswer]) -> I
         elif planned is not None and pair is not None and pair.load_precision == "exact":
             load = planned.load
         else:
-            options = _load_options(variation, x.weight_kg)
+            options = training.load_options(variation, x.weight_kg)
             if len(options) != 1:
                 raise DomainError(
                     "invalid_argument", f"set {index}: say which load weighed {x.weight_kg} kg"

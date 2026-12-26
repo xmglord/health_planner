@@ -17,6 +17,8 @@ import java.time.LocalDate
 
 /** Everything the user can do. The screens know nothing of the outbox or the network. */
 interface PlannerActions {
+    val training: TrainingActions get() = NoTraining
+
     fun confirmMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) {}
 
     /** Weighed now, eaten later. */

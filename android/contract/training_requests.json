@@ -1,0 +1,90 @@
+[
+    {
+        "path": "propose",
+        "body": {
+            "day": "2030-03-13"
+        }
+    },
+    {
+        "path": "save",
+        "body": {
+            "key": "training-01",
+            "day": "2030-03-13",
+            "proposal_id": 1
+        }
+    },
+    {
+        "path": "read",
+        "body": {
+            "day": "2030-03-13",
+            "rir": [
+                {
+                    "exercise": "Row",
+                    "number": 1,
+                    "rir": 2.0
+                },
+                {
+                    "exercise": "Row",
+                    "number": 2,
+                    "rir": 1.0
+                },
+                {
+                    "exercise": "Row",
+                    "number": 3,
+                    "rir": 0.0
+                },
+                {
+                    "exercise": "Split squat",
+                    "number": 1,
+                    "rir": 2.0
+                },
+                {
+                    "exercise": "Split squat",
+                    "number": 2,
+                    "rir": 2.0
+                }
+            ]
+        }
+    },
+    {
+        "path": "confirm",
+        "body": {
+            "key": "training-02",
+            "day": "2030-03-13",
+            "activity_id": 9000,
+            "answers": [
+                {
+                    "index": 14,
+                    "discard": true
+                }
+            ],
+            "rir": [
+                {
+                    "exercise": "Row",
+                    "number": 1,
+                    "rir": 2.0
+                },
+                {
+                    "exercise": "Row",
+                    "number": 2,
+                    "rir": 1.0
+                },
+                {
+                    "exercise": "Row",
+                    "number": 3,
+                    "rir": 0.0
+                },
+                {
+                    "exercise": "Split squat",
+                    "number": 1,
+                    "rir": 2.0
+                },
+                {
+                    "exercise": "Split squat",
+                    "number": 2,
+                    "rir": 2.0
+                }
+            ]
+        }
+    }
+]

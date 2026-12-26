@@ -12,6 +12,7 @@ import hashlib
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Annotated, Any
 
 import sqlalchemy as sa
@@ -21,7 +22,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from health_planner.api import models
+from health_planner.api import models, phone_training
 from health_planner.auth import android
 from health_planner.auth.cimd import SCOPE
 from health_planner.auth.provider import OwnerAuthProvider
@@ -29,10 +30,12 @@ from health_planner.config import AuthSettings, Settings
 from health_planner.db import schema as t
 from health_planner.domain.days import diet_day
 from health_planner.domain.errors import DomainError
+from health_planner.domain.session_builder import Labels
 from health_planner.request_log import log_refusal
 from health_planner.service import body, catalog, intake, inventory, labels, plan, weight_trend
 from health_planner.service.catalog import product_out
 from health_planner.service.day_view import day_view
+from health_planner.service.garmin import NoWatch, Watch
 from health_planner.service.writes import idempotent
 
 PREFIX = "/api/v1"
@@ -49,6 +52,7 @@ STATUS = {
     "plan_changed": 409,
     "budget_reached": 409,
     "reader_unavailable": 503,
+    "garmin_unavailable": 503,
 }
 
 
@@ -64,6 +68,9 @@ class Snapshot(BaseModel):
     stock: list[models.StockLevel]
     shopping: models.ShoppingListResult
     weight: models.WeightTrendResult
+    training: phone_training.TrainingHome | None = Field(
+        description="Null while the training tools are off"
+    )
 
 
 class Written(BaseModel):
@@ -235,6 +242,7 @@ class Phone:
                     today,
                     TREND_WINDOW,
                 ),
+                training=phone_training.home(conn, today) if self.settings.training_tools else None,
             )
 
     def write(self, kind: str, request: PhoneWrite) -> WriteResponse:
@@ -463,8 +471,12 @@ def phone_routes(
     provider: OwnerAuthProvider,
     now: Callable[[], datetime],
     reader: labels.Reader | None = None,
+    watch: Watch | None = None,
 ) -> list[Route]:
     phone = Phone(settings, engine, now)
+    training = phone_training.PhoneTraining(
+        engine, watch or NoWatch(), Labels(*settings.watch_words), now
+    )
     label_reader = labels.Labels(
         engine, reader, settings.label_monthly_usd, settings.time_zone, now
     )
@@ -503,25 +515,26 @@ def phone_routes(
             headers["Content-Encoding"] = "gzip"
         return Response(content, media_type="application/json", headers=headers)
 
-    def writer(kind: str) -> Callable[[Request], Awaitable[Response]]:
-        async def write(request: Request) -> Response:
+    def answering(
+        name: str, model: type[BaseModel], handle: Callable[[Any], BaseModel]
+    ) -> Callable[[Request], Awaitable[Response]]:
+        async def answer(request: Request) -> Response:
             raw = await limited_body(request, MAX_BODY)
             if raw is None:
                 return error(413, "invalid_argument", "the request is too large")
             try:
-                parsed = WRITES[kind].model_validate_json(raw)
-                result = await run_in_threadpool(phone.write, kind, parsed)
+                result = await run_in_threadpool(handle, model.model_validate_json(raw))
             except ValidationError as exc:
                 # Where, never what: a value would be health data in a message (R5.19).
                 where = ".".join(str(x) for x in exc.errors()[0]["loc"])
-                log_refusal(f"phone_{kind}", "invalid_argument")
+                log_refusal(name, "invalid_argument")
                 return error(422, "invalid_argument", f"invalid field: {where}")
             except DomainError as exc:
-                log_refusal(f"phone_{kind}", exc.code)
+                log_refusal(name, exc.code)
                 return error(STATUS.get(exc.code, 422), exc.code, exc.message)
             return Response(result.model_dump_json(), media_type="application/json")
 
-        return write
+        return owner_only(name, answer)
 
     async def read_label(request: Request) -> Response:
         """The one call that waits for a model. It writes nothing but what it cost."""
@@ -539,8 +552,21 @@ def phone_routes(
         Route(f"{PREFIX}/read_label", owner_only("phone_read_label", read_label), methods=["POST"]),
         Route(f"{PREFIX}/snapshot", owner_only("phone_snapshot", snapshot), methods=["GET"]),
         *(
-            Route(f"{PREFIX}/{kind}", owner_only(f"phone_{kind}", writer(kind)), methods=["POST"])
-            for kind in WRITES
+            Route(
+                f"{PREFIX}/{kind}",
+                answering(f"phone_{kind}", model, partial(phone.write, kind)),
+                methods=["POST"],
+            )
+            for kind, model in WRITES.items()
+        ),
+        *(
+            Route(
+                f"{PREFIX}/training/{kind}",
+                answering(f"phone_training_{kind}", model, training.answer),
+                methods=["POST"],
+            )
+            for kind, model in phone_training.CALLS.items()
+            if settings.training_tools
         ),
     ]
 
@@ -570,6 +596,10 @@ def schema() -> dict[str, Any]:
     out["write_response"] = WriteResponse.model_json_schema(mode="serialization")
     out["label_reading"] = labels.LabelReading.model_json_schema(mode="serialization")
     out |= {kind: model.model_json_schema() for kind, model in WRITES.items()}
+    for kind, model in phone_training.CALLS.items():
+        out[f"training/{kind}"] = model.model_json_schema()
+    for kind, model in phone_training.RESULTS.items():
+        out[f"training/{kind}_response"] = model.model_json_schema(mode="serialization")
     return out
 
 

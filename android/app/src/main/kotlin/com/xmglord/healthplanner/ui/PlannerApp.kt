@@ -101,7 +101,7 @@ private fun Screens(state: PlannerState, actions: PlannerActions, start: Tab) {
                     when (tab) {
                         Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask) { ask = null }
                         Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden)
-                        Tab.TRAINING -> TrainingScreen()
+                        Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training)
                         Tab.PROGRESS -> ProgressScreen(snapshot)
                     }
                 }
@@ -178,13 +178,6 @@ private fun AccountBar(onBack: () -> Unit) = Row(
 ) {
     IconButton(onBack) { Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.back)) }
     Text(stringResource(R.string.tab_account), style = MaterialTheme.typography.titleLarge)
-}
-
-/** Nothing to show until the server has the training tools (increment 2). */
-@Composable
-private fun TrainingScreen() = Section(Modifier.padding(16.dp)) {
-    CardTitle(stringResource(R.string.training_soon))
-    Small(stringResource(R.string.training_soon_body), Modifier.padding(top = 4.dp))
 }
 
 @Composable

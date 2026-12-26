@@ -301,6 +301,24 @@ def _overridden(h: History, p: Prescription, c: api.Change) -> Prescription:
     return replace(p, load=load, targets=targets)
 
 
+def load_options(v: Variation, kg: float) -> list[loads.Load]:
+    """What an exercise could be carrying when the watch shows this many kilograms."""
+    if kg <= loads.EPSILON:
+        return [{}]
+    return loads.loads_shown_as(v.domain.slots, v.domain.bodyweight, kg)
+
+
+def next_of_every_track(conn: sa.Connection, day: date) -> list[tuple[str, Prescription]]:
+    """What the rules ask for on a day, for each track with a history."""
+    rules = _Rules(conn, day)
+    out = []
+    for track in rules.program.tracks.values():
+        history = rules.history(track)
+        if history.exposures:
+            out.append((track.name, progression.next_prescription(history, day)))
+    return out
+
+
 def load_text(load: loads.Load) -> str:
     """The parts of a load as they are read during the session."""
     return "; ".join(f"{k}: {' + '.join(v)}" for k, v in load.items())

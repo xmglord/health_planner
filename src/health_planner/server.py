@@ -39,7 +39,7 @@ INSTRUCTIONS = (
 )
 
 
-def _watch(settings: Settings) -> Watch:
+def watch_of(settings: Settings) -> Watch:
     return GarminWatch(settings.garmin_tokens) if settings.garmin_tokens else NoWatch()
 
 
@@ -510,5 +510,7 @@ def build_server(
 
     if settings.training_tools:
         words = Labels(*settings.watch_words)
-        server_training.register(server, engine, current_day, now, watch or _watch(settings), words)
+        server_training.register(
+            server, engine, current_day, now, watch or watch_of(settings), words
+        )
     return server

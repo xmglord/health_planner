@@ -1442,6 +1442,12 @@ and restrictions, exercises flagged `exhausted`).
 - **R8.23** Imported loads are `watch_rounded`. Where a load equals exactly one available
   combination rounded, the report proposes it; the user confirms by exercise, not by set.
 
+**Built 2026-12-25** (`training-history`): the names of the watch resolve by the program when only
+one exercise has them, and otherwise by a private file of answers, taken from the user and their old
+log, with the day from which a label means a variation. Sets of an exercise the program does not
+have stay in the snapshot only. A return after an illness or a light day is a one-off; a maximum
+test counts neither way. Without an answer for every set, nothing is written.
+
 ### 8.8 Evaluation and definition of done
 
 - **R8.24** A small agent evaluation: about 40 turns over T1–T6 on the runner of §6, with its
@@ -1620,6 +1626,18 @@ Decided by the user on 2026-12-24:
   amount far from the plan, or a weight far from the last one, is pointed out and can still be saved.
   Taking a whole meal off the plan asks first. Eating again something estimated scales its figures.
   *Later:* putting back what was taken off, correcting an estimate, refusals in the user's words.
+- **R9.34** *(2026-12-25)* The training tab holds yesterday, today and tomorrow, in the snapshot, so a
+  stored session is read and followed without a connection. Computing a session, sending it and
+  reading it back need one: they are calls, not writes of the outbox, and each can be repeated
+  without storing anything twice. *Checked.*
+- **R9.35** Before accepting a session the user can replace an exercise, leave it out, repeat the
+  last time until released, or ask for less only that day. Each change is computed again by the
+  server. *Checked.*
+- **R9.36** The RIR and the place in the session stay on the phone until the server has stored them
+  with the sets. When Garmin does not have the activity yet, nothing is lost and it is asked for
+  again. *Checked.*
+- **R9.37** Of what the watch recorded, the phone asks only about the sets in question (R8.21f), and
+  does not save until each has an answer. *Checked.*
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an
 emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

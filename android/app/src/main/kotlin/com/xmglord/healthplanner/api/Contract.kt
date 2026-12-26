@@ -83,6 +83,8 @@ data class Snapshot(
     val stock: List<StockLevel>,
     val shopping: ShoppingList,
     val weight: WeightTrend,
+    /** Null while the server has no training. */
+    val training: TrainingHome? = null,
 )
 
 @Serializable

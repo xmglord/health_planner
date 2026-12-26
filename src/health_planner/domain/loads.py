@@ -158,6 +158,15 @@ def is_large(before_kg: float, after_kg: float, body_kg: float | None) -> bool:
     return moved > EPSILON and (after_kg - before_kg) / moved > LARGE_STEP + EPSILON
 
 
+def all_loads(slots: Sequence[Slot], bodyweight: bool) -> list[NextLoad]:
+    """Everything an exercise can carry, lightest first, one for each weight."""
+    out: list[NextLoad] = []
+    for c in _combinations(slots, bodyweight):
+        if not out or c.kg > out[-1].kg + EPSILON:
+            out.append(NextLoad(c.load(slots), c.kg, False))
+    return out
+
+
 def loads_shown_as(slots: Sequence[Slot], bodyweight: bool, shown_kg: float) -> list[Load]:
     """The loads the watch would show as this many kilograms: more than one is a question for the
     user, not a guess (R8.18)."""

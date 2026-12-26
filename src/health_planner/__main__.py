@@ -12,6 +12,9 @@ python -m health_planner targets restore --from YYYY-MM-DD --like YYYY-MM-DD --r
 python -m health_planner program FILE [--from YYYY-MM-DD] [--apply]
     # load the training program (§8.6); FILE is JSON, or - for the standard input; prints what
     # changes, and writes it only with --apply
+python -m health_planner training-history SNAPSHOT ANSWERS --report PATH [--apply]
+    # the strength history of the watch (§8.7): a report with what is still to be answered, and
+    # with --apply the sessions, once each; the program is loaded first
 python -m health_planner request-stats [--since YYYY-MM-DD]
     # per tool: calls, p95 and maximum time, refusals by code, from the kept request log (§7.4)
 """
@@ -149,6 +152,46 @@ def program_command(args: list[str], now: datetime | None = None) -> int:
     return 0
 
 
+def training_history_command(args: list[str], now: datetime | None = None) -> int:
+    import argparse
+    from datetime import UTC, timedelta
+    from zoneinfo import ZoneInfo
+
+    from pydantic import ValidationError
+
+    from health_planner.domain.errors import DomainError
+    from health_planner.importer import training as history
+
+    parser = argparse.ArgumentParser(prog="python -m health_planner training-history")
+    parser.add_argument("snapshot", type=Path)
+    parser.add_argument("answers", type=Path)
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--apply", action="store_true", help="write to DATABASE_URL")
+    a = parser.parse_args(args)
+    now = now or datetime.now(UTC)
+    zone = ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City"))
+    engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:////data/health_planner.db"))
+    if not at_head(engine):
+        return 1
+    try:
+        activities, answers = history.read_files(a.snapshot, a.answers)
+        with engine.connect() as conn, conn.begin() as transaction:
+            p = history.plan(conn, activities, answers)
+            sessions, sets = (0, 0) if p.questions else history.apply(conn, p, now)
+            tomorrow = now.astimezone(zone).date() + timedelta(days=1)
+            a.report.write_text(history.report(conn, p, tomorrow), encoding="utf-8")
+            if p.questions or not a.apply:
+                transaction.rollback()
+    except (DomainError, ValidationError) as e:
+        print(f"refused, nothing written: {e}")
+        return 1
+    if p.questions:
+        print(f"{p.questions} questions, nothing written: see {a.report}")
+        return 1
+    print(f"{sessions} sessions, {sets} sets {'written' if a.apply else 'to write: add --apply'}")
+    return 0
+
+
 def import_command(args: list[str]) -> int:
     import argparse
     from datetime import UTC, date, datetime, time
@@ -220,6 +263,8 @@ def main(argv: list[str]) -> int:
         return request_stats_command(argv[2:])
     if argv[1:2] == ["import"]:
         return import_command(argv[2:])
+    if argv[1:2] == ["training-history"]:
+        return training_history_command(argv[2:])
     if argv[1:2] == ["program"]:
         return program_command(argv[2:])
     if argv[1:2] == ["targets"]:

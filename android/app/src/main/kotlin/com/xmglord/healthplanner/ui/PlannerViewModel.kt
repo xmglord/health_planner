@@ -59,6 +59,7 @@ data class PlannerState(
     /** The label being added, if one is. */
     val label: LabelState? = null,
     val waitingLabels: Int = 0,
+    val training: TrainingState = TrainingState(),
 )
 
 class PlannerViewModel(
@@ -74,6 +75,8 @@ class PlannerViewModel(
     /** The photo behind the open form, and what was read of each: it goes only once it is saved. */
     private var current: WaitingLabel? = null
     private val readings = mutableMapOf<String, LabelReading>()
+    private val desk = TrainingDesk(container, viewModelScope)
+    override val training: TrainingActions = desk
     private val clock = flow {
         while (true) {
             emit(Instant.now())
@@ -91,8 +94,14 @@ class PlannerViewModel(
         PlannerState(planner, signedIn, syncing, failed, planner.snapshot?.dietDayOf(now))
     }
 
-    val state: StateFlow<PlannerState> = combine(planner, label, photos.waiting) { state, label, waiting ->
-        state.copy(label = label, waitingLabels = waiting.size)
+    val state: StateFlow<PlannerState> = combine(
+        planner,
+        label,
+        photos.waiting,
+        desk.state,
+        desk.notes,
+    ) { state, label, waiting, training, notes ->
+        state.copy(label = label, waitingLabels = waiting.size, training = training.copy(notes = notes))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
 
     private fun add(write: (key: String, at: Instant) -> Write) {
@@ -269,6 +278,7 @@ class PlannerViewModel(
             container.session.signOut()
             repository.forget()
             photos.clear()
+            container.trainingNotes.set(null)
         }
     }
 

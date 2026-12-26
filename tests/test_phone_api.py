@@ -18,10 +18,11 @@ from starlette.testclient import TestClient
 from health_planner.api import phone
 from health_planner.app import build_app
 from health_planner.auth import android
-from health_planner.config import AuthSettings
+from health_planner.config import AuthSettings, Settings
 from health_planner.db import schema as t
 from health_planner.service import plan
 from tests import phone_world as w
+from tests.fake_watch import DoneWatch
 from tests.test_auth import (
     CODE,
     DOCUMENTS,
@@ -62,9 +63,17 @@ def products(engine: sa.Engine) -> dict[str, int]:
     return w.seed(engine)
 
 
-def serve(engine: sa.Engine, world: FakeWorld, auth: AuthSettings) -> TestClient:
+def serve(
+    engine: sa.Engine,
+    world: FakeWorld,
+    auth: AuthSettings,
+    settings: Settings = w.SETTINGS,
+    watch: DoneWatch | None = None,
+) -> TestClient:
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(world.handle))
-    app = build_app(replace(w.SETTINGS, auth=auth), engine, http, now=lambda: w.NOW)
+    app = build_app(
+        replace(settings, auth=auth), engine, http, now=lambda: w.NOW, watch=watch or DoneWatch()
+    )
     return TestClient(app, base_url=PUBLIC_URL)
 
 
@@ -209,6 +218,90 @@ def test_the_phones_own_requests(signed_in: TestClient) -> None:
     if os.environ.get("UPDATE_CONTRACT"):
         path.write_text(text)
     assert path.read_text() == text, "responses.json is stale"
+
+
+# Training -----------------------------------------------------------------------------------------
+
+
+def ask(c: TestClient, kind: str, **body: Any) -> httpx2.Response:
+    return c.post(f"/api/v1/training/{kind}", json={"day": w.TODAY.isoformat()} | body)
+
+
+def test_a_session_from_the_proposal_to_the_next_one(signed_in: TestClient) -> None:
+    """The whole tab, call by call. The app is tested on these answers; its own requests are the
+    committed ones."""
+    requests = json.loads((w.CONTRACT / "training_requests.json").read_text())
+    answers: dict[str, Any] = {}
+    for request in requests:
+        r = signed_in.post(f"/api/v1/training/{request['path']}", json=request["body"])
+        assert r.status_code == 200, (request["path"], r.text)
+        answers[request["path"]] = r.json()
+    text = json.dumps(answers, indent=1, ensure_ascii=False) + "\n"
+    path = w.CONTRACT / "training_responses.json"
+    if os.environ.get("UPDATE_CONTRACT"):
+        path.write_text(text)
+    assert path.read_text() == text, "training_responses.json is stale"
+
+    assert answers["save"]["on_watch"]
+    (reading,) = answers["read"]["readings"]
+    assert reading["stored"] is None
+    assert [s["questions"] for s in reading["sets"] if s["questions"]] == [["which_exercise"]]
+    assert answers["confirm"]["not_placed"] == []
+    days = signed_in.get(SNAPSHOT).json()["training"]["days"]
+    assert [d["day"] for d in days] == ["2030-03-12", "2030-03-13", "2030-03-14"]
+    (done,) = days[1]["done"]
+    row = next(e for e in done["exercises"] if e["track"] == "Row")
+    assert [s["rir"] for s in row["sets"]] == [2, 1, 0]
+
+
+def test_a_session_is_changed_before_it_is_saved(signed_in: TestClient) -> None:
+    changes = [
+        {"exercise": "Plank", "action": "drop", "reason": "phone"},
+        {"exercise": "Split squat", "action": "replace", "replacement": "Side bend",
+         "reason": "phone"},
+        {"exercise": "Row", "action": "override", "targets": [6, 6], "load": {}, "reason": "phone"},
+    ]  # fmt: skip
+    p = ask(signed_in, "propose", changes=changes).json()
+    assert [x["exercise"] for x in p["exercises"]] == [
+        "Ring row", "Side bend", "Diamond push-up", "Push-up",
+    ]  # fmt: skip
+    assert (p["exercises"][0]["targets"], p["exercises"][0]["kind"]) == ([6, 6], "override")
+    options = signed_in.get(SNAPSHOT).json()["training"]["exercises"]
+    row = next(e for e in options if e["name"] == "Ring row")
+    assert [o["load_kg"] for o in row["loads"]] == [0, 1, 3, 6, 8]
+
+
+def test_a_session_that_did_not_reach_the_watch_is_sent_later(
+    engine: sa.Engine, world: FakeWorld, products: dict[str, int]
+) -> None:
+    watch = DoneWatch()
+    watch.down = True
+    with serve(engine, world, AUTH, watch=watch) as c:
+        c.headers["authorization"] = f"Bearer {token(c, world, PHONE, REDIRECT)}"
+        proposal = ask(c, "propose").json()["proposal_id"]
+        first = ask(c, "save", key="key-00000001", proposal_id=proposal).json()
+        assert (first["on_watch"], bool(first["watch_problem"])) == (False, True)
+        assert len(first["training_day"]["planned"]) == 1
+        watch.down = False
+        assert ask(c, "save", key="key-00000002").json()["on_watch"]
+        assert len(watch.sent) == 1
+
+
+def test_training_refusals(signed_in: TestClient, world: FakeWorld, engine: sa.Engine) -> None:
+    assert ask(signed_in, "propose", session_type="Swimming").status_code == 404
+    assert ask(signed_in, "propose", surprise=1).status_code == 422
+    assert ask(signed_in, "save", key="key-00000001", proposal_id=99).status_code == 404
+    del signed_in.headers["authorization"]
+    assert ask(signed_in, "read").status_code == 401
+
+
+def test_without_the_training_tools_the_phone_has_none(
+    engine: sa.Engine, world: FakeWorld, products: dict[str, int]
+) -> None:
+    with serve(engine, world, AUTH, replace(w.SETTINGS, training_tools=False)) as c:
+        c.headers["authorization"] = f"Bearer {token(c, world, PHONE, REDIRECT)}"
+        assert c.get(SNAPSHOT).json()["training"] is None
+        assert ask(c, "propose").status_code == 404
 
 
 # Writes -------------------------------------------------------------------------------------------

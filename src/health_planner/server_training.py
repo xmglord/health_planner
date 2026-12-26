@@ -9,7 +9,6 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from health_planner.api import training as api
-from health_planner.domain.errors import DomainError
 from health_planner.domain.session_builder import Labels
 from health_planner.service import training
 from health_planner.service import watch as sessions
@@ -89,26 +88,9 @@ def register(
         """Store a proposal the user accepted. It replaces the pending session of the same type
         that day, also on the watch. If Garmin does not answer the plan is stored anyway; the same
         call with the same key tries the watch again."""
-        saved = idempotent(
-            engine,
-            "save_session",
-            key,
-            payload(proposal_id=proposal_id, day=day),
-            api.TrainingDay,
-            lambda conn: training.save_session(conn, day, proposal_id, now()),
+        return sessions.save_and_send(
+            engine, watch, labels, day, proposal_id, key, now(), "save_session", send_to_watch
         )
-        if not send_to_watch:
-            return api.SaveResult(training_day=saved, on_watch=False, watch_problem=None)
-        problem = None
-        try:
-            sessions.send(engine, watch, day, labels)
-        except DomainError as e:
-            problem = e.message
-        with engine.connect() as conn:
-            state = training.get_training_day(conn, day)
-        pending = [p for p in state.planned if p.status == "saved"]
-        on_watch = bool(pending) and all(p.on_watch for p in pending)
-        return api.SaveResult(training_day=state, on_watch=on_watch, watch_problem=problem)
 
     @server.tool(annotations=WRITE)
     @refusals

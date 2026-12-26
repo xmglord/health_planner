@@ -2232,6 +2232,161 @@
     "title": "Entry",
     "type": "object"
    },
+   "ExerciseDone": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "next": {
+      "$ref": "#/$defs/Next",
+      "description": "What the rules will ask next time"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "sets": {
+      "items": {
+       "$ref": "#/$defs/SetDone"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "track": {
+      "title": "Track",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "sets",
+     "next"
+    ],
+    "title": "ExerciseDone",
+    "type": "object"
+   },
+   "ExerciseOption": {
+    "properties": {
+     "loads": {
+      "description": "Everything it can carry, lightest first",
+      "items": {
+       "$ref": "#/$defs/LoadOption"
+      },
+      "title": "Loads",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "per_side": {
+      "title": "Per Side",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "per_side",
+     "loads"
+    ],
+    "title": "ExerciseOption",
+    "type": "object"
+   },
+   "Hold": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "from_day": {
+      "format": "date",
+      "title": "From Day",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "from_day",
+     "reason"
+    ],
+    "title": "Hold",
+    "type": "object"
+   },
+   "LastTime": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "values": {
+      "description": "Repetitions or seconds per set, the weaker side; null when a set was not done",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "exercise",
+     "values",
+     "load",
+     "load_kg"
+    ],
+    "title": "LastTime",
+    "type": "object"
+   },
    "LegacySummary": {
     "description": "A day imported from the sheets: its intake as the old flow recorded it (D9).",
     "properties": {
@@ -2270,6 +2425,227 @@
      "provenance"
     ],
     "title": "LegacySummary",
+    "type": "object"
+   },
+   "Line": {
+    "description": "One exercise of a session, as the user will read it.",
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "regular",
+       "hold",
+       "override",
+       "deload"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last_time": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/LastTime"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "marks": {
+      "description": "needs:<implement> when it is unavailable, loads:<region> when it is sore. The exercise stays; ask the user what to do with it",
+      "items": {
+       "type": "string"
+      },
+      "title": "Marks",
+      "type": "array"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "outcome": {
+      "description": "What the rule did, such as progress_reps or progress_load",
+      "title": "Outcome",
+      "type": "string"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "per_side": {
+      "description": "Each set is done once per side",
+      "title": "Per Side",
+      "type": "boolean"
+     },
+     "position": {
+      "description": "Lines of one position are the segments of a drop set",
+      "title": "Position",
+      "type": "integer"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "setup_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setup Note"
+     },
+     "station": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Station"
+     },
+     "targets": {
+      "description": "Repetitions or seconds, one per set",
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     },
+     "track": {
+      "description": "What progresses; its history is this line's",
+      "title": "Track",
+      "type": "string"
+     },
+     "transition_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transition Note"
+     }
+    },
+    "required": [
+     "position",
+     "segment",
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "per_side",
+     "outcome",
+     "flags",
+     "kind",
+     "targets",
+     "load",
+     "load_kg",
+     "last_time",
+     "marks",
+     "override_reason",
+     "station",
+     "transition_note",
+     "note",
+     "setup_note"
+    ],
+    "title": "Line",
+    "type": "object"
+   },
+   "LoadOption": {
+    "properties": {
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "load",
+     "load_kg"
+    ],
+    "title": "LoadOption",
     "type": "object"
    },
    "MeasuredPieceWeight": {
@@ -2353,6 +2729,57 @@
     "title": "MovingAverage",
     "type": "object"
    },
+   "Next": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "targets": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "outcome",
+     "flags",
+     "exercise",
+     "targets",
+     "load",
+     "load_kg"
+    ],
+    "title": "Next",
+    "type": "object"
+   },
    "NutrientTotal": {
     "properties": {
      "coverage_pct": {
@@ -2385,6 +2812,31 @@
      "coverage_pct"
     ],
     "title": "NutrientTotal",
+    "type": "object"
+   },
+   "OutdatedLine": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Line"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the rules give today; null when it is gone"
+     }
+    },
+    "required": [
+     "exercise",
+     "now"
+    ],
+    "title": "OutdatedLine",
     "type": "object"
    },
    "PlanItem": {
@@ -2562,6 +3014,55 @@
      "status"
     ],
     "title": "PlanItem",
+    "type": "object"
+   },
+   "PlannedSession": {
+    "properties": {
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/Line"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "on_watch": {
+      "title": "On Watch",
+      "type": "boolean"
+     },
+     "outdated": {
+      "description": "What would change if it were proposed again. Replace it only if the user accepts",
+      "items": {
+       "$ref": "#/$defs/OutdatedLine"
+      },
+      "title": "Outdated",
+      "type": "array"
+     },
+     "session_type": {
+      "title": "Session Type",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "saved",
+       "done"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "session_type",
+     "status",
+     "exercises",
+     "on_watch",
+     "outdated"
+    ],
+    "title": "PlannedSession",
     "type": "object"
    },
    "PreviousWeighIn": {
@@ -3019,6 +3520,163 @@
     "title": "Remaining",
     "type": "object"
    },
+   "SessionDone": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseDone"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "missing_rir": {
+      "description": "Exercises with working sets without RIR: ask once",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Rir",
+      "type": "array"
+     },
+     "not_done": {
+      "description": "Planned exercises with no set logged",
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Done",
+      "type": "array"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "session_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Type"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "session_type",
+     "exercises",
+     "not_done",
+     "missing_rir",
+     "note"
+    ],
+    "title": "SessionDone",
+    "type": "object"
+   },
+   "SetDone": {
+    "properties": {
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null for a set beyond the plan",
+      "title": "Target"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "number",
+     "side",
+     "value",
+     "target",
+     "load",
+     "load_kg",
+     "rir",
+     "note"
+    ],
+    "title": "SetDone",
+    "type": "object"
+   },
    "ShoppingItem": {
     "properties": {
      "name": {
@@ -3272,6 +3930,90 @@
      "fat_g_min"
     ],
     "title": "Target",
+    "type": "object"
+   },
+   "TrainingDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/$defs/SessionDone"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "holds": {
+      "items": {
+       "$ref": "#/$defs/Hold"
+      },
+      "title": "Holds",
+      "type": "array"
+     },
+     "planned": {
+      "items": {
+       "$ref": "#/$defs/PlannedSession"
+      },
+      "title": "Planned",
+      "type": "array"
+     },
+     "session_types": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Session Types",
+      "type": "array"
+     },
+     "suggested_session": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "From the weekly pattern; it forces nothing",
+      "title": "Suggested Session"
+     }
+    },
+    "required": [
+     "day",
+     "suggested_session",
+     "session_types",
+     "planned",
+     "done",
+     "holds"
+    ],
+    "title": "TrainingDay",
+    "type": "object"
+   },
+   "TrainingHome": {
+    "properties": {
+     "days": {
+      "description": "Yesterday, today and tomorrow",
+      "items": {
+       "$ref": "#/$defs/TrainingDay"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseOption"
+      },
+      "title": "Exercises",
+      "type": "array"
+     }
+    },
+    "required": [
+     "days",
+     "exercises"
+    ],
+    "title": "TrainingHome",
     "type": "object"
    },
    "TrendDay": {
@@ -3550,6 +4292,17 @@
     "title": "Time Zone",
     "type": "string"
    },
+   "training": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/TrainingHome"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Null while the training tools are off"
+   },
    "weight": {
     "$ref": "#/$defs/WeightTrendResult"
    }
@@ -3562,9 +4315,2467 @@
    "products",
    "stock",
    "shopping",
-   "weight"
+   "weight",
+   "training"
   ],
   "title": "Snapshot",
+  "type": "object"
+ },
+ "training/confirm": {
+  "$defs": {
+   "SetAnswer": {
+    "properties": {
+     "discard": {
+      "default": false,
+      "description": "It was not a set",
+      "title": "Discard",
+      "type": "boolean"
+     },
+     "exercise": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "What it was, as the user says",
+      "title": "Exercise"
+     },
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Load"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Side"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 3600,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "index"
+    ],
+    "title": "SetAnswer",
+    "type": "object"
+   },
+   "SetNote": {
+    "properties": {
+     "exercise": {
+      "description": "The exercise as get_training_day names it",
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Load"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Note"
+     },
+     "number": {
+      "description": "The set as the user counts it, from 1",
+      "minimum": 1,
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "maximum": 10,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Omit for both sides",
+      "title": "Side"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 3600,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "exercise",
+     "number"
+    ],
+    "title": "SetNote",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "activity_id": {
+    "title": "Activity Id",
+    "type": "integer"
+   },
+   "answers": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/SetAnswer"
+    },
+    "title": "Answers",
+    "type": "array"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "rir": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/SetNote"
+    },
+    "title": "Rir",
+    "type": "array"
+   }
+  },
+  "required": [
+   "key",
+   "day",
+   "activity_id"
+  ],
+  "title": "Confirm",
+  "type": "object"
+ },
+ "training/confirm_response": {
+  "$defs": {
+   "ExerciseDone": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "next": {
+      "$ref": "#/$defs/Next",
+      "description": "What the rules will ask next time"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "sets": {
+      "items": {
+       "$ref": "#/$defs/SetDone"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "track": {
+      "title": "Track",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "sets",
+     "next"
+    ],
+    "title": "ExerciseDone",
+    "type": "object"
+   },
+   "Next": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "targets": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "outcome",
+     "flags",
+     "exercise",
+     "targets",
+     "load",
+     "load_kg"
+    ],
+    "title": "Next",
+    "type": "object"
+   },
+   "SessionDone": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseDone"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "missing_rir": {
+      "description": "Exercises with working sets without RIR: ask once",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Rir",
+      "type": "array"
+     },
+     "not_done": {
+      "description": "Planned exercises with no set logged",
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Done",
+      "type": "array"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "session_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Type"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "session_type",
+     "exercises",
+     "not_done",
+     "missing_rir",
+     "note"
+    ],
+    "title": "SessionDone",
+    "type": "object"
+   },
+   "SetDone": {
+    "properties": {
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null for a set beyond the plan",
+      "title": "Target"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "number",
+     "side",
+     "value",
+     "target",
+     "load",
+     "load_kg",
+     "rir",
+     "note"
+    ],
+    "title": "SetDone",
+    "type": "object"
+   },
+   "SetNote": {
+    "properties": {
+     "exercise": {
+      "description": "The exercise as get_training_day names it",
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Load"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Note"
+     },
+     "number": {
+      "description": "The set as the user counts it, from 1",
+      "minimum": 1,
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "maximum": 10,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Omit for both sides",
+      "title": "Side"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 3600,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "exercise",
+     "number"
+    ],
+    "title": "SetNote",
+    "type": "object"
+   }
+  },
+  "description": "annotate_sets.",
+  "properties": {
+   "not_placed": {
+    "description": "Notes that fit no set: ask the user",
+    "items": {
+     "$ref": "#/$defs/SetNote"
+    },
+    "title": "Not Placed",
+    "type": "array"
+   },
+   "session": {
+    "$ref": "#/$defs/SessionDone"
+   }
+  },
+  "required": [
+   "session",
+   "not_placed"
+  ],
+  "title": "AnnotateResult",
+  "type": "object"
+ },
+ "training/propose": {
+  "$defs": {
+   "Change": {
+    "properties": {
+     "action": {
+      "description": "hold repeats the last session until release; override changes only this day",
+      "enum": [
+       "drop",
+       "add",
+       "replace",
+       "hold",
+       "release",
+       "override"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "exercise": {
+      "description": "The exercise as get_training_day names it",
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "With override: the user's load",
+      "title": "Load"
+     },
+     "reason": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "replacement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "With replace: the other exercise",
+      "title": "Replacement"
+     },
+     "targets": {
+      "anyOf": [
+       {
+        "items": {
+         "maximum": 600,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "maxItems": 10,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "With override: repetitions or seconds of each set, as the user stated them",
+      "title": "Targets"
+     }
+    },
+    "required": [
+     "exercise",
+     "action",
+     "reason"
+    ],
+    "title": "Change",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "changes": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/Change"
+    },
+    "title": "Changes",
+    "type": "array"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "session_type": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Session Type"
+   }
+  },
+  "required": [
+   "day"
+  ],
+  "title": "Propose",
+  "type": "object"
+ },
+ "training/propose_response": {
+  "$defs": {
+   "LastTime": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "values": {
+      "description": "Repetitions or seconds per set, the weaker side; null when a set was not done",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "exercise",
+     "values",
+     "load",
+     "load_kg"
+    ],
+    "title": "LastTime",
+    "type": "object"
+   },
+   "Line": {
+    "description": "One exercise of a session, as the user will read it.",
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "regular",
+       "hold",
+       "override",
+       "deload"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last_time": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/LastTime"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "marks": {
+      "description": "needs:<implement> when it is unavailable, loads:<region> when it is sore. The exercise stays; ask the user what to do with it",
+      "items": {
+       "type": "string"
+      },
+      "title": "Marks",
+      "type": "array"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "outcome": {
+      "description": "What the rule did, such as progress_reps or progress_load",
+      "title": "Outcome",
+      "type": "string"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "per_side": {
+      "description": "Each set is done once per side",
+      "title": "Per Side",
+      "type": "boolean"
+     },
+     "position": {
+      "description": "Lines of one position are the segments of a drop set",
+      "title": "Position",
+      "type": "integer"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "setup_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setup Note"
+     },
+     "station": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Station"
+     },
+     "targets": {
+      "description": "Repetitions or seconds, one per set",
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     },
+     "track": {
+      "description": "What progresses; its history is this line's",
+      "title": "Track",
+      "type": "string"
+     },
+     "transition_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transition Note"
+     }
+    },
+    "required": [
+     "position",
+     "segment",
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "per_side",
+     "outcome",
+     "flags",
+     "kind",
+     "targets",
+     "load",
+     "load_kg",
+     "last_time",
+     "marks",
+     "override_reason",
+     "station",
+     "transition_note",
+     "note",
+     "setup_note"
+    ],
+    "title": "Line",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "exercises": {
+    "items": {
+     "$ref": "#/$defs/Line"
+    },
+    "title": "Exercises",
+    "type": "array"
+   },
+   "proposal_id": {
+    "description": "Give it to save_session once the user accepts",
+    "title": "Proposal Id",
+    "type": "integer"
+   },
+   "session_type": {
+    "title": "Session Type",
+    "type": "string"
+   }
+  },
+  "required": [
+   "proposal_id",
+   "day",
+   "session_type",
+   "exercises"
+  ],
+  "title": "Proposal",
+  "type": "object"
+ },
+ "training/read": {
+  "$defs": {
+   "SetNote": {
+    "properties": {
+     "exercise": {
+      "description": "The exercise as get_training_day names it",
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Load"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Note"
+     },
+     "number": {
+      "description": "The set as the user counts it, from 1",
+      "minimum": 1,
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "maximum": 10,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Omit for both sides",
+      "title": "Side"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 3600,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "exercise",
+     "number"
+    ],
+    "title": "SetNote",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "rir": {
+    "default": [],
+    "items": {
+     "$ref": "#/$defs/SetNote"
+    },
+    "title": "Rir",
+    "type": "array"
+   }
+  },
+  "required": [
+   "day"
+  ],
+  "title": "Read",
+  "type": "object"
+ },
+ "training/read_response": {
+  "$defs": {
+   "ExerciseDone": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "next": {
+      "$ref": "#/$defs/Next",
+      "description": "What the rules will ask next time"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "sets": {
+      "items": {
+       "$ref": "#/$defs/SetDone"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "track": {
+      "title": "Track",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "sets",
+     "next"
+    ],
+    "title": "ExerciseDone",
+    "type": "object"
+   },
+   "Next": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "targets": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "outcome",
+     "flags",
+     "exercise",
+     "targets",
+     "load",
+     "load_kg"
+    ],
+    "title": "Next",
+    "type": "object"
+   },
+   "SessionDone": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseDone"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "missing_rir": {
+      "description": "Exercises with working sets without RIR: ask once",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Rir",
+      "type": "array"
+     },
+     "not_done": {
+      "description": "Planned exercises with no set logged",
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Done",
+      "type": "array"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "session_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Type"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "session_type",
+     "exercises",
+     "not_done",
+     "missing_rir",
+     "note"
+    ],
+    "title": "SessionDone",
+    "type": "object"
+   },
+   "SetDone": {
+    "properties": {
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null for a set beyond the plan",
+      "title": "Target"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "number",
+     "side",
+     "value",
+     "target",
+     "load",
+     "load_kg",
+     "rir",
+     "note"
+    ],
+    "title": "SetDone",
+    "type": "object"
+   },
+   "SetNote": {
+    "properties": {
+     "exercise": {
+      "description": "The exercise as get_training_day names it",
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Load"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Note"
+     },
+     "number": {
+      "description": "The set as the user counts it, from 1",
+      "minimum": 1,
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "maximum": 10,
+        "minimum": 0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Omit for both sides",
+      "title": "Side"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 3600,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "exercise",
+     "number"
+    ],
+    "title": "SetNote",
+    "type": "object"
+   },
+   "WatchReading": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "integer"
+     },
+     "missing": {
+      "description": "Planned sets with none on the watch",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "not_placed": {
+      "description": "RIR notes that fit no set",
+      "items": {
+       "$ref": "#/$defs/SetNote"
+      },
+      "title": "Not Placed",
+      "type": "array"
+     },
+     "planned_session_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Session Id"
+     },
+     "ran_plan": {
+      "description": "It was recorded from the workout sent to the watch",
+      "title": "Ran Plan",
+      "type": "boolean"
+     },
+     "sets": {
+      "items": {
+       "$ref": "#/$defs/WatchSet"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "stored": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/SessionDone"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Stored without asking: it ran the plan and everything fits. Null: show the sets to the user and store them with confirm_mapping"
+     }
+    },
+    "required": [
+     "activity_id",
+     "started_at",
+     "planned_session_id",
+     "ran_plan",
+     "stored",
+     "sets",
+     "missing",
+     "not_placed"
+    ],
+    "title": "WatchReading",
+    "type": "object"
+   },
+   "WatchSet": {
+    "description": "A set read from the watch, and the planned one it looks like.",
+    "properties": {
+     "exercise": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Proposed, by its place in the plan; null: ask",
+      "title": "Exercise"
+     },
+     "index": {
+      "description": "Its number in the activity; confirm_mapping names it so",
+      "title": "Index",
+      "type": "integer"
+     },
+     "load_options": {
+      "description": "With which_load: what could weigh that",
+      "items": {
+       "additionalProperties": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+       "type": "object"
+      },
+      "title": "Load Options",
+      "type": "array"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Number"
+     },
+     "questions": {
+      "description": "What only the user can say about it",
+      "items": {
+       "enum": [
+        "which_exercise",
+        "other_name",
+        "which_load",
+        "how_many"
+       ],
+       "type": "string"
+      },
+      "title": "Questions",
+      "type": "array"
+     },
+     "reps": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reps"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "watch_kg": {
+      "title": "Watch Kg",
+      "type": "number"
+     },
+     "watch_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Only a name the planned workout gave; the watch's guesses are left out",
+      "title": "Watch Name"
+     }
+    },
+    "required": [
+     "index",
+     "watch_name",
+     "reps",
+     "seconds",
+     "watch_kg",
+     "exercise",
+     "number",
+     "side",
+     "target",
+     "questions",
+     "load_options"
+    ],
+    "title": "WatchSet",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "readings": {
+    "description": "Empty: nothing new on Garmin for that day",
+    "items": {
+     "$ref": "#/$defs/WatchReading"
+    },
+    "title": "Readings",
+    "type": "array"
+   }
+  },
+  "required": [
+   "readings"
+  ],
+  "title": "ReadResult",
+  "type": "object"
+ },
+ "training/save": {
+  "additionalProperties": false,
+  "description": "Accepted: it is stored and goes to the watch. Without a proposal, what is stored for the\nday and did not reach the watch is sent.",
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "proposal_id": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Proposal Id"
+   }
+  },
+  "required": [
+   "key",
+   "day"
+  ],
+  "title": "Save",
+  "type": "object"
+ },
+ "training/save_response": {
+  "$defs": {
+   "ExerciseDone": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "next": {
+      "$ref": "#/$defs/Next",
+      "description": "What the rules will ask next time"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "sets": {
+      "items": {
+       "$ref": "#/$defs/SetDone"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "track": {
+      "title": "Track",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "sets",
+     "next"
+    ],
+    "title": "ExerciseDone",
+    "type": "object"
+   },
+   "Hold": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "from_day": {
+      "format": "date",
+      "title": "From Day",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "from_day",
+     "reason"
+    ],
+    "title": "Hold",
+    "type": "object"
+   },
+   "LastTime": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "values": {
+      "description": "Repetitions or seconds per set, the weaker side; null when a set was not done",
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "exercise",
+     "values",
+     "load",
+     "load_kg"
+    ],
+    "title": "LastTime",
+    "type": "object"
+   },
+   "Line": {
+    "description": "One exercise of a session, as the user will read it.",
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "regular",
+       "hold",
+       "override",
+       "deload"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last_time": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/LastTime"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "marks": {
+      "description": "needs:<implement> when it is unavailable, loads:<region> when it is sore. The exercise stays; ask the user what to do with it",
+      "items": {
+       "type": "string"
+      },
+      "title": "Marks",
+      "type": "array"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "outcome": {
+      "description": "What the rule did, such as progress_reps or progress_load",
+      "title": "Outcome",
+      "type": "string"
+     },
+     "override_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Reason"
+     },
+     "per_side": {
+      "description": "Each set is done once per side",
+      "title": "Per Side",
+      "type": "boolean"
+     },
+     "position": {
+      "description": "Lines of one position are the segments of a drop set",
+      "title": "Position",
+      "type": "integer"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "setup_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setup Note"
+     },
+     "station": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Station"
+     },
+     "targets": {
+      "description": "Repetitions or seconds, one per set",
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     },
+     "track": {
+      "description": "What progresses; its history is this line's",
+      "title": "Track",
+      "type": "string"
+     },
+     "transition_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transition Note"
+     }
+    },
+    "required": [
+     "position",
+     "segment",
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "per_side",
+     "outcome",
+     "flags",
+     "kind",
+     "targets",
+     "load",
+     "load_kg",
+     "last_time",
+     "marks",
+     "override_reason",
+     "station",
+     "transition_note",
+     "note",
+     "setup_note"
+    ],
+    "title": "Line",
+    "type": "object"
+   },
+   "Next": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "targets": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "outcome",
+     "flags",
+     "exercise",
+     "targets",
+     "load",
+     "load_kg"
+    ],
+    "title": "Next",
+    "type": "object"
+   },
+   "OutdatedLine": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Line"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the rules give today; null when it is gone"
+     }
+    },
+    "required": [
+     "exercise",
+     "now"
+    ],
+    "title": "OutdatedLine",
+    "type": "object"
+   },
+   "PlannedSession": {
+    "properties": {
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/Line"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "on_watch": {
+      "title": "On Watch",
+      "type": "boolean"
+     },
+     "outdated": {
+      "description": "What would change if it were proposed again. Replace it only if the user accepts",
+      "items": {
+       "$ref": "#/$defs/OutdatedLine"
+      },
+      "title": "Outdated",
+      "type": "array"
+     },
+     "session_type": {
+      "title": "Session Type",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "saved",
+       "done"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "session_type",
+     "status",
+     "exercises",
+     "on_watch",
+     "outdated"
+    ],
+    "title": "PlannedSession",
+    "type": "object"
+   },
+   "SessionDone": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseDone"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "missing_rir": {
+      "description": "Exercises with working sets without RIR: ask once",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Rir",
+      "type": "array"
+     },
+     "not_done": {
+      "description": "Planned exercises with no set logged",
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Done",
+      "type": "array"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "session_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Type"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "session_type",
+     "exercises",
+     "not_done",
+     "missing_rir",
+     "note"
+    ],
+    "title": "SessionDone",
+    "type": "object"
+   },
+   "SetDone": {
+    "properties": {
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null for a set beyond the plan",
+      "title": "Target"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "number",
+     "side",
+     "value",
+     "target",
+     "load",
+     "load_kg",
+     "rir",
+     "note"
+    ],
+    "title": "SetDone",
+    "type": "object"
+   },
+   "TrainingDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/$defs/SessionDone"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "holds": {
+      "items": {
+       "$ref": "#/$defs/Hold"
+      },
+      "title": "Holds",
+      "type": "array"
+     },
+     "planned": {
+      "items": {
+       "$ref": "#/$defs/PlannedSession"
+      },
+      "title": "Planned",
+      "type": "array"
+     },
+     "session_types": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Session Types",
+      "type": "array"
+     },
+     "suggested_session": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "From the weekly pattern; it forces nothing",
+      "title": "Suggested Session"
+     }
+    },
+    "required": [
+     "day",
+     "suggested_session",
+     "session_types",
+     "planned",
+     "done",
+     "holds"
+    ],
+    "title": "TrainingDay",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "on_watch": {
+    "description": "The workout is on Garmin for its day",
+    "title": "On Watch",
+    "type": "boolean"
+   },
+   "training_day": {
+    "$ref": "#/$defs/TrainingDay"
+   },
+   "watch_problem": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Why it is not on the watch; the plan is stored anyway",
+    "title": "Watch Problem"
+   }
+  },
+  "required": [
+   "training_day",
+   "on_watch",
+   "watch_problem"
+  ],
+  "title": "SaveResult",
   "type": "object"
  },
  "update_day": {
