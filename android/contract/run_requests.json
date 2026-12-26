@@ -1,0 +1,24 @@
+[
+    {
+        "path": "save_run",
+        "body": {
+            "day": "2030-03-13",
+            "kind": "easy",
+            "name": "Trote suave"
+        }
+    },
+    {
+        "path": "read_run",
+        "body": {
+            "day": "2030-03-13"
+        }
+    },
+    {
+        "path": "confirm_run",
+        "body": {
+            "day": "2030-03-13",
+            "activity_id": 9000,
+            "kind": "easy"
+        }
+    }
+]

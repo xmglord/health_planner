@@ -9,7 +9,15 @@ import kotlinx.serialization.Serializable
 typealias Load = Map<String, List<String>>
 
 @Serializable
-data class TrainingHome(val days: List<TrainingDay>, val exercises: List<ExerciseOption>)
+data class TrainingHome(
+    val days: List<TrainingDay>,
+    val exercises: List<ExerciseOption>,
+    /** Two weeks from this Monday. */
+    val week: List<WeekSessions> = emptyList(),
+    val outlines: List<Outline> = emptyList(),
+    /** Null while the server has no heart-rate settings. */
+    val runs: RunsHome? = null,
+)
 
 @Serializable
 data class LoadOption(val load: Load, val loadKg: Double)
@@ -21,6 +29,7 @@ data class ExerciseOption(val name: String, val perSide: Boolean, val loads: Lis
 data class TrainingDay(
     val day: Day,
     val suggestedSession: String? = null,
+    val suggestedLight: Boolean = false,
     val sessionTypes: List<String>,
     val planned: List<PlannedSession>,
     val done: List<SessionDone>,
@@ -68,6 +77,8 @@ data class Line(
     val transitionNote: String? = null,
     val note: String? = null,
     val setupNote: String? = null,
+    /** "needs:" and what is missing, or "loads:" and what is sore. */
+    val marks: List<String> = emptyList(),
 )
 
 @Serializable
@@ -176,8 +187,14 @@ data class Change(
 )
 
 @Serializable
-data class Propose(val day: Day, val sessionType: String? = null, val changes: List<Change> = emptyList()) :
-    TrainingCall<Proposal> {
+data class Propose(
+    val day: Day,
+    val sessionType: String? = null,
+    val changes: List<Change> = emptyList(),
+    val light: Boolean = false,
+    val unavailable: List<String> = emptyList(),
+    val sore: List<String> = emptyList(),
+) : TrainingCall<Proposal> {
     override val path get() = "propose"
     override val answer get() = Proposal.serializer()
     override fun body() = ServerJson.encodeToString(serializer(), this)

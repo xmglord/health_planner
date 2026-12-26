@@ -1,6 +1,7 @@
 """Runs to the watch and back, and the training week (requirements R8.26-R8.35)."""
 
 import json
+import os
 from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
@@ -167,7 +168,7 @@ def test_a_run_goes_out_comes_back_and_moves_the_next(phone: TestClient, watch: 
     assert read["day"]["planned"] is None
     assert len(ask(phone, "read_run").json()["day"]["done"]) == 1  # stored once
     nexts = {n["kind"]: n for n in training(phone)["runs"]["next"]}
-    assert nexts["intervals"]["last"]["repeats"] == 4  # today's counts from tomorrow
+    assert (nexts["intervals"]["last"]["repeats"], nexts["intervals"]["repeats"]) == (5, 6)
 
 
 def test_a_run_without_its_workout_is_asked_about(phone: TestClient, watch: DoneWatch) -> None:
@@ -232,6 +233,20 @@ def test_without_settings_there_are_no_runs(engine: sa.Engine, phone: TestClient
         conn.execute(sa.delete(t.heart_rate))
     assert training(phone)["runs"] is None
     assert ask(phone, "save_run", kind="easy", name="x").status_code == 404
+
+
+def test_the_phones_own_calls(phone: TestClient) -> None:
+    """The app is tested on these answers. UPDATE_CONTRACT=1 rewrites them after a change."""
+    answers: dict[str, Any] = {}
+    for request in json.loads((w.CONTRACT / "run_requests.json").read_text()):
+        r = phone.post(f"/api/v1/training/{request['path']}", json=request["body"])
+        assert r.status_code == 200, (request["path"], r.text)
+        answers[request["path"]] = r.json()
+    text = json.dumps(answers, indent=1, ensure_ascii=False) + "\n"
+    path = w.CONTRACT / "run_responses.json"
+    if os.environ.get("UPDATE_CONTRACT"):
+        path.write_text(text)
+    assert path.read_text() == text, "run_responses.json is stale"
 
 
 # The past -----------------------------------------------------------------------------------------

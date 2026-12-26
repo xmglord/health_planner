@@ -135,7 +135,8 @@ fun ProposedWeek.asWrite(outText: String, key: String = UUID.randomUUID().toStri
     SaveWeek(key, at.truncatedTo(ChronoUnit.SECONDS), saved(), outText)
 
 interface WeekActions {
-    fun begin(snapshot: Snapshot, today: LocalDate) {}
+    /** With [only], those days are planned again and the rest are left alone. */
+    fun begin(snapshot: Snapshot, today: LocalDate, only: Set<LocalDate> = emptySet()) {}
     fun leave() {}
     fun goTo(step: WeekStep) {}
     fun choose(choice: DayChoice) {}
@@ -184,8 +185,9 @@ class WeekDesk(private val container: Container, private val scope: CoroutineSco
         }
     }
 
-    override fun begin(snapshot: Snapshot, today: LocalDate) {
-        current.value = WeekState(snapshot.weekChoices(today))
+    override fun begin(snapshot: Snapshot, today: LocalDate, only: Set<LocalDate>) {
+        val choices = snapshot.weekChoices(today)
+        current.value = WeekState(if (only.isEmpty()) choices else choices.map { it.copy(included = it.day in only) })
     }
 
     override fun leave() {

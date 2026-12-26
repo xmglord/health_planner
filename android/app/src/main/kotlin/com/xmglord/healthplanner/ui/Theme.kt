@@ -27,6 +27,9 @@ val Meal.color: Color
         Meal.SNACK -> Color(0xFFC9A3CF)
     }
 
+/** Easy running, in the ring's own blue. */
+val RunBlue = Color(0xFF8FB8D6)
+
 private val Calma = darkColorScheme(
     primary = Color(0xFFE9CFA1),
     onPrimary = Color(0xFF1C1508),

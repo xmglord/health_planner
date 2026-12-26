@@ -2,14 +2,24 @@ package com.xmglord.healthplanner.ui
 
 import com.xmglord.healthplanner.Container
 import com.xmglord.healthplanner.api.Change
+import com.xmglord.healthplanner.api.ConfirmRun
 import com.xmglord.healthplanner.api.ConfirmSession
+import com.xmglord.healthplanner.api.DaySessions
 import com.xmglord.healthplanner.api.ExerciseOption
 import com.xmglord.healthplanner.api.Line
 import com.xmglord.healthplanner.api.Load
+import com.xmglord.healthplanner.api.Outline
+import com.xmglord.healthplanner.api.OutlinedExercise
 import com.xmglord.healthplanner.api.Proposal
 import com.xmglord.healthplanner.api.Propose
+import com.xmglord.healthplanner.api.ReadRun
 import com.xmglord.healthplanner.api.ReadSession
+import com.xmglord.healthplanner.api.RunDay
+import com.xmglord.healthplanner.api.RunKind
+import com.xmglord.healthplanner.api.RunReading
+import com.xmglord.healthplanner.api.SaveRun
 import com.xmglord.healthplanner.api.SaveSession
+import com.xmglord.healthplanner.api.SaveTrainingWeek
 import com.xmglord.healthplanner.api.SessionDone
 import com.xmglord.healthplanner.api.SetAnswer
 import com.xmglord.healthplanner.api.SetType
@@ -18,6 +28,7 @@ import com.xmglord.healthplanner.api.TrainingDay
 import com.xmglord.healthplanner.api.TrainingResult
 import com.xmglord.healthplanner.api.WatchReading
 import com.xmglord.healthplanner.api.WatchSet
+import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.auth.SignedOutException
 import com.xmglord.healthplanner.data.Notes
 import java.io.IOException
@@ -79,6 +90,19 @@ fun WatchSet.open(answer: SetAnswer?, exercises: List<ExerciseOption>, session: 
     }
 }
 
+/** What to be careful with: it marks exercises, and the user decides. */
+data class Care(val sore: Set<String> = emptySet(), val missing: Set<String> = emptySet(), val missingOn: LocalDate? = null) {
+    fun missingOn(day: LocalDate): Set<String> = if (missingOn == null || missingOn == day) missing else emptySet()
+
+    /** The exercises of a session it touches that day. */
+    fun touches(outline: Outline?, day: LocalDate): List<OutlinedExercise> = outline?.exercises.orEmpty().filter { e ->
+        e.regions.any { it.region() in sore } || e.equipment.any { it in missingOn(day) }
+    }
+}
+
+/** Left and right are one thing to ask about. */
+fun String.region(): String = removeSuffix("_left").removeSuffix("_right")
+
 enum class TrainingProblem { OFFLINE, GARMIN, NOT_ON_WATCH, NOTHING_YET, CHANGED, REFUSED, NOT_STORED }
 
 data class TrainingState(
@@ -93,14 +117,29 @@ data class TrainingState(
     val answers: Map<Int, SetAnswer> = emptyMap(),
     val finished: SessionDone? = null,
     val notes: Notes? = null,
+    val care: Care = Care(),
+    /** What the proposal was asked with, to ask again with other changes. */
+    val asked: Propose? = null,
+    /** The runs of a day as the server just answered them, until the next snapshot has them. */
+    val freshRun: RunDay? = null,
+    val runAsks: List<RunReading> = emptyList(),
 ) {
     /** The two arrive apart: the answer counts until a snapshot read after it does. */
     fun against(fetchedAt: Instant?): TrainingState =
-        if (fetchedAt != null && freshSince != null && fetchedAt >= freshSince) copy(fresh = null) else this
+        if (fetchedAt != null && freshSince != null && fetchedAt >= freshSince) copy(fresh = null, freshRun = null) else this
 }
 
 interface TrainingActions {
-    fun propose(day: LocalDate, type: String?) {}
+    fun propose(day: LocalDate, type: String?, light: Boolean = false) {}
+    fun careFor(care: Care) {}
+
+    /** Each day with its sessions, saved at once. */
+    fun plan(days: Map<LocalDate, List<WeekSession>>) {}
+    fun sendRun(day: LocalDate, kind: RunKind, name: String) {}
+    fun readRun(day: LocalDate) {}
+
+    /** Null: none of the three. */
+    fun sayRun(day: LocalDate, activityId: Long, kind: RunKind?) {}
     fun change(changes: List<Change>) {}
     fun undoChanges() {}
     fun closeProposal() {}
@@ -121,6 +160,8 @@ interface TrainingActions {
 }
 
 object NoTraining : TrainingActions
+
+private val BOTH_SIDES = setOf("shoulder", "elbow", "wrist", "hip", "knee", "ankle")
 
 /** The training tab. Computing and Garmin need the connection; following the session does not. */
 class TrainingDesk(private val container: Container, private val scope: CoroutineScope) : TrainingActions {
@@ -167,8 +208,43 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         }
     }
 
-    override fun propose(day: LocalDate, type: String?) = ask(Propose(day, type)) { p ->
-        current.update { it.copy(proposal = p, changes = emptyList()) }
+    override fun propose(day: LocalDate, type: String?, light: Boolean) {
+        val care = current.value.care
+        val sore = care.sore.flatMap { r -> if (r in BOTH_SIDES) listOf("${r}_left", "${r}_right") else listOf(r) }
+        val call = Propose(day, type, light = light, unavailable = care.missingOn(day).toList(), sore = sore)
+        ask(call) { p -> current.update { it.copy(proposal = p, changes = emptyList(), asked = call) } }
+    }
+
+    override fun careFor(care: Care) = current.update { it.copy(care = care) }
+
+    override fun plan(days: Map<LocalDate, List<WeekSession>>) {
+        val write = SaveTrainingWeek(
+            UUID.randomUUID().toString(),
+            Instant.now().truncatedTo(ChronoUnit.SECONDS),
+            days.map { (day, sessions) -> DaySessions(day, sessions.map { it.code }) },
+        )
+        scope.launch { container.repository.add(write) }
+    }
+
+    private fun showRun(day: RunDay, asks: List<RunReading> = emptyList()) = current.update {
+        it.copy(freshRun = day, runAsks = asks, freshSince = Instant.now().truncatedTo(ChronoUnit.MILLIS))
+    }
+
+    override fun sendRun(day: LocalDate, kind: RunKind, name: String) = ask(SaveRun(day, kind, name)) { r ->
+        showRun(r.day)
+        if (!r.onWatch) fail(TrainingProblem.NOT_ON_WATCH)
+        refresh()
+    }
+
+    override fun readRun(day: LocalDate) = ask(ReadRun(day)) { r ->
+        showRun(r.day, r.asks)
+        if (r.day.done.isEmpty() && r.asks.isEmpty()) fail(TrainingProblem.NOTHING_YET)
+        refresh()
+    }
+
+    override fun sayRun(day: LocalDate, activityId: Long, kind: RunKind?) = ask(ConfirmRun(day, activityId, kind)) { r ->
+        showRun(r.day, current.value.runAsks.filter { it.activityId != activityId })
+        refresh()
     }
 
     override fun change(changes: List<Change>) {
@@ -185,7 +261,8 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
 
     private fun apply(changes: List<Change>) {
         val p = current.value.proposal ?: return
-        ask(Propose(p.day, p.sessionType, changes)) { new ->
+        val asked = current.value.asked ?: Propose(p.day, p.sessionType)
+        ask(asked.copy(changes = changes)) { new ->
             current.update { it.copy(proposal = new, changes = changes) }
         }
     }

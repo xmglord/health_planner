@@ -130,7 +130,7 @@ class PlannerRepositoryTest {
                 "confirm_meal", "log_intake", "correct_entry", "adjust_plan", "prepare_meal",
                 "confirm_meal", "correct_entry", "weigh_in", "correct_weigh_in",
                 "add_product", "add_product", "update_day", "purchase", "change_meal", "update_day",
-                "recount", "stock_out", "stock_out", "retire_product", "save_week", "snapshot",
+                "recount", "stock_out", "stock_out", "save_training_week", "retire_product", "save_week", "snapshot",
             ),
             calls,
         )

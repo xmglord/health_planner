@@ -51,12 +51,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.Change
+import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.ExerciseDone
 import com.xmglord.healthplanner.api.ExerciseOption
 import com.xmglord.healthplanner.api.Line
 import com.xmglord.healthplanner.api.Load
 import com.xmglord.healthplanner.api.PlannedSession
+import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.SessionDone
+import com.xmglord.healthplanner.api.SessionKind
 import com.xmglord.healthplanner.api.SetAnswer
 import com.xmglord.healthplanner.api.SetDone
 import com.xmglord.healthplanner.api.SetType
@@ -75,7 +78,14 @@ private const val MOST_TARGET = 600
 
 /** The session of the day: read it, send it to the watch, follow it, and see what comes next (§9.9). */
 @Composable
-fun TrainingScreen(home: TrainingHome?, today: LocalDate, state: TrainingState, actions: TrainingActions) {
+fun TrainingScreen(
+    home: TrainingHome?,
+    today: LocalDate,
+    state: TrainingState,
+    actions: TrainingActions,
+    diet: List<DayView> = emptyList(),
+    onMeals: (Set<LocalDate>) -> Unit = {},
+) {
     if (home == null) {
         Section(Modifier.padding(16.dp)) {
             CardTitle(stringResource(R.string.training_soon))
@@ -83,6 +93,8 @@ fun TrainingScreen(home: TrainingHome?, today: LocalDate, state: TrainingState, 
         }
         return
     }
+    // The week first; from it, a strength session or a run of a day.
+    var open by rememberSaveable(stateSaver = OpenedSaver) { mutableStateOf<Opened>(Opened.Week) }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var following by rememberSaveable { mutableStateOf(false) }
     val days = home.days.map { d -> state.fresh?.takeIf { it.day == d.day } ?: d }
@@ -93,6 +105,31 @@ fun TrainingScreen(home: TrainingHome?, today: LocalDate, state: TrainingState, 
     val reading = state.reading
     val finished = state.finished
     DisposableEffect(day.day) { onDispose { actions.closeProblem() } }
+    val now = open
+    if (home.week.isNotEmpty() && reading == null && finished == null && !following && now != Opened.Strength) {
+        BackHandler(now != Opened.Week) { open = Opened.Week }
+        Column {
+            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            state.problem?.let { Problem(it) }
+            when (now) {
+                is Opened.Run -> RunScreen(now.kind, now.day, today, home, state, actions) { open = Opened.Week }
+                else -> TrainingWeek(home, today, state, actions, diet, onMeals) { on, session ->
+                    if (session.kind == SessionKind.RUN) {
+                        open = Opened.Run(on, RunKind.entries.first { it.code == session.code })
+                    } else {
+                        chosen = on.toEpochDay()
+                        if (days.any { it.day == on && it.waiting == null && it.done.isEmpty() }) actions.propose(on, session.name, session.kind == SessionKind.LIGHT)
+                        open = Opened.Strength
+                    }
+                }
+            }
+        }
+        return
+    }
+    BackHandler(home.week.isNotEmpty() && now == Opened.Strength) {
+        actions.closeProposal()
+        open = Opened.Week
+    }
     // A stored session is still there under a new proposal.
     BackHandler(planned != null && state.proposal?.day == day.day) { actions.closeProposal() }
     BackHandler(following) { following = false }
@@ -137,7 +174,7 @@ private fun Before(
     val planned = day.waiting
     // Only what the week suggests is computed without asking; any other session is chosen.
     val wanted = day.suggestedSession.takeIf { planned == null && day.done.isEmpty() && proposal == null }
-    LaunchedEffect(day.day, wanted) { if (wanted != null) actions.propose(day.day, wanted) }
+    LaunchedEffect(day.day, wanted) { if (wanted != null && !state.busy) actions.propose(day.day, wanted, day.suggestedLight) }
     var menu by remember { mutableStateOf<List<Line>?>(null) }
     LazyScreen {
         item { DayChips(days, day, onDay) }

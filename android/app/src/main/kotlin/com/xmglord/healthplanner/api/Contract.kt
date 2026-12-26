@@ -304,6 +304,15 @@ data class ChangeMeal(
 @Serializable
 data class AddedLine(val productId: Int, val quantity: Amount)
 
+/** Which session goes on which day. The type of each day, and its targets, follow. */
+@Serializable
+@SerialName("save_training_week")
+data class SaveTrainingWeek(
+    override val key: String,
+    override val occurredAt: Moment,
+    val days: List<DaySessions>,
+) : Write
+
 /** The week the user accepted, in place of what was pending on its days. */
 @Serializable
 @SerialName("save_week")
@@ -577,6 +586,7 @@ fun Write.request(): Pair<String, String> = when (this) {
     is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
     is ChangeMeal -> "change_meal" to ServerJson.encodeToString(ChangeMeal.serializer(), this)
     is RetireProduct -> "retire_product" to ServerJson.encodeToString(RetireProduct.serializer(), this)
+    is SaveTrainingWeek -> "save_training_week" to ServerJson.encodeToString(SaveTrainingWeek.serializer(), this)
     is SaveWeek -> "save_week" to ServerJson.encodeToString(SaveWeek.serializer(), this)
     is Recount -> "recount" to ServerJson.encodeToString(Recount.serializer(), this)
     is StockOut -> "stock_out" to ServerJson.encodeToString(StockOut.serializer(), this)

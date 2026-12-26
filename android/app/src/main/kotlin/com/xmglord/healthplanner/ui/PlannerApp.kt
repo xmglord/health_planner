@@ -103,7 +103,10 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
                     when (tab) {
                         Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask) { ask = null }
                         Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden, state.week)
-                        Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training)
+                        Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training, snapshot.days) { changed ->
+                            actions.week.begin(snapshot, today, changed)
+                            tab = Tab.PLAN
+                        }
                         Tab.PROGRESS -> ProgressScreen(snapshot)
                     }
                 }

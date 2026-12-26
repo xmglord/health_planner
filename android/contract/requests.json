@@ -343,6 +343,26 @@
         }
     },
     {
+        "path": "save_training_week",
+        "body": {
+            "key": "contract-21",
+            "occurred_at": "2030-03-13T20:09:00Z",
+            "days": [
+                {
+                    "day": "2030-03-17",
+                    "sessions": [
+                        "long",
+                        "light:Core"
+                    ]
+                },
+                {
+                    "day": "2030-03-18",
+                    "sessions": []
+                }
+            ]
+        }
+    },
+    {
         "path": "retire_product",
         "body": {
             "key": "contract-20",

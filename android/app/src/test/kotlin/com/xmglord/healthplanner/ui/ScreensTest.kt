@@ -473,12 +473,12 @@ class ScreensTest {
     @Test
     fun `the account is behind the gear, and one goes back`() {
         show(tab = Tab.TRAINING)
-        compose.onNodeWithText("¿Qué sesión quieres?").assertExists()
+        compose.onNodeWithText("Esta semana").assertExists()
         compose.onNodeWithContentDescription("Cuenta").performClick()
         compose.onNodeWithText("Sincronizar").assertExists()
         photograph("account")
         compose.onNodeWithContentDescription("Regresar").performClick()
-        compose.onNodeWithText("¿Qué sesión quieres?").assertExists()
+        compose.onNodeWithText("Esta semana").assertExists()
     }
 
     @Test

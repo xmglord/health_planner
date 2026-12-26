@@ -126,9 +126,12 @@ def _runs(conn: sa.Connection, today: date, monday: date) -> RunsHome | None:
     if not runs.has_limits(conn):
         return None
     kinds: tuple[runs.Kind, ...] = ("easy", "long", "intervals")
+    days = [runs.run_day(conn, today + timedelta(i)) for i in (-1, 0, 1)]
+    # Once today's run is in, the next one is what comes after it.
+    as_of = today + timedelta(1) if days[1].done else today
     return RunsHome(
-        next=[runs.propose(conn, k, today) for k in kinds],
-        days=[runs.run_day(conn, today + timedelta(i)) for i in (-1, 0, 1)],
+        next=[runs.propose(conn, k, as_of) for k in kinds],
+        days=days,
         distance=runs.week_distance(conn, monday),
     )
 

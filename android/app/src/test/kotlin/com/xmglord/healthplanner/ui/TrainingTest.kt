@@ -73,7 +73,7 @@ class TrainingTest {
 
     private val done = mutableListOf<Any?>()
     private val desk = object : TrainingActions {
-        override fun propose(day: LocalDate, type: String?) {
+        override fun propose(day: LocalDate, type: String?, light: Boolean) {
             done.add(day to type)
         }
         override fun change(changes: List<Change>) {
@@ -115,7 +115,8 @@ class TrainingTest {
             override val training = desk
         }
         val state = PlannerState(
-            Planner(Contract.snapshot, Contract.now, emptyList(), emptyList()),
+            // Straight to the session: the week has its own tests.
+            Planner(Contract.snapshot.let { it.copy(training = it.training?.copy(week = emptyList())) }, Contract.now, emptyList(), emptyList()),
             signedIn = true,
             today = day,
             training = shown.value,

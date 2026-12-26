@@ -28,7 +28,9 @@ import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
 import com.xmglord.healthplanner.api.RetireProduct
+import com.xmglord.healthplanner.api.SaveTrainingWeek
 import com.xmglord.healthplanner.api.SaveWeek
+import com.xmglord.healthplanner.api.SessionKind
 import com.xmglord.healthplanner.api.SavedDay
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.StockOut
@@ -36,6 +38,8 @@ import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
+import com.xmglord.healthplanner.api.dayType
+import com.xmglord.healthplanner.api.sessionOf
 import com.xmglord.healthplanner.domain.DomainException
 import com.xmglord.healthplanner.domain.FoodState
 import com.xmglord.healthplanner.domain.FreeItem
@@ -79,6 +83,7 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is CorrectWeighIn -> onDay(write.day) { correctWeighIn(it, write) }
     is UpdateDay -> onDay(write.day) { update(it, write) }
     is ChangeMeal -> onDay(write.day) { change(it, write) }
+    is SaveTrainingWeek -> trainingWeek(write)
     is SaveWeek -> write.days.fold(this) { s, saved -> s.onDay(saved.day) { week(it, saved, write) } }
     is Purchase -> moved(write.productId, PantryMove.BUY, write.quantity)
     is Recount -> moved(write.productId, PantryMove.COUNT, write.counted)
@@ -146,6 +151,20 @@ private fun Snapshot.planned(id: Int, meal: Meal, time: String?, line: AddedLine
         pieceWeightG = product?.pieceWeightG?.takeIf { line.quantity.unit == "piece" && product.unit == "piece" },
         nutrients = nutrientsOf(CatalogItem(line.productId, line.quantity, WEIGHED), product),
     )
+}
+
+private fun Snapshot.trainingWeek(write: SaveTrainingWeek): Snapshot {
+    val changed = write.days.associate { it.day to it.sessions.map(::sessionOf) }
+    val home = training?.copy(
+        week = training.week.map { d -> changed[d.day]?.let { d.copy(sessions = it, saved = true) } ?: d },
+        days = training.days.map { d ->
+            val first = changed[d.day]?.let { sessions -> sessions.find { it.kind != SessionKind.RUN } } ?: return@map if (d.day in changed) d.copy(suggestedSession = null, suggestedLight = false) else d
+            d.copy(suggestedSession = first.name, suggestedLight = first.kind == SessionKind.LIGHT)
+        },
+    )
+    return write.days.fold(copy(training = home)) { s, d ->
+        s.onDay(d.day) { update(it, it.dayType.copy(planned = changed.getValue(d.day).dayType())) }
+    }
 }
 
 private fun Snapshot.week(day: DayView, saved: SavedDay, write: SaveWeek): DayView {
