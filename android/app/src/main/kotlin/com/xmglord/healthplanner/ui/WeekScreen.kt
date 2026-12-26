@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -34,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,7 +87,9 @@ fun WeekScreen(state: WeekState, snapshot: Snapshot, today: LocalDate, actions: 
     state.problem?.let {
         Text(stringResource(it.text), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.tertiary)
     }
-    LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Each step starts at its top, and keeps its own place while it is open.
+    val place = key(state.step) { rememberLazyListState() }
+    LazyColumn(state = place, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (state.step) {
             WeekStep.DAYS -> daysStep(state, today, week)
             WeekStep.WEEK -> weekStep(state, today, week) { day, meal -> open = day to meal }

@@ -147,6 +147,17 @@ class WeekTest {
     }
 
     @Test
+    fun `an idea leaves out what the day has and what was not wanted`() {
+        val day = WEEK.days.first()
+        val yogurt = Contract.product("Strawberry yogurt").id
+        val state = start.copy(week = WEEK, rules = listOf(NoteRule(RuleKind.AVOID, "yogurt", productIds = listOf(yogurt))))
+        val call = state.ideaCall(day.day, Meal.DINNER)!!
+        assertTrue(Contract.product("Egg").id in call.others)
+        assertTrue(yogurt in call.others)
+        assertTrue(Contract.product("Protein shake").id !in call.others) // it is only in the dinner being changed
+    }
+
+    @Test
     fun `an accepted week shows at once`() {
         val after = Contract.snapshot.withPending(listOf(WEEK.asWrite("Comer fuera", "k", Contract.now)))
         for (d in WEEK.days) {

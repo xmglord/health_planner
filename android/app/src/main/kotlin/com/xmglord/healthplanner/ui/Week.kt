@@ -95,6 +95,13 @@ data class WeekState(
     )
 }
 
+/** Neither what the day already has nor what the user asked to avoid is an idea. */
+fun WeekState.ideaCall(day: LocalDate, meal: Meal): AskIdea? {
+    val d = week?.days?.find { it.day == day } ?: return null
+    val had = d.meals.filter { it.meal != meal }.flatMap { it.chosen?.lines.orEmpty() }.map { it.productId }
+    return AskIdea(meal, d.room(meal).coerceAtLeast(LEAST_KCAL), (had + request().avoid).distinct())
+}
+
 fun ProposedDay.kcal(): Double = freeKcal + meals.sumOf { it.chosen?.kcal ?: 0.0 }
 
 fun ProposedDay.proteinG(): Double = meals.sumOf { it.chosen?.proteinG ?: 0.0 }
@@ -240,9 +247,8 @@ class WeekDesk(private val container: Container, private val scope: CoroutineSco
     }
 
     override fun idea(day: LocalDate, meal: Meal) {
-        val d = current.value?.week?.days?.find { it.day == day } ?: return
-        val others = d.meals.filter { it.meal != meal }.flatMap { it.chosen?.lines.orEmpty() }.map { it.productId }.distinct()
-        ask(AskIdea(meal, d.room(meal).coerceAtLeast(LEAST_KCAL), others), WeekWait.IDEA) { answer ->
+        val call = current.value?.ideaCall(day, meal) ?: return
+        ask(call, WeekWait.IDEA) { answer ->
             change { it.copy(ideas = it.ideas + ((day to meal) to answer.options)) }
         }
     }
