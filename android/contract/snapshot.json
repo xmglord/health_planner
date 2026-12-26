@@ -11941,6 +11941,7 @@
    {
     "day": "2030-03-12",
     "suggested_session": null,
+    "suggested_light": false,
     "session_types": [
      "Full body",
      "Core"
@@ -11952,6 +11953,7 @@
    {
     "day": "2030-03-13",
     "suggested_session": "Full body",
+    "suggested_light": false,
     "session_types": [
      "Full body",
      "Core"
@@ -11963,6 +11965,7 @@
    {
     "day": "2030-03-14",
     "suggested_session": null,
+    "suggested_light": false,
     "session_types": [
      "Full body",
      "Core"
@@ -12179,6 +12182,504 @@
      }
     ]
    }
-  ]
+  ],
+  "week": [
+   {
+    "day": "2030-03-11",
+    "sessions": [
+     {
+      "code": "strength:Full body",
+      "kind": "strength",
+      "name": "Full body"
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-12",
+    "sessions": [
+     {
+      "code": "easy",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-13",
+    "sessions": [
+     {
+      "code": "strength:Full body",
+      "kind": "strength",
+      "name": "Full body"
+     },
+     {
+      "code": "easy",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-14",
+    "sessions": [
+     {
+      "code": "intervals",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-15",
+    "sessions": [],
+    "saved": false
+   },
+   {
+    "day": "2030-03-16",
+    "sessions": [
+     {
+      "code": "long",
+      "kind": "run",
+      "name": null
+     },
+     {
+      "code": "light:Core",
+      "kind": "light",
+      "name": "Core"
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-17",
+    "sessions": [],
+    "saved": false
+   },
+   {
+    "day": "2030-03-18",
+    "sessions": [
+     {
+      "code": "strength:Full body",
+      "kind": "strength",
+      "name": "Full body"
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-19",
+    "sessions": [
+     {
+      "code": "easy",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-20",
+    "sessions": [
+     {
+      "code": "strength:Full body",
+      "kind": "strength",
+      "name": "Full body"
+     },
+     {
+      "code": "easy",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-21",
+    "sessions": [
+     {
+      "code": "intervals",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-22",
+    "sessions": [],
+    "saved": false
+   },
+   {
+    "day": "2030-03-23",
+    "sessions": [
+     {
+      "code": "long",
+      "kind": "run",
+      "name": null
+     },
+     {
+      "code": "light:Core",
+      "kind": "light",
+      "name": "Core"
+     }
+    ],
+    "saved": false
+   },
+   {
+    "day": "2030-03-24",
+    "sessions": [],
+    "saved": false
+   }
+  ],
+  "outlines": [
+   {
+    "name": "Full body",
+    "exercises": [
+     {
+      "name": "Ring row",
+      "regions": [
+       "grip",
+       "elbow_left",
+       "elbow_right"
+      ],
+      "equipment": [
+       "Rings"
+      ]
+     },
+     {
+      "name": "Split squat",
+      "regions": [
+       "knee_left",
+       "knee_right"
+      ],
+      "equipment": []
+     },
+     {
+      "name": "Diamond push-up",
+      "regions": [],
+      "equipment": []
+     },
+     {
+      "name": "Push-up",
+      "regions": [],
+      "equipment": []
+     },
+     {
+      "name": "Plank",
+      "regions": [],
+      "equipment": []
+     }
+    ]
+   },
+   {
+    "name": "Core",
+    "exercises": [
+     {
+      "name": "Plank",
+      "regions": [],
+      "equipment": []
+     }
+    ]
+   }
+  ],
+  "runs": {
+   "next": [
+    {
+     "kind": "easy",
+     "outcome": "progress",
+     "main_s": 2100,
+     "distance_m": null,
+     "repeats": null,
+     "steps": [
+      {
+       "role": "warmup",
+       "times": 1,
+       "seconds": 300,
+       "metres": null,
+       "low": null,
+       "high": null
+      },
+      {
+       "role": "main",
+       "times": 1,
+       "seconds": 2100,
+       "metres": null,
+       "low": 93,
+       "high": 133
+      },
+      {
+       "role": "cooldown",
+       "times": 1,
+       "seconds": 180,
+       "metres": null,
+       "low": null,
+       "high": null
+      }
+     ],
+     "limits": {
+      "easy_cap": 133,
+      "easy_back": 125,
+      "recovery_high": 133
+     },
+     "seconds": 2580.0,
+     "last": {
+      "id": 6,
+      "day": "2030-03-12",
+      "kind": "easy",
+      "distance_m": 4300.0,
+      "duration_s": 1892.0,
+      "main_s": 1800.0,
+      "avg_hr": 128,
+      "max_hr": 139,
+      "under_share": 0.96,
+      "repeats": 0,
+      "as_planned": null,
+      "one_off": false,
+      "chart": [
+       110,
+       117,
+       124,
+       131,
+       113,
+       120,
+       127,
+       134,
+       116,
+       123,
+       130,
+       112,
+       119,
+       126,
+       133,
+       115,
+       122,
+       129,
+       111,
+       118,
+       125,
+       132,
+       114,
+       121
+      ]
+     }
+    },
+    {
+     "kind": "long",
+     "outcome": "progress",
+     "main_s": null,
+     "distance_m": 7100.0,
+     "repeats": null,
+     "steps": [
+      {
+       "role": "main",
+       "times": 1,
+       "seconds": null,
+       "metres": 7100.0,
+       "low": 93,
+       "high": 133
+      }
+     ],
+     "limits": {
+      "easy_cap": 133,
+      "easy_back": 125,
+      "recovery_high": 133
+     },
+     "seconds": 3123.9999999999995,
+     "last": {
+      "id": 5,
+      "day": "2030-03-09",
+      "kind": "long",
+      "distance_m": 6500.0,
+      "duration_s": 2860.0,
+      "main_s": 2860.0,
+      "avg_hr": 128,
+      "max_hr": 139,
+      "under_share": 0.96,
+      "repeats": 0,
+      "as_planned": null,
+      "one_off": false,
+      "chart": [
+       110,
+       117,
+       124,
+       131,
+       113,
+       120,
+       127,
+       134,
+       116,
+       123,
+       130,
+       112,
+       119,
+       126,
+       133,
+       115,
+       122,
+       129,
+       111,
+       118,
+       125,
+       132,
+       114,
+       121
+      ]
+     }
+    },
+    {
+     "kind": "intervals",
+     "outcome": "progress",
+     "main_s": null,
+     "distance_m": null,
+     "repeats": 5,
+     "steps": [
+      {
+       "role": "warmup",
+       "times": 1,
+       "seconds": 600,
+       "metres": null,
+       "low": null,
+       "high": null
+      },
+      {
+       "role": "work",
+       "times": 5,
+       "seconds": 240,
+       "metres": null,
+       "low": 171,
+       "high": 180
+      },
+      {
+       "role": "recovery",
+       "times": 5,
+       "seconds": 180,
+       "metres": null,
+       "low": 93,
+       "high": 133
+      },
+      {
+       "role": "cooldown",
+       "times": 1,
+       "seconds": 300,
+       "metres": null,
+       "low": null,
+       "high": null
+      }
+     ],
+     "limits": {
+      "easy_cap": 133,
+      "easy_back": 125,
+      "recovery_high": 133
+     },
+     "seconds": 3000.0,
+     "last": {
+      "id": 4,
+      "day": "2030-03-07",
+      "kind": "intervals",
+      "distance_m": 5200.0,
+      "duration_s": 2288.0,
+      "main_s": 2288.0,
+      "avg_hr": 128,
+      "max_hr": 139,
+      "under_share": 0.96,
+      "repeats": 4,
+      "as_planned": true,
+      "one_off": false,
+      "chart": [
+       110,
+       117,
+       124,
+       131,
+       113,
+       120,
+       127,
+       134,
+       116,
+       123,
+       130,
+       112,
+       119,
+       126,
+       133,
+       115,
+       122,
+       129,
+       111,
+       118,
+       125,
+       132,
+       114,
+       121
+      ]
+     }
+    }
+   ],
+   "days": [
+    {
+     "day": "2030-03-12",
+     "planned": null,
+     "done": [
+      {
+       "id": 6,
+       "day": "2030-03-12",
+       "kind": "easy",
+       "distance_m": 4300.0,
+       "duration_s": 1892.0,
+       "main_s": 1800.0,
+       "avg_hr": 128,
+       "max_hr": 139,
+       "under_share": 0.96,
+       "repeats": 0,
+       "as_planned": null,
+       "one_off": false,
+       "chart": [
+        110,
+        117,
+        124,
+        131,
+        113,
+        120,
+        127,
+        134,
+        116,
+        123,
+        130,
+        112,
+        119,
+        126,
+        133,
+        115,
+        122,
+        129,
+        111,
+        118,
+        125,
+        132,
+        114,
+        121
+       ]
+      }
+     ]
+    },
+    {
+     "day": "2030-03-13",
+     "planned": null,
+     "done": []
+    },
+    {
+     "day": "2030-03-14",
+     "planned": null,
+     "done": []
+    }
+   ],
+   "distance": {
+    "done_m": 4300.0,
+    "limit_m": 20540.0
+   }
+  }
  }
 }

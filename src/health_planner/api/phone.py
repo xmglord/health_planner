@@ -39,6 +39,7 @@ from health_planner.service import (
     inventory,
     labels,
     plan,
+    training_week,
     week,
     week_ideas,
     weight_trend,
@@ -154,6 +155,19 @@ class ChangeMeal(PhoneWrite):
     removed: list[int] = Field(default=[], description="Plan items taken off")
     changed: list[AdjustLine] = Field(default=[], description="New amounts, in the line's unit")
     added: list[AddedLine] = []
+
+
+class TrainingDayPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+    sessions: list[str] = Field(max_length=4, description="Codes, in order; none is rest")
+
+
+class SaveTrainingWeek(PhoneWrite):
+    """Which session goes on which day. The type of each day follows, and its targets."""
+
+    days: Annotated[list[TrainingDayPlan], Field(min_length=1, max_length=14)]
 
 
 class SaveWeek(PhoneWrite):
@@ -386,6 +400,8 @@ class Phone:
                 return None, lambda conn: self._retire(conn, r)
             case ChangeMeal():
                 return r.day, lambda conn: self._change_meal(conn, r)
+            case SaveTrainingWeek():
+                return None, lambda conn: self._save_training_week(conn, r)
             case SaveWeek():
                 return None, lambda conn: self._save_week(conn, r)
             case AddProduct():
@@ -488,6 +504,12 @@ class Phone:
         catalog.retire_product(conn, r.product_id, today, r.occurred_at)
         return Written(warnings=[])
 
+    def _save_training_week(self, conn: sa.Connection, r: SaveTrainingWeek) -> Written:
+        today = self.diet_day(r.occurred_at)
+        for d in r.days:
+            training_week.save_day(conn, d.day, d.sessions, today, r.occurred_at)
+        return Written(warnings=[])
+
     def _save_week(self, conn: sa.Connection, r: SaveWeek) -> Written:
         at = r.occurred_at
         week.save_week(conn, r.days, r.out_text, self.diet_day(at), at)
@@ -551,6 +573,7 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "retire_product": RetireProduct,
     "change_meal": ChangeMeal,
     "save_week": SaveWeek,
+    "save_training_week": SaveTrainingWeek,
     "add_product": AddProduct,
 }
 

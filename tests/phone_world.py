@@ -172,6 +172,35 @@ def _eat(conn: sa.Connection, day: date, meal: models.Meal, factor: float) -> No
     )  # fmt: skip
 
 
+def _run_history(conn: sa.Connection) -> None:
+    """Three weeks of runs, and the week they usually go in."""
+    conn.execute(
+        sa.insert(t.heart_rate).values(
+            effective_from=TODAY - timedelta(60), max_hr=190, zone_2_top=133, highest_seen=186
+        )
+    )
+    week = {0: ["strength:Full body"], 1: ["easy"], 3: ["intervals"], 5: ["long", "light:Core"]}
+    week[TODAY.weekday()] = ["strength:Full body", "easy"]
+    for weekday, sessions in week.items():
+        for n, code in enumerate(sessions):
+            values = {"weekday": weekday, "position": n, "session": code}
+            conn.execute(sa.insert(t.week_pattern).values(**values))
+    runs = [(-15, "easy", 3900), (-11, "long", 6000), (-8, "easy", 4100), (-6, "intervals", 5200),
+            (-4, "long", 6500), (-1, "easy", 4300)]  # fmt: skip
+    for n, (ago, kind, metres) in enumerate(runs):
+        day = TODAY + timedelta(ago)
+        conn.execute(
+            sa.insert(t.run_log).values(
+                day=day, started_at=f"{day} 19:00:00", garmin_activity_id=5000 + n, kind=kind,
+                distance_m=metres, duration_s=metres * 0.44, avg_hr=128, max_hr=139,
+                main_s=30 * 60 if kind == "easy" else metres * 0.44, under_share=0.96,
+                repeats=4 if kind == "intervals" else 0, one_off=False,
+                as_planned=True if kind == "intervals" else None,
+                chart=[110 + (i * 7) % 25 for i in range(24)],
+            )
+        )  # fmt: skip
+
+
 def _train(engine: sa.Engine) -> None:
     """Strength today, and the same session done a week ago."""
     program = deepcopy(PROGRAM)
@@ -183,6 +212,7 @@ def _train(engine: sa.Engine) -> None:
         return training_api.ExerciseLog(exercise=exercise, sets=sets, load=load or None)
 
     with engine.begin() as conn:
+        _run_history(conn)
         load_program(conn, ProgramIn.model_validate(program), TODAY, at(before, 8))
         training.log_session(
             conn,

@@ -198,6 +198,7 @@
   "training_day": {
    "day": "2030-03-13",
    "suggested_session": "Full body",
+   "suggested_light": false,
    "session_types": [
     "Full body",
     "Core"

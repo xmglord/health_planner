@@ -637,3 +637,78 @@ oauth_token = sa.Table(
     sa.Column("used_at", sa.Integer),  # set when a refresh token is rotated
     sa.CheckConstraint("kind IN ('access', 'refresh')", name="kind"),
 )
+
+# Runs and the training week (requirements §8.10) ------------------------------------------------
+
+# The user's settings on the watch, by the day they start to count. Every limit in bpm comes from
+# these; `highest_seen` is the highest rate recorded in a run.
+heart_rate = sa.Table(
+    "heart_rate",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("effective_from", sa.Date, nullable=False, unique=True),
+    sa.Column("max_hr", sa.Integer, nullable=False),
+    sa.Column("zone_2_top", sa.Integer, nullable=False),
+    sa.Column("highest_seen", sa.Integer),
+    sa.CheckConstraint("zone_2_top < max_hr AND max_hr <= 230", name="limits"),
+)
+
+# What usually goes on each weekday, until a week says otherwise. `session` is easy, long,
+# intervals, strength:<type> or light:<type>.
+week_pattern = sa.Table(
+    "week_pattern",
+    metadata,
+    _id(),
+    sa.Column("weekday", sa.Integer, nullable=False),
+    sa.Column("position", sa.Integer, nullable=False),
+    sa.Column("session", sa.Text, nullable=False),
+    sa.UniqueConstraint("weekday", "position"),
+    sa.CheckConstraint("weekday >= 0 AND weekday <= 6", name="weekday"),
+)
+
+# A day of a week the user saved: its sessions in order, or none for rest.
+week_day = sa.Table(
+    "week_day",
+    metadata,
+    sa.Column("day", sa.Date, primary_key=True),
+    sa.Column("sessions", sa.JSON, nullable=False),
+    sa.Column("saved_at", sa.DateTime(timezone=True), nullable=False),
+)
+
+planned_run = sa.Table(
+    "planned_run",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("outcome", sa.Text, nullable=False),
+    sa.Column("plan", sa.JSON, nullable=False),  # as it was shown and sent
+    sa.Column("garmin_workout_id", sa.BigInteger),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),
+    sa.CheckConstraint("kind IN ('easy', 'long', 'intervals')", name="kind"),
+)
+
+run_log = sa.Table(
+    "run_log",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("started_at", sa.Text, nullable=False),  # the watch's local time
+    sa.Column("garmin_activity_id", sa.BigInteger, nullable=False, unique=True),
+    sa.Column("planned_run_id", sa.Integer, sa.ForeignKey("planned_run.id"), unique=True),
+    sa.Column("kind", sa.Text),  # null: none of the three; it counts only as distance
+    sa.Column("distance_m", sa.Float, nullable=False),
+    sa.Column("duration_s", sa.Float, nullable=False),
+    sa.Column("main_s", sa.Float, nullable=False),
+    sa.Column("avg_hr", sa.Integer),
+    sa.Column("max_hr", sa.Integer),
+    sa.Column("under_share", sa.Float),
+    sa.Column("repeats", sa.Integer, nullable=False),
+    sa.Column("as_planned", sa.Boolean(create_constraint=False)),
+    sa.Column("one_off", sa.Boolean(create_constraint=False), nullable=False),
+    sa.Column("chart", sa.JSON, nullable=False),  # the heart rate in a few dozen means
+    sa.CheckConstraint("kind IS NULL OR kind IN ('easy', 'long', 'intervals')", name="kind"),
+)

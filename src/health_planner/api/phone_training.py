@@ -10,10 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from health_planner.api import training as api
 from health_planner.domain import loads
 from health_planner.domain.session_builder import Labels
-from health_planner.service import training
+from health_planner.service import runs, training, training_week
 from health_planner.service import watch as sessions
 from health_planner.service.garmin import Watch
-from health_planner.service.program import read_program
+from health_planner.service.program import Program, read_program
 from health_planner.service.writes import idempotent
 
 
@@ -28,9 +28,31 @@ class ExerciseOption(BaseModel):
     loads: list[LoadOption] = Field(description="Everything it can carry, lightest first")
 
 
+class OutlinedExercise(BaseModel):
+    name: str
+    regions: list[str]
+    equipment: list[str]
+
+
+class Outline(BaseModel):
+    """A strength session without its loads: what a sore region or the rain would touch."""
+
+    name: str
+    exercises: list[OutlinedExercise]
+
+
+class RunsHome(BaseModel):
+    next: list[runs.RunPlan] = Field(description="The next of each kind, as of today")
+    days: list[runs.RunDay] = Field(description="Yesterday, today and tomorrow")
+    distance: runs.WeekDistance = Field(description="Of this week, from Monday")
+
+
 class TrainingHome(BaseModel):
     days: list[api.TrainingDay] = Field(description="Yesterday, today and tomorrow")
     exercises: list[ExerciseOption]
+    week: list[training_week.PlannedDay] = Field(description="Two weeks from this Monday")
+    outlines: list[Outline]
+    runs: RunsHome | None = Field(description="Null without heart-rate settings")
 
 
 class _Body(BaseModel):
@@ -40,6 +62,9 @@ class _Body(BaseModel):
 class Propose(_Body):
     day: date
     session_type: str | None = None
+    light: bool = False
+    unavailable: list[str] = []
+    sore: list[api.Region] = []
     changes: list[api.Change] = []
 
 
@@ -65,9 +90,56 @@ class Confirm(_Body):
     rir: list[api.SetNote] = []
 
 
+class SaveRun(_Body):
+    """The run of the day, stored and sent to the watch."""
+
+    day: date
+    kind: runs.Kind
+    name: str = Field(min_length=1, max_length=40, description="What the watch calls it")
+
+
+class ReadRun(_Body):
+    day: date
+
+
+class ConfirmRun(_Body):
+    day: date
+    activity_id: int
+    kind: runs.Kind | None = None
+    one_off: bool = False
+
+
+def _outlines(program: Program, conn: sa.Connection) -> list[Outline]:
+    return [
+        Outline(
+            name=name,
+            exercises=[
+                OutlinedExercise(name=v.name, regions=list(v.regions), equipment=list(v.equipment))
+                for v in (track.start for track in tracks)
+            ],
+        )
+        for name, tracks in training.templates(conn, program)
+    ]
+
+
+def _runs(conn: sa.Connection, today: date, monday: date) -> RunsHome | None:
+    if not runs.has_limits(conn):
+        return None
+    kinds: tuple[runs.Kind, ...] = ("easy", "long", "intervals")
+    return RunsHome(
+        next=[runs.propose(conn, k, today) for k in kinds],
+        days=[runs.run_day(conn, today + timedelta(i)) for i in (-1, 0, 1)],
+        distance=runs.week_distance(conn, monday),
+    )
+
+
 def home(conn: sa.Connection, today: date) -> TrainingHome:
     program = read_program(conn, today)
+    monday = today - timedelta(today.weekday())
     return TrainingHome(
+        week=training_week.planned_days(conn, [monday + timedelta(i) for i in range(14)]),
+        outlines=_outlines(program, conn),
+        runs=_runs(conn, today, monday),
         days=[training.get_training_day(conn, today + timedelta(i)) for i in (-1, 0, 1)],
         exercises=[
             ExerciseOption(
@@ -94,9 +166,30 @@ class PhoneTraining:
         match body:
             case Propose():
                 with self.engine.begin() as conn:
-                    return training.propose_session(
-                        conn, body.day, body.session_type, [], [], body.changes, self.now()
+                    light = (
+                        training.light_changes(conn, body.session_type, body.day)
+                        if body.light
+                        else []
                     )
+                    return training.propose_session(
+                        conn,
+                        body.day,
+                        body.session_type,
+                        body.unavailable,
+                        body.sore,
+                        [*light, *body.changes],
+                        self.now(),
+                    )
+            case SaveRun():
+                return runs.save_and_send(
+                    self.engine, self.watch, body.kind, body.day, body.name, self.now()
+                )
+            case ReadRun():
+                return runs.read(self.engine, self.watch, body.day)
+            case ConfirmRun():
+                return runs.confirm(
+                    self.engine, self.watch, body.day, body.activity_id, body.kind, body.one_off
+                )
             case Save():
                 return sessions.save_and_send(
                     self.engine,
@@ -131,10 +224,16 @@ CALLS: dict[str, type[BaseModel]] = {
     "save": Save,
     "read": Read,
     "confirm": Confirm,
+    "save_run": SaveRun,
+    "read_run": ReadRun,
+    "confirm_run": ConfirmRun,
 }
 RESULTS: dict[str, type[BaseModel]] = {
     "propose": api.Proposal,
     "save": api.SaveResult,
     "read": api.ReadResult,
     "confirm": api.AnnotateResult,
+    "save_run": runs.RunSaved,
+    "read_run": runs.RunRead,
+    "confirm_run": runs.RunRead,
 }

@@ -1492,7 +1492,7 @@ session with no valid set, now a case. The Kotlin one was compared on 3,000 more
 
 ---
 
-### 8.10 Runs and the training week (draft, 2026-12-26)
+### 8.10 Runs and the training week (2026-12-26)
 
 The rules are R1–R8 of ADR 0007. The sketch of the week was approved by the user on 2026-12-26.
 
@@ -1508,19 +1508,22 @@ The rules are R1–R8 of ADR 0007. The sketch of the week was approved by the us
 - **R8.30** The easy cap is the top of zone 2 of the watch's settings. Intervals are 90–95% of the
   maximum heart rate; when the setting is more than 5% over the highest ever recorded, they are
   measured against the recorded one, since nobody can hold a share of a maximum never reached.
-  *Checked.*
+  Decided by the user on 2026-12-26. *Checked.*
 - **R8.31** A week stays under 1.30 times the week before, or the mean of the last four when that is
-  larger, so that a week in bed does not hold back the next month. The phone says so; it does not
-  change the plan by itself. *Rule checked.*
+  larger, so that a week in bed does not hold back the next month. The phone says so and the user
+  decides; it does not change the plan by itself. *Checked.*
 - **R8.32** The week says which sessions go on which day and nothing else: loads, minutes and
   distances are computed on the day, from what was done until then. Moving a session changes the
   type of both days, and with it their targets; meals already planned are changed only if the user
-  says so.
+  says so. *Checked.* A light session is the same exercises in two sets without load, and moves no
+  progression. *Checked.*
 - **R8.33** A run goes to the watch as a structured workout with its limits in bpm, and is read back
-  by its steps: time under the cap from the series, not from the watch's zones.
+  by its steps: time under the cap from the series, not from the watch's zones. One not
+  made from its workout is asked about. *Checked.*
 - **R8.34** A sore region or rain marks the exercises it affects. The user decides what to leave out.
 - **R8.35** The runs of the past are imported once, with their kind taken from what was prescribed,
   never from their pace. What was none of the three kinds counts only as distance.
+  *Checked.*
 
 ## 9. Increment 3: the Android client (draft)
 

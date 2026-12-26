@@ -167,7 +167,10 @@ class Hold(BaseModel):
 
 class TrainingDay(BaseModel):
     day: date
-    suggested_session: str | None = Field(description="From the weekly pattern; it forces nothing")
+    suggested_session: str | None = Field(description="From the week; it forces nothing")
+    suggested_light: bool = Field(
+        default=False, description="Fewer sets and no load, and it moves no progression"
+    )
     session_types: list[str]
     planned: list[PlannedSession]
     done: list[SessionDone]

@@ -17,10 +17,11 @@ from health_planner.db import schema as t
 from health_planner.domain import loads, progression
 from health_planner.domain.errors import DomainError
 from health_planner.domain.progression import DoneSet, Exposure, History, Prescription
-from health_planner.service import weight_trend
+from health_planner.service import training_week, weight_trend
 from health_planner.service.program import Program, Track, Variation, read_program
 from health_planner.service.writes import inserted_id
 
+LIGHT_SETS = 2
 PROPOSAL_DAYS = 30
 COUNTED = ("working", "drop", "skill")  # a warm-up or a maximum test is not progress
 
@@ -171,6 +172,13 @@ def _template(conn: sa.Connection, program: Program, session_type_id: int) -> li
             .where(m.c.session_type_id == session_type_id, m.c.removed_at.is_(None))
             .order_by(m.c.position, m.c.segment, m.c.id)
         )
+    ]
+
+
+def templates(conn: sa.Connection, program: Program) -> list[tuple[str, list[Track]]]:
+    """The strength sessions of the program and what progresses in each."""
+    return [
+        (y.name, [i.track for i in _template(conn, program, y.id)]) for y in _session_types(conn)
     ]
 
 
@@ -383,6 +391,22 @@ def propose_session(
     )
 
 
+def light_changes(conn: sa.Connection, session_type: str | None, day: date) -> list[api.Change]:
+    """The same exercises in two sets without load. Stated for the day, so nothing progresses or
+    stalls because of it (R8.32)."""
+    request = api.Request(session_type=_session_type(conn, session_type, day).name)
+    return [
+        api.Change(
+            exercise=line.track,
+            action="override",
+            targets=[max(int(x), 1) for x in line.targets[:LIGHT_SETS]],
+            load={},
+            reason="light",
+        )
+        for line in _build(conn, request, day)
+    ]
+
+
 # Saving -------------------------------------------------------------------------------------------
 
 
@@ -593,10 +617,12 @@ def get_training_day(conn: sa.Connection, day: date) -> api.TrainingDay:
     x = t.training_session
     done = conn.execute(sa.select(x.c.id).where(x.c.day == day).order_by(x.c.id)).scalars().all()
     holds = conn.execute(sa.select(h).where(h.c.released_on.is_(None)).order_by(h.c.id)).all()
-    suggested = _suggested(types, day)
+    week = training_week.planned_days(conn, [day])[0]
+    suggested = next((x for x in week.sessions if x.kind != "run"), None)
     return api.TrainingDay(
         day=day,
         suggested_session=suggested.name if suggested is not None else None,
+        suggested_light=suggested is not None and suggested.kind == "light",
         session_types=[y.name for y in types],
         planned=planned,
         done=[session_done(conn, i) for i in done],

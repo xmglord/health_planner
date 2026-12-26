@@ -1,0 +1,117 @@
+"""Which session goes on which day (requirements R8.32). Loads, minutes and distances are not here:
+they are computed on the day, from what was done until then.
+"""
+
+from collections.abc import Sequence
+from datetime import date, datetime
+from typing import Literal
+
+import sqlalchemy as sa
+from pydantic import BaseModel, Field
+
+from health_planner.api import models
+from health_planner.db import schema as t
+from health_planner.domain.errors import DomainError
+from health_planner.service import body
+
+RUNS = ("easy", "long", "intervals")
+
+
+class Session(BaseModel):
+    code: str = Field(description="easy, long, intervals, strength:<type> or light:<type>")
+    kind: Literal["run", "strength", "light"]
+    name: str | None = Field(description="Of the strength session; null for a run")
+
+
+class PlannedDay(BaseModel):
+    day: date
+    sessions: list[Session]
+    saved: bool = Field(description="False: it is what usually goes on that weekday")
+
+
+def _types(conn: sa.Connection) -> dict[str, str]:
+    y = t.session_type
+    names = conn.execute(sa.select(y.c.name).where(y.c.retired_at.is_(None))).scalars()
+    return {n.casefold(): n for n in names}
+
+
+def _session(code: str, types: dict[str, str]) -> Session | None:
+    """None when its strength session is no longer in the program."""
+    if code in RUNS:
+        return Session(code=code, kind="run", name=None)
+    kind, _, name = code.partition(":")
+    known = types.get(name.casefold())
+    if known is None or kind not in ("strength", "light"):
+        return None
+    return Session(
+        code=f"{kind}:{known}", kind="light" if kind == "light" else "strength", name=known
+    )
+
+
+def _pattern(conn: sa.Connection) -> dict[int, list[str]]:
+    p = t.week_pattern
+    out: dict[int, list[str]] = {}
+    for r in conn.execute(sa.select(p).order_by(p.c.weekday, p.c.position)):
+        out.setdefault(r.weekday, []).append(r.session)
+    if out:
+        return out
+    y = t.session_type
+    for r in conn.execute(sa.select(y).where(y.c.retired_at.is_(None)).order_by(y.c.id)):
+        for weekday in r.weekdays:
+            out.setdefault(weekday, []).append(f"strength:{r.name}")
+    return out
+
+
+def pattern_names(conn: sa.Connection) -> list[str]:
+    """The usual week as stored, without what the program no longer has."""
+    types = _types(conn)
+    return [
+        s.code
+        for _, codes in sorted(_pattern(conn).items())
+        for c in codes
+        if (s := _session(c, types)) is not None
+    ]
+
+
+def planned_days(conn: sa.Connection, days: Sequence[date]) -> list[PlannedDay]:
+    types, pattern = _types(conn), _pattern(conn)
+    d = t.week_day
+    saved = {r.day: r.sessions for r in conn.execute(sa.select(d).where(d.c.day.in_(days)))}
+    return [
+        PlannedDay(
+            day=day,
+            sessions=[
+                s
+                for c in saved.get(day, pattern.get(day.weekday(), []))
+                if (s := _session(c, types))
+            ],
+            saved=day in saved,
+        )
+        for day in days
+    ]
+
+
+def day_type(sessions: Sequence[Session]) -> models.DayTypeName:
+    """What the diet calls a day with these sessions."""
+    lifts = any(s.kind != "run" for s in sessions)
+    ran = any(s.kind == "run" for s in sessions)
+    if lifts and ran:
+        return "strength_cardio"
+    return "strength" if lifts else "cardio" if ran else "rest"
+
+
+def save_day(
+    conn: sa.Connection, day: date, codes: Sequence[str], today: date, now: datetime
+) -> None:
+    """The type of the day follows its sessions, and its targets follow the type."""
+    if day < today:
+        raise DomainError("invalid_argument", "a day that passed is not planned")
+    types = _types(conn)
+    sessions = [_session(c, types) for c in codes]
+    if len(set(codes)) != len(codes) or None in sessions:
+        raise DomainError("invalid_argument", "a session of that day is not in the program")
+    known = [s for s in sessions if s is not None]
+    d = t.week_day
+    conn.execute(sa.delete(d).where(d.c.day == day))
+    conn.execute(sa.insert(d).values(day=day, sessions=[s.code for s in known], saved_at=now))
+    body.update_day(conn, day, day_type(known), None, None, False, None, now)

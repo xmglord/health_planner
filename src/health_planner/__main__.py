@@ -15,6 +15,8 @@ python -m health_planner program FILE [--from YYYY-MM-DD] [--apply]
 python -m health_planner training-history SNAPSHOT ANSWERS --report PATH [--apply]
     # the strength history of the watch (§8.7): a report with what is still to be answered, and
     # with --apply the sessions, once each; the program is loaded first
+python -m health_planner run-history SNAPSHOT ANSWERS [--apply]
+    # the runs of the past, the heart-rate settings and the usual week (R8.35), once each
 python -m health_planner request-stats [--since YYYY-MM-DD]
     # per tool: calls, p95 and maximum time, refusals by code, from the kept request log (§7.4)
 """
@@ -194,6 +196,41 @@ def training_history_command(args: list[str], now: datetime | None = None) -> in
     return 0
 
 
+def run_history_command(args: list[str], now: datetime | None = None) -> int:
+    import argparse
+    from datetime import UTC
+    from zoneinfo import ZoneInfo
+
+    from pydantic import ValidationError
+
+    from health_planner.domain.errors import DomainError
+    from health_planner.importer import runs
+
+    parser = argparse.ArgumentParser(prog="python -m health_planner run-history")
+    parser.add_argument("snapshot", type=Path)
+    parser.add_argument("answers", type=Path)
+    parser.add_argument("--apply", action="store_true", help="write to DATABASE_URL")
+    a = parser.parse_args(args)
+    zone = ZoneInfo(os.environ.get("TIME_ZONE", "America/Mexico_City"))
+    today = (now or datetime.now(UTC)).astimezone(zone).date()
+    engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:////data/health_planner.db"))
+    if not at_head(engine):
+        return 1
+    try:
+        found, answers = runs.read_files(a.snapshot, a.answers)
+        with engine.connect() as conn, conn.begin() as transaction:
+            changes = runs.apply(conn, found, answers, today)
+            if not a.apply:
+                transaction.rollback()
+    except (DomainError, ValidationError) as e:
+        print(f"refused, nothing written: {e}")
+        return 1
+    for change in changes:
+        print(change)
+    print(f"{len(changes)} changes, {'written' if a.apply else 'not written: add --apply'}")
+    return 0
+
+
 def import_command(args: list[str]) -> int:
     import argparse
     from datetime import UTC, date, datetime, time
@@ -267,6 +304,8 @@ def main(argv: list[str]) -> int:
         return import_command(argv[2:])
     if argv[1:2] == ["training-history"]:
         return training_history_command(argv[2:])
+    if argv[1:2] == ["run-history"]:
+        return run_history_command(argv[2:])
     if argv[1:2] == ["program"]:
         return program_command(argv[2:])
     if argv[1:2] == ["targets"]:

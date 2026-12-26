@@ -15,9 +15,10 @@ from mcp import Client
 from health_planner.config import Settings
 from health_planner.db import schema as t
 from health_planner.domain.errors import DomainError
+from health_planner.domain.run_steps import Steps
 from health_planner.domain.session_builder import Repeat, Rest, Step, Transition, Work
 from health_planner.server import build_server
-from health_planner.service.garmin import Activity, GarminWatch, payload, seed_tokens
+from health_planner.service.garmin import Activity, GarminWatch, RunActivity, payload, seed_tokens
 from tests import training_world as w
 from tests.test_get_day import SETTINGS
 from tests.test_training import KEYS, anyio_backend, by_name, call, refused
@@ -51,6 +52,12 @@ class FakeWatch:
     def strength(self, first: date, last: date) -> list[Activity]:
         self._answer()
         return self.done
+
+    def send_run(self, name: str, steps: Steps, day: date) -> int:
+        raise NotImplementedError
+
+    def runs(self, first: date, last: date) -> list[RunActivity]:
+        raise NotImplementedError
 
 
 @pytest.fixture

@@ -2022,6 +2022,65 @@
   "title": "RetireProduct",
   "type": "object"
  },
+ "save_training_week": {
+  "$defs": {
+   "TrainingDayPlan": {
+    "additionalProperties": false,
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "sessions": {
+      "description": "Codes, in order; none is rest",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Sessions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "sessions"
+    ],
+    "title": "TrainingDayPlan",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Which session goes on which day. The type of each day follows, and its targets.",
+  "properties": {
+   "days": {
+    "items": {
+     "$ref": "#/$defs/TrainingDayPlan"
+    },
+    "maxItems": 14,
+    "minItems": 1,
+    "title": "Days",
+    "type": "array"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "days"
+  ],
+  "title": "SaveTrainingWeek",
+  "type": "object"
+ },
  "save_week": {
   "$defs": {
    "QuantityIn": {
@@ -3269,6 +3328,57 @@
     "title": "OutdatedLine",
     "type": "object"
    },
+   "Outline": {
+    "description": "A strength session without its loads: what a sore region or the rain would touch.",
+    "properties": {
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/OutlinedExercise"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "exercises"
+    ],
+    "title": "Outline",
+    "type": "object"
+   },
+   "OutlinedExercise": {
+    "properties": {
+     "equipment": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Equipment",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "regions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "regions",
+     "equipment"
+    ],
+    "title": "OutlinedExercise",
+    "type": "object"
+   },
    "PlanItem": {
     "properties": {
      "adjusted_from": {
@@ -3444,6 +3554,56 @@
      "status"
     ],
     "title": "PlanItem",
+    "type": "object"
+   },
+   "PlannedDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "saved": {
+      "description": "False: it is what usually goes on that weekday",
+      "title": "Saved",
+      "type": "boolean"
+     },
+     "sessions": {
+      "items": {
+       "$ref": "#/$defs/Session"
+      },
+      "title": "Sessions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "sessions",
+     "saved"
+    ],
+    "title": "PlannedDay",
+    "type": "object"
+   },
+   "PlannedRun": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "on_watch": {
+      "title": "On Watch",
+      "type": "boolean"
+     },
+     "plan": {
+      "$ref": "#/$defs/RunPlan"
+     }
+    },
+    "required": [
+     "id",
+     "plan",
+     "on_watch"
+    ],
+    "title": "PlannedRun",
     "type": "object"
    },
    "PlannedSession": {
@@ -3950,6 +4110,420 @@
     "title": "Remaining",
     "type": "object"
    },
+   "RunDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/$defs/RunDone"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "planned": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/PlannedRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "day",
+     "planned",
+     "done"
+    ],
+    "title": "RunDay",
+    "type": "object"
+   },
+   "RunDone": {
+    "properties": {
+     "as_planned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Planned"
+     },
+     "avg_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Hr"
+     },
+     "chart": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Chart",
+      "type": "array"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "easy",
+         "long",
+         "intervals"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "main_s": {
+      "title": "Main S",
+      "type": "number"
+     },
+     "max_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Hr"
+     },
+     "one_off": {
+      "title": "One Off",
+      "type": "boolean"
+     },
+     "repeats": {
+      "title": "Repeats",
+      "type": "integer"
+     },
+     "under_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the main part, under the easy cap",
+      "title": "Under Share"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "kind",
+     "distance_m",
+     "duration_s",
+     "main_s",
+     "avg_hr",
+     "max_hr",
+     "under_share",
+     "repeats",
+     "as_planned",
+     "one_off",
+     "chart"
+    ],
+    "title": "RunDone",
+    "type": "object"
+   },
+   "RunLimits": {
+    "properties": {
+     "easy_back": {
+      "description": "Over the cap, slow down or walk until here",
+      "title": "Easy Back",
+      "type": "integer"
+     },
+     "easy_cap": {
+      "title": "Easy Cap",
+      "type": "integer"
+     },
+     "recovery_high": {
+      "description": "A recovery that does not come back under it ends the repeats",
+      "title": "Recovery High",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "easy_cap",
+     "easy_back",
+     "recovery_high"
+    ],
+    "title": "RunLimits",
+    "type": "object"
+   },
+   "RunPlan": {
+    "properties": {
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "kind": {
+      "enum": [
+       "easy",
+       "long",
+       "intervals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/RunDone"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "limits": {
+      "$ref": "#/$defs/RunLimits"
+     },
+     "main_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Main S"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "repeats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repeats"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How long it should take in all",
+      "title": "Seconds"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/$defs/RunStepOut"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "outcome",
+     "main_s",
+     "distance_m",
+     "repeats",
+     "steps",
+     "limits",
+     "seconds",
+     "last"
+    ],
+    "title": "RunPlan",
+    "type": "object"
+   },
+   "RunStepOut": {
+    "properties": {
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "bpm",
+      "title": "Low"
+     },
+     "metres": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metres"
+     },
+     "role": {
+      "enum": [
+       "warmup",
+       "main",
+       "work",
+       "recovery",
+       "cooldown"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "times": {
+      "description": "Over 1 inside the repeats of an interval run",
+      "title": "Times",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "role",
+     "times",
+     "seconds",
+     "metres",
+     "low",
+     "high"
+    ],
+    "title": "RunStepOut",
+    "type": "object"
+   },
+   "RunsHome": {
+    "properties": {
+     "days": {
+      "description": "Yesterday, today and tomorrow",
+      "items": {
+       "$ref": "#/$defs/RunDay"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "distance": {
+      "$ref": "#/$defs/WeekDistance",
+      "description": "Of this week, from Monday"
+     },
+     "next": {
+      "description": "The next of each kind, as of today",
+      "items": {
+       "$ref": "#/$defs/RunPlan"
+      },
+      "title": "Next",
+      "type": "array"
+     }
+    },
+    "required": [
+     "next",
+     "days",
+     "distance"
+    ],
+    "title": "RunsHome",
+    "type": "object"
+   },
+   "Session": {
+    "properties": {
+     "code": {
+      "description": "easy, long, intervals, strength:<type> or light:<type>",
+      "title": "Code",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "run",
+       "strength",
+       "light"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the strength session; null for a run",
+      "title": "Name"
+     }
+    },
+    "required": [
+     "code",
+     "kind",
+     "name"
+    ],
+    "title": "Session",
+    "type": "object"
+   },
    "SessionDone": {
     "properties": {
      "day": {
@@ -4397,6 +4971,12 @@
       "title": "Session Types",
       "type": "array"
      },
+     "suggested_light": {
+      "default": false,
+      "description": "Fewer sets and no load, and it moves no progression",
+      "title": "Suggested Light",
+      "type": "boolean"
+     },
      "suggested_session": {
       "anyOf": [
        {
@@ -4406,7 +4986,7 @@
         "type": "null"
        }
       ],
-      "description": "From the weekly pattern; it forces nothing",
+      "description": "From the week; it forces nothing",
       "title": "Suggested Session"
      }
     },
@@ -4437,11 +5017,40 @@
       },
       "title": "Exercises",
       "type": "array"
+     },
+     "outlines": {
+      "items": {
+       "$ref": "#/$defs/Outline"
+      },
+      "title": "Outlines",
+      "type": "array"
+     },
+     "runs": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/RunsHome"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null without heart-rate settings"
+     },
+     "week": {
+      "description": "Two weeks from this Monday",
+      "items": {
+       "$ref": "#/$defs/PlannedDay"
+      },
+      "title": "Week",
+      "type": "array"
      }
     },
     "required": [
      "days",
-     "exercises"
+     "exercises",
+     "week",
+     "outlines",
+     "runs"
     ],
     "title": "TrainingHome",
     "type": "object"
@@ -4502,6 +5111,32 @@
      "smoothed_weight_kg"
     ],
     "title": "TrendDay",
+    "type": "object"
+   },
+   "WeekDistance": {
+    "properties": {
+     "done_m": {
+      "title": "Done M",
+      "type": "number"
+     },
+     "limit_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "30% over last week, or the mean of the last four",
+      "title": "Limit M"
+     }
+    },
+    "required": [
+     "done_m",
+     "limit_m"
+    ],
+    "title": "WeekDistance",
     "type": "object"
    },
    "WeighIn": {
@@ -5450,6 +6085,467 @@
   "title": "AnnotateResult",
   "type": "object"
  },
+ "training/confirm_run": {
+  "additionalProperties": false,
+  "properties": {
+   "activity_id": {
+    "title": "Activity Id",
+    "type": "integer"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "kind": {
+    "anyOf": [
+     {
+      "enum": [
+       "easy",
+       "long",
+       "intervals"
+      ],
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Kind"
+   },
+   "one_off": {
+    "default": false,
+    "title": "One Off",
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "day",
+   "activity_id"
+  ],
+  "title": "ConfirmRun",
+  "type": "object"
+ },
+ "training/confirm_run_response": {
+  "$defs": {
+   "PlannedRun": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "on_watch": {
+      "title": "On Watch",
+      "type": "boolean"
+     },
+     "plan": {
+      "$ref": "#/$defs/RunPlan"
+     }
+    },
+    "required": [
+     "id",
+     "plan",
+     "on_watch"
+    ],
+    "title": "PlannedRun",
+    "type": "object"
+   },
+   "RunDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/$defs/RunDone"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "planned": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/PlannedRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "day",
+     "planned",
+     "done"
+    ],
+    "title": "RunDay",
+    "type": "object"
+   },
+   "RunDone": {
+    "properties": {
+     "as_planned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Planned"
+     },
+     "avg_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Hr"
+     },
+     "chart": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Chart",
+      "type": "array"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "easy",
+         "long",
+         "intervals"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "main_s": {
+      "title": "Main S",
+      "type": "number"
+     },
+     "max_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Hr"
+     },
+     "one_off": {
+      "title": "One Off",
+      "type": "boolean"
+     },
+     "repeats": {
+      "title": "Repeats",
+      "type": "integer"
+     },
+     "under_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the main part, under the easy cap",
+      "title": "Under Share"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "kind",
+     "distance_m",
+     "duration_s",
+     "main_s",
+     "avg_hr",
+     "max_hr",
+     "under_share",
+     "repeats",
+     "as_planned",
+     "one_off",
+     "chart"
+    ],
+    "title": "RunDone",
+    "type": "object"
+   },
+   "RunLimits": {
+    "properties": {
+     "easy_back": {
+      "description": "Over the cap, slow down or walk until here",
+      "title": "Easy Back",
+      "type": "integer"
+     },
+     "easy_cap": {
+      "title": "Easy Cap",
+      "type": "integer"
+     },
+     "recovery_high": {
+      "description": "A recovery that does not come back under it ends the repeats",
+      "title": "Recovery High",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "easy_cap",
+     "easy_back",
+     "recovery_high"
+    ],
+    "title": "RunLimits",
+    "type": "object"
+   },
+   "RunPlan": {
+    "properties": {
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "kind": {
+      "enum": [
+       "easy",
+       "long",
+       "intervals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/RunDone"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "limits": {
+      "$ref": "#/$defs/RunLimits"
+     },
+     "main_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Main S"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "repeats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repeats"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How long it should take in all",
+      "title": "Seconds"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/$defs/RunStepOut"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "outcome",
+     "main_s",
+     "distance_m",
+     "repeats",
+     "steps",
+     "limits",
+     "seconds",
+     "last"
+    ],
+    "title": "RunPlan",
+    "type": "object"
+   },
+   "RunReading": {
+    "description": "An activity that was not run from the workout: only the user knows what it was.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "integer"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_id",
+     "started_at",
+     "distance_m",
+     "duration_s"
+    ],
+    "title": "RunReading",
+    "type": "object"
+   },
+   "RunStepOut": {
+    "properties": {
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "bpm",
+      "title": "Low"
+     },
+     "metres": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metres"
+     },
+     "role": {
+      "enum": [
+       "warmup",
+       "main",
+       "work",
+       "recovery",
+       "cooldown"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "times": {
+      "description": "Over 1 inside the repeats of an interval run",
+      "title": "Times",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "role",
+     "times",
+     "seconds",
+     "metres",
+     "low",
+     "high"
+    ],
+    "title": "RunStepOut",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "asks": {
+    "items": {
+     "$ref": "#/$defs/RunReading"
+    },
+    "title": "Asks",
+    "type": "array"
+   },
+   "day": {
+    "$ref": "#/$defs/RunDay"
+   }
+  },
+  "required": [
+   "day",
+   "asks"
+  ],
+  "title": "RunRead",
+  "type": "object"
+ },
  "training/propose": {
   "$defs": {
    "Change": {
@@ -5555,6 +6651,11 @@
     "title": "Day",
     "type": "string"
    },
+   "light": {
+    "default": false,
+    "title": "Light",
+    "type": "boolean"
+   },
    "session_type": {
     "anyOf": [
      {
@@ -5566,6 +6667,41 @@
     ],
     "default": null,
     "title": "Session Type"
+   },
+   "sore": {
+    "default": [],
+    "items": {
+     "enum": [
+      "neck",
+      "shoulder_left",
+      "shoulder_right",
+      "elbow_left",
+      "elbow_right",
+      "wrist_left",
+      "wrist_right",
+      "grip",
+      "core",
+      "upper_back",
+      "lower_back",
+      "hip_left",
+      "hip_right",
+      "knee_left",
+      "knee_right",
+      "ankle_left",
+      "ankle_right"
+     ],
+     "type": "string"
+    },
+    "title": "Sore",
+    "type": "array"
+   },
+   "unavailable": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Unavailable",
+    "type": "array"
    }
   },
   "required": [
@@ -6572,6 +7708,440 @@
   "title": "ReadResult",
   "type": "object"
  },
+ "training/read_run": {
+  "additionalProperties": false,
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   }
+  },
+  "required": [
+   "day"
+  ],
+  "title": "ReadRun",
+  "type": "object"
+ },
+ "training/read_run_response": {
+  "$defs": {
+   "PlannedRun": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "on_watch": {
+      "title": "On Watch",
+      "type": "boolean"
+     },
+     "plan": {
+      "$ref": "#/$defs/RunPlan"
+     }
+    },
+    "required": [
+     "id",
+     "plan",
+     "on_watch"
+    ],
+    "title": "PlannedRun",
+    "type": "object"
+   },
+   "RunDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/$defs/RunDone"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "planned": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/PlannedRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "day",
+     "planned",
+     "done"
+    ],
+    "title": "RunDay",
+    "type": "object"
+   },
+   "RunDone": {
+    "properties": {
+     "as_planned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Planned"
+     },
+     "avg_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Hr"
+     },
+     "chart": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Chart",
+      "type": "array"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "easy",
+         "long",
+         "intervals"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "main_s": {
+      "title": "Main S",
+      "type": "number"
+     },
+     "max_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Hr"
+     },
+     "one_off": {
+      "title": "One Off",
+      "type": "boolean"
+     },
+     "repeats": {
+      "title": "Repeats",
+      "type": "integer"
+     },
+     "under_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the main part, under the easy cap",
+      "title": "Under Share"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "kind",
+     "distance_m",
+     "duration_s",
+     "main_s",
+     "avg_hr",
+     "max_hr",
+     "under_share",
+     "repeats",
+     "as_planned",
+     "one_off",
+     "chart"
+    ],
+    "title": "RunDone",
+    "type": "object"
+   },
+   "RunLimits": {
+    "properties": {
+     "easy_back": {
+      "description": "Over the cap, slow down or walk until here",
+      "title": "Easy Back",
+      "type": "integer"
+     },
+     "easy_cap": {
+      "title": "Easy Cap",
+      "type": "integer"
+     },
+     "recovery_high": {
+      "description": "A recovery that does not come back under it ends the repeats",
+      "title": "Recovery High",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "easy_cap",
+     "easy_back",
+     "recovery_high"
+    ],
+    "title": "RunLimits",
+    "type": "object"
+   },
+   "RunPlan": {
+    "properties": {
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "kind": {
+      "enum": [
+       "easy",
+       "long",
+       "intervals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/RunDone"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "limits": {
+      "$ref": "#/$defs/RunLimits"
+     },
+     "main_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Main S"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "repeats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repeats"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How long it should take in all",
+      "title": "Seconds"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/$defs/RunStepOut"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "outcome",
+     "main_s",
+     "distance_m",
+     "repeats",
+     "steps",
+     "limits",
+     "seconds",
+     "last"
+    ],
+    "title": "RunPlan",
+    "type": "object"
+   },
+   "RunReading": {
+    "description": "An activity that was not run from the workout: only the user knows what it was.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "integer"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_id",
+     "started_at",
+     "distance_m",
+     "duration_s"
+    ],
+    "title": "RunReading",
+    "type": "object"
+   },
+   "RunStepOut": {
+    "properties": {
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "bpm",
+      "title": "Low"
+     },
+     "metres": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metres"
+     },
+     "role": {
+      "enum": [
+       "warmup",
+       "main",
+       "work",
+       "recovery",
+       "cooldown"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "times": {
+      "description": "Over 1 inside the repeats of an interval run",
+      "title": "Times",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "role",
+     "times",
+     "seconds",
+     "metres",
+     "low",
+     "high"
+    ],
+    "title": "RunStepOut",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "asks": {
+    "items": {
+     "$ref": "#/$defs/RunReading"
+    },
+    "title": "Asks",
+    "type": "array"
+   },
+   "day": {
+    "$ref": "#/$defs/RunDay"
+   }
+  },
+  "required": [
+   "day",
+   "asks"
+  ],
+  "title": "RunRead",
+  "type": "object"
+ },
  "training/save": {
   "additionalProperties": false,
   "description": "Accepted: it is stored and goes to the watch. Without a proposal, what is stored for the\nday and did not reach the watch is sent.",
@@ -7248,6 +8818,12 @@
       "title": "Session Types",
       "type": "array"
      },
+     "suggested_light": {
+      "default": false,
+      "description": "Fewer sets and no load, and it moves no progression",
+      "title": "Suggested Light",
+      "type": "boolean"
+     },
      "suggested_session": {
       "anyOf": [
        {
@@ -7257,7 +8833,7 @@
         "type": "null"
        }
       ],
-      "description": "From the weekly pattern; it forces nothing",
+      "description": "From the week; it forces nothing",
       "title": "Suggested Session"
      }
     },
@@ -7301,6 +8877,439 @@
    "watch_problem"
   ],
   "title": "SaveResult",
+  "type": "object"
+ },
+ "training/save_run": {
+  "additionalProperties": false,
+  "description": "The run of the day, stored and sent to the watch.",
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "easy",
+     "long",
+     "intervals"
+    ],
+    "title": "Kind",
+    "type": "string"
+   },
+   "name": {
+    "description": "What the watch calls it",
+    "maxLength": 40,
+    "minLength": 1,
+    "title": "Name",
+    "type": "string"
+   }
+  },
+  "required": [
+   "day",
+   "kind",
+   "name"
+  ],
+  "title": "SaveRun",
+  "type": "object"
+ },
+ "training/save_run_response": {
+  "$defs": {
+   "PlannedRun": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "on_watch": {
+      "title": "On Watch",
+      "type": "boolean"
+     },
+     "plan": {
+      "$ref": "#/$defs/RunPlan"
+     }
+    },
+    "required": [
+     "id",
+     "plan",
+     "on_watch"
+    ],
+    "title": "PlannedRun",
+    "type": "object"
+   },
+   "RunDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "done": {
+      "items": {
+       "$ref": "#/$defs/RunDone"
+      },
+      "title": "Done",
+      "type": "array"
+     },
+     "planned": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/PlannedRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "day",
+     "planned",
+     "done"
+    ],
+    "title": "RunDay",
+    "type": "object"
+   },
+   "RunDone": {
+    "properties": {
+     "as_planned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Planned"
+     },
+     "avg_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Hr"
+     },
+     "chart": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Chart",
+      "type": "array"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "easy",
+         "long",
+         "intervals"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "main_s": {
+      "title": "Main S",
+      "type": "number"
+     },
+     "max_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Hr"
+     },
+     "one_off": {
+      "title": "One Off",
+      "type": "boolean"
+     },
+     "repeats": {
+      "title": "Repeats",
+      "type": "integer"
+     },
+     "under_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the main part, under the easy cap",
+      "title": "Under Share"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "kind",
+     "distance_m",
+     "duration_s",
+     "main_s",
+     "avg_hr",
+     "max_hr",
+     "under_share",
+     "repeats",
+     "as_planned",
+     "one_off",
+     "chart"
+    ],
+    "title": "RunDone",
+    "type": "object"
+   },
+   "RunLimits": {
+    "properties": {
+     "easy_back": {
+      "description": "Over the cap, slow down or walk until here",
+      "title": "Easy Back",
+      "type": "integer"
+     },
+     "easy_cap": {
+      "title": "Easy Cap",
+      "type": "integer"
+     },
+     "recovery_high": {
+      "description": "A recovery that does not come back under it ends the repeats",
+      "title": "Recovery High",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "easy_cap",
+     "easy_back",
+     "recovery_high"
+    ],
+    "title": "RunLimits",
+    "type": "object"
+   },
+   "RunPlan": {
+    "properties": {
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     },
+     "kind": {
+      "enum": [
+       "easy",
+       "long",
+       "intervals"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/RunDone"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "limits": {
+      "$ref": "#/$defs/RunLimits"
+     },
+     "main_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Main S"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "repeats": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repeats"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How long it should take in all",
+      "title": "Seconds"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/$defs/RunStepOut"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "outcome",
+     "main_s",
+     "distance_m",
+     "repeats",
+     "steps",
+     "limits",
+     "seconds",
+     "last"
+    ],
+    "title": "RunPlan",
+    "type": "object"
+   },
+   "RunStepOut": {
+    "properties": {
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "bpm",
+      "title": "Low"
+     },
+     "metres": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metres"
+     },
+     "role": {
+      "enum": [
+       "warmup",
+       "main",
+       "work",
+       "recovery",
+       "cooldown"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     },
+     "times": {
+      "description": "Over 1 inside the repeats of an interval run",
+      "title": "Times",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "role",
+     "times",
+     "seconds",
+     "metres",
+     "low",
+     "high"
+    ],
+    "title": "RunStepOut",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "day": {
+    "$ref": "#/$defs/RunDay"
+   },
+   "on_watch": {
+    "title": "On Watch",
+    "type": "boolean"
+   },
+   "watch_problem": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Watch Problem"
+   }
+  },
+  "required": [
+   "day",
+   "on_watch",
+   "watch_problem"
+  ],
+  "title": "RunSaved",
   "type": "object"
  },
  "update_day": {
