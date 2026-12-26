@@ -197,7 +197,11 @@ private fun PlannedDay(day: DayView, today: LocalDate, onType: (DayTypeName) -> 
         val planned = day.plan.mapNotNull { it.nutrients?.get("kcal") }
         val target = day.target?.kcal
         if (planned.isNotEmpty() && target != null) {
-            Small(stringResource(R.string.kcal_of, planned.sum().shown(), target.shown()))
+            Column(horizontalAlignment = Alignment.End) {
+                Small(stringResource(R.string.kcal_of, planned.sum().shown(), target.shown()))
+                val protein = day.plan.sumOf { it.nutrients?.get("protein_g") ?: 0.0 }
+                day.target.proteinG?.let { Small(stringResource(R.string.protein_of, protein.shown(), it.shown())) }
+            }
         }
     }
     for (meal in Meal.entries) {

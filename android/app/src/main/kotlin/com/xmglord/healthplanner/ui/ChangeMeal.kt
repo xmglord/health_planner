@@ -42,6 +42,7 @@ import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.data.expected
 import com.xmglord.healthplanner.data.nutrientsOf
 
 /** What was changed of a planned meal, all of it saved at once. */
@@ -127,24 +128,25 @@ fun ColumnScope.ChangeMealForm(
         }
     }
 
-    fun kcal(item: PlanItem): Double {
-        val each = item.nutrients?.get("kcal") ?: return 0.0
+    fun brings(item: PlanItem, nutrient: String): Double {
+        val each = item.nutrients?.get(nutrient) ?: return 0.0
         val was = item.quantity ?: return each
         return if (was > 0) each * (amountOf(item) ?: 0.0) / was else 0.0
     }
-    val now = lines.filter { it.id !in removed }.sumOf(::kcal) +
-        added.sumOf { line -> addedKcal(line, products) }
-    val others = day.entries.sumOf { it.nutrients["kcal"] ?: 0.0 } +
-        day.plan.filter { it.status == PlanStatus.PENDING && it.meal != meal }.sumOf { it.nutrients?.get("kcal") ?: 0.0 }
-    Text(stringResource(R.string.meal_adds_up, now.shown()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
+    fun meal(nutrient: String) = lines.filter { it.id !in removed }.sumOf { brings(it, nutrient) } +
+        added.sumOf { line -> brought(line, products, nutrient) }
+    fun day(nutrient: String) = meal(nutrient) + day.entries.sumOf { it.nutrients[nutrient] ?: 0.0 } +
+        day.plan.filter { it.status == PlanStatus.PENDING && it.meal != meal }.sumOf { it.expected(nutrient) ?: 0.0 }
+    Text(stringResource(R.string.meal_adds_up, meal("kcal").shown()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
     val target = day.target?.kcal
     Small(
         if (target != null) {
-            stringResource(R.string.day_would_be, (now + others).shown(), target.shown())
+            stringResource(R.string.day_would_be, day("kcal").shown(), target.shown())
         } else {
-            stringResource(R.string.day_would_be_alone, (now + others).shown())
+            stringResource(R.string.day_would_be_alone, day("kcal").shown())
         },
     )
+    day.target?.proteinG?.let { Small(stringResource(R.string.protein_of, day("protein_g").shown(), it.shown())) }
 
     val changed = lines.filter { it.id !in removed && it.id in typed && amountOf(it) != it.quantity }
     val valid = lines.all { it.id in removed || it.quantity == null || amountOf(it) != null }
@@ -154,8 +156,8 @@ fun ColumnScope.ChangeMealForm(
     }
 }
 
-private fun addedKcal(line: AddedLine, products: List<Product>): Double =
-    nutrientsOf(CatalogItem(line.productId, line.quantity, WEIGHED), products.find { it.id == line.productId })["kcal"] ?: 0.0
+private fun brought(line: AddedLine, products: List<Product>, nutrient: String): Double =
+    nutrientsOf(CatalogItem(line.productId, line.quantity, WEIGHED), products.find { it.id == line.productId })[nutrient] ?: 0.0
 
 @Composable
 private fun PlannedLine(item: PlanItem, off: Boolean, typed: String?, onType: (String) -> Unit, onToggle: () -> Unit) {

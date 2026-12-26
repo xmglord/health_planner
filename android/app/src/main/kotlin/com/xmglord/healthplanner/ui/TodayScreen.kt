@@ -51,6 +51,7 @@ import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.data.Adjustment
 import com.xmglord.healthplanner.data.adjustment
+import com.xmglord.healthplanner.data.closing
 import com.xmglord.healthplanner.data.eatenKcal
 import com.xmglord.healthplanner.data.firstPlan
 import com.xmglord.healthplanner.data.pending
@@ -126,6 +127,10 @@ private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: 
     }
     MealKey(layers, Modifier.padding(top = 12.dp))
     val room = day.room()
+    val closing = day.closing("kcal")
+    if (closing != null && closing > eaten && !day.closed) {
+        Text(stringResource(R.string.kcal_closing, closing.shown()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium)
+    }
     if (room != null && !day.closed) {
         FitButton(room, craving != null) { onCraving(if (craving == null) Craving() else null) }
         val uncounted = day.uncounted()
@@ -171,7 +176,9 @@ private fun HeroProtein(day: DayView) {
         Modifier.padding(top = 12.dp, bottom = 6.dp),
         style = MaterialTheme.typography.bodyMedium,
     )
-    Meter(eaten, target, height = 8.dp)
+    val closing = day.closing("protein_g") ?: eaten
+    Meter(eaten, target, height = 8.dp, planned = closing)
+    if (!day.closed && closing > eaten) Small(stringResource(R.string.protein_closing, closing.shown()), Modifier.padding(top = 6.dp))
 }
 
 // A craving ---------------------------------------------------------------------------------------

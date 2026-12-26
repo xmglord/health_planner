@@ -427,4 +427,6 @@
     <string name="week_have_more">I have something else</string>
     <string name="week_build_again">Build it again with what I have</string>
     <string name="week_accept">Accept the week</string>
+    <string name="protein_closing">With the plan: %1$s g</string>
+    <string name="kcal_closing">With the plan you would end at %1$s kcal</string>
 </resources>

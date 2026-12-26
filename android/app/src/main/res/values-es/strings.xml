@@ -430,4 +430,6 @@
     <string name="week_have_more">Tengo algo más</string>
     <string name="week_build_again">Armarla otra vez con lo que tengo</string>
     <string name="week_accept">Aceptar la semana</string>
+    <string name="protein_closing">Con lo planeado: %1$s g</string>
+    <string name="kcal_closing">Con lo planeado cierras en %1$s kcal</string>
 </resources>

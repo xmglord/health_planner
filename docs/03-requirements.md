@@ -1677,6 +1677,12 @@ the week of training, with runs; and eating out, from a photo. The first two are
 - **R9.45** When no option is liked, a model names foods of the catalog that go together. Code gives
   the amounts: the portion planned before, or a plate's worth for food never planned. *Checked.*
 
+- **R9.46** *(2026-12-26, from use)* Today says what the day ends at, in energy and in protein, if the
+  plan is eaten; so does editing a meal, before saving. *Checked.*
+- **R9.47** *(later, from use)* When food is taken off a meal, or the day would end well under its
+  target, the app proposes how to make up for it in the meals that are left, as R9.20 does when the
+  day would end over. Nothing changes until the user accepts.
+
 Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea.
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an

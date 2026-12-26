@@ -65,14 +65,19 @@ fun Section(modifier: Modifier = Modifier, edge: Color? = null, content: @Compos
     Column(marked.padding(16.dp), content = content)
 }
 
-/** How much of a target is done. Past it, the track is full and [over] colours it. */
+private const val PLANNED = 0.35f
+
+/** How much of a target is done, and faintly up to where the plan takes it. Past it, the track is full and [over] colours it. */
 @Composable
-fun Meter(value: Double, target: Double, modifier: Modifier = Modifier, height: Dp = 10.dp, over: Boolean = false) {
+fun Meter(value: Double, target: Double, modifier: Modifier = Modifier, height: Dp = 10.dp, over: Boolean = false, planned: Double = value) {
     val colors = MaterialTheme.colorScheme
-    val share = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
+    fun share(of: Double) = if (target > 0) (of / target).coerceIn(0.0, 1.0).toFloat() else 0f
     Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(colors.surfaceContainerHighest)) {
+        if (planned > value) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(share(planned)).clip(CircleShape).background(colors.primary.copy(alpha = PLANNED)))
+        }
         Box(
-            Modifier.fillMaxHeight().fillMaxWidth(share).clip(CircleShape)
+            Modifier.fillMaxHeight().fillMaxWidth(share(value)).clip(CircleShape)
                 .background(if (over) colors.tertiary else colors.primary),
         )
     }

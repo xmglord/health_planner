@@ -181,6 +181,9 @@ class ScreensTest {
         show()
         compose.onNodeWithText("1,861").assertExists() // only what was eaten is taken away
         compose.onNodeWithText("674 kcal").assertExists() // the whole plan is
+        // What the day ends at if the plan is eaten: 1,626 kcal and 114 g, as the plan of any day here.
+        compose.onNodeWithText("Con lo planeado cierras en 1,626 kcal").assertExists()
+        compose.onNodeWithText("Con lo planeado: 114 g").assertExists()
         photograph("today")
         scrollTo("Cerrar el día")
         photograph("today_end")
@@ -249,6 +252,7 @@ class ScreensTest {
         compose.onNodeWithText("Cantidad").performTextInput("3")
         compose.onNodeWithText("Guardar").assertDoesNotExist() // the tortillas are not in yet
         compose.onNodeWithText("Agregar a la comida").performClick()
+        compose.onNodeWithText("Proteína:", substring = true).assertExists()
         photograph("change_meal")
         compose.onNodeWithText("Guardar").performClick()
         assertEquals(
