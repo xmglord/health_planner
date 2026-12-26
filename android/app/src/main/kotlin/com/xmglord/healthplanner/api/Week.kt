@@ -108,6 +108,23 @@ data class AskIdea(val meal: Meal, val kcal: Double, val others: List<Int>) : We
     override fun body() = ServerJson.encodeToString(serializer(), this)
 }
 
+/** How the meals still to be weighed could make up for what a day lacks. It asks no model. */
+@Serializable
+data class FillDay(val day: Day) : WeekCall<FilledDay> {
+    override val path get() = "fill"
+    override val answer get() = FilledDay.serializer()
+    override fun body() = ServerJson.encodeToString(serializer(), this)
+}
+
+@Serializable
+data class FilledDay(val ways: List<DayWay>)
+
+@Serializable
+data class DayWay(val kcal: Double, val proteinG: Double, val meals: List<FilledMeal>)
+
+@Serializable
+data class FilledMeal(val meal: Meal, val changed: Boolean, val lines: List<WeekLine>)
+
 sealed interface WeekResult<out R> {
     data class Done<R>(val value: R) : WeekResult<R>
     data class Refused(val error: ServerError) : WeekResult<Nothing>

@@ -343,6 +343,14 @@
         }
     },
     {
+        "path": "retire_product",
+        "body": {
+            "key": "contract-20",
+            "occurred_at": "2030-03-13T20:09:00Z",
+            "product_id": 16
+        }
+    },
+    {
         "path": "save_week",
         "body": {
             "key": "contract-19",

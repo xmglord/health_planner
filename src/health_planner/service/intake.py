@@ -14,10 +14,11 @@ import sqlalchemy as sa
 
 from health_planner.api import models
 from health_planner.db import schema as t
+from health_planner.domain import stock as stock_rules
 from health_planner.domain.errors import DomainError
 from health_planner.domain.totals import CORE_NUTRIENTS, ESTIMATED, FreeItem, item_values
 from health_planner.domain.units import Quantity, convert, convert_measured_pieces
-from health_planner.service.day_view import day_view, to_product
+from health_planner.service.day_view import day_view, resolve_product, to_product
 from health_planner.service.writes import day_state, inserted_id, notice, stock
 
 MAX_KCAL_PER_100G = 900.0
@@ -45,6 +46,8 @@ def current_product(conn: sa.Connection, product_id: int) -> sa.Row[Any]:
         raise DomainError("not_found", f"product {product_id} does not exist")
     while row.superseded_by is not None:
         row = conn.execute(sa.select(t.product).where(t.product.c.id == row.superseded_by)).one()
+    if row.retired_at is not None:
+        raise DomainError("not_found", f"product {row.id} was taken out of the catalog")
     if row.status != "confirmed":
         raise DomainError(
             "product_not_confirmed", f"product {row.id} is proposed; confirm it first (R1.8)"
@@ -146,15 +149,28 @@ def write_prepared(
         )
     )
     if prepared.product_id is not None and prepared.stock_quantity is not None:
-        conn.execute(
-            sa.insert(t.inventory_movement).values(
-                product_id=prepared.product_id,
-                kind="consumption",
-                quantity=-prepared.stock_quantity,
-                occurred_at=now,
-                intake_entry_id=entry_id,
-            )
+        taken = prepared.stock_quantity
+        product = resolve_product(conn, prepared.product_id)
+        move = stock_rules.eaten(
+            to_product(product).conversions, stock(conn, prepared.product_id), taken
         )
+        # The entry took what was eaten; a package that held more is said apart, on the same
+        # entry, so that taking the entry back undoes both.
+        for kind, quantity, note in (
+            ("consumption", -taken, None),
+            ("adjustment", move.movement + taken, "the package held more than it printed"),
+        ):
+            if quantity:
+                conn.execute(
+                    sa.insert(t.inventory_movement).values(
+                        product_id=prepared.product_id,
+                        kind=kind,
+                        quantity=quantity,
+                        occurred_at=now,
+                        intake_entry_id=entry_id,
+                        note=note,
+                    )
+                )
     return entry_id
 
 

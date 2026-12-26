@@ -61,8 +61,10 @@ fun PlannerApp(state: PlannerState, actions: PlannerActions, start: Tab = Tab.TO
     CompositionLocalProvider(LocalStrayTaps provides remember { StrayTaps() }) { Screens(state, actions, start) }
 
 @Composable
-private fun Screens(state: PlannerState, actions: PlannerActions, start: Tab) {
+private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
     val snapshot = state.planner?.snapshot
+    var short by remember { mutableStateOf<ShortStock?>(null) }
+    val actions = remember(real, snapshot) { if (snapshot == null) real else PantryGuard(real, snapshot) { short = it } }
     val today = state.today
     if (snapshot == null || today == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -109,7 +111,9 @@ private fun Screens(state: PlannerState, actions: PlannerActions, start: Tab) {
         }
     }
     // What fits is a question about today; another day is only being written down.
-    LabelSheet(state.label, actions, snapshot.days.find { it.day == today && it.day == state.label?.day }?.room())
+    LabelSheet(state.label, actions, snapshot.products, snapshot.days.find { it.day == today && it.day == state.label?.day }?.room())
+    short?.let { ShortStockSheet(it, real) { short = null } }
+    state.fill?.let { fill -> snapshot.days.find { it.day == fill.day }?.let { FillSheet(fill, it, actions) } }
     if (logging) {
         val day = snapshot.days.find { it.day == today }
         LogSheet(day, day?.let(snapshot::mealOrder).orEmpty(), { logging = false }) {

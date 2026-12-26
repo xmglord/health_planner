@@ -197,7 +197,9 @@ def test_stock(case: dict[str, Any], tolerance: float) -> None:
             m = i["move"]
             p = product(m["product"]).conversions
             op = m["op"]
-            if op["kind"] == "purchase":
+            if op["kind"] == "eaten":
+                move = stock_rules.eaten(p, m["on_hand"], op["taken"])
+            elif op["kind"] == "purchase":
                 move = stock_rules.purchase(
                     p, m["on_hand"], quantity(op["quantity"]), q_or_none(op.get("stated_total"))
                 )

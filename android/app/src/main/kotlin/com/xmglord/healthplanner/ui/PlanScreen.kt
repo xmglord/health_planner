@@ -76,7 +76,7 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
                 Text(stringResource(R.string.pantry))
             }
         }
-        if (day != null) item { PlannedDay(day, today, { actions.setDayType(day.day, it) }) { changing = it } }
+        if (day != null) item { PlannedDay(day, today, { actions.fillDay(day.day) }, { actions.setDayType(day.day, it) }) { changing = it } }
     }
     changing?.let { meal ->
         val close = { changing = null }
@@ -188,7 +188,7 @@ private fun ColumnScope.PurchaseForm(item: ShoppingItem, onBuy: (Amount) -> Unit
 }
 
 @Composable
-private fun PlannedDay(day: DayView, today: LocalDate, onType: (DayTypeName) -> Unit, onChange: (Meal) -> Unit) = Section {
+private fun PlannedDay(day: DayView, today: LocalDate, onFill: () -> Unit, onType: (DayTypeName) -> Unit, onChange: (Meal) -> Unit) = Section {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(day.day.relativeTo(today), style = MaterialTheme.typography.titleMedium)
@@ -204,6 +204,7 @@ private fun PlannedDay(day: DayView, today: LocalDate, onType: (DayTypeName) -> 
             }
         }
     }
+    if (day.plan.isNotEmpty()) FillButton(day, onFill)
     for (meal in Meal.entries) {
         val items = day.plan.filter { it.meal == meal }
         val waiting = day.unsent(meal)

@@ -39,6 +39,7 @@ STATES = ("as_sold", "thawed", "prepared")
 HOUSEHOLD_ML = {"tbsp": 15, "tsp": 5, "cup": 240}
 MAX_ITEM_G = 5000  # sane bound for one item, in grams or millilitres (section 2.1)
 MAX_MOVEMENT_G = 50000  # sane bound for one stock movement: a purchase can be a 10 kg sack (R3.14)
+SETTLED_SHARE = 0.10  # R9.48
 RECOUNT_SHARE = 0.10  # R1.5: a recount difference over 10% of computed stock, or over 1 piece
 STATED_PIECE_TOLERANCE = 0.5  # R3.15: a stated count off by a whole piece is reported
 
@@ -707,7 +708,10 @@ def stock_move(product: str, on_hand: float, op: dict) -> dict:
     """One inventory write: the movement it records and the stock it leaves (I7, R1.4).
 
     op is {kind: purchase, quantity, stated_total?}, {kind: recount, counted} or
-    {kind: stock_out, quantity | all: true, reason}. Quantities are {value, unit, state?}; stock
+    {kind: stock_out, quantity | all: true, reason}, or {kind: eaten, taken}, where taken is
+    already in the product's unit. What is eaten a little over the computed stock, by at most 10%
+    of it, only says that the package held more than it printed: it leaves zero, not less
+    (R9.48). Quantities are {value, unit, state?}; stock
     is in the product's unit, as sold. Warnings: a recount difference over 1 piece (counted in
     pieces) or over 10% of the computed stock (R1.5); a stated total off by more than half a
     piece (stated in pieces) or 10% of itself (R3.15).
@@ -740,6 +744,10 @@ def stock_move(product: str, on_hand: float, op: dict) -> dict:
             movement = -on_hand
         else:
             movement = -_as_stock(p, op["quantity"])
+    elif kind == "eaten":
+        movement = -op["taken"]
+        if on_hand > 0 and 0 < -(on_hand + movement) <= SETTLED_SHARE * op["taken"] + 1e-9:
+            movement = -on_hand
     else:
         raise RuleError("invalid_argument", f"unknown movement {kind!r}")
     after = on_hand + movement

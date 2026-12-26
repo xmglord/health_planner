@@ -420,6 +420,15 @@ data class StockOut(
     val quantity: Amount? = null,
 ) : Write
 
+/** Out of the catalog and the pantry; past days keep it. */
+@Serializable
+@SerialName("retire_product")
+data class RetireProduct(
+    override val key: String,
+    override val occurredAt: Moment,
+    val productId: Int,
+) : Write
+
 @Serializable
 enum class OutReason {
     @SerialName("waste") WASTE,
@@ -567,6 +576,7 @@ fun Write.request(): Pair<String, String> = when (this) {
     is UpdateDay -> "update_day" to ServerJson.encodeToString(UpdateDay.serializer(), this)
     is Purchase -> "purchase" to ServerJson.encodeToString(Purchase.serializer(), this)
     is ChangeMeal -> "change_meal" to ServerJson.encodeToString(ChangeMeal.serializer(), this)
+    is RetireProduct -> "retire_product" to ServerJson.encodeToString(RetireProduct.serializer(), this)
     is SaveWeek -> "save_week" to ServerJson.encodeToString(SaveWeek.serializer(), this)
     is Recount -> "recount" to ServerJson.encodeToString(Recount.serializer(), this)
     is StockOut -> "stock_out" to ServerJson.encodeToString(StockOut.serializer(), this)

@@ -11,6 +11,7 @@ import kotlin.math.ceil
 
 private const val MAX_MOVEMENT_G = 50_000.0
 private const val RECOUNT_SHARE = 0.10
+private const val SETTLED_SHARE = 0.10
 private const val STATED_PIECE_TOLERANCE = 0.5
 
 public enum class StockWarning(public val code: String) {
@@ -69,6 +70,13 @@ public fun recount(p: ProductConversions, onHand: Double, counted: Quantity): St
 public fun stockOut(p: ProductConversions, onHand: Double, quantity: Quantity?): StockMove {
     if (quantity == null && onHand <= 0) refuse(ErrorCode.INVALID_ARGUMENT, "nothing on hand to take out")
     return moved(p, onHand, if (quantity == null) -onHand else -asStock(p, quantity))
+}
+
+/** What eating leaves; [taken] is in the product's unit. A little over the stock leaves zero: the package held more (R9.48). */
+public fun eaten(p: ProductConversions, onHand: Double, taken: Double): StockMove {
+    val over = taken - onHand
+    val settled = onHand > 0 && over > 0 && over <= SETTLED_SHARE * taken + EPSILON
+    return moved(p, onHand, if (settled) -onHand else -taken)
 }
 
 /** What the pending plan needs of a product and what there is, in its unit. */

@@ -230,7 +230,7 @@
     <string name="type_label">Escribirla a mano</string>
     <string name="reading_label">Leyendo la etiqueta…</string>
     <string name="read_label">Leer</string>
-    <string name="drop_photo">Borrar la foto</string>
+    <string name="drop_photo">Descartar sin guardar</string>
     <string name="label_offline">No hay conexión. La foto queda guardada y te aviso arriba que falta leerla.</string>
     <string name="label_unreadable">No pude leer la tabla. Prueba con otra foto más de cerca y con luz.</string>
     <string name="label_budget">Ya se gastó el límite de este mes para leer fotos. Puedes escribirla a mano.</string>
@@ -432,4 +432,23 @@
     <string name="week_accept">Aceptar la semana</string>
     <string name="protein_closing">Con lo planeado: %1$s g</string>
     <string name="kcal_closing">Con lo planeado cierras en %1$s kcal</string>
+    <string name="retire">Quitar del catálogo</string>
+    <string name="retire_planned">Está en tu plan: cámbialo ahí antes de quitarlo del catálogo.</string>
+    <string name="retire_sure">Sale del catálogo y de la despensa. Los días en que ya lo comiste no cambian.</string>
+    <string name="retire_yes">Sí, quitarlo</string>
+    <string name="short_title">No había tanto</string>
+    <string name="short_body">De %1$s había %2$s según la despensa, y vas a registrar %3$s.</string>
+    <string name="short_left">¿Cuánto queda ahora?</string>
+    <string name="short_later">Si cierras esto, la comida se guarda y el conteo queda pendiente.</string>
+    <string name="same_title">¿Es este? Ya está en tu catálogo</string>
+    <string name="same_yes">Sí, es este</string>
+    <string name="same_no">No, es otro</string>
+    <string name="trans_unit">Grasas trans en</string>
+    <string name="fill_day">Completar el día</string>
+    <string name="fill_none">Con lo que ya has comido antes, nada te acerca más a tu meta.</string>
+    <string name="fill_ends">Cerrarías en %1$s de %2$s kcal y %3$s g de proteína</string>
+    <string name="fill_use">Cambiar el plan</string>
+    <string name="fill_changed">%1$s: de %2$s a %3$s</string>
+    <string name="fill_added">Agregar %1$s, %2$s</string>
+    <string name="fill_removed">Sin %1$s</string>
 </resources>

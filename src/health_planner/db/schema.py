@@ -72,6 +72,7 @@ product = sa.Table(
     sa.Column("status", sa.Text, nullable=False),
     _superseded_by("product"),
     sa.Column("supersede_reason", sa.Text),
+    sa.Column("retired_at", sa.DateTime(timezone=True)),  # out of the catalog (0014)
     # A proposed correction: the confirmed product it corrects and why, until confirmed (0003).
     sa.Column("corrects_id", sa.Integer, sa.ForeignKey("product.id")),
     sa.Column("correction_reason", sa.Text),

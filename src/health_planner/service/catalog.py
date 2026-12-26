@@ -21,6 +21,7 @@ from health_planner.domain.errors import DomainError
 from health_planner.domain.label_check import MAX_PER_100, LabelCheck, label_check
 from health_planner.domain.units import Quantity, convert
 from health_planner.service.day_view import resolve_product, to_product
+from health_planner.service.intake import current_product
 from health_planner.service.writes import inserted_id, notice, stock
 
 FIXES_HISTORY = ("transcription_error", "missing_value")
@@ -61,7 +62,11 @@ def search_products(
     folded = _fold(query).strip()
     if not folded:
         raise DomainError("invalid_argument", "query must not be empty")
-    rows = conn.execute(sa.select(t.product).where(t.product.c.superseded_by.is_(None))).all()
+    rows = conn.execute(
+        sa.select(t.product).where(
+            t.product.c.superseded_by.is_(None), t.product.c.retired_at.is_(None)
+        )
+    ).all()
     ranked = []
     for row in rows:
         if row.category == "one_off" and not include_one_off:
@@ -295,3 +300,42 @@ def confirm_product(
         superseded_product_id=row.corrects_id,
         days_changed=days_changed,
     )
+
+
+# retire_product -------------------------------------------------------------------------------
+
+
+def retire_product(conn: sa.Connection, product_id: int, today: date, now: datetime) -> None:
+    """Out of the catalog and the pantry (R9.50). What was eaten of it keeps its figures, and
+    what is still planned has to be changed first, so that no plan loses a food in silence."""
+    product = current_product(conn, product_id)
+    p, e = t.plan_item, t.intake_entry
+    confirmed = sa.select(e.c.plan_item_id).where(
+        e.c.plan_item_id.is_not(None), e.c.superseded_by.is_(None), e.c.removed_at.is_(None)
+    )
+    planned = conn.execute(
+        sa.select(p.c.day)
+        .where(
+            p.c.product_id == product.id,
+            p.c.day >= today,
+            p.c.superseded_by.is_(None),
+            p.c.removed_at.is_(None),
+            p.c.id.not_in(confirmed),
+        )
+        .order_by(p.c.day)
+        .limit(1)
+    ).scalar_one_or_none()
+    if planned is not None:
+        raise DomainError("invalid_argument", f"{product.name} is planned for {planned}")
+    left = stock(conn, product.id)
+    if left:
+        conn.execute(
+            sa.insert(t.inventory_movement).values(
+                product_id=product.id,
+                kind="adjustment",
+                quantity=-left,
+                occurred_at=now,
+                note="out of the catalog",
+            )
+        )
+    conn.execute(sa.update(t.product).where(t.product.c.id == product.id).values(retired_at=now))

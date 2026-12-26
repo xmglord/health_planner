@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +42,9 @@ import com.xmglord.healthplanner.api.LABEL_PORTION
 import com.xmglord.healthplanner.api.LabelReading
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NewProduct
+import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.data.alike
 import com.xmglord.healthplanner.data.nutrientsOf
 import com.xmglord.healthplanner.domain.LabelCheck
 import com.xmglord.healthplanner.domain.Nutrient
@@ -83,7 +86,7 @@ enum class LabelFailure(@param:StringRes val text: Int) {
 
 /** [room] is what still fits today. Always present, so the camera's answer arrives even if Android rebuilt the screen behind it. */
 @Composable
-fun LabelSheet(label: LabelState?, actions: PlannerActions, room: Double? = null) {
+fun LabelSheet(label: LabelState?, actions: PlannerActions, products: List<Product>, room: Double? = null) {
     val camera = rememberLauncherForActivityResult(TakePicture()) { taken ->
         if (taken) actions.photoTarget()?.let(actions::labelPhoto)
     }
@@ -95,6 +98,7 @@ fun LabelSheet(label: LabelState?, actions: PlannerActions, room: Double? = null
         LabelSteps(
             label,
             actions,
+            products,
             room,
             onCamera = { actions.photoTarget()?.let(camera::launch) },
             onGallery = { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
@@ -106,6 +110,7 @@ fun LabelSheet(label: LabelState?, actions: PlannerActions, room: Double? = null
 fun ColumnScope.LabelSteps(
     label: LabelState,
     actions: PlannerActions,
+    products: List<Product>,
     room: Double?,
     onCamera: () -> Unit,
     onGallery: () -> Unit,
@@ -135,7 +140,7 @@ fun ColumnScope.LabelSteps(
         }
         is LabelStep.Form -> {
             if (step.reading != null) AiTag(stringResource(R.string.read_by_ai), Modifier.padding(bottom = 8.dp))
-            LabelForm(label.day, label.meal, step.reading, room, actions::addProduct)
+            LabelForm(label.day, label.meal, step.reading, room, products, actions::useProduct, actions::addProduct)
             if (step.reading != null) TextButton(actions::dropLabelPhoto) { Text(stringResource(R.string.drop_photo)) }
         }
     }
@@ -155,7 +160,7 @@ private fun LabelReading.typedFigures(): Map<Int, String> = listOf(
     R.string.fat to fatG,
     R.string.carbs to carbsG,
     R.string.saturated_fat to saturatedFatG,
-    R.string.trans_fat to transFatG,
+    R.string.trans_fat to transFatG?.let { Math.round(it * 10_000) / 10.0 },
     R.string.sugars to sugarsG,
     R.string.added_sugars to addedSugarsG,
     R.string.fiber to fiberG,
@@ -172,6 +177,8 @@ fun ColumnScope.LabelForm(
     meal: Meal?,
     reading: LabelReading?,
     room: Double?,
+    products: List<Product>,
+    onExisting: (Int, Amount?, Eaten?) -> Unit,
     onSave: (NewProduct, purchased: Amount?, Eaten?) -> Unit,
 ) {
     var name by remember { mutableStateOf(reading?.name.orEmpty()) }
@@ -179,7 +186,9 @@ fun ColumnScope.LabelForm(
     var unit by remember { mutableStateOf(reading?.basisUnit ?: "g") }
     val typed = remember { mutableStateMapOf<Int, String>().apply { reading?.let { putAll(it.typedFigures()) } } }
     var once by remember { mutableStateOf(true) }
-    var chosen by remember { mutableStateOf(meal ?: Meal.SNACK) }
+    var transInMg by remember { mutableStateOf(true) }
+    var same by remember { mutableStateOf<Product?>(null) }
+    var others by remember { mutableStateOf(emptySet<Int>()) }
     fun number(label: Int) = typed[label].orEmpty().typedNumber()
 
     @Composable
@@ -193,6 +202,7 @@ fun ColumnScope.LabelForm(
             Field(second, other, Modifier.weight(1f))
         }
 
+    same?.let { return ExistingForm(it, day, meal, onExisting) }
     if (reading != null) Small(stringResource(R.string.label_check), color = MaterialTheme.colorScheme.onSurface)
     OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.free_name)) }, singleLine = true)
     OutlinedTextField(brand, { brand = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.brand)) }, singleLine = true)
@@ -215,7 +225,7 @@ fun ColumnScope.LabelForm(
         fatG = number(R.string.fat),
         carbsG = number(R.string.carbs),
         saturatedFatG = number(R.string.saturated_fat),
-        transFatG = number(R.string.trans_fat),
+        transFatG = number(R.string.trans_fat)?.let { if (transInMg) it / 1000 else it },
         sugarsG = number(R.string.sugars),
         addedSugarsG = number(R.string.added_sugars),
         fiberG = number(R.string.fiber),
@@ -223,6 +233,9 @@ fun ColumnScope.LabelForm(
         packageQuantity = number(R.string.package_size)?.takeIf { it > 0 },
         pieceWeightG = number(R.string.piece_weight)?.takeIf { it > 0 },
     )
+    products.filter { it.id !in others }.alike(product)?.let { known ->
+        SameProduct(known, { same = known }) { others = others + known.id }
+    }
     val check = product.check()
     if (check?.over?.isNotEmpty() == true) {
         Small(stringResource(R.string.label_impossible), Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.error)
@@ -235,7 +248,11 @@ fun ColumnScope.LabelForm(
         )
     }
     CardTitle(stringResource(R.string.more_from_label), Modifier.padding(top = 16.dp))
-    Pair(R.string.saturated_fat, R.string.trans_fat, "g")
+    Pair(R.string.saturated_fat, R.string.trans_fat, "g", if (transInMg) "mg" else "g")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Small(stringResource(R.string.trans_unit))
+        for (mg in listOf(true, false)) FilterChip(transInMg == mg, { transInMg = mg }, { Text(if (mg) "mg" else "g") })
+    }
     Pair(R.string.sugars, R.string.added_sugars, "g")
     Pair(R.string.fiber, R.string.sodium, "g", "mg")
     Pair(R.string.package_size, R.string.piece_weight, stringResource(unitLabel(unit)), "g")
@@ -249,6 +266,36 @@ fun ColumnScope.LabelForm(
         "piece".takeIf { product.pieceWeightG != null },
         "package".takeIf { product.packageQuantity != null },
     )
+    val (bought, eaten, wrong) = boughtAndEaten(day, meal, units, once)
+    val counted = eaten?.takeIf { check != null }
+        ?.let { nutrientsOf(CatalogItem(0, it.quantity, it.provenance, it.confidence), product.asProduct(0)) }
+    Preview(counted.orEmpty())
+    val kcal = counted?.get("kcal")
+    if (room != null && kcal != null) {
+        val fits = if (kcal <= room) R.string.craving_fits else R.string.craving_over
+        Text(stringResource(fits, abs(room - kcal).shown()), style = MaterialTheme.typography.titleMedium)
+    }
+    val figures = typed.values.all { it.isBlank() || (it.typedNumber() ?: -1.0) >= 0 }
+    val ready = figures && product.name.isNotEmpty() && product.kcal != null && check?.over?.isEmpty() == true &&
+        !wrong && (eaten != null || !once)
+    SaveButton(ready) { onSave(product, if (once) eaten?.quantity else bought, eaten) }
+}
+
+/** Null until it says what its figures are for. A millilitre is taken as a gram, as the server does. */
+private fun NewProduct.check(): LabelCheck? = basisQuantity.takeIf { it > 0 }?.let {
+    labelCheck(
+        it,
+        mapOf(Nutrient.KCAL to kcal, Nutrient.PROTEIN to proteinG, Nutrient.FAT to fatG, Nutrient.CARBS to carbsG),
+    )
+}
+
+private data class Amounts(val bought: Amount?, val eaten: Eaten?, val wrong: Boolean)
+
+/** What was bought and eaten of a product; of something eaten once, only what was eaten. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.boughtAndEaten(day: LocalDate, meal: Meal?, units: List<String>, once: Boolean): Amounts {
+    var chosen by remember { mutableStateOf(meal ?: Meal.SNACK) }
     val bought = if (once) null else amountField(stringResource(R.string.how_much_bought), units)
     val ate = amountField(stringResource(if (once) R.string.how_much_eaten else R.string.how_much_eaten_optional), units)
     var weighed by remember { mutableStateOf(true) }
@@ -268,26 +315,27 @@ fun ColumnScope.LabelForm(
         val provenance = if (fixed) LABEL_PORTION else if (weighed) WEIGHED else ESTIMATED_DESCRIPTION
         Eaten(day, chosen, it, provenance, GUESS_CONFIDENCE.takeIf { !fixed && !weighed })
     }
-    val counted = eaten?.takeIf { check != null }
-        ?.let { nutrientsOf(CatalogItem(0, it.quantity, it.provenance, it.confidence), product.asProduct(0)) }
-    Preview(counted.orEmpty())
-    val kcal = counted?.get("kcal")
-    if (room != null && kcal != null) {
-        val fits = if (kcal <= room) R.string.craving_fits else R.string.craving_over
-        Text(stringResource(fits, abs(room - kcal).shown()), style = MaterialTheme.typography.titleMedium)
-    }
-    val figures = typed.values.all { it.isBlank() || (it.typedNumber() ?: -1.0) >= 0 }
-    val ready = figures && product.name.isNotEmpty() && product.kcal != null && check?.over?.isEmpty() == true &&
-        !ate.wrong && bought?.wrong != true && (eaten != null || !once)
-    SaveButton(ready) { onSave(product, if (once) ate.amount else bought?.amount, eaten) }
+    return Amounts(bought?.amount, eaten, ate.wrong || bought?.wrong == true)
 }
 
-/** Null until it says what its figures are for. A millilitre is taken as a gram, as the server does. */
-private fun NewProduct.check(): LabelCheck? = basisQuantity.takeIf { it > 0 }?.let {
-    labelCheck(
-        it,
-        mapOf(Nutrient.KCAL to kcal, Nutrient.PROTEIN to proteinG, Nutrient.FAT to fatG, Nutrient.CARBS to carbsG),
-    )
+/** The label is of [product]: nothing is created, and what was bought or eaten goes to it. */
+@Composable
+private fun ColumnScope.ExistingForm(product: Product, day: LocalDate, meal: Meal?, onSave: (Int, Amount?, Eaten?) -> Unit) {
+    Text(product.name, style = MaterialTheme.typography.titleMedium)
+    val (bought, eaten, wrong) = boughtAndEaten(day, meal, product.pantryUnits(), once = false)
+    Preview(eaten?.let { nutrientsOf(CatalogItem(product.id, it.quantity, it.provenance, it.confidence), product) }.orEmpty())
+    SaveButton(!wrong && (bought != null || eaten != null)) { onSave(product.id, bought, eaten) }
+}
+
+/** The figures are of something that is there already, or nearly. */
+@Composable
+private fun SameProduct(product: Product, onSame: () -> Unit, onOther: () -> Unit) = Section(Modifier.padding(top = 12.dp)) {
+    CardTitle(stringResource(R.string.same_title))
+    Text(listOfNotNull(product.name, product.brand).joinToString(" · "))
+    Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+        Button(onSame) { Text(stringResource(R.string.same_yes)) }
+        TextButton(onOther) { Text(stringResource(R.string.same_no)) }
+    }
 }
 
 private class TypedAmount(val amount: Amount?, val unit: String, val wrong: Boolean)

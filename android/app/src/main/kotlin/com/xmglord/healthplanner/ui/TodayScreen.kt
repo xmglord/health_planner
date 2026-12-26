@@ -88,7 +88,7 @@ fun LazyListScope.todayItems(
     val room = day.room()
     item(key = "hero") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Hero(day, order, craving, onCraving)
+            Hero(day, order, craving, { actions.fillDay(day.day) }, onCraving)
             if (craving == null && room != null && !day.closed) AdjustCard(day, order, -room, actions)
         }
     }
@@ -111,7 +111,7 @@ fun LazyListScope.todayItems(
 // The ring ----------------------------------------------------------------------------------------
 
 @Composable
-private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: (Craving?) -> Unit) = Section {
+private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onFill: () -> Unit, onCraving: (Craving?) -> Unit) = Section {
     val layers = day.layers(order, craving?.kcal)
     val eaten = day.total("kcal") ?: 0.0
     val target = day.target?.kcal
@@ -131,6 +131,7 @@ private fun Hero(day: DayView, order: List<Meal>, craving: Craving?, onCraving: 
     if (closing != null && closing > eaten && !day.closed) {
         Text(stringResource(R.string.kcal_closing, closing.shown()), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium)
     }
+    if (craving == null) FillButton(day, onFill)
     if (room != null && !day.closed) {
         FitButton(room, craving != null) { onCraving(if (craving == null) Craving() else null) }
         val uncounted = day.uncounted()

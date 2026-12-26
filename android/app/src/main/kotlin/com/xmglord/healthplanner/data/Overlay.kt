@@ -27,6 +27,7 @@ import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.RetireProduct
 import com.xmglord.healthplanner.api.SaveWeek
 import com.xmglord.healthplanner.api.SavedDay
 import com.xmglord.healthplanner.api.Snapshot
@@ -82,6 +83,7 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is Purchase -> moved(write.productId, PantryMove.BUY, write.quantity)
     is Recount -> moved(write.productId, PantryMove.COUNT, write.counted)
     is StockOut -> moved(write.productId, PantryMove.OUT, write.quantity)
+    is RetireProduct -> copy(products = products.filter { it.id != write.productId }, stock = stock.filter { it.productId != write.productId })
     // The product itself waits for the server: what is logged of it needs its real id.
     is AddProduct -> write.eaten?.let { eaten ->
         onDay(eaten.day) { it.plus(entry(write, eaten)) }

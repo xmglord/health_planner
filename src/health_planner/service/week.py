@@ -20,6 +20,7 @@ from health_planner.domain.solver import per_unit
 from health_planner.domain.units import Quantity
 from health_planner.service import inventory, plan
 from health_planner.service.day_view import (
+    day_view,
     planned_quantity,
     resolve_product,
     target_for,
@@ -133,6 +134,9 @@ def accepted_meals(
     for row in rows:
         product = resolve_product(conn, row.product_id)
         products[product.id] = product
+        if product.retired_at is not None:
+            unknown.add((row.day, row.meal))
+            continue
         quantity = planned_quantity(row) or 0.0
         line = line_of(product, quantity, row.unit, quantity, quantity)
         if line is None or line.quantity <= 0:
@@ -244,6 +248,111 @@ def propose_week(conn: sa.Connection, request: ProposeWeek, today: date) -> Prop
                 ],
             )
             for d, target, planned in zip(days, targets, week, strict=True)
+        ]
+    )
+
+
+# The rest of a day -----------------------------------------------------------------------------
+
+
+class FillDay(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+
+
+class FilledMeal(BaseModel):
+    meal: models.Meal
+    changed: bool
+    lines: list[WeekLine]
+
+
+class DayWay(BaseModel):
+    kcal: float = Field(description="What the day would end at")
+    protein_g: float
+    meals: list[FilledMeal] = Field(description="The meals still to be weighed")
+
+
+class FilledDay(BaseModel):
+    ways: list[DayWay] = Field(description="Empty when nothing gets nearer the target")
+
+
+def _still_ahead(meal: str, training: bool) -> bool:
+    """An empty breakfast is one skipped; an empty dinner is still to come."""
+    return meal == "dinner" or (meal == "snack" and training)
+
+
+def fill_day(conn: sa.Connection, day: date, today: date) -> FilledDay:
+    """How the meals nobody has weighed could make up for what the day lacks (R9.47)."""
+    if not today <= day <= today + timedelta(MAX_DAYS):
+        raise DomainError("invalid_argument", "only today or a day ahead can be filled")
+    view = day_view(conn, day)
+    target = view.target
+    if target is None or not target.kcal or not target.protein_g:
+        raise DomainError("not_found", "the day has no target")
+    past, products = accepted_meals(conn, today)
+    usual = {(m, x.product_id, x.unit): x for m, cs in past.items() for c in cs for x in c.lines}
+    kcal, protein = view.totals["kcal"].value or 0.0, view.totals["protein_g"].value or 0.0
+    already = {e.product_id for e in view.entries if e.product_id is not None}
+    now: dict[models.Meal, rules.Combination] = {}
+    out: list[str] = []
+    pending = plan.pending_lines(conn, day)
+    for meal in MEALS:
+        rows = [r for r in pending if r.meal == meal]
+        if any(r.product_id is None for r in rows):
+            out.append(meal)
+            continue
+        weighed = any(r.prepared_quantity is not None for r in rows)
+        lines = []
+        for r in rows:
+            product = resolve_product(conn, r.product_id)
+            products[product.id] = product
+            q = plan.measured(r)
+            line = line_of(product, q.value, q.unit, q.value, q.value)
+            if line is None:
+                raise DomainError("invalid_argument", f"{product.name} has no known energy")
+            known = usual.get((meal, product.id, line.unit))
+            if known is not None and not weighed:
+                line = replace(line, low=min(known.low, q.value), high=max(known.high, q.value))
+            lines.append(line)
+        if weighed:
+            kcal += sum(x.energy() for x in lines)
+            protein += sum(x.protein_g * x.quantity for x in lines)
+            already |= {x.product_id for x in lines}
+            continue
+        eaten = any(e.meal == meal for e in view.entries)
+        if lines or (not eaten and _still_ahead(meal, view.day_type.effective != "rest")):
+            now[meal] = rules.Combination(tuple(lines))
+    if not now:
+        return FilledDay(ways=[])
+    goal = rules.DayGoal(
+        target.kcal,
+        target.protein_g,
+        target.protein_g_max or float("inf"),
+        tuple(now),
+        tuple(out),
+        kcal,
+        protein,
+    )
+    pantry = _pantry(conn, products, today, {day})
+    if day == today:  # nobody goes shopping for tonight
+        pantry = replace(pantry, buyable=frozenset())
+    ways = rules.fill_day(
+        goal, {str(m): c for m, c in now.items()}, past, pantry, frozenset(already)
+    )
+    return FilledDay(
+        ways=[
+            DayWay(
+                kcal=kcal + sum(c.kcal for c in way.values()),
+                protein_g=protein + sum(c.protein_g for c in way.values()),
+                meals=[
+                    FilledMeal(
+                        meal=m, changed=way[m] != now[m], lines=shown(way[m], products).lines
+                    )
+                    for m in now
+                ],
+            )
+            for way in ways
         ]
     )
 

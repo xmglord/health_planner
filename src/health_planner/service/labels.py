@@ -44,6 +44,8 @@ is none, use the one per portion, never the one for the whole package.
 - kcal is the energy in kcal (also printed Cal). Ignore kJ.
 - carbs_g is the available carbohydrates ("hidratos de carbono disponibles") when printed, \
 otherwise the total. sodium_mg is in milligrams.
+- Trans fat is trans_fat_mg when its unit is printed as mg, as it often is, and trans_fat_g when \
+it is g. Never convert it.
 - portion is the portion's size in grams or millilitres, and portion_pieces how many pieces it is \
 when the label says so ("5 piezas (30 g)").
 - package is the net content of the package in the same unit as the basis.
@@ -53,7 +55,7 @@ for a name or brand that is not visible.
 
 
 class Printed(BaseModel):
-    field: Nutrient | Literal["basis", "portion", "portion_pieces", "package"]
+    field: Nutrient | Literal["trans_fat_mg", "basis", "portion", "portion_pieces", "package"]
     value: float
 
 
@@ -125,6 +127,8 @@ class ClaudeReader:
 def to_reading(seen: Transcription) -> LabelReading:
     times = Counter(p.field for p in seen.figures)
     known = {p.field: p.value for p in seen.figures if times[p.field] == 1 and p.value >= 0}
+    if "trans_fat_mg" in known:
+        known.setdefault("trans_fat_g", known["trans_fat_mg"] / 1000)
 
     def positive(field: str) -> float | None:
         value = known.get(field)  # type: ignore[call-overload]

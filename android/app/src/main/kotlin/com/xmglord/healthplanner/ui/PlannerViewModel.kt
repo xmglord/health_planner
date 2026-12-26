@@ -9,6 +9,7 @@ import com.xmglord.healthplanner.api.AdjustLine
 import com.xmglord.healthplanner.api.AdjustPlan
 import com.xmglord.healthplanner.api.Amount
 import com.xmglord.healthplanner.api.BodyFigures
+import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.ConfirmLine
 import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.ConfirmMeal
@@ -17,6 +18,7 @@ import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.Eaten
 import com.xmglord.healthplanner.api.Entry
+import com.xmglord.healthplanner.api.FillDay
 import com.xmglord.healthplanner.api.IntakeItem
 import com.xmglord.healthplanner.api.LabelReading
 import com.xmglord.healthplanner.api.LabelResult
@@ -28,9 +30,11 @@ import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.RetireProduct
 import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.UpdateDay
+import com.xmglord.healthplanner.api.WeekResult
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.auth.SignInException
@@ -51,6 +55,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class PlannerState(
@@ -66,6 +71,7 @@ data class PlannerState(
     val training: TrainingState = TrainingState(),
     /** The week being planned, if one is. */
     val week: WeekState? = null,
+    val fill: FillState? = null,
 )
 
 class PlannerViewModel(
@@ -85,6 +91,7 @@ class PlannerViewModel(
     override val training: TrainingActions = desk
     private val weekDesk = WeekDesk(container, viewModelScope)
     override val week: WeekActions = weekDesk
+    private val fill = MutableStateFlow<FillState?>(null)
     private val clock = flow {
         while (true) {
             emit(Instant.now())
@@ -111,6 +118,7 @@ class PlannerViewModel(
     ) { state, label, waiting, training, notes ->
         state.copy(label = label, waitingLabels = waiting.size, training = training.against(state.planner?.fetchedAt).copy(notes = notes))
     }.combine(weekDesk.state) { state, week -> state.copy(week = week) }
+        .combine(fill) { state, fill -> state.copy(fill = fill) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
 
     private fun add(write: (key: String, at: Instant) -> Write) {
@@ -170,6 +178,31 @@ class PlannerViewModel(
 
     override fun stockOut(productId: Int, reason: OutReason, amount: Amount?) =
         add { key, at -> StockOut(key, at, productId, reason, amount) }
+
+    override fun retire(productId: Int) = add { key, at -> RetireProduct(key, at, productId) }
+
+    override fun fillDay(day: LocalDate) {
+        fill.value = FillState(day)
+        viewModelScope.launch {
+            // What was just changed has to be on the server, which is the one that computes.
+            val answer = try {
+                repository.sync()
+                when (val r = container.api.week(FillDay(day))) {
+                    is WeekResult.Done -> FillState(day, r.value.ways)
+                    is WeekResult.Refused -> FillState(day, problem = WeekProblem.of(r.error.code))
+                }
+            } catch (_: SignedOutException) {
+                FillState(day, problem = WeekProblem.OFFLINE)
+            } catch (_: IOException) {
+                FillState(day, problem = WeekProblem.OFFLINE)
+            }
+            fill.update { if (it?.day == day) answer else it }
+        }
+    }
+
+    override fun closeFill() {
+        fill.value = null
+    }
 
     override fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) =
         add { key, at -> ChangeMeal(key, at, day, meal, change.removed, change.changed, change.added) }
@@ -264,6 +297,13 @@ class PlannerViewModel(
     /** Read or typed, it is what the photo was for. */
     override fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) {
         add { key, at -> AddProduct(key, at, product, purchased, eaten) }
+        current?.let { viewModelScope.launch { photos.drop(it) } }
+        closeLabel()
+    }
+
+    override fun useProduct(productId: Int, purchased: Amount?, eaten: Eaten?) {
+        purchased?.let { buy(productId, it) }
+        eaten?.let { logFood(it.day, it.meal, CatalogItem(productId, it.quantity, it.provenance, it.confidence)) }
         current?.let { viewModelScope.launch { photos.drop(it) } }
         closeLabel()
     }

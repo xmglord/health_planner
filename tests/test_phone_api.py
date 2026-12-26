@@ -586,6 +586,50 @@ def test_the_pantry_is_counted(signed_in: TestClient, products: dict[str, int]) 
     assert move("stock_out", "key-out-4", "bun", reason="eaten").status_code == 422
 
 
+def test_a_package_that_held_more_is_finished_not_owed(
+    signed_in: TestClient, products: dict[str, int]
+) -> None:
+    def on_hand() -> float:
+        stock = signed_in.get(SNAPSHOT).json()["stock"]
+        return float(next(x["stock"] for x in stock if x["product_id"] == products["yogurt"]))
+
+    def eat(key: str, grams: float) -> int:
+        item = {"product_id": products["yogurt"], "provenance": "weighed",
+                "quantity": {"value": grams, "unit": "g"}}  # fmt: skip
+        r = write(signed_in, "log_intake", key, day=w.TODAY.isoformat(), meal="snack", items=[item])
+        assert r.status_code == 200, r.text
+        return int(max(e["id"] for e in r.json()["day"]["entries"]))
+
+    count = {"product_id": products["yogurt"], "counted": {"value": 200, "unit": "g"}}
+    write(signed_in, "recount", "key-settle-0", **count)
+    entry = eat("key-settle-1", 205)
+    assert on_hand() == 0
+    write(
+        signed_in, "correct_entry", "key-settle-2",
+        day=w.TODAY.isoformat(), entry_id=entry, remove=True,
+    )  # fmt: skip
+    assert on_hand() == 200  # taking it back undoes both
+    eat("key-settle-3", 300)
+    assert on_hand() == -100
+
+
+def test_a_product_leaves_the_catalog(signed_in: TestClient, products: dict[str, int]) -> None:
+    def names() -> list[str]:
+        return [p["name"] for p in signed_in.get(SNAPSHOT).json()["products"]]
+
+    before = today(signed_in)
+    planned = write(signed_in, "retire_product", "key-retire-1", product_id=products["yogurt"])
+    assert planned.json()["code"] == "invalid_argument"  # the week still counts on it
+    gone = products["popcorn"]
+    r = write(signed_in, "retire_product", "key-retire-2", product_id=gone)
+    assert (r.status_code, r.json()["day"]) == (200, None), r.text
+    assert "Microwave popcorn" not in names()
+    assert today(signed_in) == before
+    counted = {"value": 1, "unit": "g"}
+    again = write(signed_in, "recount", "key-retire-3", product_id=gone, counted=counted)
+    assert again.json()["code"] == "not_found"
+
+
 def test_a_meal_not_eaten_yet_waits_again(signed_in: TestClient) -> None:
     day = w.TODAY.isoformat()
     lines = as_weighed(pending(signed_in, "lunch"), 1.1)

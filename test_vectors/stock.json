@@ -385,6 +385,98 @@
       "derivation": "50 - 80 = -30 g"
     },
     {
+      "id": "eaten_leaves_some",
+      "description": "Eating takes what was eaten",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 250,
+          "op": {
+            "kind": "eaten",
+            "taken": 200
+          }
+        }
+      },
+      "expected": {
+        "movement": -200,
+        "stock": 50,
+        "pieces": null,
+        "packages": 0.125,
+        "warnings": []
+      },
+      "derivation": "250 - 200 = 50 g"
+    },
+    {
+      "id": "eaten_a_little_over_the_package",
+      "description": "A package that held 5 g more than it printed is finished, not owed (R9.48)",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 200,
+          "op": {
+            "kind": "eaten",
+            "taken": 205
+          }
+        }
+      },
+      "expected": {
+        "movement": -200,
+        "stock": 0,
+        "pieces": null,
+        "packages": 0.0,
+        "warnings": []
+      },
+      "derivation": "5 g over is 2.4% of 205, within 10%: the stock is 0"
+    },
+    {
+      "id": "eaten_well_over_the_stock",
+      "description": "A purchase was not logged: the stock goes below zero and says so",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 100,
+          "op": {
+            "kind": "eaten",
+            "taken": 205
+          }
+        }
+      },
+      "expected": {
+        "movement": -205,
+        "stock": -105,
+        "pieces": null,
+        "packages": -0.2625,
+        "warnings": [
+          "negative_stock"
+        ]
+      },
+      "derivation": "105 g over is 51% of 205: 100 - 205 = -105 g"
+    },
+    {
+      "id": "eaten_with_nothing_on_hand",
+      "description": "Nothing was there to round: it stays owed",
+      "input": {
+        "move": {
+          "product": "monterey",
+          "on_hand": 0,
+          "op": {
+            "kind": "eaten",
+            "taken": 5
+          }
+        }
+      },
+      "expected": {
+        "movement": -5,
+        "stock": -5,
+        "pieces": null,
+        "packages": -0.0125,
+        "warnings": [
+          "negative_stock"
+        ]
+      },
+      "derivation": "0 - 5 = -5 g"
+    },
+    {
       "id": "s2_shopping_list",
       "description": "S2 step 6: the next three days' pending plan against the pantry",
       "input": {

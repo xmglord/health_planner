@@ -11,6 +11,7 @@ from health_planner.domain.week import (
     Pantry,
     Want,
     bases,
+    fill_day,
     fit,
     plan_week,
     with_other_sides,
@@ -137,3 +138,38 @@ def test_amounts_move_only_for_a_real_difference() -> None:
     moved = fit(meal, kcal * 1.1)["lunch"]
     assert moved.kcal == pytest.approx(kcal * 1.1, rel=0.02)
     assert all(x.quantity % 5 == 0 for x in moved.lines)
+
+
+def test_a_day_that_fell_short_is_made_up_for() -> None:
+    """The breakfast went without its eggs: the meals ahead take more, or one more food."""
+    left = DayGoal(1800, 120, 200, ("lunch", "dinner"), (), 250, 8)
+    now = {"lunch": PAST["lunch"][1], "dinner": PAST["dinner"][0]}
+    before = 250 + sum(c.kcal for c in now.values())
+    ways = fill_day(left, now, PAST, pantry(), frozenset({BREAD}))
+    assert ways
+    for way in ways:
+        after = 250 + sum(c.kcal for c in way.values())
+        assert abs(1800 - after) < abs(1800 - before)
+        assert set(way) == {"lunch", "dinner"}
+    assert len({tuple(way[m].products for m in way) for way in ways}) == len(ways)
+
+
+def test_a_day_on_target_is_left_alone() -> None:
+    now = {"dinner": PAST["dinner"][0]}
+    done = DayGoal(1800, 120, 200, ("dinner",), (), 1800 - now["dinner"].kcal, 90)
+    assert fill_day(done, now, PAST, pantry()) == []
+
+
+def test_an_empty_dinner_can_be_filled() -> None:
+    left = DayGoal(1800, 120, 200, ("dinner",), (), 1300, 70)
+    ways = fill_day(left, {"dinner": Combination(())}, PAST, pantry())
+    assert ways[0]["dinner"].lines
+
+
+def test_with_nothing_to_buy_only_the_pantry_makes_up_for_it() -> None:
+    left = DayGoal(1800, 120, 200, ("dinner",), (), 1100, 60)
+    now = {"dinner": Combination(PAST["dinner"][0].lines[:1])}
+    home = Pantry({NUTS: 500.0}, dict.fromkeys(ALL, None), frozenset())
+    ways = fill_day(left, now, PAST, home)
+    assert ways
+    assert all(BREAD not in way["dinner"].products for way in ways)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -63,7 +64,9 @@ import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.data.Planner
 import com.xmglord.healthplanner.data.Refusal
+import com.xmglord.healthplanner.data.alike
 import com.xmglord.healthplanner.data.pending
+import com.xmglord.healthplanner.data.shortFor
 import com.xmglord.healthplanner.data.withPending
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -127,6 +130,15 @@ class ScreensTest {
         }
         override fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) {
             done.add(Triple(day, meal, change))
+        }
+        override fun retire(productId: Int) {
+            done.add("retire" to productId)
+        }
+        override fun fillDay(day: LocalDate) {
+            done.add("fill" to day)
+        }
+        override fun useProduct(productId: Int, purchased: Amount?, eaten: Eaten?) {
+            done.add(Triple(productId, purchased, eaten))
         }
         override fun discard(key: String) {
             done.add(key)
@@ -232,6 +244,85 @@ class ScreensTest {
         compose.onNodeWithText("Cantidad").performTextInput("40")
         compose.onNodeWithText("Guardar").performClick()
         assertEquals(Triple(OutReason.WASTE, cheese.id, Amount(40.0, "g")), done.single())
+    }
+
+    @Test
+    fun `a product leaves the catalog, but not from under a plan`() {
+        form { Column { PantryForm(Contract.product("Egg"), Contract.snapshot, actions) {} } }
+        compose.onNodeWithText("Está en tu plan: cámbialo ahí antes de quitarlo del catálogo.").assertExists()
+        compose.onNodeWithText("Quitar del catálogo").assertDoesNotExist()
+    }
+
+    @Test
+    fun `taking a product out asks first`() {
+        val popcorn = Contract.product("Microwave popcorn")
+        form { Column { PantryForm(popcorn, Contract.snapshot, actions) {} } }
+        compose.onNodeWithText("Quitar del catálogo").performClick()
+        assertTrue(done.isEmpty())
+        compose.onNodeWithText("Sí, quitarlo").performClick()
+        assertEquals("retire" to popcorn.id, done.single())
+    }
+
+    private fun eat(item: IntakeItem) = LogIntake("k", Contract.now, Contract.today.day, Meal.SNACK, listOf(item))
+
+    @Test
+    fun `eating more than there was asks what is left`() {
+        val yogurt = Contract.product("Strawberry yogurt")
+        val item = CatalogItem(yogurt.id, Amount(2500.0, "g"), WEIGHED)
+        var asked: ShortStock? = null
+        val guard = PantryGuard(actions, Contract.snapshot) { asked = it }
+        guard.logFood(Contract.today.day, Meal.SNACK, item.copy(quantity = Amount(100.0, "g")))
+        assertEquals(1, done.size) // there was enough: nothing is asked
+        guard.logFood(Contract.today.day, Meal.SNACK, item)
+        assertEquals(1, done.size)
+        form { Column { ShortStockForm(asked!!, actions) {} } }
+        val burger = CatalogItem(Contract.product("Bacon burger patty").id, Amount(900.0, "g"), WEIGHED)
+        assertTrue("already marked to be counted", Contract.snapshot.shortFor(eat(burger)).isEmpty())
+        val tortilla = burger.copy(productId = Contract.product("Corn tortilla").id)
+        assertTrue("never in the pantry", Contract.snapshot.shortFor(eat(tortilla)).isEmpty())
+        photograph("short_stock")
+        compose.onNodeWithText("¿Cuánto queda ahora?").performTextReplacement("50")
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals(listOf(Meal.SNACK to item, Triple("count", yogurt.id, Amount(50.0, "g"))), done.drop(1))
+    }
+
+    @Test
+    fun `a label of something in the catalog is not added twice`() {
+        val known = Contract.product("Strawberry yogurt")
+        val reading = LabelReading(
+            "Yogur sabor fresa", basisQuantity = 200.0, kcal = known.kcal!! * 2, proteinG = known.proteinG!! * 2,
+            fatG = known.fatG!! * 2, carbsG = known.carbsG!! * 2, transFatG = 0.2,
+        )
+        form {
+            SheetBody("Producto nuevo") {
+                LabelSteps(LabelState(Contract.today.day, Meal.SNACK, LabelStep.Form(reading)), actions, Contract.snapshot.products, null, {}, {})
+            }
+        }
+        // The portion, and trans fat in the milligrams labels print.
+        compose.onAllNodesWithText("200").assertCountEquals(2)
+        photograph("label_same")
+        compose.onNodeWithText("Sí, es este").performScrollTo().performClick()
+        compose.onNodeWithText("¿Cuánto compraste? (opcional)").performTextInput("400")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        assertEquals(Triple(known.id, Amount(400.0, "g"), null), done.single())
+    }
+
+    @Test
+    fun `only what is like it is pointed out`() {
+        val products = Contract.snapshot.products
+        val egg = Contract.product("Egg")
+        val label = NewProduct("Huevo blanco", category = "staple", unit = "g", basisQuantity = 50.0, basisUnit = "g",
+            kcal = egg.kcal!! / 2, proteinG = egg.proteinG!! / 2, fatG = egg.fatG!! / 2, carbsG = egg.carbsG!! / 2)
+        assertEquals(egg, products.alike(label))
+        assertEquals(null, products.alike(label.copy(kcal = egg.kcal * 0.7)))
+        assertEquals(null, products.alike(label.copy(kcal = null)))
+    }
+
+    @Test
+    fun `a day that falls short offers to be completed`() {
+        show()
+        compose.onNodeWithText("Completar el día").performClick()
+        assertEquals("fill" to Contract.today.day, done.single())
     }
 
     @Test
@@ -769,7 +860,7 @@ class ScreensTest {
     )
 
     private fun label(step: LabelStep, meal: Meal? = Meal.SNACK, room: Double? = null) = form {
-        SheetBody("Producto nuevo") { LabelSteps(LabelState(Contract.today.day, meal, step), actions, room, {}, {}) }
+        SheetBody("Producto nuevo") { LabelSteps(LabelState(Contract.today.day, meal, step), actions, Contract.snapshot.products, room, {}, {}) }
     }
 
     @Test

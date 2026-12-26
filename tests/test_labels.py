@@ -153,6 +153,19 @@ def test_without_a_key_it_says_so(engine: sa.Engine) -> None:
     assert refused.value.code == "reader_unavailable"
 
 
+def test_trans_fat_printed_in_milligrams() -> None:
+    """Mexican labels print it in mg, beside fats in g: the model says which, code converts."""
+
+    def trans(*figures: tuple[str, float]) -> float | None:
+        printed = [Printed.model_validate({"field": f, "value": v}) for f, v in figures]
+        return to_reading(GUMMIES.model_copy(update={"figures": printed})).trans_fat_g
+
+    assert trans(("trans_fat_mg", 200)) == 0.2
+    assert trans(("trans_fat_g", 0.3)) == 0.3
+    assert trans(("trans_fat_g", 0.3), ("trans_fat_mg", 300)) == 0.3
+    assert trans(("kcal", 100)) is None
+
+
 # The call -----------------------------------------------------------------------------------------
 
 

@@ -27,6 +27,7 @@ import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.RetireProduct
 import com.xmglord.healthplanner.api.SaveWeek
 import com.xmglord.healthplanner.api.SavedDay
 import com.xmglord.healthplanner.api.SavedMeal
@@ -117,6 +118,7 @@ object Contract {
             StockOut("contract-17", at(9), product("Strawberry yogurt").id, OutReason.WASTE, grams(200.0)),
             StockOut("contract-18", at(9), product("Egg").id, OutReason.OTHER_USE),
             // A day of an accepted week, in place of what was planned for it.
+            RetireProduct("contract-20", at(9), product("Microwave popcorn").id),
             SaveWeek(
                 "contract-19", at(10),
                 listOf(

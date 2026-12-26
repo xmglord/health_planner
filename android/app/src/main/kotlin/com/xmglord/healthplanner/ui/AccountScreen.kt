@@ -35,6 +35,7 @@ import com.xmglord.healthplanner.api.LogWeighIn
 import com.xmglord.healthplanner.api.PrepareMeal
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
+import com.xmglord.healthplanner.api.RetireProduct
 import com.xmglord.healthplanner.api.SaveWeek
 import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.UpdateDay
@@ -122,7 +123,7 @@ private fun Write.shown(): String = when (this) {
     is UpdateDay -> stringResource(R.string.write_update_day, day.short())
     is Purchase -> stringResource(R.string.write_purchase)
     is SaveWeek -> stringResource(R.string.write_week)
-    is Recount, is StockOut -> stringResource(R.string.write_pantry)
+    is Recount, is StockOut, is RetireProduct -> stringResource(R.string.write_pantry)
     is ChangeMeal -> stringResource(R.string.write_change_meal, stringResource(meal.label), day.short())
     is AddProduct -> stringResource(R.string.write_add_product, product.name)
 }

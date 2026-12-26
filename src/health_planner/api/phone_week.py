@@ -21,6 +21,9 @@ class PhoneWeek:
             case week.ProposeWeek():
                 with self.engine.connect() as conn:
                     return week.propose_week(conn, body, self.today())
+            case week.FillDay():
+                with self.engine.connect() as conn:
+                    return week.fill_day(conn, body.day, self.today())
             case week_ideas.ReadNote():
                 return self.help.read_note(body)
             case week_ideas.Idea():
@@ -30,11 +33,13 @@ class PhoneWeek:
 
 CALLS: dict[str, type[BaseModel]] = {
     "propose": week.ProposeWeek,
+    "fill": week.FillDay,
     "note": week_ideas.ReadNote,
     "idea": week_ideas.Idea,
 }
 RESULTS: dict[str, type[BaseModel]] = {
     "propose": week.ProposedWeek,
+    "fill": week.FilledDay,
     "note": week_ideas.NoteAnswer,
     "idea": week_ideas.Ideas,
 }

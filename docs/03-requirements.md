@@ -1616,8 +1616,9 @@ Decided by the user on 2026-12-24:
   asks for food: its label, or an estimate. A label read for today says whether it fits.
 - **R9.30** Once the day has a weigh-in, the menu offers to correct it, not to add another. A piece
   left unweighed shows the grams it will count, its usual ones.
-- **R9.31** *(later)* A label that looks like a catalog product offers that product first, to avoid
-  duplicates.
+- **R9.31** A label that looks like a catalog product offers that product first, to avoid duplicates:
+  the same four figures per 100, or nearly and a word of the name. The user says whether it is the
+  same one, since two flavours can print the same. *Checked.*
 - **R9.32** *(2026-12-25)* In a strength session the phone never asks for repetitions: the watch
   counts them and the server reads them from Garmin. The phone shows one set at a time and asks only
   for its RIR, in one tap that moves on to the next set. Agreed on a sketch that day.
@@ -1679,9 +1680,19 @@ the week of training, with runs; and eating out, from a photo. The first two are
 
 - **R9.46** *(2026-12-26, from use)* Today says what the day ends at, in energy and in protein, if the
   plan is eaten; so does editing a meal, before saving. *Checked.*
-- **R9.47** *(later, from use)* When food is taken off a meal, or the day would end well under its
-  target, the app proposes how to make up for it in the meals that are left, as R9.20 does when the
-  day would end over. Nothing changes until the user accepts.
+- **R9.47** *(from use)* When the day would end well under its target, by 7% of the energy or 10 g of
+  protein, the app offers to complete it. Code proposes up to three ways with the meals nobody has
+  weighed, changing the plan the least: other amounts, one more food, or another meal; for
+  today, only with what is in the pantry. Nothing changes until the user accepts. *Checked.*
+- **R9.48** *(from use)* The pantry does not go below zero in silence. What is eaten over the stock by
+  up to 10% says the package held more than it printed: the stock is zero, on the same entry, so
+  taking the entry back undoes both. Beyond that the phone asks what is left before saving, and the
+  answer is a count. Closing the question saves the food all the same. The rule is in the suite
+  `stock`. *Checked.*
+- **R9.49** *(from use)* Trans fat is read and typed in milligrams or grams, since labels print it in
+  milligrams beside fats in grams. The model says which is printed and code converts. *Checked.*
+- **R9.50** *(from use)* A product can be taken out of the catalog and the pantry, after asking. Past
+  days keep it, and one still planned is taken off the plan first. *Checked.*
 
 Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea.
 

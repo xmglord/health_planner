@@ -13,6 +13,7 @@ from health_planner.domain.errors import DomainError
 from health_planner.domain.units import MAX_MOVEMENT_G, ProductConversions, Quantity, convert
 
 RECOUNT_SHARE = 0.10  # R1.5
+SETTLED_SHARE = 0.10  # R9.48
 STATED_PIECE_TOLERANCE = 0.5  # R3.15
 EPSILON = 1e-9
 
@@ -115,6 +116,14 @@ def stock_out(p: ProductConversions, on_hand: float, quantity: Quantity | None) 
     else:
         movement = -as_stock(p, quantity)
     return _finish(p, on_hand, movement, [])
+
+
+def eaten(p: ProductConversions, on_hand: float, taken: float) -> Move:
+    """What eating leaves; `taken` is already in the product's unit. A little over the computed
+    stock says the package held more than it printed: it leaves zero, not less (R9.48)."""
+    over = taken - on_hand
+    settled = on_hand > 0 and 0 < over <= SETTLED_SHARE * taken + EPSILON
+    return _finish(p, on_hand, -on_hand if settled else -taken, [])
 
 
 @dataclass(frozen=True)

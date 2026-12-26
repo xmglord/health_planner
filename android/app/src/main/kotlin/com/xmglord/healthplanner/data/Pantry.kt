@@ -8,6 +8,7 @@ import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.StockLevel
+import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.domain.DomainException
 import com.xmglord.healthplanner.domain.MeasureUnit
 import com.xmglord.healthplanner.domain.Need
@@ -17,6 +18,7 @@ import com.xmglord.healthplanner.domain.StockMove
 import com.xmglord.healthplanner.domain.asStock
 import com.xmglord.healthplanner.domain.convert
 import com.xmglord.healthplanner.domain.convertMeasuredPieces
+import com.xmglord.healthplanner.domain.eaten
 import com.xmglord.healthplanner.domain.purchase
 import com.xmglord.healthplanner.domain.recount
 import com.xmglord.healthplanner.domain.shoppingList
@@ -27,6 +29,9 @@ import com.xmglord.healthplanner.domain.stockView
  * The pantry as it will be once the outbox reaches the server, by the rules shared with it (suite
  * `stock`): what was bought, counted, thrown away and eaten, and what the plan is still short of.
  */
+
+/** Under this, a stock is none. */
+const val NOTHING = 0.05
 
 enum class PantryMove { BUY, COUNT, OUT }
 
@@ -83,8 +88,24 @@ private fun Snapshot.shifted(entry: Entry, sign: Int): Snapshot {
         return this
     }
     val onHand = stock.find { it.productId == product.id }?.stock ?: 0.0
-    val view = stockView(rules, onHand + sign * taken)
+    val view = if (sign < 0) eaten(rules, onHand, taken).after else stockView(rules, onHand + taken)
     return holding(StockLevel(product.id, product.name, product.unit, view.stock, view.pieces, view.packages))
+}
+
+/** A product of which more is about to be eaten than there was. */
+data class Shortage(val product: Product, val had: Double, val eats: Double)
+
+/**
+ * What [write] would leave below zero, beyond what a package can hold over what it prints. What was
+ * never in the pantry is not asked about, nor what is below zero already and marked to be counted.
+ */
+fun Snapshot.shortFor(write: Write): List<Shortage> {
+    val before = stock.associateBy { it.productId }
+    return withPending(listOf(write)).stock.mapNotNull { after ->
+        val had = before[after.productId]?.stock?.takeIf { it >= -NOTHING } ?: return@mapNotNull null
+        if (after.stock >= -NOTHING) return@mapNotNull null
+        products.find { it.id == after.productId }?.let { Shortage(it, maxOf(had, 0.0), had - after.stock) }
+    }
 }
 
 /** The shopping list again, from the plan and the pantry as they are here. */

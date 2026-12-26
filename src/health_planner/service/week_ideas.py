@@ -126,7 +126,11 @@ class WeekHelp:
         with self.engine.connect() as conn:
             return conn.execute(
                 sa.select(p)
-                .where(p.c.status == "confirmed", p.c.superseded_by.is_(None))
+                .where(
+                    p.c.status == "confirmed",
+                    p.c.superseded_by.is_(None),
+                    p.c.retired_at.is_(None),
+                )
                 .order_by(p.c.id)
             ).all()
 

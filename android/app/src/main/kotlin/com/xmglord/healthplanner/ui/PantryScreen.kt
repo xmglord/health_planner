@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,14 +34,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.OutReason
+import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.StockLevel
+import com.xmglord.healthplanner.data.NOTHING
 import com.xmglord.healthplanner.data.PantryMove
 import com.xmglord.healthplanner.data.stockAfter
 import java.time.LocalDate
-
-private const val NOTHING = 0.05
 
 /** What there is, as bought and eaten say. Anything of the catalog can be found, had before or not. */
 @Composable
@@ -141,6 +142,29 @@ fun ColumnScope.PantryForm(product: Product, snapshot: Snapshot, actions: Planne
             PantryMove.BUY -> typed?.let { actions.buy(product.id, it) }
             PantryMove.COUNT -> typed?.let { actions.recount(product.id, it) }
             PantryMove.OUT -> actions.stockOut(product.id, reason, typed)
+        }
+    }
+    Retire(product, snapshot, actions, onDone)
+}
+
+/** Out of the catalog. A plan would lose it in silence, so it is taken off the plan first. */
+@Composable
+private fun Retire(product: Product, snapshot: Snapshot, actions: PlannerActions, onDone: () -> Unit) {
+    var sure by rememberSaveable { mutableStateOf(false) }
+    val planned = snapshot.days.filter { it.day >= snapshot.currentDay }
+        .any { d -> d.plan.any { it.productId == product.id && it.status == PlanStatus.PENDING } }
+    when {
+        planned -> Small(stringResource(R.string.retire_planned), Modifier.padding(top = 16.dp))
+        !sure -> TextButton({ sure = true }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.retire)) }
+        else -> {
+            Text(stringResource(R.string.retire_sure), Modifier.padding(top = 16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton({
+                    onDone()
+                    actions.retire(product.id)
+                }) { Text(stringResource(R.string.retire_yes)) }
+                TextButton({ sure = false }) { Text(stringResource(R.string.cancel)) }
+            }
         }
     }
 }

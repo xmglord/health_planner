@@ -20,7 +20,18 @@ import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.api.AskIdea
+import com.xmglord.healthplanner.api.ChangeMeal
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.FillDay
+import com.xmglord.healthplanner.api.Amount
+import com.xmglord.healthplanner.api.CatalogItem
+import com.xmglord.healthplanner.api.DayWay
+import com.xmglord.healthplanner.api.FilledDay
+import com.xmglord.healthplanner.api.FilledMeal
+import com.xmglord.healthplanner.api.PlanItem
+import com.xmglord.healthplanner.api.Product
+import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.api.WeekLine
 import com.xmglord.healthplanner.api.Ideas
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NoteAnswer
@@ -33,6 +44,10 @@ import com.xmglord.healthplanner.api.ServerJson
 import com.xmglord.healthplanner.api.WeekCall
 import com.xmglord.healthplanner.api.WeekMeal
 import com.xmglord.healthplanner.data.Planner
+import com.xmglord.healthplanner.data.closing
+import com.xmglord.healthplanner.data.expected
+import com.xmglord.healthplanner.data.nutrientsOf
+import com.xmglord.healthplanner.data.pending
 import com.xmglord.healthplanner.data.withPending
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
@@ -62,6 +77,7 @@ class WeekTest {
         start.request(),
         ReadNote("a burger one day, lunch out tomorrow", start.asked()),
         AskIdea(Meal.LUNCH, 700.0, listOf(Contract.product("Egg").id)),
+        FillDay(today),
     )
 
     private val done = mutableListOf<Any?>()
@@ -243,7 +259,40 @@ class WeekTest {
         assertEquals("Comer fuera", done.single())
     }
 
+    @Test
+    fun `a way to complete the day changes only what it says`() {
+        assertEquals("the sample always eats the same", emptyList<DayWay>(), FILLED.ways)
+        val day = Contract.today
+        val lunch = day.pending(Meal.LUNCH)
+        val dinner = day.pending(Meal.DINNER)
+        fun line(product: Product, grams: Double) = nutrientsOf(CatalogItem(product.id, Amount(grams, "g"), WEIGHED), product)
+            .let { WeekLine(product.id, product.name, grams, "g", it["kcal"]!!, it["protein_g"]!!) }
+        fun same(item: PlanItem) = WeekLine(item.productId!!, item.productName!!, item.quantity!!, item.unit!!, item.expected("kcal")!!, item.expected("protein_g")!!)
+        val meals = listOf(
+            FilledMeal(Meal.LUNCH, true, listOf(line(Contract.product("Bacon burger patty"), 300.0), same(lunch[1]))),
+            FilledMeal(Meal.DINNER, true, dinner.map(::same) + line(Contract.product("Egg"), 120.0)),
+        )
+        val lines = meals.flatMap { it.lines }
+        val way = DayWay(day.total("kcal")!! + lines.sumOf { it.kcal }, day.total("protein_g")!! + lines.sumOf { it.proteinG }, meals)
+        compose.setContent { PlannerTheme { Surface { Column { FillWays(FillState(day.day, listOf(way)), day, changes) } } } }
+        photograph("fill_day")
+        compose.onAllNodesWithText("Cambiar el plan").onFirst().performClick()
+        val saved = done.map { it as Pair<*, *> }.associate { it.first as Meal to it.second as MealChange }
+        assertEquals(way.meals.filter { it.changed }.map { it.meal }.toSet(), saved.keys)
+        val writes = saved.map { (meal, c) -> ChangeMeal("k$meal", Contract.now, day.day, meal, c.removed, c.changed, c.added) }
+        val after = Contract.snapshot.withPending(writes).days.single { it.day == day.day }
+        assertEquals(way.kcal, after.closing("kcal")!!, 1e-6)
+        assertEquals(way.proteinG, after.closing("protein_g")!!, 1e-6)
+    }
+
+    private val changes = object : PlannerActions {
+        override fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) {
+            done.add(meal to change)
+        }
+    }
+
     private companion object {
+        val FILLED by lazy { ServerJson.decodeFromJsonElement(FilledDay.serializer(), answers.getValue("fill")) }
         val PRETTY = Json { prettyPrint = true }
         private val answers by lazy { Json.parseToJsonElement(Contract.folder.resolve("week_responses.json").readText()).jsonObject }
         val WEEK by lazy { ServerJson.decodeFromJsonElement(ProposedWeek.serializer(), answers.getValue("propose")) }

@@ -233,6 +233,12 @@ class StockOut(PhoneWrite):
     quantity: models.QuantityIn | None = None
 
 
+class RetireProduct(PhoneWrite):
+    """Out of the catalog and the pantry; past days keep it."""
+
+    product_id: int
+
+
 class Eaten(BaseModel):
     """What was eaten of a product as it was added."""
 
@@ -273,7 +279,11 @@ class Phone:
             p = t.product
             products = conn.execute(
                 sa.select(p)
-                .where(p.c.status == "confirmed", p.c.superseded_by.is_(None))
+                .where(
+                    p.c.status == "confirmed",
+                    p.c.superseded_by.is_(None),
+                    p.c.retired_at.is_(None),
+                )
                 .order_by(p.c.id)
             ).all()
             return Snapshot(
@@ -372,6 +382,8 @@ class Phone:
                 return None, lambda conn: _written(
                     inventory.record_stock_out(conn, r.product_id, r.quantity, r.reason, at)
                 )
+            case RetireProduct():
+                return None, lambda conn: self._retire(conn, r)
             case ChangeMeal():
                 return r.day, lambda conn: self._change_meal(conn, r)
             case SaveWeek():
@@ -471,6 +483,11 @@ class Phone:
         plan.adjust_planned(conn, r.day, amounts, r.occurred_at)
         return Written(warnings=[])
 
+    def _retire(self, conn: sa.Connection, r: RetireProduct) -> Written:
+        today = self.diet_day(r.occurred_at)
+        catalog.retire_product(conn, r.product_id, today, r.occurred_at)
+        return Written(warnings=[])
+
     def _save_week(self, conn: sa.Connection, r: SaveWeek) -> Written:
         at = r.occurred_at
         week.save_week(conn, r.days, r.out_text, self.diet_day(at), at)
@@ -531,6 +548,7 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "purchase": Purchase,
     "recount": Recount,
     "stock_out": StockOut,
+    "retire_product": RetireProduct,
     "change_meal": ChangeMeal,
     "save_week": SaveWeek,
     "add_product": AddProduct,

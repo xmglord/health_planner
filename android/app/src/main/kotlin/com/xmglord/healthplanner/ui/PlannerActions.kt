@@ -21,6 +21,10 @@ interface PlannerActions {
     val training: TrainingActions get() = NoTraining
     val week: WeekActions get() = NoWeek
 
+    /** Ways to make up for what a day lacks. */
+    fun fillDay(day: LocalDate) {}
+    fun closeFill() {}
+
     fun confirmMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) {}
 
     /** Weighed now, eaten later. */
@@ -51,6 +55,9 @@ interface PlannerActions {
     /** Gone without being eaten; null is all of it. */
     fun stockOut(productId: Int, reason: OutReason, amount: Amount?) {}
 
+    /** Out of the catalog and the pantry. */
+    fun retire(productId: Int) {}
+
     /** A planned meal edited by hand, today or later. */
     fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) {}
 
@@ -74,6 +81,8 @@ interface PlannerActions {
 
     /** Saves it and closes the form. */
     fun addProduct(product: NewProduct, purchased: Amount?, eaten: Eaten?) {}
+    /** The label was of something in the catalog already. */
+    fun useProduct(productId: Int, purchased: Amount?, eaten: Eaten?) {}
     fun retry(key: String) {}
     fun sync() {}
     fun signIn() {}

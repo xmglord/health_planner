@@ -1995,6 +1995,33 @@
   "title": "Recount",
   "type": "object"
  },
+ "retire_product": {
+  "additionalProperties": false,
+  "description": "Out of the catalog and the pantry; past days keep it.",
+  "properties": {
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "product_id": {
+    "title": "Product Id",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "product_id"
+  ],
+  "title": "RetireProduct",
+  "type": "object"
+ },
  "save_week": {
   "$defs": {
    "QuantityIn": {
@@ -7354,6 +7381,147 @@
    "day"
   ],
   "title": "UpdateDay",
+  "type": "object"
+ },
+ "week/fill": {
+  "additionalProperties": false,
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   }
+  },
+  "required": [
+   "day"
+  ],
+  "title": "FillDay",
+  "type": "object"
+ },
+ "week/fill_response": {
+  "$defs": {
+   "DayWay": {
+    "properties": {
+     "kcal": {
+      "description": "What the day would end at",
+      "title": "Kcal",
+      "type": "number"
+     },
+     "meals": {
+      "description": "The meals still to be weighed",
+      "items": {
+       "$ref": "#/$defs/FilledMeal"
+      },
+      "title": "Meals",
+      "type": "array"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "meals"
+    ],
+    "title": "DayWay",
+    "type": "object"
+   },
+   "FilledMeal": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "boolean"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/$defs/WeekLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "meal": {
+      "enum": [
+       "breakfast",
+       "lunch",
+       "dinner",
+       "snack"
+      ],
+      "title": "Meal",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meal",
+     "changed",
+     "lines"
+    ],
+    "title": "FilledMeal",
+    "type": "object"
+   },
+   "WeekLine": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "number"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "product_id",
+     "name",
+     "quantity",
+     "unit",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekLine",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "ways": {
+    "description": "Empty when nothing gets nearer the target",
+    "items": {
+     "$ref": "#/$defs/DayWay"
+    },
+    "title": "Ways",
+    "type": "array"
+   }
+  },
+  "required": [
+   "ways"
+  ],
+  "title": "FilledDay",
   "type": "object"
  },
  "week/idea": {

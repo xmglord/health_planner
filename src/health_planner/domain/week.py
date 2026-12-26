@@ -27,6 +27,8 @@ PACKAGE = 1.5  # each package to buy
 NEW = 1.0  # a main dish with the sides of another
 USUAL = 0.4  # back, each time it was eaten before, up to USUAL_TIMES
 USUAL_TIMES = 5
+EXTRA = 2.0  # a food added to a meal of today
+CHANGED = 6.0  # a meal of today swapped for another
 WANTED = 60.0  # back, for what the user asked for
 
 
@@ -335,6 +337,66 @@ class _Week:
             out.append((points + self.rate(goal, free, others | {meal: fitted}), fitted))
         out.sort(key=lambda x: x[0])
         return [c for _, c in out[:OPTIONS]]
+
+
+def _extras(week: _Week, meal: str, now: Combination, taken: frozenset[int]) -> list[Combination]:
+    """The meal as it is with one more food, of those that went with it before."""
+    out, seen = [], set(now.products) | taken
+    for c in sorted(week.choices.get(meal, []), key=lambda c: -c.times):
+        for line in c.lines:
+            if line.product_id not in seen:
+                seen.add(line.product_id)
+                out.append(Combination((*now.lines, line), 0))
+    return out
+
+
+def fill_day(
+    goal: DayGoal,
+    now: Mapping[str, Combination],
+    past: Mapping[str, Sequence[Combination]],
+    pantry: Pantry,
+    already: frozenset[int] = frozenset(),
+    ways: int = 3,
+) -> list[dict[str, Combination]]:
+    """Ways to end a day nearer its target with the meals still ahead, changing them the least:
+    other amounts, one more food, or another meal. `now` may hold a meal with nothing in it.
+    Empty when nothing gets nearer than the plan as it is."""
+    week = _Week(past, pantry, (), frozenset())
+    free = week.free(goal)
+    room = goal.kcal - goal.kcal_taken - free
+    lists: list[list[tuple[float, Combination]]] = []
+    for meal, c in now.items():
+        others = already | {p for m, x in now.items() if m != meal for p in x.products}
+        rated = [(0.0, c)]
+        for extra in _extras(week, meal, c, frozenset(others)):
+            packages = _bought(Combination(extra.lines[-1:]), pantry, week.left)
+            if packages is not None:
+                rated.append((EXTRA + PACKAGE * packages, extra))
+        swaps = [
+            (points + CHANGED, x)
+            for points, x in week.short_list(meal)
+            if x.products != c.products and not x.products & others
+        ]
+        lists.append(rated[: PER_MEAL + 1] + swaps[: PER_MEAL // 2])
+    as_is = week.rate(goal, free, now)
+    ranked = sorted(
+        ((week._rough(goal, free, room, x) + week._together(x), x) for x in every(*lists)),
+        key=lambda x: x[0],
+    )
+    found: list[tuple[float, dict[str, Combination]]] = []
+    for _, chosen in ranked[:60]:
+        fitted = fit(dict(zip(now, (c for _, c in chosen), strict=True)), room)
+        rate = week.rate(goal, free, fitted)
+        if rate < as_is - 1:
+            found.append((rate + sum(p for p, _ in chosen) + week._together(chosen), fitted))
+    found.sort(key=lambda x: x[0])
+    out: list[dict[str, Combination]] = []
+    for _, way in found:
+        if all(any(way[m].products != o[m].products for m in way) for o in out):
+            out.append(way)
+        if len(out) == ways:
+            break
+    return out
 
 
 def _median(values: Sequence[float]) -> float:

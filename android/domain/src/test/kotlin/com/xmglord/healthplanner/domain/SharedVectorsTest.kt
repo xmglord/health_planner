@@ -169,6 +169,7 @@ class SharedVectorsTest {
         val m = when (op.text("kind")) {
             "purchase" -> purchase(p, onHand, amount("quantity")!!, amount("stated_total"))
             "recount" -> recount(p, onHand, amount("counted")!!)
+            "eaten" -> eaten(p, onHand, op.number("taken"))
             else -> stockOut(p, onHand, amount("quantity"))
         }
         json(

@@ -229,7 +229,7 @@
     <string name="type_label">Type it</string>
     <string name="reading_label">Reading the label…</string>
     <string name="read_label">Read</string>
-    <string name="drop_photo">Delete the photo</string>
+    <string name="drop_photo">Discard, save nothing</string>
     <string name="label_offline">No connection. The photo is kept, and a note at the top will remind you to read it.</string>
     <string name="label_unreadable">The table could not be read. Try another photo, closer and with more light.</string>
     <string name="label_budget">This month\'s limit for reading photos is spent. You can type it.</string>
@@ -429,4 +429,23 @@
     <string name="week_accept">Accept the week</string>
     <string name="protein_closing">With the plan: %1$s g</string>
     <string name="kcal_closing">With the plan you would end at %1$s kcal</string>
+    <string name="retire">Take out of the catalog</string>
+    <string name="retire_planned">It is in your plan: change that before taking it out of the catalog.</string>
+    <string name="retire_sure">It leaves the catalog and the pantry. The days you already ate it do not change.</string>
+    <string name="retire_yes">Take it out</string>
+    <string name="short_title">There was not that much</string>
+    <string name="short_body">There was %2$s of %1$s on record, and you are logging %3$s.</string>
+    <string name="short_left">How much is left now?</string>
+    <string name="short_later">If you close this, the food is saved and the count is left for later.</string>
+    <string name="same_title">Is it this one? It is in your catalog</string>
+    <string name="same_yes">Yes, this one</string>
+    <string name="same_no">No, another one</string>
+    <string name="trans_unit">Trans fat in</string>
+    <string name="fill_day">Complete the day</string>
+    <string name="fill_none">With what you have eaten before, nothing gets nearer your target.</string>
+    <string name="fill_ends">You would end at %1$s of %2$s kcal and %3$s g of protein</string>
+    <string name="fill_use">Change the plan</string>
+    <string name="fill_changed">%1$s: from %2$s to %3$s</string>
+    <string name="fill_added">Add %1$s, %2$s</string>
+    <string name="fill_removed">Without %1$s</string>
 </resources>

@@ -196,7 +196,31 @@ def test_the_limit_of_the_month_covers_every_call(phone: TestClient, engine: sa.
     assert ask(phone, "propose", days=days(1)).status_code == 200  # code needs no model
 
 
+def test_the_rest_of_the_day_makes_up_for_what_was_left_out(phone: TestClient) -> None:
+    day = w.TODAY.isoformat()
+    view = next(d for d in phone.get(SNAPSHOT).json()["days"] if d["day"] == day)
+    lunch = [p for p in view["plan"] if p["meal"] == "lunch"]
+    assert ask(phone, "fill", day=day).json()["ways"] == []  # nothing else at home helps
+    bought = {"value": 1, "unit": "package"}
+    write(phone, "purchase", "key-buy-01", product_id=lunch[0]["product_id"], quantity=bought)
+    r = write(phone, "change_meal", day=day, meal="lunch", removed=[lunch[0]["id"]])
+    short = r.json()["day"]
+    ends = short["totals"]["kcal"]["value"] + sum(
+        p["nutrients"]["kcal"] for p in short["plan"] if p["status"] == "pending"
+    )
+    r = ask(phone, "fill", day=day)
+    assert r.status_code == 200, r.text
+    ways = r.json()["ways"]
+    assert ways
+    for way in ways:
+        assert abs(2300 - way["kcal"]) < abs(2300 - ends)
+        assert "breakfast" not in [m["meal"] for m in way["meals"]]  # eaten already
+        assert any(m["changed"] for m in way["meals"])
+    past = (w.TODAY - timedelta(1)).isoformat()
+    assert ask(phone, "fill", day=past).json()["code"] == "invalid_argument"
+
+
 def test_nobody_else_gets_in(phone: TestClient) -> None:
     phone.headers.pop("authorization")
-    for kind in ("propose", "note", "idea"):
+    for kind in ("propose", "note", "idea", "fill"):
         assert ask(phone, kind).status_code == 401
