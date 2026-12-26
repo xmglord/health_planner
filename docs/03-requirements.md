@@ -1492,6 +1492,36 @@ session with no valid set, now a case. The Kotlin one was compared on 3,000 more
 
 ---
 
+### 8.10 Runs and the training week (draft, 2026-12-26)
+
+The rules are R1–R8 of ADR 0007. The sketch of the week was approved by the user on 2026-12-26.
+
+- **R8.26** The next easy run is the last one plus 5 min when every easy run of its week kept 90% of
+  its main part under the cap, up to 60 min; otherwise it repeats. *Checked.*
+- **R8.27** The next long run is 10% longer than the last, up to the target distance, and never more
+  than 10% over the longest run of 30 days, rounded down. *Checked.*
+- **R8.28** Intervals gain a repeat when every repeat reached its range and every recovery came back
+  under its bound, up to 6. *Checked.*
+- **R8.29** After more than 10 days without a kind of run, the last one is repeated before it grows;
+  after 28 it starts again. A return after an illness is a one-off, as in strength. These are
+  conventions, not evidence. *Checked.*
+- **R8.30** The easy cap is the top of zone 2 of the watch's settings. Intervals are 90–95% of the
+  maximum heart rate; when the setting is more than 5% over the highest ever recorded, they are
+  measured against the recorded one, since nobody can hold a share of a maximum never reached.
+  *Checked.*
+- **R8.31** A week stays under 1.30 times the week before, or the mean of the last four when that is
+  larger, so that a week in bed does not hold back the next month. The phone says so; it does not
+  change the plan by itself. *Rule checked.*
+- **R8.32** The week says which sessions go on which day and nothing else: loads, minutes and
+  distances are computed on the day, from what was done until then. Moving a session changes the
+  type of both days, and with it their targets; meals already planned are changed only if the user
+  says so.
+- **R8.33** A run goes to the watch as a structured workout with its limits in bpm, and is read back
+  by its steps: time under the cap from the series, not from the watch's zones.
+- **R8.34** A sore region or rain marks the exercises it affects. The user decides what to leave out.
+- **R8.35** The runs of the past are imported once, with their kind taken from what was prescribed,
+  never from their pace. What was none of the three kinds counts only as distance.
+
 ## 9. Increment 3: the Android client (draft)
 
 **Status:** draft of 2026-12-24, not reviewed. Diet only; training joins when increment 2 has its
