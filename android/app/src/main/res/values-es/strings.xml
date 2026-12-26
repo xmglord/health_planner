@@ -268,7 +268,7 @@
     <string name="logs_today_closed">El día ya está cerrado, pero aún puedes registrar.</string>
     <string name="weight_wrong">Revisa el peso</string>
     <string name="weight_jump">¿Es correcto? El anterior fue %1$s</string>
-    <string name="training_which">¿Qué toca hoy?</string>
+    <string name="training_which">¿Qué sesión quieres?</string>
     <string name="training_another">Planear otra sesión</string>
     <string name="training_none_today">Tu semana no sugiere ninguna para este día. Puedes elegir una.</string>
     <string name="training_send">Mandar al reloj</string>
@@ -354,4 +354,6 @@
         <item quantity="many">%1$s repeticiones</item>
         <item quantity="other">%1$s repeticiones</item>
     </plurals>
+    <string name="training_keep">Volver a mi sesión</string>
+    <string name="training_not_stored">No se pudo guardar así. Revisa lo que contestaste; quizá ya la habías registrado en el chat.</string>
 </resources>

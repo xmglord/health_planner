@@ -521,7 +521,7 @@ def _store(
     done = list(_resolve(program, r, said))
     if not done:
         raise DomainError("invalid_argument", "nothing was done: there is no set to store")
-    training.refuse_repeated(conn, day, [d.track for d in done])
+    training.refuse_repeated(conn, day, [d.track for d in done], told_only=True)
     session_id = inserted_id(
         conn.execute(
             sa.insert(t.training_session).values(

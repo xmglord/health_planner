@@ -34,7 +34,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,18 +92,22 @@ fun TrainingScreen(home: TrainingHome?, today: LocalDate, state: TrainingState, 
     val notes = state.notes?.takeIf { it.sessionId == planned?.id }
     val reading = state.reading
     val finished = state.finished
+    DisposableEffect(day.day) { onDispose { actions.closeProblem() } }
+    // A stored session is still there under a new proposal.
+    BackHandler(planned != null && state.proposal?.day == day.day) { actions.closeProposal() }
     BackHandler(following) { following = false }
     BackHandler(reading != null) { actions.closeReading() }
     BackHandler(finished != null) { actions.closeFinished() }
     Column {
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.problem?.let { Problem(it) } // out of the list: the button may be far down
         when {
             reading != null -> Reading(reading, day, home.exercises, state, actions)
             finished != null -> LazyScreen {
                 doneSession(finished)
                 item { BigButton(stringResource(R.string.training_ready), onClick = actions::closeFinished) }
             }
-            following && planned != null && notes != null ->
+            following && planned != null && notes != null && state.proposal?.day != day.day ->
                 Following(planned, notes, day.day, state, actions) { following = false }
             else -> Before(days, day, state, actions, home.exercises, { chosen = it.toEpochDay() }) {
                 actions.begin(it.id)
@@ -138,12 +141,13 @@ private fun Before(
     var menu by remember { mutableStateOf<List<Line>?>(null) }
     LazyScreen {
         item { DayChips(days, day, onDay) }
-        state.problem?.let { why -> item { Problem(why) } }
-        for (session in day.done) if (proposal == null) doneSession(session)
         when {
             proposal != null -> {
                 item { Types(day, proposal.sessionType, state.busy) { actions.propose(day.day, it) } }
                 exerciseCards(proposal.exercises, state.busy) { menu = it }
+                if (planned != null) {
+                    item { TextButton(actions::closeProposal) { Text(stringResource(R.string.training_keep)) } }
+                }
                 if (state.changes.isNotEmpty()) {
                     item { TextButton(actions::undoChanges, enabled = !state.busy) { Text(stringResource(R.string.training_undo)) } }
                 }
@@ -156,9 +160,12 @@ private fun Before(
                     val started = state.notes?.sessionId == planned.id
                     BigButton(stringResource(if (started) R.string.training_continue else R.string.training_start)) { onBegin(planned) }
                 }
-                item {
-                    TextButton({ actions.propose(day.day, planned.sessionType) }, enabled = !state.busy) {
-                        Text(stringResource(R.string.training_replan))
+                // Once it is under way the watch is running it: a new one would leave its RIR behind.
+                if (state.notes?.sessionId != planned.id || state.notes.rir.isEmpty()) {
+                    item {
+                        TextButton({ actions.propose(day.day, planned.sessionType) }, enabled = !state.busy) {
+                            Text(stringResource(R.string.training_replan))
+                        }
                     }
                 }
             }
@@ -170,6 +177,7 @@ private fun Before(
                 }
             }
         }
+        if (proposal == null) for (session in day.done) doneSession(session)
     }
     menu?.let { lines -> ExerciseMenu(lines, proposal?.exercises.orEmpty(), exercises, { menu = null }, actions::change) }
 }
@@ -286,6 +294,7 @@ private fun Problem(why: TrainingProblem) = Surface(
     color = MaterialTheme.colorScheme.tertiaryContainer,
     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     shape = RoundedCornerShape(16.dp),
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
 ) {
     Text(
         stringResource(
@@ -296,6 +305,7 @@ private fun Problem(why: TrainingProblem) = Surface(
                 TrainingProblem.NOTHING_YET -> R.string.training_nothing_yet
                 TrainingProblem.CHANGED -> R.string.training_changed
                 TrainingProblem.REFUSED -> R.string.training_refused
+                TrainingProblem.NOT_STORED -> R.string.training_not_stored
             },
         ),
         Modifier.fillMaxWidth().padding(16.dp),
@@ -312,15 +322,15 @@ private fun ExerciseMenu(
     session: List<Line>,
     exercises: List<ExerciseOption>,
     onClose: () -> Unit,
-    onChange: (Change) -> Unit,
+    onChange: (List<Change>) -> Unit,
 ) {
     val line = lines.last()
     var step by remember { mutableStateOf(MenuStep.ACTIONS) }
     fun done(vararg changes: Change) {
         onClose()
-        changes.forEach(onChange)
+        onChange(changes.toList())
     }
-    Sheet(line.exercise, onClose) {
+    Sheet(lines.joinToString(" → ") { it.exercise }, onClose) {
         when (step) {
             MenuStep.ACTIONS -> {
                 if (lines.size == 1) { // a drop set is one thing: it is done or skipped
@@ -333,7 +343,7 @@ private fun ExerciseMenu(
                     }
                 }
                 Choice(R.string.training_skip, R.string.training_skip_hint) {
-                    done(Change(line.track, "drop", reason = REASON))
+                    done(*lines.map { Change(it.track, "drop", reason = REASON) }.toTypedArray())
                 }
             }
             MenuStep.REPLACE -> {
@@ -379,7 +389,9 @@ private fun ColumnScope.Adjust(line: Line, option: ExerciseOption?, onDone: (Lis
         )
         FilledTonalButton({ moved += step }) { Text("+", style = MaterialTheme.typography.titleLarge) }
     }
-    val lighter = option?.loads.orEmpty().filter { it.loadKg <= line.loadKg + 0.01 }.reversed()
+    // The first time nobody knows what is right; afterwards the way up is the rules'.
+    val first = line.lastTime == null
+    val lighter = option?.loads.orEmpty().filter { first || it.loadKg <= line.loadKg + 0.01 }.let { if (first) it else it.reversed() }
     if (lighter.size > 1) {
         CardTitle(stringResource(R.string.training_load), Modifier.padding(top = 16.dp))
         for (o in lighter) {
@@ -424,7 +436,7 @@ private fun Following(
             Section {
                 Small(stringResource(R.string.training_set_of, stop.number, line.targets.size))
                 Text(
-                    stop.lines.map { it.targets[stop.number - 1].shown() }.joinToString(" + ") + if (line.measure == SECONDS) " s" else "",
+                    stop.target(),
                     style = MaterialTheme.typography.displayLarge,
                 )
                 Text(loadText(line.load, line.loadKg))
@@ -458,19 +470,29 @@ private fun Following(
                             after.lines.joinToString(" → ") { it.exercise }
                         },
                     )
-                    Small("${targets(listOf(after.line.targets[after.number - 1]), after.line.measure)} · ${loadText(after.line.load, after.line.loadKg)}")
+                    Small("${after.target()} · ${loadText(after.line.load, after.line.loadKg)}")
                 }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton({ actions.goTo(at - 1) }, Modifier.weight(1f), enabled = at > 0) { Text(stringResource(R.string.training_previous)) }
-                if (stop.asks) TextButton(::next, Modifier.weight(1f)) { Text(stringResource(R.string.training_no_rir)) }
+                if (stop.asks) TextButton(
+                    {
+                        actions.note(stop, null)
+                        next()
+                    },
+                    Modifier.weight(1f),
+                ) { Text(stringResource(R.string.training_no_rir)) }
                 TextButton({ actions.goTo(at, finished = true) }, Modifier.weight(1f)) { Text(stringResource(R.string.training_finish)) }
             }
         }
     }
 }
+
+@Composable
+private fun Stop.target(): String =
+    lines.map { it.targets[number - 1].shown() }.joinToString(" + ") + if (line.measure == SECONDS) " s" else ""
 
 @Composable
 private fun Dots(count: Int, at: Int) {
@@ -505,7 +527,6 @@ private fun RirButtons(chosen: Double?, onChoose: (Double) -> Unit) =
 
 @Composable
 private fun Waiting(day: LocalDate, state: TrainingState, actions: TrainingActions, onLeave: () -> Unit) = LazyScreen {
-    state.problem?.let { why -> item { Problem(why) } }
     item {
         Section {
             CardTitle(stringResource(R.string.training_save_on_watch))
@@ -528,15 +549,14 @@ private fun Reading(
     state: TrainingState,
     actions: TrainingActions,
 ) {
-    val answers = remember(reading) { mutableStateMapOf<Int, SetAnswer>() }
-    val session = day.waiting?.exercises.orEmpty().map { it.exercise }
+    val answers = state.answers
+    val session = day.waiting?.exercises.orEmpty()
     val asked = reading.sets.filter { it.questions.isNotEmpty() }
-    val open = asked.sumOf { it.open(answers[it.index], exercises).size }
+    val open = asked.sumOf { it.open(answers[it.index], exercises, session).size }
     LazyScreen {
         item { Text(stringResource(R.string.reading_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
-        state.problem?.let { why -> item { Problem(why) } }
         for (set in asked) {
-            item(key = set.index) { SetQuestion(set, answers[set.index], session, exercises) { answers[set.index] = it } }
+            item(key = set.index) { SetQuestion(set, answers[set.index], session, exercises, actions::answer) }
         }
         item {
             Section {
@@ -545,7 +565,8 @@ private fun Reading(
                     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(name, Modifier.weight(1f))
                         val rounds = sets.groupBy { it.number }.values // the two sides of a set are one
-                        Text(rounds.map { r -> r.map { (it.reps ?: it.seconds ?: 0.0).shown() }.distinct().joinToString("/") }.joinToString(" · "))
+                        val unit = if (sets.all { it.reps == null }) " s" else ""
+                        Text(rounds.map { r -> r.map { (it.reps ?: it.seconds ?: 0.0).shown() }.distinct().joinToString("/") }.joinToString(" · ") + unit)
                     }
                 }
                 if (reading.missing.isNotEmpty()) {
@@ -559,7 +580,7 @@ private fun Reading(
         }
         item {
             BigButton(stringResource(R.string.reading_save), enabled = open == 0 && !state.busy) {
-                actions.confirm(day.day, reading, answers.values.sortedBy { it.index })
+                actions.confirm(day.day)
             }
         }
         item { TextButton(actions::closeReading) { Text(stringResource(R.string.reading_later)) } }
@@ -571,13 +592,13 @@ private fun Reading(
 private fun SetQuestion(
     set: WatchSet,
     answer: SetAnswer?,
-    session: List<String>,
+    session: List<Line>,
     exercises: List<ExerciseOption>,
     onAnswer: (SetAnswer) -> Unit,
 ) = Section {
     var all by remember { mutableStateOf(false) }
     val now = answer ?: SetAnswer(set.index)
-    val open = set.open(answer, exercises)
+    val open = set.open(answer, exercises, session)
     val named = "which_exercise" in set.questions || "other_name" in set.questions
     CardTitle(
         when {
@@ -595,7 +616,7 @@ private fun SetQuestion(
     )
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (named) {
-            val names = if (all) exercises.map { it.name } else (listOfNotNull(set.exercise) + session).distinct()
+            val names = if (all) exercises.map { it.name } else (listOfNotNull(set.exercise) + session.map { it.exercise }).distinct()
             for (name in names) {
                 FilterChip(now.exercise == name, { onAnswer(SetAnswer(set.index, exercise = name)) }, { Text(name) })
             }
@@ -604,7 +625,6 @@ private fun SetQuestion(
         FilterChip(now.discard, { onAnswer(SetAnswer(set.index, discard = !now.discard)) }, { Text(stringResource(R.string.reading_discard)) })
     }
     if (now.discard) return@Section
-    val option = exercises.find { it.name == (now.exercise ?: set.exercise) }
     if ("which_side" in open || now.side != null) {
         Small(stringResource(R.string.reading_side), Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -614,9 +634,7 @@ private fun SetQuestion(
     }
     if ("which_load" in open || now.load != null) {
         Small(stringResource(R.string.reading_load), Modifier.padding(top = 8.dp))
-        val fits = set.loadOptions.takeIf { now.exercise == null || now.exercise == set.exercise }.orEmpty()
-            .ifEmpty { option?.shownAs(set.watchKg).orEmpty() }.ifEmpty { option?.loads.orEmpty().map { it.load } }
-        for (load in fits) {
+        for (load in set.loadsFor((now.exercise ?: set.exercise).orEmpty(), exercises, session)) {
             val text = load.parts().ifEmpty { stringResource(R.string.training_no_load) }
             FilterChip(now.load == load, { onAnswer(now.copy(load = load)) }, { Text(text) })
         }
@@ -656,6 +674,7 @@ private fun DoneCard(e: ExerciseDone) = Section {
         val unit = if (e.measure == SECONDS) " s" else ""
         Text(e.values { it.value.shown() } + unit, style = MaterialTheme.typography.titleMedium)
     }
+    for ((load, kg) in e.sets.map { it.load to it.loadKg }.distinct()) Small(loadText(load, kg))
     if (e.setType != SetType.SKILL) {
         if (e.sets.any { it.target != null }) Small(stringResource(R.string.training_plan, e.values { it.target?.shown() ?: "–" }))
         if (e.sets.any { it.rir != null }) Small("RIR ${e.values { it.rir?.shown() ?: "–" }}")
@@ -674,5 +693,12 @@ private fun DoneCard(e: ExerciseDone) = Section {
 @Composable
 private fun ExerciseDone.values(of: @Composable (SetDone) -> String): String {
     val rounds = sets.groupBy { it.number }.toSortedMap().values
-    return rounds.map { sides -> sides.map { of(it) }.distinct().joinToString("/") }.joinToString(" · ")
+    return rounds.map { sides ->
+        val alone = when (sides.singleOrNull()?.side) {
+            Side.LEFT -> " (${stringResource(R.string.side_left).lowercase(locale())})"
+            Side.RIGHT -> " (${stringResource(R.string.side_right).lowercase(locale())})"
+            null -> ""
+        }
+        sides.map { of(it) }.distinct().joinToString("/") + alone
+    }.joinToString(" · ")
 }

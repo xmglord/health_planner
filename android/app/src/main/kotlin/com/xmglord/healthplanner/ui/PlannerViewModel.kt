@@ -101,7 +101,7 @@ class PlannerViewModel(
         desk.state,
         desk.notes,
     ) { state, label, waiting, training, notes ->
-        state.copy(label = label, waitingLabels = waiting.size, training = training.copy(notes = notes))
+        state.copy(label = label, waitingLabels = waiting.size, training = training.against(state.planner?.fetchedAt).copy(notes = notes))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
 
     private fun add(write: (key: String, at: Instant) -> Write) {

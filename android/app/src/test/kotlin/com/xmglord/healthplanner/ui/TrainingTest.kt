@@ -2,6 +2,8 @@ package com.xmglord.healthplanner.ui
 
 import android.app.Application
 import android.os.SystemClock
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -33,7 +35,6 @@ import com.xmglord.healthplanner.api.SetAnswer
 import com.xmglord.healthplanner.api.SetNote
 import com.xmglord.healthplanner.api.Side
 import com.xmglord.healthplanner.api.TrainingCall
-import com.xmglord.healthplanner.api.WatchReading
 import com.xmglord.healthplanner.api.WatchSet
 import com.xmglord.healthplanner.data.Notes
 import com.xmglord.healthplanner.data.Planner
@@ -75,8 +76,8 @@ class TrainingTest {
         override fun propose(day: LocalDate, type: String?) {
             done.add(day to type)
         }
-        override fun change(change: Change) {
-            done.add(change)
+        override fun change(changes: List<Change>) {
+            done.add(changes)
         }
         override fun send(day: LocalDate, proposal: Proposal?) {
             done.add("send" to proposal?.proposalId)
@@ -87,18 +88,29 @@ class TrainingTest {
         override fun goTo(stop: Int, finished: Boolean) {
             done.add(stop to finished)
         }
-        override fun note(stop: Stop, rir: Double) {
+        override fun note(stop: Stop, rir: Double?) {
             done.add(Triple(stop.line.track, stop.number, rir))
         }
         override fun read(day: LocalDate) {
             done.add("read")
         }
-        override fun confirm(day: LocalDate, reading: WatchReading, answers: List<SetAnswer>) {
-            done.add(answers)
+        override fun answer(answer: SetAnswer) {
+            shown.value = shown.value.copy(answers = shown.value.answers + (answer.index to answer))
+        }
+        override fun confirm(day: LocalDate) {
+            done.add(shown.value.answers.values.toList())
         }
     }
 
-    private fun show(training: TrainingState) = compose.setContent {
+    private val shown = mutableStateOf(TrainingState())
+
+    private fun show(training: TrainingState) {
+        shown.value = training
+        compose.setContent { Tab() }
+    }
+
+    @Composable
+    private fun Tab() {
         val actions = object : PlannerActions {
             override val training = desk
         }
@@ -106,7 +118,7 @@ class TrainingTest {
             Planner(Contract.snapshot, Contract.now, emptyList(), emptyList()),
             signedIn = true,
             today = day,
-            training = training,
+            training = shown.value,
         )
         PlannerTheme { PlannerApp(state, actions, Tab.TRAINING) }
     }
@@ -153,22 +165,27 @@ class TrainingTest {
             ExerciseOption("Row", false, listOf(option(9.1), option(9.2))),
         )
         val set = WatchSet(4, reps = 10.0, watchKg = 9.0, questions = listOf("which_exercise"), loadOptions = emptyList())
-        assertEquals(listOf("which_exercise"), set.open(null, exercises))
-        assertEquals(emptyList<String>(), set.open(SetAnswer(4, discard = true), exercises))
-        assertEquals(listOf("which_side", "which_load"), set.open(SetAnswer(4, exercise = "Squat"), exercises))
-        assertEquals(listOf("which_load"), set.open(SetAnswer(4, exercise = "Squat", side = Side.LEFT), exercises))
+        assertEquals(listOf("which_exercise"), set.open(null, exercises, emptyList()))
+        assertEquals(emptyList<String>(), set.open(SetAnswer(4, discard = true), exercises, emptyList()))
+        assertEquals(listOf("which_side", "which_load"), set.open(SetAnswer(4, exercise = "Squat"), exercises, emptyList()))
+        assertEquals(listOf("which_load"), set.open(SetAnswer(4, exercise = "Squat", side = Side.LEFT), exercises, emptyList()))
         assertEquals(2, exercises[1].shownAs(9.0).size)
         val plain = set.copy(watchKg = 0.0)
-        assertEquals(emptyList<String>(), plain.open(SetAnswer(4, exercise = "Row"), exercises))
+        assertEquals("nothing weighs nothing", 2, plain.loadsFor("Row", exercises, emptyList()).size)
+        val planned = PROPOSAL.exercises.first().copy(exercise = "Row", load = option(9.1).load)
+        assertEquals(listOf(planned.load, emptyMap()), plain.loadsFor("Row", exercises, listOf(planned)))
+        val bare = exercises + ExerciseOption("Plank", false, listOf(LoadOption(emptyMap(), 0.0)))
+        assertEquals(emptyList<String>(), plain.open(SetAnswer(4, exercise = "Plank"), bare, emptyList()))
     }
 
     @Test
     fun `the notes outlive the app`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Application>()
-        val notes = Notes(7).with(SetNote("Row", 1, 2.0)).with(SetNote("Row", 1, 3.0)).copy(at = 1)
+        val notes = Notes(7).with("Row", 1, 2.0).with("Row", 1, 3.0).with("Row", 2, 1.0).with("Row", 2, null).copy(at = 1)
         TrainingNotes(context).set(notes)
         val again = TrainingNotes(context)
         assertEquals(notes, again.notes.value)
+        assertEquals(1, again.notes.value!!.rir.size)
         assertEquals(3.0, again.notes.value!!.of("Row", 1)!!, 0.0)
         again.set(null)
         assertNull(TrainingNotes(context).notes.value)
@@ -190,12 +207,38 @@ class TrainingTest {
         compose.onNodeWithText("Diamond push-up → Push-up").assertExists()
         compose.onNodeWithContentDescription("Opciones de Ring row").performClick()
         compose.onNodeWithText("Saltarlo hoy").performClick()
-        assertEquals("drop", (done.single() as Change).action)
-        assertEquals("Row", (done.single() as Change).exercise)
+        assertEquals(listOf("Row" to "drop"), changed())
         compose.waitForIdle()
         SystemClock.sleep(400) // a second tap right after a sheet closes is not meant for what is under it
         tap("Mandar al reloj")
         assertEquals("send" to 1, done.last())
+    }
+
+    private fun changed() = (done.last() as List<*>).map { (it as Change).exercise to it.action }
+
+    @Test
+    fun `a drop set is skipped whole`() {
+        show(TrainingState(proposal = PROPOSAL))
+        compose.onNodeWithContentDescription("Opciones de Diamond push-up → Push-up").performClick()
+        compose.onNodeWithText("Saltarlo hoy").performClick()
+        assertEquals(listOf("Diamond push-up" to "drop", "Push-up" to "drop"), changed())
+    }
+
+    @Test
+    fun `what was just sent stays until a newer snapshot`() {
+        val sent = TrainingState(fresh = SAVED.trainingDay, freshSince = Contract.now)
+        assertEquals(sent, sent.against(null))
+        assertEquals(sent, sent.against(Contract.now.minusMillis(1)))
+        assertNull(sent.against(Contract.now).fresh)
+    }
+
+    @Test
+    fun `a new proposal does not lose the stored session`() {
+        show(TrainingState(fresh = SAVED.trainingDay, proposal = PROPOSAL))
+        reach("Volver a mi sesión")
+        compose.onNodeWithText("Seguir la sesión").assertDoesNotExist()
+        shown.value = shown.value.copy(proposal = null)
+        reach("Empezar")
     }
 
     @Test
@@ -206,7 +249,7 @@ class TrainingTest {
         compose.onNodeWithText("−").performClick()
         compose.onNode(hasText("Sin carga") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Usar solo hoy").performClick()
-        val change = done.single() as Change
+        val change = (done.single() as List<*>).single() as Change
         assertEquals(listOf(8, 8, 7), change.targets)
         assertEquals(emptyMap<String, List<String>>(), change.load)
     }

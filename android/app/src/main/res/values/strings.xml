@@ -351,4 +351,6 @@
         <item quantity="one">%1$s repetition</item>
         <item quantity="other">%1$s repetitions</item>
     </plurals>
+    <string name="training_keep">Back to my session</string>
+    <string name="training_not_stored">It could not be stored like this. Check your answers; it may already be logged from the chat.</string>
 </resources>

@@ -755,13 +755,21 @@ def pending(conn: sa.Connection, day: date, planned_id: int | None) -> Any:
     return rows[0] if rows else None
 
 
-def refuse_repeated(conn: sa.Connection, day: date, tracks: list[Track]) -> None:
+def refuse_repeated(
+    conn: sa.Connection, day: date, tracks: list[Track], told_only: bool = False
+) -> None:
+    """The same work is never logged twice. Another activity of the watch is other work, so for it
+    only what the user told by hand counts (`told_only`)."""
     s, x = t.logged_set, t.training_session
     before = set(
         conn.execute(
             sa.select(s.c.track_id)
             .join(x, x.c.id == s.c.training_session_id)
-            .where(x.c.day == day, s.c.superseded_by.is_(None))
+            .where(
+                x.c.day == day,
+                s.c.superseded_by.is_(None),
+                x.c.source == "manual" if told_only else sa.true(),
+            )
         ).scalars()
     )
     if twice := [k.name for k in tracks if k.id in before]:

@@ -24,8 +24,11 @@ data class Notes(
 ) {
     fun of(track: String, number: Int): Double? = rir.find { it.exercise == track && it.number == number }?.rir
 
-    fun with(note: SetNote): Notes =
-        copy(rir = rir.filterNot { it.exercise == note.exercise && it.number == note.number } + note)
+    /** Without a [value], what was said of the set is taken back. */
+    fun with(track: String, number: Int, value: Double?): Notes = copy(
+        rir = rir.filterNot { it.exercise == track && it.number == number } +
+            listOfNotNull(value?.let { SetNote(track, number, it) }),
+    )
 }
 
 /** Kept on this phone until the session is stored with them: nobody else has them. */

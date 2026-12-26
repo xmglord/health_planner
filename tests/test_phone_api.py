@@ -271,6 +271,20 @@ def test_a_session_is_changed_before_it_is_saved(signed_in: TestClient) -> None:
     assert [o["load_kg"] for o in row["loads"]] == [0, 1, 3, 6, 8]
 
 
+def test_a_second_session_can_repeat_an_exercise(signed_in: TestClient) -> None:
+    """Two activities of the watch are two sessions; the same one is still stored once."""
+    for n, kind in enumerate(("Full body", "Core")):
+        p = ask(signed_in, "propose", session_type=kind).json()
+        ask(signed_in, "save", key=f"key-0000000{n}", proposal_id=p["proposal_id"])
+        (reading,) = ask(signed_in, "read").json()["readings"]
+        answers = [{"index": len(reading["sets"]), "discard": True}]
+        r = ask(signed_in, "confirm", key=f"confirm-{n}", activity_id=reading["activity_id"],
+                answers=answers)  # fmt: skip
+        assert r.status_code == 200, r.text
+    done = signed_in.get(SNAPSHOT).json()["training"]["days"][1]["done"]
+    assert [any(e["track"] == "Plank" for e in s["exercises"]) for s in done] == [True, True]
+
+
 def test_a_session_that_did_not_reach_the_watch_is_sent_later(
     engine: sa.Engine, world: FakeWorld, products: dict[str, int]
 ) -> None:

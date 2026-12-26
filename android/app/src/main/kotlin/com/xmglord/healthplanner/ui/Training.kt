@@ -12,7 +12,6 @@ import com.xmglord.healthplanner.api.ReadSession
 import com.xmglord.healthplanner.api.SaveSession
 import com.xmglord.healthplanner.api.SessionDone
 import com.xmglord.healthplanner.api.SetAnswer
-import com.xmglord.healthplanner.api.SetNote
 import com.xmglord.healthplanner.api.SetType
 import com.xmglord.healthplanner.api.TrainingCall
 import com.xmglord.healthplanner.api.TrainingDay
@@ -22,7 +21,9 @@ import com.xmglord.healthplanner.api.WatchSet
 import com.xmglord.healthplanner.auth.SignedOutException
 import com.xmglord.healthplanner.data.Notes
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.floor
@@ -51,8 +52,20 @@ fun Load.parts(): String = entries.joinToString("; ") { (what, parts) -> "$what:
 fun ExerciseOption.shownAs(kg: Double): List<Load> =
     loads.filter { abs(floor(it.loadKg / 0.5 + 0.5) * 0.5 - kg) < 0.01 }.map { it.load }
 
+/** The loads a set may have had once the user says what it was. One is no question. */
+fun WatchSet.loadsFor(name: String, exercises: List<ExerciseOption>, session: List<Line>): List<Load> {
+    if (name == exercise && loadOptions.isNotEmpty()) return loadOptions
+    val option = exercises.find { it.name == name } ?: return listOf(emptyMap())
+    val planned = session.find { it.exercise == name }?.load.orEmpty()
+    return when {
+        watchKg > 0 -> option.shownAs(watchKg)
+        planned.isNotEmpty() -> listOf(planned, emptyMap()) // the watch may not have been told
+        else -> option.loads.map { it.load }.filter { it.isEmpty() }
+    }.ifEmpty { option.loads.map { it.load } }
+}
+
 /** What is still to be asked of a set, with what was answered so far. */
-fun WatchSet.open(answer: SetAnswer?, exercises: List<ExerciseOption>): List<String> {
+fun WatchSet.open(answer: SetAnswer?, exercises: List<ExerciseOption>, session: List<Line>): List<String> {
     if (answer?.discard == true) return emptyList()
     val said = answer?.exercise
     val option = said?.let { name -> exercises.find { it.name == name } }
@@ -60,13 +73,13 @@ fun WatchSet.open(answer: SetAnswer?, exercises: List<ExerciseOption>): List<Str
     return buildList {
         if (("which_exercise" in questions || "other_name" in questions) && said == null) add("which_exercise")
         if (other && option?.perSide == true && side == null && answer.side == null) add("which_side")
-        val loadAsked = if (other) option != null && watchKg > 0 && option.shownAs(watchKg).size != 1 else "which_load" in questions
+        val loadAsked = if (other) loadsFor(said, exercises, session).size != 1 else "which_load" in questions
         if (loadAsked && answer?.load == null) add("which_load")
         if ("how_many" in questions && answer?.value == null) add("how_many")
     }
 }
 
-enum class TrainingProblem { OFFLINE, GARMIN, NOT_ON_WATCH, NOTHING_YET, CHANGED, REFUSED }
+enum class TrainingProblem { OFFLINE, GARMIN, NOT_ON_WATCH, NOTHING_YET, CHANGED, REFUSED, NOT_STORED }
 
 data class TrainingState(
     val busy: Boolean = false,
@@ -75,23 +88,34 @@ data class TrainingState(
     val changes: List<Change> = emptyList(),
     /** A day as the server just answered it, until the next snapshot has it. */
     val fresh: TrainingDay? = null,
+    val freshSince: Instant? = null,
     val reading: WatchReading? = null,
+    val answers: Map<Int, SetAnswer> = emptyMap(),
     val finished: SessionDone? = null,
     val notes: Notes? = null,
-)
+) {
+    /** The two arrive apart: the answer counts until a snapshot read after it does. */
+    fun against(fetchedAt: Instant?): TrainingState =
+        if (fetchedAt != null && freshSince != null && fetchedAt >= freshSince) copy(fresh = null) else this
+}
 
 interface TrainingActions {
     fun propose(day: LocalDate, type: String?) {}
-    fun change(change: Change) {}
+    fun change(changes: List<Change>) {}
     fun undoChanges() {}
+    fun closeProposal() {}
+    fun closeProblem() {}
 
     /** Null: what is stored for the day, which did not reach the watch. */
     fun send(day: LocalDate, proposal: Proposal?) {}
     fun begin(sessionId: Int) {}
     fun goTo(stop: Int, finished: Boolean = false) {}
-    fun note(stop: Stop, rir: Double) {}
+
+    /** Null takes back what was said of the set. */
+    fun note(stop: Stop, rir: Double?) {}
     fun read(day: LocalDate) {}
-    fun confirm(day: LocalDate, reading: WatchReading, answers: List<SetAnswer>) {}
+    fun answer(answer: SetAnswer) {}
+    fun confirm(day: LocalDate) {}
     fun closeReading() {}
     fun closeFinished() {}
 }
@@ -132,11 +156,10 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
 
     private fun fail(why: TrainingProblem) = current.update { it.copy(problem = why) }
 
-    /** The snapshot with what was just stored. Until it comes, [TrainingState.fresh] says it. */
+    /** The snapshot with what was just stored. */
     private suspend fun refresh() {
         try {
             container.repository.sync()
-            current.update { it.copy(fresh = null) }
         } catch (_: SignedOutException) {
             container.requestSync()
         } catch (_: IOException) {
@@ -148,11 +171,15 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         current.update { it.copy(proposal = p, changes = emptyList()) }
     }
 
-    override fun change(change: Change) {
-        val changes = current.value.changes
+    override fun change(changes: List<Change>) {
+        val about = changes.map { it.exercise }
         // The last word about an exercise is the one that counts.
-        apply(changes.filterNot { it.exercise == change.exercise } + change)
+        apply(current.value.changes.filterNot { it.exercise in about } + changes)
     }
+
+    override fun closeProposal() = current.update { it.copy(proposal = null, changes = emptyList(), problem = null) }
+
+    override fun closeProblem() = current.update { it.copy(problem = null) }
 
     override fun undoChanges() = apply(emptyList())
 
@@ -172,6 +199,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
                     proposal = null,
                     changes = emptyList(),
                     fresh = r.trainingDay,
+                    freshSince = Instant.now().truncatedTo(ChronoUnit.MILLIS),
                     problem = TrainingProblem.NOT_ON_WATCH.takeUnless { r.onWatch },
                 )
             }
@@ -183,7 +211,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
 
     override fun goTo(stop: Int, finished: Boolean) = write { it?.copy(at = stop, finished = finished) }
 
-    override fun note(stop: Stop, rir: Double) = write { it?.with(SetNote(stop.line.track, stop.number, rir)) }
+    override fun note(stop: Stop, rir: Double?) = write { it?.with(stop.line.track, stop.number, rir) }
 
     private fun write(change: (Notes?) -> Notes?) {
         val next = change(saved.notes.value)
@@ -195,7 +223,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         val asked = r.readings.firstOrNull { it.stored == null }
         when {
             stored != null -> finish(stored)
-            asked != null -> current.update { it.copy(reading = asked) }
+            asked != null -> current.update { it.copy(reading = asked, answers = emptyMap()) }
             else -> {
                 fail(TrainingProblem.NOTHING_YET)
                 refresh() // it may be stored already, by the chat or by a call whose answer was lost
@@ -203,18 +231,23 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         }
     }
 
-    override fun confirm(day: LocalDate, reading: WatchReading, answers: List<SetAnswer>) {
+    override fun answer(answer: SetAnswer) = current.update { it.copy(answers = it.answers + (answer.index to answer)) }
+
+    override fun confirm(day: LocalDate) {
+        val reading = current.value.reading ?: return
+        val answers = current.value.answers.values.sortedBy { it.index }
         val key = "training-confirm-${reading.activityId}"
-        ask(ConfirmSession(key, day, reading.activityId, answers, saved.notes.value?.rir.orEmpty())) { finish(it.session) }
+        val call = ConfirmSession(key, day, reading.activityId, answers, saved.notes.value?.rir.orEmpty())
+        ask(call, onRefused = { TrainingProblem.NOT_STORED }) { finish(it.session) }
     }
 
     private suspend fun finish(session: SessionDone) {
-        current.update { it.copy(finished = session, reading = null) }
+        current.update { it.copy(finished = session, reading = null, answers = emptyMap()) }
         saved.set(null)
         refresh()
     }
 
-    override fun closeReading() = current.update { it.copy(reading = null) }
+    override fun closeReading() = current.update { it.copy(reading = null, answers = emptyMap()) }
 
     override fun closeFinished() = current.update { it.copy(finished = null) }
 }

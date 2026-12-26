@@ -86,7 +86,15 @@ data class PlannedSession(
 data class Proposal(val proposalId: Int, val day: Day, val sessionType: String, val exercises: List<Line>)
 
 @Serializable
-data class SetDone(val number: Int, val side: Side? = null, val value: Double, val target: Double? = null, val rir: Double? = null)
+data class SetDone(
+    val number: Int,
+    val side: Side? = null,
+    val value: Double,
+    val target: Double? = null,
+    val rir: Double? = null,
+    val load: Load = emptyMap(),
+    val loadKg: Double = 0.0,
+)
 
 @Serializable
 data class NextTime(

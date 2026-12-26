@@ -12,12 +12,14 @@ from health_planner.service.garmin import Activity
 class DoneWatch:
     def __init__(self) -> None:
         self.sent: dict[int, tuple[Sequence[Step], date]] = {}
+        self.next_id = 900
         self.down = False
 
     def send(self, name: str, steps: Sequence[Step], day: date) -> int:
         if self.down:
             raise DomainError("garmin_unavailable", "Garmin did not answer; try later")
-        workout_id = 900 + len(self.sent)
+        workout_id = self.next_id
+        self.next_id += 1
         self.sent[workout_id] = (steps, day)
         return workout_id
 
