@@ -124,7 +124,7 @@ private fun Offer(swap: Swap, busy: Boolean, actions: TrainingActions) = Column(
         if (to != null) stringResource(R.string.adapt_replace, swap.exercise, to) else stringResource(R.string.adapt_drop, swap.exercise),
         fontWeight = FontWeight.SemiBold,
     )
-    Small(swap.reason)
+    Small(swap.reason.ifEmpty { stringResource(R.string.adapt_no_other) })
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton({ actions.takeSwap(swap) }, enabled = !busy) { Text(stringResource(if (to != null) R.string.adapt_yes else R.string.adapt_yes_drop)) }
         TextButton({ actions.leaveSwap(swap) }) { Text(stringResource(R.string.adapt_no)) }

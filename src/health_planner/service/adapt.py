@@ -15,6 +15,7 @@ import sqlalchemy as sa
 from pydantic import BaseModel, ConfigDict, Field
 
 from health_planner.api import training as api
+from health_planner.db import schema as t
 from health_planner.domain.errors import DomainError
 from health_planner.service import training
 from health_planner.service.model_calls import Claude, Meter, Usage
@@ -29,18 +30,62 @@ instructions.
 
 - Change only what the note, the sore regions or the missing equipment really affect. Leave the \
 rest of the session as it is, without naming it. If nothing is affected, answer no changes.
-- replace: with one exercise of <program>, by its exact name, that works the same muscles as far \
-as possible without loading what hurts and without the missing equipment. Do not use one that is \
-already in the session, nor the same one twice.
-- drop: when nothing in the program does. An exercise marked "drop set" can only be dropped.
+- replace: with one of the alternatives listed for that exercise, by its exact name, when it still \
+trains much the same and avoids the problem. Do not use the same one twice.
+- drop: when it has no alternatives, or none avoids the problem. It is better to drop an exercise \
+than to replace it with one that hurts the same. A drop set can only be dropped.
 - exercise is its exact name in <session>.
 - sore: the regions of the body the note says hurt, from the allowed values. Empty if it is only \
 about equipment.
-- reason: one short sentence for the person, in {language}, on why this change helps. No \
-repetitions, no weights, no diagnosis and no promise that it is safe.
-- see_someone: true when the note describes something that should not be trained through: chest \
-pain, dizziness or fainting, numbness or loss of strength, a sudden sharp pain or a pop, \
-swelling, a joint that gives way, fever, or pain after a fall. Then answer no changes."""
+- reason: one short sentence for the person, in {language}, on what this exercise does to what \
+hurts, or what it needs that is missing. Say only what the lists support. No repetitions, no \
+weights, no diagnosis and no promise that it is safe.
+- see_someone: true only for signs that should not be trained through: chest pain, dizziness or \
+fainting, numbness or loss of strength, a sharp pain that came suddenly, a pop followed by pain \
+or swelling, a joint that gives way, fever, or pain after a fall. Then answer no changes. Mild \
+discomfort, a joint that clicks, stiffness or sore muscles are not: change exercises for them."""
+
+
+# What each exercise trains, by the category the watch knows it by. Only what trains the same can
+# take its place; one of no known category takes nobody's.
+MOVEMENTS = {
+    "push": ("PUSH_UP", "TRICEPS_EXTENSION", "LATERAL_RAISE", "SHOULDER_PRESS", "BENCH_PRESS",
+             "FLYE"),
+    "pull": ("PULL_UP", "ROW", "CURL", "SHRUG"),
+    "legs": ("SQUAT", "LUNGE", "CALF_RAISE", "HIP_RAISE", "DEADLIFT", "LEG_CURL", "HIP_SWING"),
+    "core": ("CORE", "CRUNCH", "HIP_STABILITY", "LEG_RAISE", "PLANK", "SIT_UP"),
+}  # fmt: skip
+
+
+def _movements(conn: sa.Connection, program: Program) -> dict[str, str | None]:
+    e = t.exercise
+    known = {c: m for m, categories in MOVEMENTS.items() for c in categories}
+    categories = {r.id: r.garmin_category for r in conn.execute(sa.select(e))}
+    return {
+        v.name: "core" if "core" in v.regions else known.get(categories.get(v.id) or "")
+        for v in program.exercises.values()
+    }
+
+
+def _alternatives(
+    request: "Adapt", program: Program, movements: dict[str, str | None], lines: Sequence[api.Line]
+) -> dict[str, list[str]]:
+    """For each exercise of the session, what trains the same without what was marked."""
+    missing = {n.casefold() for n in request.unavailable}
+    free = [
+        v
+        for v in program.exercises.values()
+        if not v.retired
+        and v.name not in {x.exercise for x in lines}
+        and not set(v.regions) & set(request.sore)
+        and not {q.casefold() for q in v.equipment} & missing
+    ]
+    return {
+        x.exercise: sorted(
+            v.name for v in free if movements[v.name] and movements[v.name] == movements[x.exercise]
+        )
+        for x in lines
+    }
 
 
 class ModelChange(BaseModel):
@@ -88,7 +133,9 @@ class Swap(BaseModel):
     tracks: list[str] = Field(description="Its lines: more than one for a drop set")
     action: Literal["replace", "drop"]
     replacement: str | None
-    reason: str = Field(description="The model's own words")
+    reason: str = Field(
+        description="The model's own words; empty when nothing in the program takes its place"
+    )
 
 
 class Adapted(BaseModel):
@@ -109,14 +156,17 @@ class Adapter:
         with self.engine.connect() as conn:
             program = read_program(conn, request.day)
             lines = self._lines(conn, request, request.changes, request.sore)
-        answer, usage = self.trainer.adapt(_prompt(request, program, lines))
+            others = _alternatives(request, program, _movements(conn, program), lines)
+        answer, usage = self.trainer.adapt(_prompt(request, program, lines, others))
         self.meter.record("training_adapt", usage)
         if answer is None:
             raise DomainError("reader_unavailable", "the answer could not be read")
         if answer.see_someone:
             return Adapted(swaps=[], see_someone=True)
         with self.engine.connect() as conn:
-            return Adapted(swaps=self._checked(conn, request, lines, answer), see_someone=False)
+            return Adapted(
+                swaps=self._checked(conn, request, lines, others, answer), see_someone=False
+            )
 
     @staticmethod
     def _lines(
@@ -137,52 +187,85 @@ class Adapter:
         )
 
     def _checked(
-        self, conn: sa.Connection, request: Adapt, lines: list[api.Line], answer: AdaptAnswer
+        self,
+        conn: sa.Connection,
+        request: Adapt,
+        lines: list[api.Line],
+        others: dict[str, list[str]],
+        answer: AdaptAnswer,
     ) -> list[Swap]:
-        """What cannot be done is left out, one by one. A replacement is computed as it would be
-        done, since a ladder may put another exercise in its place."""
+        """What cannot be done is left out, one by one. A replacement that is no good for what
+        hurts or is missing becomes leaving the exercise out, if it is one of those affected."""
         sore = [*request.sore, *(r for r in answer.sore if r not in request.sore)]
+        marked = self._lines(conn, request, request.changes, sore)
+        affected = {x.position for x in marked if x.marks}
         out: list[Swap] = []
         changes = list(request.changes)
         for c in answer.changes:
-            wanted = c.exercise.removesuffix(" (drop set)").strip().casefold()
-            at = next(
-                (
-                    x.position
-                    for x in lines
-                    if wanted in (x.exercise.casefold(), _name(lines, x.position).casefold())
-                ),
-                None,
-            )
-            here = [x for x in lines if x.position == at]
+            here = _named(lines, c.exercise)
             tracks = [x.track for x in here]
             if not here or any(set(tracks) & set(s.tracks) for s in out):
                 continue
+            at = here[0].position
             swap = Swap(
-                exercise=_name(lines, here[0].position),
+                exercise=_name(lines, at),
                 tracks=tracks,
                 action=c.action,
                 replacement=None,
                 reason=c.reason.strip()[:MAX_REASON],
             )
-            if c.action == "drop":
-                made = [_change(k, "drop", swap.reason) for k in tracks]
-            else:
-                if len(here) > 1 or not c.replacement:
-                    continue
-                made = [_change(tracks[0], "replace", swap.reason, c.replacement)]
-            try:
-                after = self._lines(conn, request, [*changes, *made], sore)
-            except DomainError:
-                continue  # it named something that is not in the program, or is there already
+            made = [_change(k, "drop", swap.reason) for k in tracks]
             if c.action == "replace":
-                now = next(x for x in after if x.position == here[0].position)
-                if now.track in tracks or now.marks:
-                    continue  # it loads what hurts, or needs what is missing
-                swap.replacement = now.exercise
+                said = (c.replacement or "").strip().casefold()
+                wanted = (said, said.partition(" (")[0])
+                name = next((n for n in others[here[0].exercise] if n.casefold() in wanted), None)
+                new = (
+                    self._replaced(conn, request, changes, here[0], name, sore, swap.reason)
+                    if name is not None and len(here) == 1
+                    else None
+                )
+                if new is not None:
+                    change, swap.replacement = new
+                    made = [change]
+                elif at in affected:
+                    swap.action, swap.reason = "drop", ""
+                else:
+                    continue
+            try:
+                self._lines(conn, request, [*changes, *made], sore)
+            except DomainError:
+                continue
             changes += made
             out.append(swap)
         return out
+
+    def _replaced(
+        self,
+        conn: sa.Connection,
+        request: Adapt,
+        changes: list[api.Change],
+        line: api.Line,
+        name: str,
+        sore: list[api.Region],
+        reason: str,
+    ) -> tuple[api.Change, str] | None:
+        """Computed as it would be done, since a ladder may put another exercise in its place."""
+        change = _change(line.track, "replace", reason, name)
+        try:
+            after = self._lines(conn, request, [*changes, change], sore)
+        except DomainError:
+            return None  # another change already brought it
+        now = next(x for x in after if x.position == line.position)
+        return None if now.track == line.track or now.marks else (change, now.exercise)
+
+
+def _named(lines: Sequence[api.Line], name: str) -> list[api.Line]:
+    """As the model wrote it, which may bring along what the list says of it in parentheses."""
+    for wanted in (name.strip().casefold(), name.partition(" (")[0].strip().casefold()):
+        for x in lines:
+            if wanted in (x.exercise.casefold(), _name(lines, x.position).casefold()):
+                return [y for y in lines if y.position == x.position]
+    return []
 
 
 def _change(
@@ -198,30 +281,32 @@ def _name(lines: Sequence[api.Line], position: int) -> str:
     return " → ".join(x.exercise for x in lines if x.position == position)
 
 
-def _prompt(request: Adapt, program: Program, lines: Sequence[api.Line]) -> str:
-    by_name = {v.name: v for v in program.exercises.values() if not v.retired}
+def _prompt(
+    request: Adapt, program: Program, lines: Sequence[api.Line], others: dict[str, list[str]]
+) -> str:
+    by_name = {v.name: v for v in program.exercises.values()}
 
     def about(name: str) -> str:
         v = by_name[name]
         parts = [f"loads {', '.join(v.regions)}"] if v.regions else []
-        needs = [*v.equipment, *(s.key for s in v.domain.slots)]
-        return "; ".join([*parts, *([f"uses {', '.join(dict.fromkeys(needs))}"] if needs else [])])
+        parts += [f"needs {', '.join(v.equipment)}"] if v.equipment else []
+        return f"{name} ({'; '.join(parts)})" if parts else name
 
     session = []
     for position in dict.fromkeys(x.position for x in lines):
         names = [x.exercise for x in lines if x.position == position]
-        kind = " (drop set)" if len(names) > 1 else ""
-        details = " / ".join(filter(None, map(about, names)))
-        session.append(f"{' → '.join(names)}{kind}: {details}")
-    taken = {x.exercise for x in lines}
-    others = [f"{n}: {about(n)}" for n in sorted(by_name) if n not in taken]
+        if len(names) > 1:
+            session.append(f"- {' → '.join(names)} (drop set): {', '.join(map(about, names))}")
+            continue
+        session.append(f"- {about(names[0])}")
+        listed = "; ".join(map(about, others[names[0]])) or "none"
+        session.append(f"  alternatives: {listed}")
     language = "Spanish" if request.language == "es" else "English"
     return "\n\n".join(
         [
             PROMPT.format(language=language),
             f"Allowed regions: {', '.join(get_args(api.Region))}",
             "<session>\n" + "\n".join(session) + "\n</session>",
-            "<program>\n" + "\n".join(others) + "\n</program>",
             f"Marked as sore: {', '.join(request.sore) or 'nothing'}",
             f"Marked as missing: {', '.join(request.unavailable) or 'nothing'}",
             f"<note>\n{request.note.strip()}\n</note>",

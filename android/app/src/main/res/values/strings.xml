@@ -679,4 +679,5 @@
         <item quantity="one">You come back after %1$d day: today, easier.</item>
         <item quantity="other">You come back after %1$d days: today, easier.</item>
     </plurals>
+    <string name="adapt_no_other">Nothing in your program takes its place without the same problem.</string>
 </resources>

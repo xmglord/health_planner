@@ -686,4 +686,5 @@
         <item quantity="many">Regresas después de %1$d días: hoy, más ligero.</item>
         <item quantity="other">Regresas después de %1$d días: hoy, más ligero.</item>
     </plurals>
+    <string name="adapt_no_other">Nada de tu programa lo sustituye sin el mismo problema.</string>
 </resources>

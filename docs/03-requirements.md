@@ -1776,9 +1776,9 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.61** *(2026-12-27, decided by the user)* The user says in the session what hurts or is
   missing, by touching it or in their own words, and a model names which exercises to change for
   others of the program, or to leave out, each with a reason. It gives no figures: those are the
-  rules', once the user accepts each change, only for that day. The server leaves out what is not in
-  the program or in the session, and any replacement that loads a sore region or needs the missing
-  equipment. For signs that should not be trained through it proposes nothing and says to stop and
+  rules', once the user accepts each change, only for that day. It chooses among what the program has
+  for the same movement (push, pull, legs or core, by the watch's category); a replacement that
+  loads a sore region or needs the missing equipment becomes leaving the exercise out. For signs that should not be trained through it proposes nothing and says to stop and
   see a doctor. The note is not stored. *Checked.*
 - **R9.62** *(decided by the user)* "What do I do today?" asks how the user feels and answers by
   rule, with its reasons. Well: what the week has; without it, what the week missed and then what
@@ -1790,6 +1790,10 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
   conventions. *Checked.*
 - **R9.63** The usual week is edited whole on the phone. It is what a day has until it is changed by
   hand, so days already changed stay. *Checked.*
+
+Measured on 2026-12-27 with Claude Haiku 5.5, for R9.61: 0.0002 to 0.001 USD a question. Free to
+choose from the whole program it put presses in the place of pull-ups; with the alternatives listed
+for each exercise it did not.
 
 Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea. A plate
 costs about 0.001 USD and a menu 0.0014, over eight freely licensed photos: tacos were counted right

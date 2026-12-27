@@ -6447,7 +6447,7 @@
       "type": "string"
      },
      "reason": {
-      "description": "The model's own words",
+      "description": "The model's own words; empty when nothing in the program takes its place",
       "title": "Reason",
       "type": "string"
      },

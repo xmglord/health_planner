@@ -49,21 +49,22 @@ def test_what_it_names_is_accepted_by_the_user_and_computed_by_the_rules(
     engine: sa.Engine, phone: TestClient, trainer: FixedTrainer
 ) -> None:
     r = ask(phone, note="My elbow hurts when I pull", language="es")
-    assert swaps(r) == [("Ring row", "Side bend"), ("Diamond push-up → Push-up", None)]
+    assert swaps(r) == [("Ring row", "Feet-up row"), ("Diamond push-up → Push-up", None)]
     prompt = trainer.prompts[0]
     assert "in Spanish" in prompt
-    assert "Ring row: loads grip, elbow_left, elbow_right; uses Rings, Vest" in prompt
+    assert "- Ring row (loads grip, elbow_left, elbow_right; needs Rings)" in prompt
+    assert "alternatives: Feet-up row (loads grip; needs Rings)" in prompt
     assert "Diamond push-up → Push-up (drop set)" in prompt
-    assert "Side bend" in prompt.split("<program>\n")[1]
+    assert "- Split squat (loads knee_left, knee_right)\n  alternatives: none" in prompt
     # Accepting is a change like any other.
     first, second = r.json()["swaps"]
     accepted = [
-        {"exercise": first["tracks"][0], "action": "replace", "replacement": "Side bend",
+        {"exercise": first["tracks"][0], "action": "replace", "replacement": "Feet-up row",
          "reason": first["reason"]},
         *({"exercise": k, "action": "drop", "reason": second["reason"]} for k in second["tracks"]),
     ]  # fmt: skip
     lines = ask(phone, "propose", changes=accepted).json()["exercises"]
-    assert [x["exercise"] for x in lines] == ["Side bend", "Split squat", "Plank"]
+    assert [x["exercise"] for x in lines] == ["Feet-up row", "Split squat", "Plank"]
     assert lines[0]["targets"]
     with engine.connect() as conn:
         assert conn.execute(sa.select(t.model_call.c.purpose)).scalars().all() == ["training_adapt"]
@@ -72,26 +73,42 @@ def test_what_it_names_is_accepted_by_the_user_and_computed_by_the_rules(
 def test_what_cannot_be_done_is_left_out(phone: TestClient, trainer: FixedTrainer) -> None:
     wrong = [
         change("Ring row", "Handstand"),  # not in the program
-        change("Split squat", "Plank"),  # already in the session
         change("Deadlift", None),  # not in the session
         change("Diamond push-up", "Side bend"),  # a drop set is dropped whole
-        change("Plank", "Side bend"),
+        change("Plank (needs nothing)", "Side bend (uses Dumbbells)"),  # with its details
         change("Plank", None),  # said twice
     ]
     trainer.answer = AdaptAnswer(changes=wrong, sore=[], see_someone=False)
     assert swaps(ask(phone, sore=["knee_left"])) == [("Plank", "Side bend")]
 
 
-def test_a_replacement_does_not_load_what_hurts_nor_need_what_is_missing(
+@pytest.mark.parametrize(
+    ("marked", "said", "to"),
+    [
+        ({"sore": ["knee_left"]}, [], "Feet-up row"),
+        ({"note": "my hands hurt"}, ["grip"], None),  # it loads them too, and the model said so
+        ({"sore": ["grip"]}, [], None),
+        ({"unavailable": ["Rings"]}, [], None),
+    ],
+)
+def test_a_replacement_that_does_not_help_is_leaving_it_out(
+    phone: TestClient, trainer: FixedTrainer, marked: dict[str, Any], said: list[Any], to: str
+) -> None:
+    row = [change("Ring row", "Feet-up row")]
+    trainer.answer = AdaptAnswer(changes=row, sore=said, see_someone=False)
+    r = ask(phone, **marked)
+    assert swaps(r) == [("Ring row", to)]
+    assert bool(r.json()["swaps"][0]["reason"]) == (to is not None)
+
+
+def test_only_what_trains_the_same_takes_its_place(
     phone: TestClient, trainer: FixedTrainer
 ) -> None:
-    # The model says itself that the hands hurt, and names an exercise that loads them.
-    row = [change("Split squat", "Feet-up row")]
-    trainer.answer = AdaptAnswer(changes=row, sore=["grip"], see_someone=False)
-    assert swaps(ask(phone, note="my hands hurt")) == []
-    trainer.answer = AdaptAnswer(changes=row, sore=[], see_someone=False)
-    assert swaps(ask(phone, unavailable=["Rings"])) == []
-    assert swaps(ask(phone, sore=["knee_left"])) == [("Split squat", "Feet-up row")]
+    """A row for a squat: no, so the squat is left out, since it is what loads the knee."""
+    squat = [change("Split squat", "Feet-up row")]
+    trainer.answer = AdaptAnswer(changes=squat, sore=[], see_someone=False)
+    assert swaps(ask(phone, sore=["knee_left"])) == [("Split squat", None)]
+    assert swaps(ask(phone, note="the bench is wet")) == []
 
 
 def test_what_should_not_be_trained_through(phone: TestClient, trainer: FixedTrainer) -> None:

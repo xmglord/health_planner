@@ -22,7 +22,7 @@ class FixedTrainer:
         self.prompts: list[str] = []
         self.answer: AdaptAnswer | None = AdaptAnswer(
             changes=[
-                change("Ring row", "Side bend"),
+                change("Ring row", "Feet-up row"),
                 change("Diamond push-up → Push-up", None, "Nothing else here spares the wrist."),
             ],
             sore=[],

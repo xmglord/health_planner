@@ -85,7 +85,7 @@ class TrainingWeekTest {
 
     private val today = Contract.snapshot.currentDay
     private val home = Contract.snapshot.training!!
-    private val calls = listOf<TrainingCall<*>>(SaveRun(today, RunKind.EASY, "Trote suave"), ReadRun(today), ConfirmRun(today, 9000, RunKind.EASY), ReadPast(today), Adapt(today, "Full body", "Me molesta el codo", listOf("elbow_left"), listOf("Rings"), emptyList(), "es"), SaveUsual(USUAL))
+    private val calls = listOf<TrainingCall<*>>(SaveRun(today, RunKind.EASY, "Trote suave"), ReadRun(today), ConfirmRun(today, 9000, RunKind.EASY), ReadPast(today), Adapt(today, "Full body", "Me molesta el codo", listOf("elbow_left"), emptyList(), emptyList(), "es"), SaveUsual(USUAL))
     private val done = mutableListOf<Any?>()
     private val shown = mutableStateOf(TrainingState())
     private val snapshot = mutableStateOf(Contract.snapshot)
