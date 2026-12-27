@@ -112,6 +112,14 @@ def test_only_what_is_in_the_table_is_taken(phone: TestClient, reader: FixedDish
     assert got["unknown"] == ["dragon"]
 
 
+def test_a_dish_given_by_its_name_is_found(phone: TestClient, reader: FixedDishes) -> None:
+    named = [seen("Cerveza"), seen("Beer", 2), seen("taco_pork")]
+    reader.on_plate = PlateAnswer(is_food=True, dishes=named, unknown=[])
+    got = phone.post("/api/v1/read_plate", content=PHOTO).json()
+    assert [(d["dish"], d["count"]) for d in got["dishes"]] == [("beer", 3), ("taco_pork", 1)]
+    assert got["unknown"] == []
+
+
 def test_a_menu_keeps_what_is_printed(phone: TestClient, reader: FixedDishes) -> None:
     assert reader.on_menu is not None
     reader.on_menu.dishes.append(
