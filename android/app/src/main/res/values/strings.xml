@@ -471,9 +471,7 @@
     <string name="adjust_meals">Adjust the meals</string>
     <string name="leave_meals">Leave them</string>
     <string name="week_distance">Running this week</string>
-    <string name="week_distance_done">Done: %1$s · with what is left, about %2$s</string>
-    <string name="week_distance_limit">Up to %1$s is a safe step from the last weeks.</string>
-    <string name="week_distance_over">That is over %1$s, a prudent step from the last weeks. You decide.</string>
+    <string name="week_distance_over">With what is left you would reach %1$s, more than a prudent step. You decide.</string>
     <string name="km">%1$s km</string>
     <string name="minutes">%1$s min</string>
     <string name="pace">%1$s per km</string>
@@ -610,4 +608,28 @@
     <string name="runs_done">Runs</string>
     <string name="trend_description">%5$s from %1$s to %2$s: from %3$s to %4$s</string>
     <string name="two_tortillas">On two tortillas</string>
+    <string name="from_garmin">From your Garmin</string>
+    <string name="fact_duration">duration</string>
+    <string name="fact_sets">sets</string>
+    <string name="fact_kcal">kcal</string>
+    <string name="fact_mean_hr">average bpm</string>
+    <string name="fact_top_hr">highest bpm</string>
+    <string name="fact_distance">distance</string>
+    <string name="fact_pace">per km</string>
+    <string name="set_number">Set %1$d</string>
+    <string name="read_sets">Read its sets</string>
+    <string name="read_the_run">Read the run</string>
+    <string name="no_training">No training</string>
+    <string name="no_training_body">Your watch recorded no strength and no run on this day.</string>
+    <string name="past_offline">Garmin did not answer. This is what was already stored.</string>
+    <string name="past_unread">This week could not be read.</string>
+    <string name="week_before">Previous week</string>
+    <string name="week_after">Next week</string>
+    <string name="week_range">%1$s to %2$s</string>
+    <string name="week_run">Running that week</string>
+    <string name="km_of">%1$s of %2$s</string>
+    <plurals name="walks">
+        <item quantity="one">%1$d walk</item>
+        <item quantity="other">%1$d walks</item>
+    </plurals>
 </resources>

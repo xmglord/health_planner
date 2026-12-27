@@ -712,3 +712,29 @@ run_log = sa.Table(
     sa.Column("chart", sa.JSON, nullable=False),  # the heart rate in a few dozen means
     sa.CheckConstraint("kind IS NULL OR kind IN ('easy', 'long', 'intervals')", name="kind"),
 )
+
+# What the watch says of each activity as a whole, read week by week when a person asks (R9.60).
+garmin_activity = sa.Table(
+    "garmin_activity",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("garmin_activity_id", sa.BigInteger, nullable=False, unique=True),
+    sa.Column("day", sa.Date, nullable=False, index=True),
+    sa.Column("started_at", sa.Text, nullable=False),  # the watch's local time
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("name", sa.Text, nullable=False),
+    sa.Column("duration_s", sa.Float, nullable=False),
+    sa.Column("distance_m", sa.Float, nullable=False),
+    sa.Column("kcal", sa.Integer),
+    sa.Column("avg_hr", sa.Integer),
+    sa.Column("max_hr", sa.Integer),
+    sa.CheckConstraint("kind IN ('strength', 'run', 'walk', 'other')", name="kind"),
+)
+
+garmin_week = sa.Table(
+    "garmin_week",
+    metadata,
+    sa.Column("monday", sa.Date, primary_key=True),
+    sa.Column("read_at", sa.DateTime(timezone=True), nullable=False),
+)

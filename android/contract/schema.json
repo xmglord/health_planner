@@ -7175,6 +7175,624 @@
   "title": "RunRead",
   "type": "object"
  },
+ "training/past": {
+  "additionalProperties": false,
+  "description": "A week that passed, or this one until today.",
+  "properties": {
+   "day": {
+    "description": "Any day of the week",
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   }
+  },
+  "required": [
+   "day"
+  ],
+  "title": "Past",
+  "type": "object"
+ },
+ "training/past_response": {
+  "$defs": {
+   "ExerciseDone": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "reps",
+       "seconds"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "next": {
+      "$ref": "#/$defs/Next",
+      "description": "What the rules will ask next time"
+     },
+     "set_type": {
+      "enum": [
+       "working",
+       "drop",
+       "max_test",
+       "warmup",
+       "skill"
+      ],
+      "title": "Set Type",
+      "type": "string"
+     },
+     "sets": {
+      "items": {
+       "$ref": "#/$defs/SetDone"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "track": {
+      "title": "Track",
+      "type": "string"
+     }
+    },
+    "required": [
+     "exercise",
+     "track",
+     "set_type",
+     "measure",
+     "sets",
+     "next"
+    ],
+    "title": "ExerciseDone",
+    "type": "object"
+   },
+   "Figures": {
+    "description": "An activity as a whole.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "integer"
+     },
+     "avg_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Hr"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "kind": {
+      "enum": [
+       "strength",
+       "run",
+       "walk",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "max_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Hr"
+     },
+     "name": {
+      "description": "As the watch calls it",
+      "title": "Name",
+      "type": "string"
+     },
+     "started_at": {
+      "description": "The watch's local time",
+      "title": "Started At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_id",
+     "started_at",
+     "kind",
+     "name",
+     "duration_s",
+     "distance_m",
+     "kcal",
+     "avg_hr",
+     "max_hr"
+    ],
+    "title": "Figures",
+    "type": "object"
+   },
+   "Next": {
+    "properties": {
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "flags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Flags",
+      "type": "array"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     },
+     "targets": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Targets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "outcome",
+     "flags",
+     "exercise",
+     "targets",
+     "load",
+     "load_kg"
+    ],
+    "title": "Next",
+    "type": "object"
+   },
+   "PastDay": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "others": {
+      "description": "Recorded and not stored with its sets or as a run, or of another sport",
+      "items": {
+       "$ref": "#/$defs/Figures"
+      },
+      "title": "Others",
+      "type": "array"
+     },
+     "runs": {
+      "items": {
+       "$ref": "#/$defs/PastRun"
+      },
+      "title": "Runs",
+      "type": "array"
+     },
+     "sessions": {
+      "items": {
+       "$ref": "#/$defs/PastSession"
+      },
+      "title": "Sessions",
+      "type": "array"
+     },
+     "walks": {
+      "description": "They count neither as runs nor as training",
+      "items": {
+       "$ref": "#/$defs/Figures"
+      },
+      "title": "Walks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "sessions",
+     "runs",
+     "others",
+     "walks"
+    ],
+    "title": "PastDay",
+    "type": "object"
+   },
+   "PastRun": {
+    "properties": {
+     "done": {
+      "$ref": "#/$defs/RunDone"
+     },
+     "figures": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Figures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "done",
+     "figures"
+    ],
+    "title": "PastRun",
+    "type": "object"
+   },
+   "PastSession": {
+    "properties": {
+     "done": {
+      "$ref": "#/$defs/SessionDone"
+     },
+     "figures": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Figures"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when it was not read from the watch"
+     }
+    },
+    "required": [
+     "done",
+     "figures"
+    ],
+    "title": "PastSession",
+    "type": "object"
+   },
+   "RunDone": {
+    "properties": {
+     "as_planned": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Planned"
+     },
+     "avg_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Hr"
+     },
+     "chart": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Chart",
+      "type": "array"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "distance_m": {
+      "title": "Distance M",
+      "type": "number"
+     },
+     "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "easy",
+         "long",
+         "intervals"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "main_s": {
+      "title": "Main S",
+      "type": "number"
+     },
+     "max_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Hr"
+     },
+     "one_off": {
+      "title": "One Off",
+      "type": "boolean"
+     },
+     "repeats": {
+      "title": "Repeats",
+      "type": "integer"
+     },
+     "under_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the main part, under the easy cap",
+      "title": "Under Share"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "kind",
+     "distance_m",
+     "duration_s",
+     "main_s",
+     "avg_hr",
+     "max_hr",
+     "under_share",
+     "repeats",
+     "as_planned",
+     "one_off",
+     "chart"
+    ],
+    "title": "RunDone",
+    "type": "object"
+   },
+   "SessionDone": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseDone"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "missing_rir": {
+      "description": "Exercises with working sets without RIR: ask once",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Rir",
+      "type": "array"
+     },
+     "not_done": {
+      "description": "Planned exercises with no set logged",
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Done",
+      "type": "array"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "session_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Type"
+     }
+    },
+    "required": [
+     "id",
+     "day",
+     "session_type",
+     "exercises",
+     "not_done",
+     "missing_rir",
+     "note"
+    ],
+    "title": "SessionDone",
+    "type": "object"
+   },
+   "SetDone": {
+    "properties": {
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "number": {
+      "title": "Number",
+      "type": "integer"
+     },
+     "rir": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rir"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null for a set beyond the plan",
+      "title": "Target"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "number",
+     "side",
+     "value",
+     "target",
+     "load",
+     "load_kg",
+     "rir",
+     "note"
+    ],
+    "title": "SetDone",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "complete": {
+    "description": "False: Garmin did not answer, so something may be missing",
+    "title": "Complete",
+    "type": "boolean"
+   },
+   "days": {
+    "description": "Until today",
+    "items": {
+     "$ref": "#/$defs/PastDay"
+    },
+    "title": "Days",
+    "type": "array"
+   },
+   "first": {
+    "anyOf": [
+     {
+      "format": "date",
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "The first day with something stored: nothing before",
+    "title": "First"
+   },
+   "monday": {
+    "format": "date",
+    "title": "Monday",
+    "type": "string"
+   }
+  },
+  "required": [
+   "monday",
+   "days",
+   "first",
+   "complete"
+  ],
+  "title": "PastWeek",
+  "type": "object"
+ },
  "training/propose": {
   "$defs": {
    "Change": {

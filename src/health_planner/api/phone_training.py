@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from health_planner.api import training as api
 from health_planner.domain import loads
 from health_planner.domain.session_builder import Labels
-from health_planner.service import progress, runs, training, training_week
+from health_planner.service import garmin_days, progress, runs, training, training_week
 from health_planner.service import watch as sessions
 from health_planner.service.garmin import Watch
 from health_planner.service.program import Program, read_program
@@ -112,6 +112,12 @@ class ConfirmRun(_Body):
     one_off: bool = False
 
 
+class Past(_Body):
+    """A week that passed, or this one until today."""
+
+    day: date = Field(description="Any day of the week")
+
+
 def _outlines(program: Program, conn: sa.Connection) -> list[Outline]:
     return [
         Outline(
@@ -171,9 +177,15 @@ def home(conn: sa.Connection, today: date) -> TrainingHome:
 
 class PhoneTraining:
     def __init__(
-        self, engine: sa.Engine, watch: Watch, labels: Labels, now: Callable[[], datetime]
+        self,
+        engine: sa.Engine,
+        watch: Watch,
+        labels: Labels,
+        now: Callable[[], datetime],
+        today: Callable[[], date],
     ) -> None:
-        self.engine, self.watch, self.labels, self.now = engine, watch, labels, now
+        self.engine, self.watch, self.labels = engine, watch, labels
+        self.now, self.today = now, today
 
     def answer(self, body: BaseModel) -> BaseModel:
         match body:
@@ -193,6 +205,10 @@ class PhoneTraining:
                         [*light, *body.changes],
                         self.now(),
                     )
+            case Past():
+                return garmin_days.past_week(
+                    self.engine, self.watch, body.day, self.today(), self.now()
+                )
             case SaveRun():
                 return runs.save_and_send(
                     self.engine, self.watch, body.kind, body.day, body.name, self.now()
@@ -240,6 +256,7 @@ CALLS: dict[str, type[BaseModel]] = {
     "save_run": SaveRun,
     "read_run": ReadRun,
     "confirm_run": ConfirmRun,
+    "past": Past,
 }
 RESULTS: dict[str, type[BaseModel]] = {
     "propose": api.Proposal,
@@ -249,4 +266,5 @@ RESULTS: dict[str, type[BaseModel]] = {
     "save_run": runs.RunSaved,
     "read_run": runs.RunRead,
     "confirm_run": runs.RunRead,
+    "past": garmin_days.PastWeek,
 }

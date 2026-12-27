@@ -1766,6 +1766,13 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.59** Progress opens with what the weight, the strength and the pace say together. With too
   few sessions it says so and concludes nothing. No model takes part.
 
+- **R9.60** *(2026-12-27, from use)* A day that passed shows what the watch recorded and never what
+  the week had for it: each session with its sets and, as a whole, its time, energy and heart rate;
+  each run; and the walks, set apart, since they count neither as runs nor as training. With nothing
+  recorded it says so. One goes back week by week to the first day stored. Garmin is asked for a
+  week only when it is looked at, and not again once the week has ended; without an answer, what is
+  stored is shown and the screen says that something may be missing. *Checked.*
+
 Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea. A plate
 costs about 0.001 USD and a menu 0.0014, over eight freely licensed photos: tacos were counted right
 in both of theirs, pozole in both, and chilaquiles in one of two, the other being a close-up. The

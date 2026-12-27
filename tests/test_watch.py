@@ -18,7 +18,14 @@ from health_planner.domain.errors import DomainError
 from health_planner.domain.run_steps import Steps
 from health_planner.domain.session_builder import Repeat, Rest, Step, Transition, Work
 from health_planner.server import build_server
-from health_planner.service.garmin import Activity, GarminWatch, RunActivity, payload, seed_tokens
+from health_planner.service.garmin import (
+    Activity,
+    GarminWatch,
+    RunActivity,
+    Summary,
+    payload,
+    seed_tokens,
+)
 from tests import training_world as w
 from tests.test_get_day import SETTINGS
 from tests.test_training import KEYS, anyio_backend, by_name, call, refused
@@ -57,6 +64,9 @@ class FakeWatch:
         raise NotImplementedError
 
     def runs(self, first: date, last: date) -> list[RunActivity]:
+        raise NotImplementedError
+
+    def activities(self, first: date, last: date) -> list[Summary]:
         raise NotImplementedError
 
 

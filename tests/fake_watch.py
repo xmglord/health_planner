@@ -7,7 +7,7 @@ from typing import Any
 from health_planner.domain.errors import DomainError
 from health_planner.domain.run_steps import Beat, Lap, Steps, in_order
 from health_planner.domain.session_builder import Repeat, Step, Work
-from health_planner.service.garmin import Activity, RunActivity
+from health_planner.service.garmin import Activity, RunActivity, Summary
 
 
 class DoneWatch:
@@ -15,6 +15,8 @@ class DoneWatch:
         self.sent: dict[int, tuple[Sequence[Step], date]] = {}
         self.sent_runs: dict[int, tuple[Steps, date]] = {}
         self.free_runs: list[RunActivity] = []
+        self.recorded: list[Summary] = []
+        self.asked: list[date] = []
         self.next_id = 900
         self.down = False
 
@@ -42,6 +44,12 @@ class DoneWatch:
         activity = {"exerciseSets": [*sets, extra]}
         return [Activity(workout_id * 10, f"{day} 18:00:00", (workout_id,), activity)]
 
+    def activities(self, first: date, last: date) -> list[Summary]:
+        if self.down:
+            raise DomainError("garmin_unavailable", "Garmin did not answer; try later")
+        self.asked.append(first)
+        return [a for a in self.recorded if first <= date.fromisoformat(a.started_at[:10]) <= last]
+
     def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int:
         if self.down:
             raise DomainError("garmin_unavailable", "Garmin did not answer; try later")
@@ -60,6 +68,12 @@ class DoneWatch:
         return out + [
             r for r in self.free_runs if first <= date.fromisoformat(r.started_at[:10]) <= last
         ]
+
+
+def recorded(number: int, day: date, kind: Any = "walk", hour: int = 9) -> Summary:
+    """An activity as a whole, of forty minutes."""
+    metres = 0.0 if kind == "strength" else 3000.0
+    return Summary(number, f"{day} {hour:02}:00:00", kind, kind, 2400.0, metres, 210, 118, 151)
 
 
 def ran(number: int, day: date, steps: Steps, workouts: tuple[int, ...] = ()) -> RunActivity:

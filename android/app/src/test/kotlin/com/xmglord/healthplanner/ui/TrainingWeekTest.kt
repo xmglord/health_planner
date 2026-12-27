@@ -3,6 +3,7 @@ package com.xmglord.healthplanner.ui
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -20,8 +22,16 @@ import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.api.ConfirmRun
 import com.xmglord.healthplanner.api.DaySessions
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.ExerciseDone
+import com.xmglord.healthplanner.api.Figures
+import com.xmglord.healthplanner.api.NextTime
+import com.xmglord.healthplanner.api.PastDay
+import com.xmglord.healthplanner.api.PastRun
+import com.xmglord.healthplanner.api.PastSession
+import com.xmglord.healthplanner.api.PastWeek
 import com.xmglord.healthplanner.api.PlannedRun
 import com.xmglord.healthplanner.api.Proposal
+import com.xmglord.healthplanner.api.ReadPast
 import com.xmglord.healthplanner.api.ReadRun
 import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.RunRead
@@ -30,7 +40,11 @@ import com.xmglord.healthplanner.api.RunSaved
 import com.xmglord.healthplanner.api.SaveRun
 import com.xmglord.healthplanner.api.SaveTrainingWeek
 import com.xmglord.healthplanner.api.ServerJson
+import com.xmglord.healthplanner.api.SessionDone
+import com.xmglord.healthplanner.api.SetDone
+import com.xmglord.healthplanner.api.SetType
 import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.api.Sport
 import com.xmglord.healthplanner.api.TrainingCall
 import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.data.Planner
@@ -60,7 +74,7 @@ class TrainingWeekTest {
 
     private val today = Contract.snapshot.currentDay
     private val home = Contract.snapshot.training!!
-    private val calls = listOf<TrainingCall<*>>(SaveRun(today, RunKind.EASY, "Trote suave"), ReadRun(today), ConfirmRun(today, 9000, RunKind.EASY))
+    private val calls = listOf<TrainingCall<*>>(SaveRun(today, RunKind.EASY, "Trote suave"), ReadRun(today), ConfirmRun(today, 9000, RunKind.EASY), ReadPast(today))
     private val done = mutableListOf<Any?>()
     private val shown = mutableStateOf(TrainingState())
     private val snapshot = mutableStateOf(Contract.snapshot)
@@ -78,6 +92,12 @@ class TrainingWeekTest {
         }
         override fun sendRun(day: LocalDate, kind: RunKind, name: String) {
             done.add(Triple(day, kind, name))
+        }
+        override fun read(day: LocalDate) {
+            done.add("sets" to day)
+        }
+        override fun look(monday: LocalDate) {
+            done.add("look" to monday)
         }
         override fun readRun(day: LocalDate) {
             done.add("read" to day)
@@ -129,6 +149,8 @@ class TrainingWeekTest {
         assertEquals(file.readText(), text)
         assertTrue(SAVED.onWatch)
         assertEquals(1, READ.day.done.size)
+        assertEquals(listOf(210), PAST.days.last().walks.map { it.kcal })
+        assertEquals(151, PAST.days[1].runs.single().figures?.maxHr)
     }
 
     @Test
@@ -148,7 +170,7 @@ class TrainingWeekTest {
     fun `a day further ahead opens its own session, only to look at`() {
         val next = today.plusDays(5)
         show(TrainingState(proposal = PROPOSAL.copy(day = next)))
-        compose.onNodeWithText("La que sigue").performClick()
+        compose.onNodeWithContentDescription("Semana siguiente").performClick()
         settle()
         compose.onNodeWithText("Lunes 18 mar").assertExists()
         reach("Así iría hoy")
@@ -243,6 +265,65 @@ class TrainingWeekTest {
         assertEquals(77L to null, done.last())
     }
 
+    private val lastWeek = today.minusDays(9)
+    private val walk = Figures(1, "2030-03-04 09:00:00", Sport.WALK, "Walk", 1500.0, 2450.0, 170, 118, 151)
+
+    private fun weeks(): Map<LocalDate, PastWeek> {
+        val e = ExerciseDone("Ring row", "ring_row", SetType.WORKING, "reps", listOf(8.0, 8.0, 7.0).mapIndexed { n, v -> SetDone(n + 1, value = v, target = 8.0, rir = 2.0) }, NEXT)
+        val session = SessionDone(40, lastWeek, "Full body", listOf(e), emptyList())
+        val whole = Figures(2, "2030-03-04 18:00:00", Sport.STRENGTH, "Strength", 3180.0, 0.0, 298, 105, 144)
+        val run = READ.day.done.single().copy(id = 41, day = lastWeek.plusDays(1))
+        val ran = Figures(3, "2030-03-05 18:00:00", Sport.RUN, "Run", 2580.0, 6100.0, 306, 131, 139)
+        val days = List(7) { PastDay(lastWeek.plusDays(it.toLong())) }.toMutableList()
+        days[0] = days[0].copy(sessions = listOf(PastSession(session, whole)), walks = listOf(walk, walk))
+        days[1] = days[1].copy(runs = listOf(PastRun(run, ran)))
+        days[3] = days[3].copy(others = listOf(whole.copy(activityId = 9, name = "Strength")))
+        return mapOf(lastWeek to PastWeek(lastWeek, days, lastWeek, complete = true))
+    }
+
+    @Test
+    fun `a week that passed says what the watch recorded`() {
+        show(TrainingState(past = weeks()))
+        assertTrue(done.contains("look" to today.minusDays(2)))
+        compose.onNodeWithContentDescription("Semana anterior").performClick()
+        settle()
+        compose.onNodeWithText("4 mar a 10 mar").assertExists()
+        compose.onNodeWithText("298").assertExists()
+        compose.onNodeWithText("2 caminatas · 4.9 km · 50 min").assertExists()
+        compose.onNodeWithText("Ring row").performClick()
+        compose.onNodeWithText("7 repeticiones · Plan: 8 · RIR 2").assertExists()
+        photograph("training_past")
+        compose.onNodeWithContentDescription("Semana anterior").assertIsNotEnabled()
+        day("Martes 5 mar: Trote suave")
+        compose.onNodeWithText("7:00").assertExists()
+        photograph("training_past_run")
+        day("Miércoles 6 mar: No entrenaste")
+        compose.onNodeWithText("Tu reloj no grabó fuerza ni carrera este día.").assertExists()
+        photograph("training_past_none")
+        day("Jueves 7 mar: Strength")
+        tap("Leer sus series")
+        assertEquals("sets" to lastWeek.plusDays(3), done.last())
+        tap("Volver a hoy")
+        compose.onNodeWithText("Esta semana").assertExists()
+    }
+
+    @Test
+    fun `a day that passed does not say what the week had for it`() {
+        show(TrainingState(past = mapOf(today.minusDays(2) to PastWeek(today.minusDays(2), emptyList(), null, complete = true))))
+        day("Lunes 11 mar: No entrenaste") // the week usually has a session that day
+        compose.onNodeWithText("Full body").assertDoesNotExist()
+        compose.onNodeWithText("Tu reloj no grabó fuerza ni carrera este día.").assertExists()
+    }
+
+    @Test
+    fun `without Garmin it says so and can be tried again`() {
+        show(TrainingState(pastFailed = true))
+        day("Lunes 11 mar")
+        compose.onNodeWithText("No se pudo leer esta semana.").assertExists()
+        tap("Reintentar")
+        assertEquals("look" to today.minusDays(2), done.last())
+    }
+
     @Test
     fun `a day of the week that passed says what was done`() {
         show()
@@ -253,6 +334,7 @@ class TrainingWeekTest {
     }
 
     private companion object {
+        val NEXT = NextTime(outcome = "progress_reps", flags = emptyList(), exercise = "Ring row", targets = listOf(9.0), load = emptyMap(), loadKg = 0.0)
         val PROPOSAL by lazy {
             val answers = Json.parseToJsonElement(Contract.folder.resolve("training_responses.json").readText()).jsonObject
             ServerJson.decodeFromJsonElement(Proposal.serializer(), answers.getValue("propose"))
@@ -260,6 +342,7 @@ class TrainingWeekTest {
         val PRETTY = Json { prettyPrint = true }
         private val answers by lazy { Json.parseToJsonElement(Contract.folder.resolve("run_responses.json").readText()).jsonObject }
         val SAVED by lazy { ServerJson.decodeFromJsonElement(RunSaved.serializer(), answers.getValue("save_run")) }
+        val PAST by lazy { ServerJson.decodeFromJsonElement(PastWeek.serializer(), answers.getValue("past")) }
         val READ by lazy { ServerJson.decodeFromJsonElement(RunRead.serializer(), answers.getValue("read_run")) }
     }
 }

@@ -24,7 +24,7 @@ const G=[['La app hoy',[['now','Versión 0.10.0','capturas de cada pantalla']]],
 const S=[['Hoy',[['morning','Al empezar el día'],['today','A media jornada'],['log','Registrar'],['craving_fits','Un antojo'],['add_product','Algo del catálogo'],['label_form','Etiqueta leída'],['weigh_in','Peso del día'],['fill_day','Completar el día']]],
 ['Comer fuera',[['eating_start','Inicio'],['eating_plate','El plato'],['eating_total','Cuánto fue'],['eating_menu','El menú'],['eating_search','Buscar']]],
 ['Plan',[['plan','Plan'],['week_days','Los días'],['week_note','La nota'],['week_proposed','La semana'],['week_swap','Cambiar una comida'],['week_have','¿Lo tengo?'],['pantry','Despensa']]],
-['Entreno',[['training_week','Un día a la vez'],['training_proposal','Fuerza'],['training_move','Mover una sesión'],['training_care','Algo que cuidar'],['training_set','Durante la sesión'],['training_done','Al terminar'],['run_easy','Trote suave'],['run_intervals','Intervalos'],['run_done','Carrera hecha']]],
+['Entreno',[['training_week','Un día a la vez'],['training_past','Un día que pasó'],['training_proposal','Fuerza'],['training_move','Mover una sesión'],['training_care','Algo que cuidar'],['training_set','Durante la sesión'],['training_done','Al terminar'],['run_easy','Trote suave'],['run_intervals','Intervalos'],['run_done','Carrera hecha']]],
 ['Progreso y cuenta',[['progress_all','Resumen'],['progress','Cuerpo'],['progress_end','Ritmo'],['progress_strength','Fuerza'],['progress_exercise','Un ejercicio'],['progress_running','Carrera'],['account','Cuenta']]]];
 const $=i=>document.getElementById(i);
 $('list').innerHTML=G.map(([t,x])=>`<h2>${t}</h2>`+x.map(([k,n,d])=>`<a href="#${k}" data-k="${k}">${n}<small>${d}</small></a>`).join('')).join('');

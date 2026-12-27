@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from time import time
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from health_planner.domain.errors import DomainError
 from health_planner.domain.run_steps import Beat, Lap, RunRepeat, RunStep, Steps
@@ -47,6 +47,21 @@ class RunActivity:
     beats: tuple[Beat, ...]
 
 
+@dataclass(frozen=True)
+class Summary:
+    """An activity as a whole, of any sport."""
+
+    id: int
+    started_at: str
+    kind: Literal["strength", "run", "walk", "other"]
+    name: str
+    duration_s: float
+    distance_m: float
+    kcal: int | None
+    avg_hr: int | None
+    max_hr: int | None
+
+
 class Watch(Protocol):
     def send(self, name: str, steps: Sequence[Step], day: date) -> int:
         """Upload a workout and put it on its day. Returns its id."""
@@ -59,6 +74,10 @@ class Watch(Protocol):
         ...
 
     def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int: ...
+
+    def activities(self, first: date, last: date) -> list[Summary]:
+        """Everything recorded between two days, oldest first. One call, however many there are."""
+        ...
 
     def runs(self, first: date, last: date) -> list[RunActivity]:
         """The runs between two days, oldest first, with their laps and heart rate."""
@@ -84,6 +103,9 @@ class NoWatch:
         raise self._no()
 
     def runs(self, first: date, last: date) -> list[RunActivity]:
+        raise self._no()
+
+    def activities(self, first: date, last: date) -> list[Summary]:
         raise self._no()
 
 
@@ -353,6 +375,41 @@ class GarminWatch:
             ]
 
         return self._call(use)
+
+    def activities(self, first: date, last: date) -> list[Summary]:
+        return self._call(
+            lambda api: [
+                summary(a)
+                for a in api.get_activities_by_date(
+                    first.isoformat(), last.isoformat(), sortorder="asc"
+                )
+            ]
+        )
+
+
+def summary(a: dict[str, Any]) -> Summary:
+    sport = (a.get("activityType") or {}).get("typeKey") or ""
+
+    def whole(key: str) -> int | None:
+        return round(a[key]) if a.get(key) else None
+
+    return Summary(
+        id=int(a["activityId"]),
+        started_at=str(a["startTimeLocal"]),
+        kind="strength"
+        if sport == "strength_training"
+        else "run"
+        if "running" in sport
+        else "walk"
+        if "walking" in sport or sport == "hiking"
+        else "other",
+        name=str(a.get("activityName") or sport),
+        duration_s=float(a.get("duration") or 0),
+        distance_m=float(a.get("distance") or 0),
+        kcal=whole("calories"),
+        avg_hr=whole("averageHR"),
+        max_hr=whole("maxHR"),
+    )
 
 
 def _run(api: Any, a: dict[str, Any]) -> RunActivity:

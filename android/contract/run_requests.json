@@ -20,5 +20,11 @@
             "activity_id": 9000,
             "kind": "easy"
         }
+    },
+    {
+        "path": "past",
+        "body": {
+            "day": "2030-03-13"
+        }
     }
 ]

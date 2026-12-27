@@ -261,7 +261,7 @@ private fun Line.notes(): List<String> = listOfNotNull(
 )
 
 @Composable
-private fun loadText(load: Load, kg: Double): String =
+fun loadText(load: Load, kg: Double): String =
     if (load.isEmpty()) stringResource(R.string.training_no_load) else "${load.parts()} (${kg.shown(1)} kg)"
 
 @Composable
@@ -696,7 +696,7 @@ private fun DoneCard(e: ExerciseDone) = Section {
 
 /** Set by set; the two sides of one are together, and shown apart only when they differ. */
 @Composable
-private fun ExerciseDone.values(of: @Composable (SetDone) -> String): String {
+fun ExerciseDone.values(of: @Composable (SetDone) -> String): String {
     val rounds = sets.groupBy { it.number }.toSortedMap().values
     return rounds.map { sides ->
         val alone = when (sides.singleOrNull()?.side) {

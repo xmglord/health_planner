@@ -474,9 +474,7 @@
     <string name="adjust_meals">Ajustar las comidas</string>
     <string name="leave_meals">Dejarlas así</string>
     <string name="week_distance">Carrera de la semana</string>
-    <string name="week_distance_done">Llevas %1$s · con lo que falta, unos %2$s</string>
-    <string name="week_distance_limit">Hasta %1$s es un aumento prudente contra las últimas semanas.</string>
-    <string name="week_distance_over">Pasa de %1$s, lo prudente contra las últimas semanas. Tú decides.</string>
+    <string name="week_distance_over">Con lo que falta llegarías a %1$s, más de lo prudente. Tú decides.</string>
     <string name="km">%1$s km</string>
     <string name="minutes">%1$s min</string>
     <string name="pace">%1$s por km</string>
@@ -613,4 +611,29 @@
     <string name="runs_done">Carreras</string>
     <string name="trend_description">%5$s del %1$s al %2$s: va de %3$s a %4$s</string>
     <string name="two_tortillas">Con doble tortilla</string>
+    <string name="from_garmin">De tu Garmin</string>
+    <string name="fact_duration">duración</string>
+    <string name="fact_sets">series</string>
+    <string name="fact_kcal">kcal</string>
+    <string name="fact_mean_hr">ppm promedio</string>
+    <string name="fact_top_hr">ppm máximo</string>
+    <string name="fact_distance">distancia</string>
+    <string name="fact_pace">por km</string>
+    <string name="set_number">Serie %1$d</string>
+    <string name="read_sets">Leer sus series</string>
+    <string name="read_the_run">Leer la carrera</string>
+    <string name="no_training">No entrenaste</string>
+    <string name="no_training_body">Tu reloj no grabó fuerza ni carrera este día.</string>
+    <string name="past_offline">Garmin no contestó. Esto es lo que ya estaba guardado.</string>
+    <string name="past_unread">No se pudo leer esta semana.</string>
+    <string name="week_before">Semana anterior</string>
+    <string name="week_after">Semana siguiente</string>
+    <string name="week_range">%1$s a %2$s</string>
+    <string name="week_run">Carrera de esa semana</string>
+    <string name="km_of">%1$s de %2$s</string>
+    <plurals name="walks">
+        <item quantity="one">%1$d caminata</item>
+        <item quantity="many">%1$d caminatas</item>
+        <item quantity="other">%1$d caminatas</item>
+    </plurals>
 </resources>

@@ -612,7 +612,11 @@ def phone_routes(
 ) -> list[Route]:
     phone = Phone(settings, engine, now)
     training = phone_training.PhoneTraining(
-        engine, watch or NoWatch(), Labels(*settings.watch_words), now
+        engine,
+        watch or NoWatch(),
+        Labels(*settings.watch_words),
+        now,
+        lambda: phone.diet_day(now()),
     )
     meter = Meter(engine, settings.label_monthly_usd, settings.time_zone, now)
     label_reader = labels.Labels(reader, meter)

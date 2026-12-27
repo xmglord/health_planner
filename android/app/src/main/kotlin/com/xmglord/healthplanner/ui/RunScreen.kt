@@ -27,9 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
+import com.xmglord.healthplanner.api.Figures
 import com.xmglord.healthplanner.api.RunDay
 import com.xmglord.healthplanner.api.RunDone
 import com.xmglord.healthplanner.api.RunKind
+import com.xmglord.healthplanner.api.RunLimits
 import com.xmglord.healthplanner.api.RunPlan
 import com.xmglord.healthplanner.api.RunReading
 import com.xmglord.healthplanner.api.RunStep
@@ -69,17 +71,13 @@ fun RunCard(
     val plan = planned?.plan ?: runs.next.find { it.kind == kind } ?: return
     val mine = done.filter { it.kind == kind }
     if (mine.isNotEmpty()) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { for (run in mine) Done(run, plan) }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { for (run in mine) Done(run, plan.limits) }
         return
     }
     var more by rememberSaveable(day.toEpochDay(), kind) { mutableStateOf(false) }
     val name = kind.title()
     Section {
         SessionTitle(name, stringResource(R.string.on_your_watch).takeIf { planned?.onWatch == true })
-        if (day < today.minusDays(1)) {
-            Small(stringResource(R.string.not_recorded))
-            return@Section
-        }
         Text(plan.figure(), style = MaterialTheme.typography.displayMedium)
         val main = plan.steps.find { it.role == "main" || it.role == "work" }?.range()
         val total = plan.seconds?.let { stringResource(R.string.run_total, minutes(it)) }
@@ -108,9 +106,9 @@ fun RunCard(
     }
 }
 
-/** A run that was not one of the day's. */
+/** A run that was not one of the day's, or of a day that passed. */
 @Composable
-fun OtherRun(run: RunDone, runs: RunsHome) = runs.next.firstOrNull()?.let { Done(run, it) }
+fun OtherRun(run: RunDone, runs: RunsHome?, figures: Figures? = null) = Done(run, runs?.next?.firstOrNull()?.limits, figures)
 
 @Composable
 private fun RunPlan.figure(): String = when (kind) {
@@ -203,30 +201,34 @@ private fun Why(plan: RunPlan) = Column(Modifier.padding(top = 8.dp)) {
 }
 
 @Composable
-private fun Done(run: RunDone, plan: RunPlan) = Section {
-    SessionTitle(run.kind?.title() ?: stringResource(R.string.run_free), stringResource(R.string.done_mark))
+private fun Done(run: RunDone, limits: RunLimits?, figures: Figures? = null) = Section {
+    SessionTitle(run.kind?.title() ?: stringResource(R.string.run_free), stringResource(if (figures == null) R.string.done_mark else R.string.from_garmin))
     Text(km(run.distanceM), style = MaterialTheme.typography.displayMedium)
     val pace = if (run.distanceM > 0) (run.durationS / (run.distanceM / 1000)).roundToInt() else 0
-    Small(
-        listOfNotNull(
-            minutes(run.durationS),
-            stringResource(R.string.pace, "%d:%02d".format(pace / 60, pace % 60)),
-            run.avgHr?.let { stringResource(R.string.bpm_mean, it) },
-        ).joinToString(" · "),
-    )
-    if (run.chart.isNotEmpty()) {
+    val clock = "%d:%02d".format(pace / 60, pace % 60)
+    if (figures == null) {
+        val mean = run.avgHr?.let { stringResource(R.string.bpm_mean, it) }
+        Small(listOfNotNull(minutes(run.durationS), stringResource(R.string.pace, clock), mean).joinToString(" · "))
+    } else {
+        Facts(
+            minutes(run.durationS) to stringResource(R.string.fact_duration),
+            clock to stringResource(R.string.fact_pace),
+            *body(figures),
+        )
+    }
+    if (run.chart.isNotEmpty() && limits != null) {
         val top = run.chart.max()
-        val bottom = minOf(run.chart.min(), plan.limits.easyBack) - 15
+        val bottom = minOf(run.chart.min(), limits.easyBack) - 15
         Row(Modifier.fillMaxWidth().height(80.dp).padding(vertical = 8.dp).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp), Alignment.Bottom) {
             for (bpm in run.chart) {
-                val over = bpm > plan.limits.easyCap
+                val over = bpm > limits.easyCap
                 Box(
                     Modifier.weight(1f).height((64 * (bpm - bottom) / (top - bottom).coerceAtLeast(1)).coerceAtLeast(2).dp)
                         .clip(RoundedCornerShape(2.dp)).background(if (over) MaterialTheme.colorScheme.tertiary else RunBlue),
                 )
             }
         }
-        Small(stringResource(R.string.run_chart, plan.limits.easyCap))
+        Small(stringResource(R.string.run_chart, limits.easyCap))
     }
     when {
         run.kind == RunKind.INTERVALS && run.asPlanned != null ->

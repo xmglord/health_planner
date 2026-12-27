@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -34,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,11 +49,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.DayView
+import com.xmglord.healthplanner.api.PastDay
+import com.xmglord.healthplanner.api.PastWeek
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.PlannedSession
 import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.RunsHome
 import com.xmglord.healthplanner.api.SessionKind
+import com.xmglord.healthplanner.api.Sport
 import com.xmglord.healthplanner.api.TrainingDay
 import com.xmglord.healthplanner.api.TrainingHome
 import com.xmglord.healthplanner.api.WeekSession
@@ -99,13 +108,30 @@ fun TrainingWeek(
     onBegin: (PlannedSession) -> Unit,
 ) {
     val on = day.day
-    var next by rememberSaveable { mutableStateOf(false) }
+    val current = today.monday()
+    // The week on top. While something is moved it may be another than the chosen day's.
+    var shownDay by rememberSaveable { mutableStateOf(on.monday().toEpochDay()) }
+    val shown = LocalDate.ofEpochDay(shownDay)
     var moving by rememberSaveable(on.toEpochDay()) { mutableStateOf<String?>(null) }
     var adding by rememberSaveable(on.toEpochDay()) { mutableStateOf(false) }
     var meals by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
-    val week = home.week.drop(if (next) WEEK else 0).take(WEEK)
-    val sessions = home.week.find { it.day == on }?.sessions.orEmpty()
+    val week = List(WEEK) { i -> shown.plusDays(i.toLong()).let { d -> home.week.find { it.day == d } ?: WeekSessions(d, emptyList()) } }
     val care = state.care
+    val gone = on < today
+    fun runDay(d: LocalDate) = state.freshRun?.takeIf { it.day == d } ?: home.runs?.let { r -> (r.days + r.earlier).find { it.day == d } }
+    val runDay = runDay(on)
+    fun recorded(d: LocalDate) =
+        state.past[d.monday()].on(d, if (d == on) day else (home.days + home.earlier).find { it.day == d }, runDay(d))
+    // Of a day that passed, what the week had for it says nothing; only what still waits for its reading.
+    val open = on >= today.minusDays(1)
+    val sessions = if (gone) {
+        listOfNotNull(runDay?.planned?.takeIf { open }?.let { sessionOf(it.plan.kind.code) })
+    } else {
+        home.week.find { it.day == on }?.sessions.orEmpty()
+    }
+    LaunchedEffect(shown) {
+        if (shown <= current && (shown == current || state.past[shown]?.complete != true)) actions.look(shown)
+    }
 
     /** Days whose type changes have other targets, so what was planned to eat may not fit them. */
     fun save(changed: Map<LocalDate, List<WeekSession>>) {
@@ -125,10 +151,11 @@ fun TrainingWeek(
         save(mapOf(on to (here + there.filter { t -> here.none { it.code == t.code } }), to to listOf(session)))
         onDay(to)
     }
-    BackHandler(on != today) {
-        next = false
+    fun backToToday() {
+        shownDay = current.toEpochDay()
         onDay(today)
     }
+    BackHandler(on != today) { backToToday() }
     BackHandler(moving != null) { moving = null }
     val list = rememberLazyListState()
     // The button is at the end of a session, and the days to touch are at the top.
@@ -143,7 +170,6 @@ fun TrainingWeek(
         if (wanted != null && idle) actions.propose(on, wanted.name, wanted.kind == SessionKind.LIGHT)
     }
 
-    val runDay = state.freshRun?.takeIf { it.day == on } ?: home.runs?.let { r -> (r.days + r.earlier).find { it.day == on } }
     val foot: @Composable (WeekSession) -> Unit = { session ->
         if (on >= today) {
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
@@ -154,16 +180,29 @@ fun TrainingWeek(
     }
     LazyColumn(state = list, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "week") {
-            Strip(week, on, today, next, moving != null, { moving = null }, {
-                next = !next
-                if (moving == null) onDay(if (next) home.week[WEEK].day else today)
-            }) { if (moving != null) moveTo(it) else onDay(it) }
+            val first = state.past.values.firstNotNullOfOrNull { it.first }?.monday()
+            val from = if (moving != null) current else first
+            Strip(
+                week, on, today, moving != null, ::recorded,
+                before = (from == null || shown > from),
+                after = shown <= current,
+                onStop = { moving = null },
+                onWeek = { by ->
+                    val to = shown.plusWeeks(by)
+                    shownDay = to.toEpochDay()
+                    if (moving == null) onDay(if (to == current) today else to)
+                },
+            ) { if (moving != null) moveTo(it) else onDay(it) }
         }
         item(key = "day") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 CardTitle(if (on == today) stringResource(R.string.today) else on.long(), Modifier.weight(1f))
-                val kcal = diet.find { it.day == on }?.target?.kcal
-                Small(listOfNotNull(stringResource(sessions.dayType().label), kcal?.let { stringResource(R.string.kcal, it.shown()) }).joinToString(" · "))
+                if (!gone) {
+                    val kcal = diet.find { it.day == on }?.target?.kcal
+                    Small(listOfNotNull(stringResource(sessions.dayType().label), kcal?.let { stringResource(R.string.kcal, it.shown()) }).joinToString(" · "))
+                } else {
+                    TextButton(::backToToday) { Text(stringResource(R.string.back_to_today)) }
+                }
             }
         }
         if (meals.isNotEmpty()) {
@@ -187,7 +226,7 @@ fun TrainingWeek(
         }
         val kinds = sessions.map { it.code }
         // Asked for in the chat, or done instead of what the week says.
-        val others = stored.filter { p -> sessions.none { it.name == p.sessionType } }.map { sessionOf("strength:${it.sessionType}") }
+        val others = stored.filter { p -> open && sessions.none { it.name == p.sessionType } }.map { sessionOf("strength:${it.sessionType}") }
         for (s in sessions + others) {
             item(key = "${on.toEpochDay()} ${s.code}") {
                 if (s.kind == SessionKind.RUN) {
@@ -198,20 +237,25 @@ fun TrainingWeek(
                 }
             }
         }
-        for (done in day.done.filter { d -> (sessions + others).none { it.name == d.sessionType } }) {
-            item(key = "done ${done.id}") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { DoneSession(done) } }
-        }
-        for (run in runDay?.done.orEmpty().filter { it.kind?.code !in kinds }) {
-            item(key = "run ${run.id}") { home.runs?.let { OtherRun(run, it) } }
-        }
-        if (sessions.isEmpty() && others.isEmpty() && day.done.isEmpty() && runDay?.done.isNullOrEmpty()) {
-            item(key = "rest") {
-                Section {
-                    CardTitle(stringResource(R.string.type_rest))
-                    Small(stringResource(R.string.rest_body))
+        if (gone) {
+            past(recorded(on), state.past[on.monday()], sessions.isEmpty() && others.isEmpty(), on, home, state, actions)
+        } else {
+            for (done in day.done.filter { d -> (sessions + others).none { it.name == d.sessionType } }) {
+                item(key = "done ${done.id}") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { DoneSession(done) } }
+            }
+            for (run in runDay?.done.orEmpty().filter { it.kind?.code !in kinds }) {
+                item(key = "run ${run.id}") { home.runs?.let { OtherRun(run, it) } }
+            }
+            if (sessions.isEmpty() && others.isEmpty() && day.done.isEmpty() && runDay?.done.isNullOrEmpty()) {
+                item(key = "rest") {
+                    Section {
+                        CardTitle(stringResource(R.string.type_rest))
+                        Small(stringResource(R.string.rest_body))
+                    }
                 }
             }
         }
+        if (on <= today) recorded(on).walks.takeIf { it.isNotEmpty() }?.let { item(key = "walks") { Walks(it) } }
         if (on >= today) {
             item(key = "add") { Add(home, sessions, adding, { adding = it }) { save(mapOf(on to sessions + it)) } }
             item(key = "care") { LookAfter(home, care, on, actions) }
@@ -226,7 +270,12 @@ fun TrainingWeek(
                 }
             }
         }
-        home.runs?.let { runs -> item(key = "distance") { Distance(runs, week.takeIf { !next }.orEmpty().filter { it.day >= today }) } }
+        val runs = home.runs
+        if (runs != null && shown == current) {
+            item(key = "distance") { Distance(runs, week.filter { it.day >= today }) }
+        } else if (shown < current && state.past[shown] != null) {
+            item(key = "distance") { Aside(stringResource(R.string.week_run), km(week.sumOf { d -> recorded(d.day).runs.sumOf { it.done.distanceM } })) }
+        }
     }
 }
 
@@ -234,30 +283,86 @@ private fun WeekSession.run() = RunKind.entries.first { it.code == code }
 
 private fun List<String>.joined(): String? = takeIf { it.isNotEmpty() }?.joinToString(" + ")
 
-/** Seven days to touch. While something is moved, touching one puts it there. */
+/** What was done on a day that passed, or why there is nothing to say. */
+private fun LazyListScope.past(
+    did: PastDay,
+    week: PastWeek?,
+    nothingWaits: Boolean,
+    on: LocalDate,
+    home: TrainingHome,
+    state: TrainingState,
+    actions: TrainingActions,
+) {
+    for (s in did.sessions) item(key = "done ${s.done.id}") { PastSessionCard(s) }
+    for (r in did.runs) item(key = "run ${r.done.id}") { OtherRun(r.done, home.runs, r.figures) }
+    val asked = state.runAsks.map { it.activityId }
+    for (f in did.others.filter { it.activityId !in asked }) item(key = "seen ${f.activityId}") { Unread(f, on, state.busy, actions) }
+    val monday = on.monday()
+    when {
+        week?.complete == true -> if (!did.trained && nothingWaits) {
+            item(key = "none") {
+                Section {
+                    CardTitle(stringResource(R.string.no_training))
+                    Small(stringResource(R.string.no_training_body))
+                }
+            }
+        }
+        state.looking == monday -> item(key = "looking") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp)) }
+        week != null || state.pastFailed -> item(key = "failed") {
+            Section {
+                Text(stringResource(if (week != null) R.string.past_offline else R.string.past_unread))
+                TextButton({ actions.look(monday) }) { Text(stringResource(R.string.retry)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun range(monday: LocalDate) = stringResource(R.string.week_range, monday.short(), monday.plusDays(WEEK - 1L).short())
+
+/** Seven days to touch, and the weeks before and after. While something is moved, touching a day puts it there. */
 @Composable
 private fun Strip(
     week: List<WeekSessions>,
     on: LocalDate,
     today: LocalDate,
-    next: Boolean,
     moving: Boolean,
+    recorded: (LocalDate) -> PastDay,
+    before: Boolean,
+    after: Boolean,
     onStop: () -> Unit,
-    onOther: () -> Unit,
+    onWeek: (Long) -> Unit,
     onDay: (LocalDate) -> Unit,
 ) = Section {
     val colors = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CardTitle(stringResource(if (moving) R.string.move_where else if (next) R.string.next_week else R.string.this_week), Modifier.weight(1f))
-        if (moving) TextButton(onStop) { Text(stringResource(R.string.cancel)) }
-        TextButton(onOther) { Text(stringResource(if (next) R.string.this_week else R.string.next_week)) }
+    val monday = week.first().day
+    if (moving) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CardTitle(stringResource(R.string.move_where), Modifier.weight(1f))
+            TextButton(onStop) { Text(stringResource(R.string.cancel)) }
+        }
+        Small(stringResource(R.string.move_swap))
     }
-    if (moving) Small(stringResource(R.string.move_swap))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton({ onWeek(-1) }, enabled = before) { Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.week_before)) }
+        val title = when (monday) {
+            today.monday() -> stringResource(R.string.this_week)
+            today.monday().plusWeeks(1) -> stringResource(R.string.next_week)
+            else -> range(monday)
+        }
+        CardTitle(title, Modifier.weight(1f).wrapContentWidth())
+        IconButton({ onWeek(1) }, enabled = after) { Icon(painterResource(R.drawable.ic_next), stringResource(R.string.week_after)) }
+    }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(4.dp)) {
         for (d in week) {
             val open = !moving || (d.day >= today && d.day != on)
             val chosen = d.day == on
-            val about = "${d.day.long()}: ${d.sessions.map { it.title() }.joined() ?: stringResource(R.string.type_rest)}"
+            val did = if (d.day <= today) recorded(d.day) else PastDay(d.day)
+            val gone = d.day < today
+            val lifts = if (gone) did.sessions.size + did.others.count { it.kind == Sport.STRENGTH } else d.sessions.count { it.kind != SessionKind.RUN }
+            val runs = if (gone) did.runs.size + did.others.count { it.kind == Sport.RUN } else d.sessions.count { it.kind == SessionKind.RUN }
+            val names = if (gone) did.titles() else d.sessions.map { it.title() }
+            val about = "${d.day.long()}: ${names.joined() ?: stringResource(if (gone) R.string.no_training else R.string.type_rest)}"
             val ink = when {
                 !open -> colors.onSurfaceVariant.copy(alpha = 0.4f)
                 chosen -> colors.onPrimaryContainer
@@ -284,13 +389,20 @@ private fun Strip(
             ) {
                 Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale()), style = MaterialTheme.typography.labelMedium, color = ink)
                 Text("${d.day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = ink, fontWeight = if (d.day == today) FontWeight.Bold else FontWeight.SemiBold)
-                Row(Modifier.height(6.dp), Arrangement.spacedBy(3.dp)) {
-                    for (s in d.sessions) Box(Modifier.size(6.dp).clip(CircleShape).background(if (s.kind == SessionKind.RUN) RunBlue else colors.primary))
+                Row(Modifier.height(6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+                    repeat(lifts) { Box(Modifier.size(6.dp).clip(CircleShape).background(colors.primary)) }
+                    repeat(runs) { Box(Modifier.size(6.dp).clip(CircleShape).background(RunBlue)) }
+                    if (did.walks.isNotEmpty()) Dash()
                 }
             }
         }
     }
 }
+
+@Composable
+private fun PastDay.titles(): List<String> =
+    sessions.map { it.done.sessionType ?: stringResource(R.string.type_strength) } +
+        runs.map { it.done.kind?.title() ?: stringResource(R.string.run_free) } + others.map { it.name }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -358,17 +470,18 @@ private fun LookAfter(home: TrainingHome, care: Care, on: LocalDate, actions: Tr
 
 /** What the week adds up to, and what the rule allows. Said, not enforced: the user decides. */
 @Composable
-private fun Distance(runs: RunsHome, ahead: List<WeekSessions>) = Section {
-    CardTitle(stringResource(R.string.week_distance))
+private fun Distance(runs: RunsHome, ahead: List<WeekSessions>) = Column {
     val planned = ahead.flatMap { it.sessions }.sumOf { s -> runs.next.find { it.kind.code == s.code }?.metres() ?: 0.0 }
-    val total = runs.distance.doneM + planned
+    val done = km(runs.distance.doneM)
     val limit = runs.distance.limitM
-    Small(stringResource(R.string.week_distance_done, km(runs.distance.doneM), km(total)))
-    if (limit != null) {
-        val over = total > limit
-        Small(
-            stringResource(if (over) R.string.week_distance_over else R.string.week_distance_limit, km(limit)),
-            color = if (over) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Aside(stringResource(R.string.week_distance), if (limit == null) done else stringResource(R.string.km_of, done, km(limit)))
+    if (limit != null && runs.distance.doneM + planned > limit) {
+        Small(stringResource(R.string.week_distance_over, km(runs.distance.doneM + planned)), Modifier.padding(horizontal = 8.dp), MaterialTheme.colorScheme.tertiary)
     }
+}
+
+@Composable
+private fun Aside(name: String, value: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(12.dp)) {
+    Small(name, Modifier.weight(1f))
+    Small(value)
 }

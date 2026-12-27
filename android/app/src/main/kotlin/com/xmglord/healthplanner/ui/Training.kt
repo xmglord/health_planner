@@ -10,8 +10,10 @@ import com.xmglord.healthplanner.api.Line
 import com.xmglord.healthplanner.api.Load
 import com.xmglord.healthplanner.api.Outline
 import com.xmglord.healthplanner.api.OutlinedExercise
+import com.xmglord.healthplanner.api.PastWeek
 import com.xmglord.healthplanner.api.Proposal
 import com.xmglord.healthplanner.api.Propose
+import com.xmglord.healthplanner.api.ReadPast
 import com.xmglord.healthplanner.api.ReadRun
 import com.xmglord.healthplanner.api.ReadSession
 import com.xmglord.healthplanner.api.RunDay
@@ -123,6 +125,10 @@ data class TrainingState(
     /** The runs of a day as the server just answered them, until the next snapshot has them. */
     val freshRun: RunDay? = null,
     val runAsks: List<RunReading> = emptyList(),
+    /** Weeks that passed, by their Monday, for as long as the app is open. */
+    val past: Map<LocalDate, PastWeek> = emptyMap(),
+    val looking: LocalDate? = null,
+    val pastFailed: Boolean = false,
 ) {
     /** The two arrive apart: the answer counts until a snapshot read after it does. */
     fun against(fetchedAt: Instant?): TrainingState =
@@ -137,6 +143,9 @@ interface TrainingActions {
     fun plan(days: Map<LocalDate, List<WeekSession>>) {}
     fun sendRun(day: LocalDate, kind: RunKind, name: String) {}
     fun readRun(day: LocalDate) {}
+
+    /** What the watch recorded in the week of a Monday. */
+    fun look(monday: LocalDate) {}
 
     /** Null: none of the three. */
     fun sayRun(day: LocalDate, activityId: Long, kind: RunKind?) {}
@@ -237,6 +246,29 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         it.copy(freshRun = day, runAsks = asks, freshSince = Instant.now().truncatedTo(ChronoUnit.MILLIS))
     }
 
+    /** Apart from the other calls: looking at a week does not hold back a session. */
+    override fun look(monday: LocalDate) {
+        if (current.value.looking == monday) return
+        current.update { it.copy(looking = monday, pastFailed = false) }
+        scope.launch {
+            val week = try {
+                (container.api.training(ReadPast(monday)) as? TrainingResult.Done)?.value
+            } catch (_: SignedOutException) {
+                null
+            } catch (_: IOException) {
+                null
+            }
+            current.update {
+                val here = it.looking == monday // another week may have been asked for since
+                it.copy(
+                    past = if (week == null) it.past else it.past + (monday to week),
+                    looking = it.looking.takeUnless { here },
+                    pastFailed = if (here) week == null else it.pastFailed,
+                )
+            }
+        }
+    }
+
     override fun sendRun(day: LocalDate, kind: RunKind, name: String) = ask(SaveRun(day, kind, name)) { r ->
         showRun(r.day)
         if (!r.onWatch) fail(TrainingProblem.NOT_ON_WATCH)
@@ -328,6 +360,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
     private suspend fun finish(session: SessionDone) {
         current.update { it.copy(finished = session, reading = null, answers = emptyMap()) }
         saved.set(null)
+        look(session.day.monday())
         refresh()
     }
 

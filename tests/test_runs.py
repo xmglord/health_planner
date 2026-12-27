@@ -28,7 +28,7 @@ from health_planner.domain.runs import Limits, Next, Rules
 from health_planner.importer import runs as history
 from health_planner.service.garmin import beats_of, run_payload
 from tests import phone_world as w
-from tests.fake_watch import DoneWatch, ran
+from tests.fake_watch import DoneWatch, ran, recorded
 from tests.test_auth import FakeWorld
 from tests.test_phone_api import AUTH, PHONE, REDIRECT, SNAPSHOT, serve, token, write
 
@@ -270,8 +270,9 @@ def test_without_settings_there_are_no_runs(engine: sa.Engine, phone: TestClient
     assert ask(phone, "save_run", kind="easy", name="x").status_code == 404
 
 
-def test_the_phones_own_calls(phone: TestClient) -> None:
+def test_the_phones_own_calls(phone: TestClient, watch: DoneWatch) -> None:
     """The app is tested on these answers. UPDATE_CONTRACT=1 rewrites them after a change."""
+    watch.recorded = [recorded(80, w.TODAY), recorded(5005, w.TODAY - timedelta(1), "run")]
     answers: dict[str, Any] = {}
     for request in json.loads((w.CONTRACT / "run_requests.json").read_text()):
         r = phone.post(f"/api/v1/training/{request['path']}", json=request["body"])
