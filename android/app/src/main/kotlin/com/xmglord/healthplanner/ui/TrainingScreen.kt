@@ -95,6 +95,7 @@ fun TrainingScreen(
     }
     var chosen by rememberSaveable(today.toEpochDay()) { mutableStateOf(today.toEpochDay()) }
     var following by rememberSaveable { mutableStateOf(false) }
+    var usual by rememberSaveable { mutableStateOf(false) }
     val on = LocalDate.ofEpochDay(chosen)
     val day = state.fresh?.takeIf { it.day == on } ?: (home.days + home.earlier).find { it.day == on } ?: home.empty(on)
     val planned = day.waiting
@@ -122,7 +123,11 @@ fun TrainingScreen(
                 BackHandler { following = false }
                 Following(planned, notes, on, state, actions) { following = false }
             }
-            else -> TrainingWeek(home, day, today, state, actions, diet, onMeals, {
+            usual -> {
+                BackHandler { usual = false }
+                UsualWeek(home, state.busy, { days -> actions.saveUsual(days) { usual = false } }) { usual = false }
+            }
+            else -> TrainingWeek(home, day, today, state, actions, diet, onMeals, { usual = true }, {
                 if (state.proposal != null && it != on) actions.closeProposal()
                 chosen = it.toEpochDay()
             }) {
@@ -176,6 +181,9 @@ fun StrengthCard(
     }
     var menu by remember { mutableStateOf<List<Line>?>(null) }
     val busy = state.busy
+    val underWay = state.notes?.rir?.isNotEmpty() == true && state.notes.sessionId == planned?.id
+    // Before the button that sends it, since it changes what is sent.
+    val after = @Composable { if (day.day >= today && !underWay) LookAfter(session, home, day.day, state, actions) }
     Section {
         val status = if (proposal == null && planned?.onWatch == true) stringResource(R.string.on_your_watch) else null
         SessionTitle(session.title(), status)
@@ -185,6 +193,7 @@ fun StrengthCard(
                 if (state.changes.isNotEmpty()) {
                     TextButton(actions::undoChanges, enabled = !busy) { Text(stringResource(R.string.training_undo)) }
                 }
+                after()
                 if (day.day <= today.plusDays(1)) {
                     BigButton(stringResource(R.string.training_send), enabled = !busy) { actions.send(day.day, proposal) }
                 } else {
@@ -218,6 +227,7 @@ fun StrengthCard(
                 }
             }
         }
+        if (proposal == null) after()
         foot()
     }
     menu?.let { lines -> ExerciseMenu(lines, proposal?.exercises.orEmpty(), home.exercises, { menu = null }, actions::change) }
@@ -309,6 +319,8 @@ private fun Problem(why: TrainingProblem) = Surface(
                 TrainingProblem.CHANGED -> R.string.training_changed
                 TrainingProblem.REFUSED -> R.string.training_refused
                 TrainingProblem.NOT_STORED -> R.string.training_not_stored
+                TrainingProblem.MODEL -> R.string.adapt_failed
+                TrainingProblem.BUDGET -> R.string.week_budget
             },
         ),
         Modifier.fillMaxWidth().padding(16.dp),

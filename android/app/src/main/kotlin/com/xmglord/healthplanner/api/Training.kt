@@ -20,6 +20,10 @@ data class TrainingHome(
     /** This week's days before yesterday. */
     val earlier: List<TrainingDay> = emptyList(),
     val progress: Progress? = null,
+    /** What to do today, by how the user feels. */
+    val advice: Advice? = null,
+    /** The usual week, Monday first. */
+    val usual: List<List<WeekSession>> = emptyList(),
 )
 
 @Serializable

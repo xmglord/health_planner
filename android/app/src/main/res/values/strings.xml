@@ -452,10 +452,9 @@
     <string name="session_light">%1$s (light)</string>
     <string name="this_week">This week</string>
     <string name="next_week">Next week</string>
-    <string name="care_title">Anything to look after?</string>
     <string name="care_sore">Something hurts</string>
     <string name="care_missing">Rain, or something missing</string>
-    <string name="care_hint">It marks the exercises that load it. You decide what to leave out; the app gives no medical advice.</string>
+    <string name="care_hint">You decide what to change; the app gives no medical advice.</string>
     <string name="care_all_week">All week</string>
     <string name="region_shoulder">Shoulder</string>
     <string name="region_elbow">Elbow</string>
@@ -631,5 +630,53 @@
     <plurals name="walks">
         <item quantity="one">%1$d walk</item>
         <item quantity="other">%1$d walks</item>
+    </plurals>
+    <string name="adapt_example">For example: my elbow hurts when I pull</string>
+    <string name="adapt_ask">Suggest changes</string>
+    <string name="adapt_answer">Suggested by AI: you decide</string>
+    <string name="adapt_stop">Better not to train through this. Stop, and see a doctor if it does not go away.</string>
+    <string name="adapt_none">Nothing in this session needs changing.</string>
+    <string name="adapt_done">Done. That is how the session stays.</string>
+    <string name="adapt_replace">%1$s → %2$s</string>
+    <string name="adapt_drop">Leave out %1$s</string>
+    <string name="adapt_yes">Change it</string>
+    <string name="adapt_yes_drop">Leave it out</string>
+    <string name="adapt_no">Keep it as it is</string>
+    <string name="adapt_failed">The AI did not answer. You can still change an exercise from its menu.</string>
+    <string name="what_today">What do I do today?</string>
+    <string name="how_do_you_feel">How do you feel?</string>
+    <string name="mood_well">Well</string>
+    <string name="mood_tired">Tired</string>
+    <string name="mood_ill">Ill</string>
+    <string name="today_better">Best for today</string>
+    <string name="put_today">Do it today</string>
+    <string name="rest_today">Rest today</string>
+    <string name="rather">Rather: %1$s</string>
+    <string name="soften_tomorrow">Change tomorrow to %1$s</string>
+    <string name="leave_tomorrow">Leave tomorrow as it is</string>
+    <string name="why_in_week">It is what your week has for today.</string>
+    <string name="why_missed">%1$s was for %2$s and was not done.</string>
+    <string name="why_never">There is no %1$s on record.</string>
+    <string name="why_tomorrow">Tomorrow is %1$s: better not to run today.</string>
+    <string name="why_distance">You have run %1$s of %2$s this week.</string>
+    <string name="why_enough">Nothing in your week fits well between yesterday and tomorrow.</string>
+    <string name="why_tired">Something easy keeps you moving without adding fatigue.</string>
+    <string name="why_ill">First get well. A few days off do not lose your progress.</string>
+    <string name="why_softer">Tomorrow is %1$s, too much for the day after. And only if you feel well.</string>
+    <string name="usual_week">Your usual week</string>
+    <string name="usual_week_body">Used in the weeks you have not changed. Days you already changed stay as they are.</string>
+    <string name="edit_usual_week">Edit my usual week</string>
+    <string name="add_short">Add</string>
+    <plurals name="why_since">
+        <item quantity="one">%1$s: %2$d day since the last one, on %3$s.</item>
+        <item quantity="other">%1$s: %2$d days since the last one, on %3$s.</item>
+    </plurals>
+    <plurals name="why_in_a_row">
+        <item quantity="one">You have trained %1$d day in a row.</item>
+        <item quantity="other">You have trained %1$d days in a row.</item>
+    </plurals>
+    <plurals name="why_gap">
+        <item quantity="one">You come back after %1$d day: today, easier.</item>
+        <item quantity="other">You come back after %1$d days: today, easier.</item>
     </plurals>
 </resources>

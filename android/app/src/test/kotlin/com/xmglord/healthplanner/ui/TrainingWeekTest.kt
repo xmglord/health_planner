@@ -7,8 +7,10 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,8 +19,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xmglord.healthplanner.Contract
+import com.xmglord.healthplanner.api.Adapt
+import com.xmglord.healthplanner.api.Adapted
 import com.xmglord.healthplanner.api.ConfirmRun
 import com.xmglord.healthplanner.api.DaySessions
 import com.xmglord.healthplanner.api.DayTypeName
@@ -33,20 +38,26 @@ import com.xmglord.healthplanner.api.PlannedRun
 import com.xmglord.healthplanner.api.Proposal
 import com.xmglord.healthplanner.api.ReadPast
 import com.xmglord.healthplanner.api.ReadRun
+import com.xmglord.healthplanner.api.Reason
 import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.RunRead
 import com.xmglord.healthplanner.api.RunReading
 import com.xmglord.healthplanner.api.RunSaved
 import com.xmglord.healthplanner.api.SaveRun
 import com.xmglord.healthplanner.api.SaveTrainingWeek
+import com.xmglord.healthplanner.api.SaveUsual
 import com.xmglord.healthplanner.api.ServerJson
 import com.xmglord.healthplanner.api.SessionDone
+import com.xmglord.healthplanner.api.SessionKind
 import com.xmglord.healthplanner.api.SetDone
 import com.xmglord.healthplanner.api.SetType
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.Sport
+import com.xmglord.healthplanner.api.Suggestion
+import com.xmglord.healthplanner.api.Swap
 import com.xmglord.healthplanner.api.TrainingCall
 import com.xmglord.healthplanner.api.WeekSession
+import com.xmglord.healthplanner.api.Why
 import com.xmglord.healthplanner.data.Planner
 import com.xmglord.healthplanner.data.withPending
 import java.time.Duration
@@ -74,7 +85,7 @@ class TrainingWeekTest {
 
     private val today = Contract.snapshot.currentDay
     private val home = Contract.snapshot.training!!
-    private val calls = listOf<TrainingCall<*>>(SaveRun(today, RunKind.EASY, "Trote suave"), ReadRun(today), ConfirmRun(today, 9000, RunKind.EASY), ReadPast(today))
+    private val calls = listOf<TrainingCall<*>>(SaveRun(today, RunKind.EASY, "Trote suave"), ReadRun(today), ConfirmRun(today, 9000, RunKind.EASY), ReadPast(today), Adapt(today, "Full body", "Me molesta el codo", listOf("elbow_left"), listOf("Rings"), emptyList(), "es"), SaveUsual(USUAL))
     private val done = mutableListOf<Any?>()
     private val shown = mutableStateOf(TrainingState())
     private val snapshot = mutableStateOf(Contract.snapshot)
@@ -95,6 +106,19 @@ class TrainingWeekTest {
         }
         override fun read(day: LocalDate) {
             done.add("sets" to day)
+        }
+        override fun adapt(day: LocalDate, type: String, light: Boolean, note: String, language: String) {
+            done.add(listOf(day, type, light, note, language))
+        }
+        override fun takeSwap(swap: Swap) {
+            done.add("take" to swap)
+        }
+        override fun leaveSwap(swap: Swap) {
+            done.add("leave" to swap)
+        }
+        override fun saveUsual(days: List<List<String>>, then: () -> Unit) {
+            done.add(days)
+            then()
         }
         override fun look(monday: LocalDate) {
             done.add("look" to monday)
@@ -191,7 +215,7 @@ class TrainingWeekTest {
         day("Jueves 14 mar")
         photograph("run_intervals")
         compose.onNodeWithText("se acaban los intervalos de hoy", substring = true).assertExists()
-        reach("Lluvia o falta equipo") // down there, the days are out of sight
+        reach("Agregar una sesión") // down there, the days are out of sight
         tap("Mover")
         compose.onNodeWithText("¿A qué día lo muevo?").assertIsDisplayed()
         photograph("training_move")
@@ -233,6 +257,68 @@ class TrainingWeekTest {
         val used = snapshot.value.days.filter { it.day in saved.keys }.associate { it.day to it.dayType.planned }
         assertEquals(DayTypeName.STRENGTH_CARDIO, used[today])
         compose.onNodeWithText("Usar esta semana también en la dieta").assertDoesNotExist()
+    }
+
+    @Test
+    fun `what hurts is said in the session, and a model proposes`() {
+        show(TrainingState(proposal = PROPOSAL.copy(day = today)))
+        tap("Me duele algo")
+        compose.onNodeWithText("Proponer cambios").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("Me molesta el codo al jalar ")
+        tap("Proponer cambios")
+        assertEquals(listOf(today, "Full body", false, "Me molesta el codo al jalar", "es"), done.last())
+        shown.value = shown.value.copy(adapted = AdaptedSession(today, "Full body", ADAPTED))
+        reach("Quitar Diamond push-up → Push-up")
+        photograph("training_adapt")
+        tap("Cambiarlo")
+        assertEquals("take" to ADAPTED.swaps[0], done.last())
+        tap("Dejarlo igual", last = true)
+        assertEquals("leave" to ADAPTED.swaps[1], done.last())
+        shown.value = shown.value.copy(adapted = AdaptedSession(today, "Full body", Adapted(emptyList(), seeSomeone = true)))
+        reach("Con esto mejor no entrenes")
+    }
+
+    @Test
+    fun `what to do today comes with its reasons`() {
+        show()
+        tap("¿Qué hago hoy?")
+        tap("Enfermo")
+        reach("Primero recupérate")
+        photograph("training_ill")
+        tap("Cambiar mañana por Trote suave")
+        assertEquals(mapOf(today to emptyList(), today.plusDays(1) to listOf("easy")), done.filterIsInstance<Map<*, *>>().last())
+        // The day is free now, so a rule says what fits it.
+        val b = WeekSession("strength:Core", SessionKind.STRENGTH, "Core")
+        val easy = WeekSession("easy", SessionKind.RUN)
+        val reasons = listOf(
+            Reason(Why.SINCE, b, 6, today.minusDays(6)),
+            Reason(Why.TOMORROW, WeekSession("intervals", SessionKind.RUN)),
+            Reason(Why.DISTANCE),
+        )
+        snapshot.value = snapshot.value.let { s -> s.copy(training = s.training!!.let { it.copy(advice = it.advice!!.copy(well = Suggestion(listOf(b), reasons, listOf(easy)))) }) }
+        tap("¿Qué hago hoy?")
+        tap("Bien")
+        reach("Core: hace 6 días de la última, el jueves 7 mar.")
+        photograph("training_today")
+        tap("Mejor: Trote suave")
+        assertEquals(mapOf(today to listOf("easy")), done.filterIsInstance<Map<*, *>>().last())
+    }
+
+    @Test
+    fun `the usual week is edited whole`() {
+        show()
+        compose.onNodeWithContentDescription("Semana siguiente").performClick()
+        settle()
+        tap("Editar mi semana habitual")
+        compose.onNodeWithText("Guardar").assertIsNotEnabled()
+        photograph("training_usual")
+        compose.onAllNodesWithText("Agregar").onFirst().performClick()
+        tap("Core")
+        compose.onNodeWithText("Guardar").performClick()
+        val usual = home.usual.map { d -> d.map { it.code } }
+        assertEquals(listOf(usual[0] + "strength:Core") + usual.drop(1), done.last())
+        settle()
+        reach("Editar mi semana habitual")
     }
 
     @Test
@@ -334,6 +420,8 @@ class TrainingWeekTest {
     }
 
     private companion object {
+        val USUAL = listOf(listOf("strength:Full body"), listOf("easy"), listOf("strength:Full body", "easy"), listOf("intervals"), emptyList(), listOf("long"), emptyList())
+        val ADAPTED by lazy { ServerJson.decodeFromJsonElement(Adapted.serializer(), answers.getValue("adapt")) }
         val NEXT = NextTime(outcome = "progress_reps", flags = emptyList(), exercise = "Ring row", targets = listOf(9.0), load = emptyMap(), loadKg = 0.0)
         val PROPOSAL by lazy {
             val answers = Json.parseToJsonElement(Contract.folder.resolve("training_responses.json").readText()).jsonObject

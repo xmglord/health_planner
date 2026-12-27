@@ -35,7 +35,7 @@ from health_planner.config import AuthSettings, Settings
 from health_planner.ops import OpsSettings, run_forever
 from health_planner.request_log import RequestLog
 from health_planner.server import build_server, watch_of
-from health_planner.service import eating_out, labels, week_ideas
+from health_planner.service import adapt, eating_out, labels, week_ideas
 from health_planner.service.garmin import Watch
 
 log = logging.getLogger("health_planner.auth")
@@ -113,6 +113,7 @@ def build_app(
     label_reader: labels.Reader | None = None,
     week_helper: week_ideas.Helper | None = None,
     dish_reader: eating_out.DishReader | None = None,
+    trainer: adapt.Trainer | None = None,
     watch: Watch | None = None,
 ) -> Starlette:
     auth = settings.auth
@@ -239,6 +240,7 @@ def build_app(
                 watch,
                 week_helper,
                 dish_reader,
+                trainer,
             )
         )
         routes.extend(public_routes(auth, page))

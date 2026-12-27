@@ -455,10 +455,9 @@
     <string name="session_light">%1$s (ligera)</string>
     <string name="this_week">Esta semana</string>
     <string name="next_week">La que sigue</string>
-    <string name="care_title">¿Algo que cuidar?</string>
     <string name="care_sore">Me duele algo</string>
     <string name="care_missing">Lluvia o falta equipo</string>
-    <string name="care_hint">Marca los ejercicios que cargan esa parte. Tú decides qué quitar; la app no da consejo médico.</string>
+    <string name="care_hint">Tú decides qué cambiar; la app no da consejo médico.</string>
     <string name="care_all_week">Toda la semana</string>
     <string name="region_shoulder">Hombro</string>
     <string name="region_elbow">Codo</string>
@@ -635,5 +634,56 @@
         <item quantity="one">%1$d caminata</item>
         <item quantity="many">%1$d caminatas</item>
         <item quantity="other">%1$d caminatas</item>
+    </plurals>
+    <string name="adapt_example">Por ejemplo: me molesta el codo al jalar</string>
+    <string name="adapt_ask">Proponer cambios</string>
+    <string name="adapt_answer">Propuesta de la IA: tú decides</string>
+    <string name="adapt_stop">Con esto mejor no entrenes. Para, y consulta a un médico si no se quita.</string>
+    <string name="adapt_none">No hace falta cambiar nada de esta sesión.</string>
+    <string name="adapt_done">Listo. Así queda la sesión.</string>
+    <string name="adapt_replace">%1$s → %2$s</string>
+    <string name="adapt_drop">Quitar %1$s</string>
+    <string name="adapt_yes">Cambiarlo</string>
+    <string name="adapt_yes_drop">Quitarlo</string>
+    <string name="adapt_no">Dejarlo igual</string>
+    <string name="adapt_failed">La IA no contestó. Puedes cambiar un ejercicio desde su menú.</string>
+    <string name="what_today">¿Qué hago hoy?</string>
+    <string name="how_do_you_feel">¿Cómo te sientes?</string>
+    <string name="mood_well">Bien</string>
+    <string name="mood_tired">Cansado</string>
+    <string name="mood_ill">Enfermo</string>
+    <string name="today_better">Hoy te conviene</string>
+    <string name="put_today">Ponerlo hoy</string>
+    <string name="rest_today">Descansar hoy</string>
+    <string name="rather">Mejor: %1$s</string>
+    <string name="soften_tomorrow">Cambiar mañana por %1$s</string>
+    <string name="leave_tomorrow">Dejar mañana igual</string>
+    <string name="why_in_week">Es lo que tu semana tiene para hoy.</string>
+    <string name="why_missed">%1$s tocaba el %2$s y no se hizo.</string>
+    <string name="why_never">No hay ninguna sesión registrada de %1$s.</string>
+    <string name="why_tomorrow">Mañana toca %1$s: hoy no conviene correr.</string>
+    <string name="why_distance">Llevas %1$s de %2$s esta semana.</string>
+    <string name="why_enough">Nada de tu semana queda bien entre lo de ayer y lo de mañana.</string>
+    <string name="why_tired">Algo suave te mantiene en movimiento sin sumar cansancio.</string>
+    <string name="why_ill">Primero recupérate. Unos días sin entrenar no te quitan lo avanzado.</string>
+    <string name="why_softer">Mañana toca %1$s, mucho para el día después. Y solo si ya te sientes bien.</string>
+    <string name="usual_week">Tu semana habitual</string>
+    <string name="usual_week_body">Se usa en las semanas que no hayas cambiado. Los días que ya cambiaste se quedan igual.</string>
+    <string name="edit_usual_week">Editar mi semana habitual</string>
+    <string name="add_short">Agregar</string>
+    <plurals name="why_since">
+        <item quantity="one">%1$s: hace %2$d día de la última, el %3$s.</item>
+        <item quantity="many">%1$s: hace %2$d días de la última, el %3$s.</item>
+        <item quantity="other">%1$s: hace %2$d días de la última, el %3$s.</item>
+    </plurals>
+    <plurals name="why_in_a_row">
+        <item quantity="one">Llevas %1$d día seguido entrenando.</item>
+        <item quantity="many">Llevas %1$d días seguidos entrenando.</item>
+        <item quantity="other">Llevas %1$d días seguidos entrenando.</item>
+    </plurals>
+    <plurals name="why_gap">
+        <item quantity="one">Regresas después de %1$d día: hoy, más ligero.</item>
+        <item quantity="many">Regresas después de %1$d días: hoy, más ligero.</item>
+        <item quantity="other">Regresas después de %1$d días: hoy, más ligero.</item>
     </plurals>
 </resources>

@@ -2,7 +2,7 @@
 they are computed on the day, from what was done until then.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime
 from typing import Literal
 
@@ -71,6 +71,41 @@ def pattern_names(conn: sa.Connection) -> list[str]:
         for c in codes
         if (s := _session(c, types)) is not None
     ]
+
+
+type Finder = Callable[[str], Session | None]
+
+
+def finder(conn: sa.Connection) -> Finder:
+    types = _types(conn)
+    return lambda code: _session(code, types)
+
+
+def usual_week(conn: sa.Connection) -> list[list[Session]]:
+    """Monday first. It is what a day has until it is changed."""
+    types, pattern = _types(conn), _pattern(conn)
+    return [[s for c in pattern.get(i, []) if (s := _session(c, types))] for i in range(7)]
+
+
+def save_usual(conn: sa.Connection, days: Sequence[Sequence[str]]) -> None:
+    """Days already saved keep what they have."""
+    types = _types(conn)
+    known = [[_session(c, types) for c in codes] for codes in days]
+    if any(None in x for x in known) or any(len(set(codes)) != len(codes) for codes in days):
+        raise DomainError("invalid_argument", "a session of that week is not in the program")
+    if not any(known):
+        raise DomainError("invalid_argument", "a week without sessions")
+    p = t.week_pattern
+    conn.execute(sa.delete(p))
+    conn.execute(
+        sa.insert(p),
+        [
+            {"weekday": weekday, "position": n, "session": s.code}
+            for weekday, sessions in enumerate(known)
+            for n, s in enumerate(sessions)
+            if s is not None
+        ],
+    )
 
 
 def planned_days(conn: sa.Connection, days: Sequence[date]) -> list[PlannedDay]:

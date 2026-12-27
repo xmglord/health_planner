@@ -3,6 +3,7 @@ calls that need the connection, since they compute, or reach Garmin."""
 
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from typing import Annotated
 
 import sqlalchemy as sa
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from health_planner.api import training as api
 from health_planner.domain import loads
 from health_planner.domain.session_builder import Labels
-from health_planner.service import garmin_days, progress, runs, training, training_week
+from health_planner.service import adapt, garmin_days, progress, runs, training, training_week
+from health_planner.service import today as now
 from health_planner.service import watch as sessions
 from health_planner.service.garmin import Watch
 from health_planner.service.program import Program, read_program
@@ -56,6 +58,8 @@ class TrainingHome(BaseModel):
     runs: RunsHome | None = Field(description="Null without heart-rate settings")
     earlier: list[api.TrainingDay] = Field(description="This week's days before yesterday")
     progress: progress.Progress
+    advice: now.Advice = Field(description="What to do today, by how the user feels")
+    usual: list[list[training_week.Session]] = Field(description="The usual week, Monday first")
 
 
 class _Body(BaseModel):
@@ -118,6 +122,16 @@ class Past(_Body):
     day: date = Field(description="Any day of the week")
 
 
+class SaveUsual(_Body):
+    """The usual week, whole. Days already changed by hand keep what they have."""
+
+    days: list[Annotated[list[str], Field(max_length=4)]] = Field(min_length=7, max_length=7)
+
+
+class Usual(BaseModel):
+    usual: list[list[training_week.Session]]
+
+
 def _outlines(program: Program, conn: sa.Connection) -> list[Outline]:
     return [
         Outline(
@@ -153,10 +167,14 @@ def _earlier(monday: date, today: date) -> list[date]:
 def home(conn: sa.Connection, today: date) -> TrainingHome:
     program = read_program(conn, today)
     monday = today - timedelta(today.weekday())
+    week = training_week.planned_days(conn, [monday + timedelta(i) for i in range(14)])
+    ran = _runs(conn, today, monday)
     return TrainingHome(
-        week=training_week.planned_days(conn, [monday + timedelta(i) for i in range(14)]),
+        week=week,
         outlines=_outlines(program, conn),
-        runs=_runs(conn, today, monday),
+        runs=ran,
+        advice=now.advice(conn, program, today, week, ran),
+        usual=training_week.usual_week(conn),
         days=[training.get_training_day(conn, today + timedelta(i)) for i in (-1, 0, 1)],
         earlier=[training.get_training_day(conn, d) for d in _earlier(monday, today)],
         progress=progress.progress(conn, program, today),
@@ -183,7 +201,9 @@ class PhoneTraining:
         labels: Labels,
         now: Callable[[], datetime],
         today: Callable[[], date],
+        adapter: adapt.Adapter,
     ) -> None:
+        self.adapter = adapter
         self.engine, self.watch, self.labels = engine, watch, labels
         self.now, self.today = now, today
 
@@ -191,8 +211,11 @@ class PhoneTraining:
         match body:
             case Propose():
                 with self.engine.begin() as conn:
+                    # What the user states of a set goes after, so that it counts over the light.
+                    own = [c for c in body.changes if c.action == "override"]
+                    others = [c for c in body.changes if c.action != "override"]
                     light = (
-                        training.light_changes(conn, body.session_type, body.day)
+                        training.light_changes(conn, body.session_type, body.day, others)
                         if body.light
                         else []
                     )
@@ -202,9 +225,15 @@ class PhoneTraining:
                         body.session_type,
                         body.unavailable,
                         body.sore,
-                        [*light, *body.changes],
+                        [*others, *light, *own],
                         self.now(),
                     )
+            case adapt.Adapt():
+                return self.adapter.adapt(body)
+            case SaveUsual():
+                with self.engine.begin() as conn:
+                    training_week.save_usual(conn, body.days)
+                    return Usual(usual=training_week.usual_week(conn))
             case Past():
                 return garmin_days.past_week(
                     self.engine, self.watch, body.day, self.today(), self.now()
@@ -257,6 +286,8 @@ CALLS: dict[str, type[BaseModel]] = {
     "read_run": ReadRun,
     "confirm_run": ConfirmRun,
     "past": Past,
+    "adapt": adapt.Adapt,
+    "usual": SaveUsual,
 }
 RESULTS: dict[str, type[BaseModel]] = {
     "propose": api.Proposal,
@@ -267,4 +298,6 @@ RESULTS: dict[str, type[BaseModel]] = {
     "read_run": runs.RunRead,
     "confirm_run": runs.RunRead,
     "past": garmin_days.PastWeek,
+    "adapt": adapt.Adapted,
+    "usual": Usual,
 }

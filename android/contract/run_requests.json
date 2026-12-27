@@ -26,5 +26,45 @@
         "body": {
             "day": "2030-03-13"
         }
+    },
+    {
+        "path": "adapt",
+        "body": {
+            "day": "2030-03-13",
+            "session_type": "Full body",
+            "note": "Me molesta el codo",
+            "sore": [
+                "elbow_left"
+            ],
+            "unavailable": [
+                "Rings"
+            ],
+            "language": "es"
+        }
+    },
+    {
+        "path": "usual",
+        "body": {
+            "days": [
+                [
+                    "strength:Full body"
+                ],
+                [
+                    "easy"
+                ],
+                [
+                    "strength:Full body",
+                    "easy"
+                ],
+                [
+                    "intervals"
+                ],
+                [],
+                [
+                    "long"
+                ],
+                []
+            ]
+        }
     }
 ]

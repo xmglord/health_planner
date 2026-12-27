@@ -2403,6 +2403,27 @@
  },
  "snapshot": {
   "$defs": {
+   "Advice": {
+    "description": "By how the user feels. Nothing is written: taking it is saving the day.",
+    "properties": {
+     "ill": {
+      "$ref": "#/$defs/Suggestion"
+     },
+     "tired": {
+      "$ref": "#/$defs/Suggestion"
+     },
+     "well": {
+      "$ref": "#/$defs/Suggestion"
+     }
+    },
+    "required": [
+     "well",
+     "tired",
+     "ill"
+    ],
+    "title": "Advice",
+    "type": "object"
+   },
    "Assumption": {
     "description": "A default the computation used, and what it applies to: an entry, a pending plan line in\na projection, or an item of an alternative (its index).",
     "properties": {
@@ -4483,6 +4504,69 @@
     "title": "Progress",
     "type": "object"
    },
+   "Reason": {
+    "properties": {
+     "day": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
+     },
+     "session": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Session"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "why": {
+      "enum": [
+       "in_week",
+       "missed",
+       "since",
+       "never",
+       "tomorrow",
+       "distance",
+       "in_a_row",
+       "gap",
+       "enough",
+       "tired",
+       "ill",
+       "softer"
+      ],
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "why",
+     "session",
+     "days",
+     "day"
+    ],
+    "title": "Reason",
+    "type": "object"
+   },
    "Remaining": {
     "properties": {
      "kcal": {
@@ -5449,6 +5533,56 @@
     "title": "StrengthProgress",
     "type": "object"
    },
+   "Suggestion": {
+    "properties": {
+     "others": {
+      "description": "What would do as well",
+      "items": {
+       "$ref": "#/$defs/Session"
+      },
+      "title": "Others",
+      "type": "array"
+     },
+     "reasons": {
+      "items": {
+       "$ref": "#/$defs/Reason"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "sessions": {
+      "description": "Empty is rest",
+      "items": {
+       "$ref": "#/$defs/Session"
+      },
+      "title": "Sessions",
+      "type": "array"
+     },
+     "tomorrow": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/Session"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What tomorrow would change to, if the user wants",
+      "title": "Tomorrow"
+     }
+    },
+    "required": [
+     "sessions",
+     "reasons",
+     "others",
+     "tomorrow"
+    ],
+    "title": "Suggestion",
+    "type": "object"
+   },
    "Target": {
     "properties": {
      "fat_g_min": {
@@ -5572,6 +5706,10 @@
    },
    "TrainingHome": {
     "properties": {
+     "advice": {
+      "$ref": "#/$defs/Advice",
+      "description": "What to do today, by how the user feels"
+     },
      "days": {
       "description": "Yesterday, today and tomorrow",
       "items": {
@@ -5616,6 +5754,17 @@
       ],
       "description": "Null without heart-rate settings"
      },
+     "usual": {
+      "description": "The usual week, Monday first",
+      "items": {
+       "items": {
+        "$ref": "#/$defs/Session"
+       },
+       "type": "array"
+      },
+      "title": "Usual",
+      "type": "array"
+     },
      "week": {
       "description": "Two weeks from this Monday",
       "items": {
@@ -5632,7 +5781,9 @@
      "outlines",
      "runs",
      "earlier",
-     "progress"
+     "progress",
+     "advice",
+     "usual"
     ],
     "title": "TrainingHome",
     "type": "object"
@@ -6108,6 +6259,249 @@
    "reason"
   ],
   "title": "StockOut",
+  "type": "object"
+ },
+ "training/adapt": {
+  "$defs": {
+   "Change": {
+    "properties": {
+     "action": {
+      "description": "hold repeats the last session until release; override changes only this day",
+      "enum": [
+       "drop",
+       "add",
+       "replace",
+       "hold",
+       "release",
+       "override"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "exercise": {
+      "description": "The exercise as get_training_day names it",
+      "title": "Exercise",
+      "type": "string"
+     },
+     "load": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "description": "Parts worn or held, by implement; {} is no load. Never kilograms",
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "With override: the user's load",
+      "title": "Load"
+     },
+     "reason": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "replacement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "With replace: the other exercise",
+      "title": "Replacement"
+     },
+     "targets": {
+      "anyOf": [
+       {
+        "items": {
+         "maximum": 600,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "maxItems": 10,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "With override: repetitions or seconds of each set, as the user stated them",
+      "title": "Targets"
+     }
+    },
+    "required": [
+     "exercise",
+     "action",
+     "reason"
+    ],
+    "title": "Change",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "changes": {
+    "default": [],
+    "description": "Those the session has already",
+    "items": {
+     "$ref": "#/$defs/Change"
+    },
+    "title": "Changes",
+    "type": "array"
+   },
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "language": {
+    "default": "en",
+    "enum": [
+     "en",
+     "es"
+    ],
+    "title": "Language",
+    "type": "string"
+   },
+   "note": {
+    "default": "",
+    "description": "What happens, in the user's words",
+    "maxLength": 300,
+    "title": "Note",
+    "type": "string"
+   },
+   "session_type": {
+    "title": "Session Type",
+    "type": "string"
+   },
+   "sore": {
+    "default": [],
+    "items": {
+     "enum": [
+      "neck",
+      "shoulder_left",
+      "shoulder_right",
+      "elbow_left",
+      "elbow_right",
+      "wrist_left",
+      "wrist_right",
+      "grip",
+      "core",
+      "upper_back",
+      "lower_back",
+      "hip_left",
+      "hip_right",
+      "knee_left",
+      "knee_right",
+      "ankle_left",
+      "ankle_right"
+     ],
+     "type": "string"
+    },
+    "title": "Sore",
+    "type": "array"
+   },
+   "unavailable": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Unavailable",
+    "type": "array"
+   }
+  },
+  "required": [
+   "day",
+   "session_type"
+  ],
+  "title": "Adapt",
+  "type": "object"
+ },
+ "training/adapt_response": {
+  "$defs": {
+   "Swap": {
+    "properties": {
+     "action": {
+      "enum": [
+       "replace",
+       "drop"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "reason": {
+      "description": "The model's own words",
+      "title": "Reason",
+      "type": "string"
+     },
+     "replacement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replacement"
+     },
+     "tracks": {
+      "description": "Its lines: more than one for a drop set",
+      "items": {
+       "type": "string"
+      },
+      "title": "Tracks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "exercise",
+     "tracks",
+     "action",
+     "replacement",
+     "reason"
+    ],
+    "title": "Swap",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "see_someone": {
+    "description": "It should not be trained through; no swaps then",
+    "title": "See Someone",
+    "type": "boolean"
+   },
+   "swaps": {
+    "description": "Each is accepted or not by the user",
+    "items": {
+     "$ref": "#/$defs/Swap"
+    },
+    "title": "Swaps",
+    "type": "array"
+   }
+  },
+  "required": [
+   "swaps",
+   "see_someone"
+  ],
+  "title": "Adapted",
   "type": "object"
  },
  "training/confirm": {
@@ -10557,6 +10951,88 @@
    "watch_problem"
   ],
   "title": "RunSaved",
+  "type": "object"
+ },
+ "training/usual": {
+  "additionalProperties": false,
+  "description": "The usual week, whole. Days already changed by hand keep what they have.",
+  "properties": {
+   "days": {
+    "items": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 4,
+     "type": "array"
+    },
+    "maxItems": 7,
+    "minItems": 7,
+    "title": "Days",
+    "type": "array"
+   }
+  },
+  "required": [
+   "days"
+  ],
+  "title": "SaveUsual",
+  "type": "object"
+ },
+ "training/usual_response": {
+  "$defs": {
+   "Session": {
+    "properties": {
+     "code": {
+      "description": "easy, long, intervals, strength:<type> or light:<type>",
+      "title": "Code",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "run",
+       "strength",
+       "light"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the strength session; null for a run",
+      "title": "Name"
+     }
+    },
+    "required": [
+     "code",
+     "kind",
+     "name"
+    ],
+    "title": "Session",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "usual": {
+    "items": {
+     "items": {
+      "$ref": "#/$defs/Session"
+     },
+     "type": "array"
+    },
+    "title": "Usual",
+    "type": "array"
+   }
+  },
+  "required": [
+   "usual"
+  ],
+  "title": "Usual",
   "type": "object"
  },
  "update_day": {

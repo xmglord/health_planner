@@ -1,6 +1,8 @@
 package com.xmglord.healthplanner.ui
 
 import com.xmglord.healthplanner.Container
+import com.xmglord.healthplanner.api.Adapt
+import com.xmglord.healthplanner.api.Adapted
 import com.xmglord.healthplanner.api.Change
 import com.xmglord.healthplanner.api.ConfirmRun
 import com.xmglord.healthplanner.api.ConfirmSession
@@ -22,9 +24,11 @@ import com.xmglord.healthplanner.api.RunReading
 import com.xmglord.healthplanner.api.SaveRun
 import com.xmglord.healthplanner.api.SaveSession
 import com.xmglord.healthplanner.api.SaveTrainingWeek
+import com.xmglord.healthplanner.api.SaveUsual
 import com.xmglord.healthplanner.api.SessionDone
 import com.xmglord.healthplanner.api.SetAnswer
 import com.xmglord.healthplanner.api.SetType
+import com.xmglord.healthplanner.api.Swap
 import com.xmglord.healthplanner.api.TrainingCall
 import com.xmglord.healthplanner.api.TrainingDay
 import com.xmglord.healthplanner.api.TrainingResult
@@ -105,7 +109,10 @@ data class Care(val sore: Set<String> = emptySet(), val missing: Set<String> = e
 /** Left and right are one thing to ask about. */
 fun String.region(): String = removeSuffix("_left").removeSuffix("_right")
 
-enum class TrainingProblem { OFFLINE, GARMIN, NOT_ON_WATCH, NOTHING_YET, CHANGED, REFUSED, NOT_STORED }
+enum class TrainingProblem { OFFLINE, GARMIN, NOT_ON_WATCH, NOTHING_YET, CHANGED, REFUSED, NOT_STORED, MODEL, BUDGET }
+
+/** What the model proposed for a session, without what was already answered. */
+data class AdaptedSession(val day: LocalDate, val sessionType: String, val said: Adapted, val settled: Boolean = false)
 
 data class TrainingState(
     val busy: Boolean = false,
@@ -129,6 +136,7 @@ data class TrainingState(
     val past: Map<LocalDate, PastWeek> = emptyMap(),
     val looking: LocalDate? = null,
     val pastFailed: Boolean = false,
+    val adapted: AdaptedSession? = null,
 ) {
     /** The two arrive apart: the answer counts until a snapshot read after it does. */
     fun against(fetchedAt: Instant?): TrainingState =
@@ -138,6 +146,14 @@ data class TrainingState(
 interface TrainingActions {
     fun propose(day: LocalDate, type: String?, light: Boolean = false) {}
     fun careFor(care: Care) {}
+
+    /** Ask a model which exercises to change for what hurts or is missing. */
+    fun adapt(day: LocalDate, type: String, light: Boolean, note: String, language: String) {}
+    fun takeSwap(swap: Swap) {}
+    fun leaveSwap(swap: Swap) {}
+
+    /** The sessions of each weekday, Monday first. */
+    fun saveUsual(days: List<List<String>>, then: () -> Unit) {}
 
     /** Each day with its sessions, saved at once. */
     fun plan(days: Map<LocalDate, List<WeekSession>>) {}
@@ -201,6 +217,8 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
     private fun problem(code: String) = when (code) {
         "garmin_unavailable" -> TrainingProblem.GARMIN
         "plan_changed" -> TrainingProblem.CHANGED
+        "reader_unavailable" -> TrainingProblem.MODEL
+        "budget_reached" -> TrainingProblem.BUDGET
         else -> TrainingProblem.REFUSED
     }
 
@@ -217,11 +235,50 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         }
     }
 
-    override fun propose(day: LocalDate, type: String?, light: Boolean) {
+    private fun Care.regions() = sore.flatMap { r -> if (r in BOTH_SIDES) listOf("${r}_left", "${r}_right") else listOf(r) }
+
+    private fun proposing(day: LocalDate, type: String?, light: Boolean): Propose {
         val care = current.value.care
-        val sore = care.sore.flatMap { r -> if (r in BOTH_SIDES) listOf("${r}_left", "${r}_right") else listOf(r) }
-        val call = Propose(day, type, light = light, unavailable = care.missingOn(day).toList(), sore = sore)
+        return Propose(day, type, light = light, unavailable = care.missingOn(day).toList(), sore = care.regions())
+    }
+
+    override fun propose(day: LocalDate, type: String?, light: Boolean) {
+        val call = proposing(day, type, light)
         ask(call) { p -> current.update { it.copy(proposal = p, changes = emptyList(), asked = call) } }
+    }
+
+    override fun adapt(day: LocalDate, type: String, light: Boolean, note: String, language: String) {
+        val now = current.value
+        val open = now.proposal?.takeIf { it.day == day && it.sessionType == type }
+        val changes = now.changes.takeIf { open != null }.orEmpty()
+        val call = Adapt(day, type, note, now.care.regions(), now.care.missingOn(day).toList(), changes, if (language == "es") "es" else "en")
+        ask(call) { said ->
+            current.update { it.copy(adapted = AdaptedSession(day, type, said)) }
+            if (open == null && said.swaps.isNotEmpty()) {
+                // A session already sent has to be computed again for its exercises to change.
+                val again = proposing(day, type, light)
+                when (val r = container.api.training(again)) {
+                    is TrainingResult.Done -> current.update { it.copy(proposal = r.value, changes = emptyList(), asked = again) }
+                    is TrainingResult.Refused -> fail(problem(r.error.code))
+                }
+            }
+        }
+    }
+
+    override fun takeSwap(swap: Swap) {
+        if (current.value.busy || current.value.proposal == null) return
+        change(swap.tracks.map { Change(it, swap.action, swap.replacement, reason = swap.reason) })
+        leaveSwap(swap)
+    }
+
+    override fun leaveSwap(swap: Swap) = current.update {
+        val now = it.adapted ?: return@update it
+        it.copy(adapted = now.copy(said = now.said.copy(swaps = now.said.swaps - swap), settled = true))
+    }
+
+    override fun saveUsual(days: List<List<String>>, then: () -> Unit) = ask(SaveUsual(days)) {
+        refresh()
+        then()
     }
 
     override fun careFor(care: Care) = current.update { it.copy(care = care) }
@@ -237,6 +294,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
                 fresh = it.fresh?.takeIf { d -> d.day !in days },
                 freshRun = it.freshRun?.takeIf { d -> d.day !in days },
                 proposal = it.proposal?.takeIf { p -> p.day !in days },
+                adapted = it.adapted?.takeIf { a -> a.day !in days },
             )
         }
         scope.launch { container.repository.add(write) }
@@ -292,7 +350,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
         apply(current.value.changes.filterNot { it.exercise in about } + changes)
     }
 
-    override fun closeProposal() = current.update { it.copy(proposal = null, changes = emptyList(), problem = null) }
+    override fun closeProposal() = current.update { it.copy(proposal = null, changes = emptyList(), problem = null, adapted = null) }
 
     override fun closeProblem() = current.update { it.copy(problem = null) }
 
@@ -314,6 +372,7 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
                 it.copy(
                     proposal = null,
                     changes = emptyList(),
+                    adapted = null,
                     fresh = r.trainingDay,
                     freshSince = Instant.now().truncatedTo(ChronoUnit.MILLIS),
                     problem = TrainingProblem.NOT_ON_WATCH.takeUnless { r.onWatch },

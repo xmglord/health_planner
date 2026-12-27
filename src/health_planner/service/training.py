@@ -186,7 +186,7 @@ def _same(a: Track, b: Track) -> bool:
     return a.name.casefold() == b.name.casefold()
 
 
-def _build(conn: sa.Connection, request: api.Request, day: date) -> list[api.Line]:
+def session_lines(conn: sa.Connection, request: api.Request, day: date) -> list[api.Line]:
     """The session as the rules give it on a day, with the user's changes."""
     rules = _Rules(conn, day)
     session_type = _session_type(conn, request.session_type, day)
@@ -371,7 +371,7 @@ def propose_session(
         sore=sore,
         changes=changes,
     )
-    lines = _build(conn, request, day)
+    lines = session_lines(conn, request, day)
     if not lines:
         raise DomainError("invalid_argument", "nothing is left in the session")
     q = t.training_proposal
@@ -391,10 +391,14 @@ def propose_session(
     )
 
 
-def light_changes(conn: sa.Connection, session_type: str | None, day: date) -> list[api.Change]:
+def light_changes(
+    conn: sa.Connection, session_type: str | None, day: date, changes: Sequence[api.Change] = ()
+) -> list[api.Change]:
     """The same exercises in two sets without load. Stated for the day, so nothing progresses or
-    stalls because of it (R8.32)."""
-    request = api.Request(session_type=_session_type(conn, session_type, day).name)
+    stalls because of it (R8.32). What replaces one of them is light too."""
+    request = api.Request(
+        session_type=_session_type(conn, session_type, day).name, changes=list(changes)
+    )
     return [
         api.Change(
             exercise=line.track,
@@ -403,7 +407,7 @@ def light_changes(conn: sa.Connection, session_type: str | None, day: date) -> l
             load={},
             reason="light",
         )
-        for line in _build(conn, request, day)
+        for line in session_lines(conn, request, day)
     ]
 
 
@@ -420,7 +424,7 @@ def save_session(
         raise DomainError("not_found", f"no proposal {proposal_id} for {day}; propose it again")
     request = api.Request.model_validate(found.request)
     lines = [api.Line.model_validate(x) for x in found.lines]
-    if _build(conn, request, day) != lines:
+    if session_lines(conn, request, day) != lines:
         raise DomainError(
             "plan_changed", "something it was computed from changed; propose the session again"
         )
@@ -573,7 +577,7 @@ def _outdated(
 ) -> list[api.OutdatedLine]:
     """What the rules would give now that the stored session does not say (R8.20a)."""
     try:
-        current = {x.track: x for x in _build(conn, request, day)}
+        current = {x.track: x for x in session_lines(conn, request, day)}
     except DomainError:  # the program changed under it: every line has to be looked at again
         current = {}
 

@@ -12896,7 +12896,130 @@
     ],
     "per_week": 1.5
    }
-  }
+  },
+  "advice": {
+   "well": {
+    "sessions": [
+     {
+      "code": "strength:Full body",
+      "kind": "strength",
+      "name": "Full body"
+     },
+     {
+      "code": "easy",
+      "kind": "run",
+      "name": null
+     }
+    ],
+    "reasons": [
+     {
+      "why": "in_week",
+      "session": null,
+      "days": null,
+      "day": null
+     }
+    ],
+    "others": [],
+    "tomorrow": null
+   },
+   "tired": {
+    "sessions": [
+     {
+      "code": "light:Full body",
+      "kind": "light",
+      "name": "Full body"
+     }
+    ],
+    "reasons": [
+     {
+      "why": "tired",
+      "session": null,
+      "days": null,
+      "day": null
+     }
+    ],
+    "others": [],
+    "tomorrow": null
+   },
+   "ill": {
+    "sessions": [],
+    "reasons": [
+     {
+      "why": "ill",
+      "session": null,
+      "days": null,
+      "day": null
+     },
+     {
+      "why": "softer",
+      "session": {
+       "code": "intervals",
+       "kind": "run",
+       "name": null
+      },
+      "days": null,
+      "day": null
+     }
+    ],
+    "others": [],
+    "tomorrow": [
+     {
+      "code": "easy",
+      "kind": "run",
+      "name": null
+     }
+    ]
+   }
+  },
+  "usual": [
+   [
+    {
+     "code": "strength:Full body",
+     "kind": "strength",
+     "name": "Full body"
+    }
+   ],
+   [
+    {
+     "code": "easy",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   [
+    {
+     "code": "strength:Full body",
+     "kind": "strength",
+     "name": "Full body"
+    },
+    {
+     "code": "easy",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   [
+    {
+     "code": "intervals",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   [],
+   [
+    {
+     "code": "long",
+     "kind": "run",
+     "name": null
+    },
+    {
+     "code": "light:Core",
+     "kind": "light",
+     "name": "Core"
+    }
+   ],
+   []
+  ]
  },
  "dishes": [
   {

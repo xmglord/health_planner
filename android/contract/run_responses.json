@@ -397,5 +397,75 @@
   ],
   "first": "2030-02-26",
   "complete": true
+ },
+ "adapt": {
+  "swaps": [
+   {
+    "exercise": "Ring row",
+    "tracks": [
+     "Row"
+    ],
+    "action": "replace",
+    "replacement": "Side bend",
+    "reason": "It rests the elbow."
+   },
+   {
+    "exercise": "Diamond push-up → Push-up",
+    "tracks": [
+     "Diamond push-up",
+     "Push-up"
+    ],
+    "action": "drop",
+    "replacement": null,
+    "reason": "Nothing else here spares the wrist."
+   }
+  ],
+  "see_someone": false
+ },
+ "usual": {
+  "usual": [
+   [
+    {
+     "code": "strength:Full body",
+     "kind": "strength",
+     "name": "Full body"
+    }
+   ],
+   [
+    {
+     "code": "easy",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   [
+    {
+     "code": "strength:Full body",
+     "kind": "strength",
+     "name": "Full body"
+    },
+    {
+     "code": "easy",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   [
+    {
+     "code": "intervals",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   [],
+   [
+    {
+     "code": "long",
+     "kind": "run",
+     "name": null
+    }
+   ],
+   []
+  ]
  }
 }

@@ -34,6 +34,7 @@ from health_planner.domain.errors import DomainError
 from health_planner.domain.session_builder import Labels
 from health_planner.request_log import log_refusal
 from health_planner.service import (
+    adapt,
     body,
     catalog,
     eating_out,
@@ -609,16 +610,18 @@ def phone_routes(
     watch: Watch | None = None,
     helper: week_ideas.Helper | None = None,
     dish_reader: eating_out.DishReader | None = None,
+    trainer: adapt.Trainer | None = None,
 ) -> list[Route]:
     phone = Phone(settings, engine, now)
+    meter = Meter(engine, settings.label_monthly_usd, settings.time_zone, now)
     training = phone_training.PhoneTraining(
         engine,
         watch or NoWatch(),
         Labels(*settings.watch_words),
         now,
         lambda: phone.diet_day(now()),
+        adapt.Adapter(engine, trainer, meter),
     )
-    meter = Meter(engine, settings.label_monthly_usd, settings.time_zone, now)
     label_reader = labels.Labels(reader, meter)
     outside = eating_out.EatingOut(dish_reader, meter)
     weeks = phone_week.PhoneWeek(

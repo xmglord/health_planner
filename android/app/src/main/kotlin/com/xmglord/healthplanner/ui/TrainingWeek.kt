@@ -67,17 +67,6 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 
 private const val WEEK = 7
-private val SORE = listOf(
-    "shoulder" to R.string.region_shoulder,
-    "elbow" to R.string.region_elbow,
-    "wrist" to R.string.region_wrist,
-    "grip" to R.string.region_grip,
-    "lower_back" to R.string.region_lower_back,
-    "hip" to R.string.region_hip,
-    "knee" to R.string.region_knee,
-    "ankle" to R.string.region_ankle,
-)
-
 @Composable
 fun RunKind.title(): String = stringResource(
     when (this) {
@@ -104,6 +93,7 @@ fun TrainingWeek(
     actions: TrainingActions,
     diet: List<DayView>,
     onMeals: (Set<LocalDate>) -> Unit,
+    onUsual: () -> Unit,
     onDay: (LocalDate) -> Unit,
     onBegin: (PlannedSession) -> Unit,
 ) {
@@ -224,6 +214,14 @@ fun TrainingWeek(
         if (state.freshRun == null || state.freshRun.day == on) {
             for (ask in state.runAsks) item(key = "ask ${ask.activityId}") { WhatWasIt(ask, on, state.busy, actions) }
         }
+        val idleToday = on == today && day.done.isEmpty() && runDay?.done.isNullOrEmpty()
+        home.advice?.takeIf { idleToday && moving == null }?.let { advice ->
+            item(key = "advice") {
+                WhatToday(advice, sessions, home.runs) { now, tomorrow ->
+                    save(listOfNotNull(now?.let { today to it }, tomorrow?.let { today.plusDays(1) to it }).toMap())
+                }
+            }
+        }
         val kinds = sessions.map { it.code }
         // Asked for in the chat, or done instead of what the week says.
         val others = stored.filter { p -> open && sessions.none { it.name == p.sessionType } }.map { sessionOf("strength:${it.sessionType}") }
@@ -258,7 +256,6 @@ fun TrainingWeek(
         if (on <= today) recorded(on).walks.takeIf { it.isNotEmpty() }?.let { item(key = "walks") { Walks(it) } }
         if (on >= today) {
             item(key = "add") { Add(home, sessions, adding, { adding = it }) { save(mapOf(on to sessions + it)) } }
-            item(key = "care") { LookAfter(home, care, on, actions) }
         }
         // Until a week is used, the diet may still count its days as something else.
         val apart = week.filter { d -> d.day >= today && diet.find { it.day == d.day }?.let { it.dayType.effective != d.sessions.dayType() } == true }
@@ -268,6 +265,11 @@ fun TrainingWeek(
                     Text(stringResource(R.string.diet_apart, apart.map { it.day.long() }.joinToString(", ")))
                     BigButton(stringResource(R.string.use_week)) { save(week.filter { it.day >= today }.associate { it.day to it.sessions }) }
                 }
+            }
+        }
+        if (shown > current) {
+            item(key = "usual") {
+                OutlinedButton(onUsual, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.edit_usual_week)) }
             }
         }
         val runs = home.runs
@@ -424,45 +426,6 @@ private fun Add(home: TrainingHome, there: List<WeekSession>, open: Boolean, onO
                     onOpen(false)
                     onAdd(session)
                 }, { Text(session.title()) })
-            }
-        }
-    }
-}
-
-/** What hurts and what is missing: it marks exercises, and the user decides. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LookAfter(home: TrainingHome, care: Care, on: LocalDate, actions: TrainingActions) = Section {
-    var sore by rememberSaveable { mutableStateOf(care.sore.isNotEmpty()) }
-    var missing by rememberSaveable { mutableStateOf(care.missing.isNotEmpty()) }
-    CardTitle(stringResource(R.string.care_title))
-    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(sore || care.sore.isNotEmpty(), { sore = !sore }, { Text(stringResource(R.string.care_sore)) })
-        FilterChip(missing || care.missing.isNotEmpty(), { missing = !missing }, { Text(stringResource(R.string.care_missing)) })
-    }
-    if (sore) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((region, label) in SORE) {
-                val marked = region in care.sore
-                FilterChip(marked, { actions.careFor(care.copy(sore = if (marked) care.sore - region else care.sore + region)) }, { Text(stringResource(label)) })
-            }
-        }
-        Small(stringResource(R.string.care_hint))
-    }
-    if (missing) {
-        val equipment = home.outlines.flatMap { o -> o.exercises.flatMap { it.equipment } }.distinct().sorted()
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (e in equipment) {
-                val marked = e in care.missing
-                // Rain is of a day until it is said to be of the week.
-                val whenever = if (care.missing.isEmpty()) on else care.missingOn
-                FilterChip(marked, { actions.careFor(care.copy(missing = if (marked) care.missing - e else care.missing + e, missingOn = whenever)) }, { Text(e) })
-            }
-        }
-        if (care.missing.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(care.missingOn == on, { actions.careFor(care.copy(missingOn = on)) }, { Text(stringResource(R.string.care_this_day)) })
-                FilterChip(care.missingOn == null, { actions.careFor(care.copy(missingOn = null)) }, { Text(stringResource(R.string.care_all_week)) })
             }
         }
     }

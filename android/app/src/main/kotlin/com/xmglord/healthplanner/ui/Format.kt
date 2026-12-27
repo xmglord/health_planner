@@ -48,6 +48,10 @@ private fun String.folded(): String =
 fun LocalDate.long(): String =
     format(DateTimeFormatter.ofPattern("EEEE d MMM", locale())).replaceFirstChar { it.titlecase(locale()) }
 
+/** The same inside a sentence, where only English keeps the capital. */
+@Composable
+fun LocalDate.within(): String = format(DateTimeFormatter.ofPattern("EEEE d MMM", locale()))
+
 @Composable
 fun LocalDate.short(): String = format(DateTimeFormatter.ofPattern("d MMM", locale()))
 
