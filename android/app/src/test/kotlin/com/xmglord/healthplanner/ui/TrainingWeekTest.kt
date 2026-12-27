@@ -2,6 +2,7 @@ package com.xmglord.healthplanner.ui
 
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -168,7 +169,9 @@ class TrainingWeekTest {
         day("Jueves 14 mar")
         photograph("run_intervals")
         compose.onNodeWithText("se acaban los intervalos de hoy", substring = true).assertExists()
+        reach("Lluvia o falta equipo") // down there, the days are out of sight
         tap("Mover")
+        compose.onNodeWithText("¿A qué día lo muevo?").assertIsDisplayed()
         photograph("training_move")
         val to = today.plusDays(2)
         day("Viernes 15 mar")

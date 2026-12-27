@@ -611,4 +611,5 @@
     <string name="easy_under">Tiempo suave bajo el límite</string>
     <string name="interval_repeats">Repeticiones de intervalos</string>
     <string name="runs_done">Carreras</string>
+    <string name="trend_description">%5$s del %1$s al %2$s: va de %3$s a %4$s</string>
 </resources>

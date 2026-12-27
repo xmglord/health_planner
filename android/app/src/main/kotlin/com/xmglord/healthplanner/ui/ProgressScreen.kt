@@ -389,7 +389,7 @@ private fun Trend(points: List<Pair<LocalDate, Double>>, name: String, color: Co
     val last = points.last()
     val length = ChronoUnit.DAYS.between(first.first, last.first).coerceAtLeast(1)
     fun at(i: Int) = ChronoUnit.DAYS.between(first.first, points[i].first).toFloat() / length
-    val description = stringResource(R.string.chart_description, first.first.short(), last.first.short(), say(first.second), say(last.second), name)
+    val description = stringResource(R.string.trend_description, first.first.short(), last.first.short(), say(first.second), say(last.second), name)
     val guide = MaterialTheme.colorScheme.outlineVariant
     Canvas(
         Modifier.fillMaxWidth().height(96.dp).padding(top = 12.dp).semantics { contentDescription = description }

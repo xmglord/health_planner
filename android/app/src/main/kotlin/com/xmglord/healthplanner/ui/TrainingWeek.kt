@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -129,6 +130,9 @@ fun TrainingWeek(
         onDay(today)
     }
     BackHandler(moving != null) { moving = null }
+    val list = rememberLazyListState()
+    // The button is at the end of a session, and the days to touch are at the top.
+    LaunchedEffect(moving) { if (moving != null) list.animateScrollToItem(0) }
 
     // Only the first session without a plan is computed by itself; any other, when it is asked for.
     val stored = day.planned.filter { it.status == "saved" }
@@ -148,7 +152,7 @@ fun TrainingWeek(
             }
         }
     }
-    LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(state = list, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "week") {
             Strip(week, on, today, next, moving != null, { moving = null }, {
                 next = !next
