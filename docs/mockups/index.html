@@ -19,13 +19,12 @@ iframe{width:100%;height:100%;border:0;background:#081211}#shots{overflow-y:auto
 <div id="shots"></div><iframe id="view" title="Boceto" hidden></iframe>
 <script>{
 const G=[['La app hoy',[['now','Versión 0.10.0','capturas de cada pantalla']]],
-['Por aprobar',[['training','Entreno, un día a la vez','reemplaza la semana en lista'],['progress','Progreso','con fuerza y carrera']]],
-['Ya en la app',[['eat_out','Comer fuera','foto del plato o del menú'],['training_session','Sesión de fuerza','RIR en el descanso'],['plan_week','Planear la semana','y cómo se marca la IA'],['progress_body','Progreso: cuerpo','idea original'],['today','Hoy','idea original'],['themes','Temas','se eligió Calma con aro']]]];
+['Ya en la app',[['training','Entreno, un día a la vez','la semana arriba, el día abajo'],['progress','Progreso','con fuerza y carrera'],['eat_out','Comer fuera','foto del plato o del menú'],['training_session','Sesión de fuerza','RIR en el descanso'],['plan_week','Planear la semana','y cómo se marca la IA'],['progress_body','Progreso: cuerpo','idea original'],['today','Hoy','idea original'],['themes','Temas','se eligió Calma con aro']]]];
 const S=[['Hoy',[['morning','Al empezar el día'],['today','A media jornada'],['log','Registrar'],['craving_fits','Un antojo'],['add_product','Algo del catálogo'],['label_form','Etiqueta leída'],['weigh_in','Peso del día'],['fill_day','Completar el día']]],
 ['Comer fuera',[['eating_start','Inicio'],['eating_plate','El plato'],['eating_total','Cuánto fue'],['eating_menu','El menú'],['eating_search','Buscar']]],
 ['Plan',[['plan','Plan'],['week_days','Los días'],['week_note','La nota'],['week_proposed','La semana'],['week_swap','Cambiar una comida'],['week_have','¿Lo tengo?'],['pantry','Despensa']]],
-['Entreno',[['training_week','La semana'],['training_proposal','Fuerza'],['training_set','Durante la sesión'],['training_done','Al terminar'],['run_easy','Trote suave'],['run_intervals','Intervalos'],['run_done','Carrera hecha']]],
-['Progreso y cuenta',[['progress','Progreso'],['progress_end','Ritmo'],['account','Cuenta']]]];
+['Entreno',[['training_week','Un día a la vez'],['training_proposal','Fuerza'],['training_move','Mover una sesión'],['training_care','Algo que cuidar'],['training_set','Durante la sesión'],['training_done','Al terminar'],['run_easy','Trote suave'],['run_intervals','Intervalos'],['run_done','Carrera hecha']]],
+['Progreso y cuenta',[['progress_all','Resumen'],['progress','Cuerpo'],['progress_end','Ritmo'],['progress_strength','Fuerza'],['progress_exercise','Un ejercicio'],['progress_running','Carrera'],['account','Cuenta']]]];
 const $=i=>document.getElementById(i);
 $('list').innerHTML=G.map(([t,x])=>`<h2>${t}</h2>`+x.map(([k,n,d])=>`<a href="#${k}" data-k="${k}">${n}<small>${d}</small></a>`).join('')).join('');
 $('shots').innerHTML=S.map(([t,x])=>`<h3>${t}</h3>`+x.map(([k,n])=>`<figure><img src="screens/${k}.png" alt="${n}" loading="lazy" width="411" height="891"><figcaption>${n}</figcaption></figure>`).join('')).join('');

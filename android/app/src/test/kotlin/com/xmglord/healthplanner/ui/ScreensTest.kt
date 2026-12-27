@@ -403,6 +403,7 @@ class ScreensTest {
     @Test
     fun progress() {
         show(state(longer), Tab.PROGRESS)
+        compose.onNodeWithText("Cuerpo").performClick()
         photograph("progress")
         val chart = compose.onNodeWithContentDescription("Peso del", substring = true)
         chart.performTouchInput { click(centerRight.copy(x = width * 0.8f)) }
@@ -417,6 +418,7 @@ class ScreensTest {
     @Test
     fun `progress between two dates, and of fat alone`() {
         show(state(longer), Tab.PROGRESS)
+        compose.onNodeWithText("Cuerpo").performClick()
         compose.onNodeWithText("30 días").performClick()
         compose.onNodeWithText("Grasa: 14.7 kg").assertDoesNotExist()
         compose.onNode(hasText("Grasa") and hasClickAction()).performClick()
@@ -430,6 +432,8 @@ class ScreensTest {
     @Test
     fun `with two weeks of weigh-ins nothing is made up`() {
         show(tab = Tab.PROGRESS)
+        compose.onNodeWithText("Todavía faltan sesiones para comparar").assertExists()
+        compose.onNodeWithText("Cuerpo").performClick()
         compose.onNodeWithText("fue grasa", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Ritmo", substring = true).assertDoesNotExist()
     }

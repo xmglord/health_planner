@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
@@ -57,7 +57,6 @@ import com.xmglord.healthplanner.api.ExerciseOption
 import com.xmglord.healthplanner.api.Line
 import com.xmglord.healthplanner.api.Load
 import com.xmglord.healthplanner.api.PlannedSession
-import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.SessionDone
 import com.xmglord.healthplanner.api.SessionKind
 import com.xmglord.healthplanner.api.SetAnswer
@@ -68,6 +67,7 @@ import com.xmglord.healthplanner.api.TrainingDay
 import com.xmglord.healthplanner.api.TrainingHome
 import com.xmglord.healthplanner.api.WatchReading
 import com.xmglord.healthplanner.api.WatchSet
+import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.data.Notes
 import java.time.LocalDate
 
@@ -76,7 +76,7 @@ private const val REASON = "asked for in the app"
 private const val MOST_RIR = 4
 private const val MOST_TARGET = 600
 
-/** The session of the day: read it, send it to the watch, follow it, and see what comes next (§9.9). */
+/** The week on top and one of its days in full below it; a session under way takes the screen (§9.9). */
 @Composable
 fun TrainingScreen(
     home: TrainingHome?,
@@ -93,63 +93,39 @@ fun TrainingScreen(
         }
         return
     }
-    // The week first; from it, a strength session or a run of a day.
-    var open by rememberSaveable(stateSaver = OpenedSaver) { mutableStateOf<Opened>(Opened.Week) }
-    var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
+    var chosen by rememberSaveable(today.toEpochDay()) { mutableStateOf(today.toEpochDay()) }
     var following by rememberSaveable { mutableStateOf(false) }
-    val days = home.days.map { d -> state.fresh?.takeIf { it.day == d.day } ?: d }
-        .filter { it.day >= today || it.waiting != null }
-    // The snapshot has three days; any other of the two weeks opens as a look at how it would go.
-    val ahead = chosen?.let(LocalDate::ofEpochDay)?.takeIf { c -> days.none { it.day == c } }?.let { home.look(it) }
-    val day = ahead ?: days.find { it.day.toEpochDay() == chosen } ?: days.find { it.day == today } ?: days.firstOrNull() ?: return
+    val on = LocalDate.ofEpochDay(chosen)
+    val day = state.fresh?.takeIf { it.day == on } ?: (home.days + home.earlier).find { it.day == on } ?: home.empty(on)
     val planned = day.waiting
     val notes = state.notes?.takeIf { it.sessionId == planned?.id }
     val reading = state.reading
     val finished = state.finished
-    DisposableEffect(day.day) { onDispose { actions.closeProblem() } }
-    val now = open
-    if (home.week.isNotEmpty() && reading == null && finished == null && !following && now != Opened.Strength) {
-        BackHandler(now != Opened.Week) { open = Opened.Week }
-        Column {
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.problem?.let { Problem(it) }
-            when (now) {
-                is Opened.Run -> RunScreen(now.kind, now.day, today, home, state, actions) { open = Opened.Week }
-                else -> TrainingWeek(home, today, state, actions, diet, onMeals) { on, session ->
-                    if (session.kind == SessionKind.RUN) {
-                        open = Opened.Run(on, RunKind.entries.first { it.code == session.code })
-                    } else {
-                        chosen = on.toEpochDay()
-                        val there = days.find { it.day == on }
-                        if (on >= today && (there == null || (there.waiting == null && there.done.isEmpty()))) actions.propose(on, session.name, session.kind == SessionKind.LIGHT)
-                        open = Opened.Strength
-                    }
-                }
-            }
-        }
-        return
-    }
-    BackHandler(home.week.isNotEmpty() && now == Opened.Strength) {
-        actions.closeProposal()
-        open = Opened.Week
-    }
-    // A stored session is still there under a new proposal.
-    BackHandler(planned != null && state.proposal?.day == day.day) { actions.closeProposal() }
-    BackHandler(following) { following = false }
-    BackHandler(reading != null) { actions.closeReading() }
-    BackHandler(finished != null) { actions.closeFinished() }
+    DisposableEffect(on) { onDispose { actions.closeProblem() } }
     Column {
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.problem?.let { Problem(it) } // out of the list: the button may be far down
         when {
-            reading != null -> Reading(reading, day, home.exercises, state, actions)
-            finished != null -> LazyScreen {
-                doneSession(finished)
-                item { BigButton(stringResource(R.string.training_ready), onClick = actions::closeFinished) }
+            reading != null -> {
+                BackHandler { actions.closeReading() }
+                Reading(reading, day, home.exercises, state, actions)
             }
-            following && planned != null && notes != null && state.proposal?.day != day.day ->
-                Following(planned, notes, day.day, state, actions) { following = false }
-            else -> Before(days, day, state, actions, home.exercises, day.day <= today.plusDays(1), { chosen = it.toEpochDay() }) {
+            finished != null -> {
+                BackHandler { actions.closeFinished() }
+                LazyScreen {
+                    item { DoneHeader(finished) }
+                    for (e in finished.exercises) item(key = e.track) { DoneCard(e) }
+                    item { BigButton(stringResource(R.string.training_ready), onClick = actions::closeFinished) }
+                }
+            }
+            following && planned != null && notes != null && state.proposal?.day != on -> {
+                BackHandler { following = false }
+                Following(planned, notes, on, state, actions) { following = false }
+            }
+            else -> TrainingWeek(home, day, today, state, actions, diet, onMeals, {
+                if (state.proposal != null && it != on) actions.closeProposal()
+                chosen = it.toEpochDay()
+            }) {
                 actions.begin(it.id)
                 following = true
             }
@@ -157,18 +133,9 @@ fun TrainingScreen(
     }
 }
 
-private fun TrainingHome.look(on: LocalDate): TrainingDay? {
-    val session = week.find { it.day == on }?.sessions?.find { it.kind != SessionKind.RUN } ?: return null
-    return TrainingDay(
-        day = on,
-        sessionTypes = outlines.map { it.name },
-        suggestedSession = session.name,
-        suggestedLight = session.kind == SessionKind.LIGHT,
-        planned = emptyList(),
-        done = emptyList(),
-        holds = emptyList(),
-    )
-}
+/** A day the snapshot says nothing of: nothing stored, so nothing done and nothing waiting. */
+private fun TrainingHome.empty(on: LocalDate) =
+    TrainingDay(day = on, sessionTypes = outlines.map { it.name }, planned = emptyList(), done = emptyList(), holds = emptyList())
 
 @Composable
 private fun LazyScreen(content: LazyListScope.() -> Unit) =
@@ -177,135 +144,111 @@ private fun LazyScreen(content: LazyListScope.() -> Unit) =
 // Before -------------------------------------------------------------------------------------------
 
 @Composable
-private fun Before(
-    days: List<TrainingDay>,
+fun SessionTitle(name: String, status: String?) = Row(
+    Modifier.fillMaxWidth(),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    CardTitle(name, Modifier.weight(1f))
+    status?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+}
+
+/** A strength session of a day, from how it would go to how it went. [touched] are the exercises to look after. */
+@Composable
+fun StrengthCard(
+    session: WeekSession,
     day: TrainingDay,
+    today: LocalDate,
+    home: TrainingHome,
     state: TrainingState,
     actions: TrainingActions,
-    exercises: List<ExerciseOption>,
-    sendable: Boolean,
-    onDay: (LocalDate) -> Unit,
+    touched: Set<String>,
     onBegin: (PlannedSession) -> Unit,
+    foot: @Composable () -> Unit,
 ) {
-    val proposal = state.proposal?.takeIf { it.day == day.day }
-    val planned = day.waiting
-    // Only what the week suggests is computed without asking; any other session is chosen.
-    val wanted = day.suggestedSession.takeIf { planned == null && day.done.isEmpty() && proposal == null }
-    LaunchedEffect(day.day, wanted) { if (wanted != null && !state.busy) actions.propose(day.day, wanted, day.suggestedLight) }
+    val name = session.name.orEmpty()
+    val proposal = state.proposal?.takeIf { it.day == day.day && it.sessionType == name }
+    val planned = day.planned.firstOrNull { it.status == "saved" && it.sessionType == name }
+    val done = day.done.filter { it.sessionType == name }
+    if (proposal == null && planned == null && done.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { for (d in done) DoneSession(d) }
+        return
+    }
     var menu by remember { mutableStateOf<List<Line>?>(null) }
-    LazyScreen {
-        item { if (sendable) DayChips(days, day, onDay) else CardTitle(day.day.long()) }
+    val busy = state.busy
+    Section {
+        val status = if (proposal == null && planned?.onWatch == true) stringResource(R.string.on_your_watch) else null
+        SessionTitle(session.title(), status)
         when {
             proposal != null -> {
-                item { Types(day, proposal.sessionType, state.busy) { actions.propose(day.day, it) } }
-                exerciseCards(proposal.exercises, state.busy) { menu = it }
-                if (planned != null) {
-                    item { TextButton(actions::closeProposal) { Text(stringResource(R.string.training_keep)) } }
-                }
+                for (card in proposal.exercises.cards()) ExerciseRow(card, touched, busy) { menu = it }
                 if (state.changes.isNotEmpty()) {
-                    item { TextButton(actions::undoChanges, enabled = !state.busy) { Text(stringResource(R.string.training_undo)) } }
+                    TextButton(actions::undoChanges, enabled = !busy) { Text(stringResource(R.string.training_undo)) }
                 }
-                item {
-                    if (sendable) {
-                        BigButton(stringResource(R.string.training_send), enabled = !state.busy) { actions.send(day.day, proposal) }
-                    } else {
-                        Small(stringResource(R.string.training_look))
-                    }
+                if (day.day <= today.plusDays(1)) {
+                    BigButton(stringResource(R.string.training_send), enabled = !busy) { actions.send(day.day, proposal) }
+                } else {
+                    Small(stringResource(R.string.training_look), Modifier.padding(top = 8.dp))
                 }
+                if (planned != null) TextButton(actions::closeProposal) { Text(stringResource(R.string.training_keep)) }
             }
             planned != null -> {
-                item { Planned(planned, day, state, actions) }
-                exerciseCards(planned.exercises, false, null)
-                item {
-                    val started = state.notes?.sessionId == planned.id
-                    BigButton(stringResource(if (started) R.string.training_continue else R.string.training_start)) { onBegin(planned) }
+                for (card in planned.exercises.cards()) ExerciseRow(card, touched, false, null)
+                val started = state.notes?.sessionId == planned.id
+                if (!planned.onWatch) {
+                    Small(stringResource(R.string.training_not_on_watch), Modifier.padding(top = 8.dp))
+                    BigButton(stringResource(R.string.training_send_again), enabled = !busy) { actions.send(day.day, null) }
                 }
+                BigButton(stringResource(if (started) R.string.training_continue else R.string.training_start)) { onBegin(planned) }
                 // Once it is under way the watch is running it: a new one would leave its RIR behind.
-                if (state.notes?.sessionId != planned.id || state.notes.rir.isEmpty()) {
-                    item {
-                        TextButton({ actions.propose(day.day, planned.sessionType) }, enabled = !state.busy) {
-                            Text(stringResource(R.string.training_replan))
-                        }
+                if (!started || state.notes.rir.isEmpty()) {
+                    TextButton({ actions.propose(day.day, name, session.kind == SessionKind.LIGHT) }, enabled = !busy) {
+                        Text(stringResource(R.string.training_replan))
                     }
                 }
             }
-            else -> item {
-                Section {
-                    CardTitle(stringResource(if (day.done.isEmpty()) R.string.training_which else R.string.training_another))
-                    if (day.suggestedSession == null && day.done.isEmpty()) Small(stringResource(R.string.training_none_today))
-                    Types(day, null, state.busy) { actions.propose(day.day, it) }
+            day.day < today -> Small(stringResource(R.string.not_recorded))
+            else -> {
+                for (e in home.outlines.find { it.name == name }?.exercises.orEmpty()) {
+                    HorizontalDivider()
+                    Text(e.name, Modifier.padding(vertical = 10.dp))
+                }
+                if (!busy) {
+                    TextButton({ actions.propose(day.day, name, session.kind == SessionKind.LIGHT) }) { Text(stringResource(R.string.see_loads)) }
                 }
             }
         }
-        if (proposal == null) for (session in day.done) doneSession(session)
+        foot()
     }
-    menu?.let { lines -> ExerciseMenu(lines, proposal?.exercises.orEmpty(), exercises, { menu = null }, actions::change) }
+    menu?.let { lines -> ExerciseMenu(lines, proposal?.exercises.orEmpty(), home.exercises, { menu = null }, actions::change) }
 }
 
 @Composable
-private fun DayChips(days: List<TrainingDay>, day: TrainingDay, onDay: (LocalDate) -> Unit) {
-    val today = days.map { it.day }.let { all -> if (all.size > 2) all[1] else all.first() }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (d in days) FilterChip(d.day == day.day, { onDay(d.day) }, { Text(d.day.relativeTo(today)) })
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Types(day: TrainingDay, chosen: String?, busy: Boolean, onChoose: (String) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (type in day.sessionTypes) {
-            FilterChip(type == chosen, { if (type != chosen) onChoose(type) }, { Text(type) }, enabled = !busy)
-        }
-    }
-
-@Composable
-private fun Planned(session: PlannedSession, day: TrainingDay, state: TrainingState, actions: TrainingActions) = Section {
-    CardTitle(session.sessionType)
-    if (session.onWatch) {
-        Text(stringResource(R.string.training_on_watch), color = MaterialTheme.colorScheme.primary)
-    } else {
-        Small(stringResource(R.string.training_not_on_watch))
-        FilledTonalButton({ actions.send(day.day, null) }, Modifier.padding(top = 8.dp), enabled = !state.busy) {
-            Text(stringResource(R.string.training_send_again))
-        }
-    }
-}
-
-private fun LazyListScope.exerciseCards(lines: List<Line>, busy: Boolean, onMenu: ((List<Line>) -> Unit)?) {
-    for (card in lines.cards()) item(key = card.first().position) { ExerciseCard(card, busy, onMenu) }
-}
-
-@Composable
-private fun ExerciseCard(lines: List<Line>, busy: Boolean, onMenu: ((List<Line>) -> Unit)?) = Section {
+private fun ExerciseRow(lines: List<Line>, touched: Set<String>, busy: Boolean, onMenu: ((List<Line>) -> Unit)?) {
     val line = lines.last()
     val name = lines.joinToString(" → ") { it.exercise }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CardTitle(name, Modifier.weight(1f))
+    val colors = MaterialTheme.colorScheme
+    HorizontalDivider()
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(name, fontWeight = FontWeight.SemiBold)
+            Small(loadText(line.load, line.loadKg))
+            for (note in line.notes()) Small(note)
+            line.lastTime?.let { Small(stringResource(R.string.training_before, before(it.values, line.measure))) }
+            if (lines.any { it.exercise in touched }) Small(stringResource(R.string.look_after), color = colors.tertiary)
+            if ("exhausted" in line.flags) Small(stringResource(R.string.training_exhausted), color = colors.tertiary)
+            if ("large_step" in line.flags) Small(stringResource(R.string.training_large_step), color = colors.tertiary)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(targets(line.targets, line.measure), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(ruleLabel(line.kind, line.outcome)), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+        }
         if (onMenu != null) {
             IconButton({ onMenu(lines) }, enabled = !busy) {
                 Icon(painterResource(R.drawable.ic_more), stringResource(R.string.training_options, name))
             }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
-            Small(loadText(line.load, line.loadKg))
-            for (note in line.notes()) Small(note)
-        }
-        Text(targets(line.targets, line.measure), style = MaterialTheme.typography.titleLarge)
-    }
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val last = line.lastTime
-        Small(if (last == null) "" else stringResource(R.string.training_before, before(last.values, line.measure)), Modifier.weight(1f))
-        Text(
-            stringResource(ruleLabel(line.kind, line.outcome)),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-    if ("exhausted" in line.flags) Small(stringResource(R.string.training_exhausted), color = MaterialTheme.colorScheme.tertiary)
-    if ("large_step" in line.flags) Small(stringResource(R.string.training_large_step), color = MaterialTheme.colorScheme.tertiary)
 }
 
 @Composable
@@ -714,17 +657,19 @@ private fun SetQuestion(
     }
 }
 
-private fun LazyListScope.doneSession(session: SessionDone) {
-    item {
-        Section {
-            CardTitle(session.sessionType ?: stringResource(R.string.training_done_title))
-            Small(stringResource(R.string.training_done_body))
-            if (session.notDone.isNotEmpty()) {
-                Small(stringResource(R.string.training_not_done, session.notDone.joinToString(", ")), color = MaterialTheme.colorScheme.tertiary)
-            }
-        }
+@Composable
+private fun DoneHeader(session: SessionDone) = Section {
+    SessionTitle(session.sessionType ?: stringResource(R.string.training_done_title), stringResource(R.string.done_mark))
+    Small(stringResource(R.string.training_done_body))
+    if (session.notDone.isNotEmpty()) {
+        Small(stringResource(R.string.training_not_done, session.notDone.joinToString(", ")), color = MaterialTheme.colorScheme.tertiary)
     }
-    for (e in session.exercises) item(key = "${session.id} ${e.track}") { DoneCard(e) }
+}
+
+@Composable
+fun DoneSession(session: SessionDone) {
+    DoneHeader(session)
+    for (e in session.exercises) DoneCard(e)
 }
 
 @Composable

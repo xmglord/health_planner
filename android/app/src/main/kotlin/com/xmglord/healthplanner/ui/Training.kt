@@ -223,6 +223,13 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
             Instant.now().truncatedTo(ChronoUnit.SECONDS),
             days.map { (day, sessions) -> DaySessions(day, sessions.map { it.code }) },
         )
+        current.update {
+            it.copy(
+                fresh = it.fresh?.takeIf { d -> d.day !in days },
+                freshRun = it.freshRun?.takeIf { d -> d.day !in days },
+                proposal = it.proposal?.takeIf { p -> p.day !in days },
+            )
+        }
         scope.launch { container.repository.add(write) }
     }
 

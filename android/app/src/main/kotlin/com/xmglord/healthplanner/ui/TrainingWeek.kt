@@ -1,42 +1,53 @@
 package com.xmglord.healthplanner.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.PlanStatus
+import com.xmglord.healthplanner.api.PlannedSession
 import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.RunsHome
 import com.xmglord.healthplanner.api.SessionKind
+import com.xmglord.healthplanner.api.TrainingDay
 import com.xmglord.healthplanner.api.TrainingHome
 import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.WeekSessions
@@ -44,30 +55,6 @@ import com.xmglord.healthplanner.api.dayType
 import com.xmglord.healthplanner.api.sessionOf
 import java.time.LocalDate
 import java.time.format.TextStyle
-
-/** Where the tab is: the week, the strength session of a day, or one of its runs. */
-sealed interface Opened {
-    data object Week : Opened
-    data object Strength : Opened
-    data class Run(val day: LocalDate, val kind: RunKind) : Opened
-}
-
-val OpenedSaver = Saver<Opened, String>(
-    save = {
-        when (it) {
-            Opened.Week -> "week"
-            Opened.Strength -> "strength"
-            is Opened.Run -> "${it.kind.code} ${it.day}"
-        }
-    },
-    restore = { text ->
-        when (text) {
-            "week" -> Opened.Week
-            "strength" -> Opened.Strength
-            else -> Opened.Run(LocalDate.parse(text.substringAfter(' ')), RunKind.entries.first { it.code == text.substringBefore(' ') })
-        }
-    },
-)
 
 private const val WEEK = 7
 private val SORE = listOf(
@@ -80,14 +67,6 @@ private val SORE = listOf(
     "knee" to R.string.region_knee,
     "ankle" to R.string.region_ankle,
 )
-
-private sealed interface Asked {
-    data class Of(val day: LocalDate) : Asked
-    data class Move(val day: LocalDate) : Asked
-    data class Add(val day: LocalDate) : Asked
-    data object Sore : Asked
-    data object Missing : Asked
-}
 
 @Composable
 fun RunKind.title(): String = stringResource(
@@ -105,193 +84,272 @@ fun WeekSession.title(): String = when (kind) {
     SessionKind.LIGHT -> stringResource(R.string.session_light, name.orEmpty())
 }
 
-/** What goes on each day. Changing one is saved at once, and its type follows. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The week, and the chosen day in full: nothing opens on top of it. A change is saved at once. */
 @Composable
 fun TrainingWeek(
     home: TrainingHome,
+    day: TrainingDay,
     today: LocalDate,
     state: TrainingState,
     actions: TrainingActions,
     diet: List<DayView>,
     onMeals: (Set<LocalDate>) -> Unit,
-    onOpen: (LocalDate, WeekSession) -> Unit,
+    onDay: (LocalDate) -> Unit,
+    onBegin: (PlannedSession) -> Unit,
 ) {
+    val on = day.day
     var next by rememberSaveable { mutableStateOf(false) }
-    var asked by remember { mutableStateOf<Asked?>(null) }
+    var moving by rememberSaveable(on.toEpochDay()) { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable(on.toEpochDay()) { mutableStateOf(false) }
     var meals by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
     val week = home.week.drop(if (next) WEEK else 0).take(WEEK)
+    val sessions = home.week.find { it.day == on }?.sessions.orEmpty()
     val care = state.care
-    val close = { asked = null }
 
     /** Days whose type changes have other targets, so what was planned to eat may not fit them. */
     fun save(changed: Map<LocalDate, List<WeekSession>>) {
-        close()
-        meals = changed.filter { (day, sessions) ->
-            val view = diet.find { it.day == day && day > today } ?: return@filter false
-            view.dayType.effective != sessions.dayType() && view.plan.any { it.status == PlanStatus.PENDING }
+        meals = changed.filter { (d, there) ->
+            val view = diet.find { it.day == d && d > today } ?: return@filter false
+            view.dayType.effective != there.dayType() && view.plan.any { it.status == PlanStatus.PENDING }
         }.keys
         actions.plan(changed)
     }
 
-    LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!next, { next = false }, { Text(stringResource(R.string.this_week)) })
-                FilterChip(next, { next = true }, { Text(stringResource(R.string.next_week)) })
+    /** It takes the place of what was there, which comes to this day. */
+    fun moveTo(to: LocalDate) {
+        val session = sessions.find { it.code == moving } ?: return
+        val there = home.week.find { it.day == to }?.sessions.orEmpty().filter { it.code != session.code }
+        val here = sessions.filter { it.code != session.code }
+        moving = null
+        save(mapOf(on to (here + there.filter { t -> here.none { it.code == t.code } }), to to listOf(session)))
+        onDay(to)
+    }
+    BackHandler(on != today) {
+        next = false
+        onDay(today)
+    }
+    BackHandler(moving != null) { moving = null }
+
+    // Only the first session without a plan is computed by itself; any other, when it is asked for.
+    val stored = day.planned.filter { it.status == "saved" }
+    val wanted = sessions.firstOrNull { it.kind != SessionKind.RUN }
+        ?.takeIf { on >= today && state.proposal?.day != on && day.done.isEmpty() && stored.none { p -> p.sessionType == it.name } }
+    val idle = !state.busy && state.problem == null
+    LaunchedEffect(on, wanted?.code, idle) {
+        if (wanted != null && idle) actions.propose(on, wanted.name, wanted.kind == SessionKind.LIGHT)
+    }
+
+    val runDay = state.freshRun?.takeIf { it.day == on } ?: home.runs?.let { r -> (r.days + r.earlier).find { it.day == on } }
+    val foot: @Composable (WeekSession) -> Unit = { session ->
+        if (on >= today) {
+            Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+                TextButton({ moving = session.code }) { Text(stringResource(R.string.move_session)) }
+                TextButton({ save(mapOf(on to sessions - session)) }) { Text(stringResource(R.string.remove_session)) }
             }
         }
-        item {
-            Section {
-                for (d in week) {
-                    DayRow(d, d.day == today, diet.find { it.day == d.day }?.target?.kcal, touched(home, d, care)) { asked = Asked.Of(d.day) }
-                    if (d != week.last()) HorizontalDivider()
+    }
+    LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "week") {
+            Strip(week, on, today, next, moving != null, { moving = null }, {
+                next = !next
+                if (moving == null) onDay(if (next) home.week[WEEK].day else today)
+            }) { if (moving != null) moveTo(it) else onDay(it) }
+        }
+        item(key = "day") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                CardTitle(if (on == today) stringResource(R.string.today) else on.long(), Modifier.weight(1f))
+                val kcal = diet.find { it.day == on }?.target?.kcal
+                Small(listOfNotNull(stringResource(sessions.dayType().label), kcal?.let { stringResource(R.string.kcal, it.shown()) }).joinToString(" · "))
+            }
+        }
+        if (meals.isNotEmpty()) {
+            item(key = "meals") {
+                Section {
+                    CardTitle(stringResource(R.string.type_changed))
+                    Small(stringResource(R.string.type_changed_body, meals.sorted().map { it.long() }.joinToString(", ")))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton({
+                            val days = meals
+                            meals = emptySet()
+                            onMeals(days)
+                        }) { Text(stringResource(R.string.adjust_meals)) }
+                        TextButton({ meals = emptySet() }) { Text(stringResource(R.string.leave_meals)) }
+                    }
                 }
             }
+        }
+        if (state.freshRun == null || state.freshRun.day == on) {
+            for (ask in state.runAsks) item(key = "ask ${ask.activityId}") { WhatWasIt(ask, on, state.busy, actions) }
+        }
+        val kinds = sessions.map { it.code }
+        // Asked for in the chat, or done instead of what the week says.
+        val others = stored.filter { p -> sessions.none { it.name == p.sessionType } }.map { sessionOf("strength:${it.sessionType}") }
+        for (s in sessions + others) {
+            item(key = "${on.toEpochDay()} ${s.code}") {
+                if (s.kind == SessionKind.RUN) {
+                    home.runs?.let { runs -> RunCard(s.run(), on, today, runDay, runs, state, actions) { foot(s) } }
+                } else {
+                    val touched = care.touches(home.outlines.find { it.name == s.name }, on).map { it.name }.toSet()
+                    StrengthCard(s, day, today, home, state, actions, touched, onBegin) { if (s !in others) foot(s) }
+                }
+            }
+        }
+        for (done in day.done.filter { d -> (sessions + others).none { it.name == d.sessionType } }) {
+            item(key = "done ${done.id}") { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { DoneSession(done) } }
+        }
+        for (run in runDay?.done.orEmpty().filter { it.kind?.code !in kinds }) {
+            item(key = "run ${run.id}") { home.runs?.let { OtherRun(run, it) } }
+        }
+        if (sessions.isEmpty() && others.isEmpty() && day.done.isEmpty() && runDay?.done.isNullOrEmpty()) {
+            item(key = "rest") {
+                Section {
+                    CardTitle(stringResource(R.string.type_rest))
+                    Small(stringResource(R.string.rest_body))
+                }
+            }
+        }
+        if (on >= today) {
+            item(key = "add") { Add(home, sessions, adding, { adding = it }) { save(mapOf(on to sessions + it)) } }
+            item(key = "care") { LookAfter(home, care, on, actions) }
         }
         // Until a week is used, the diet may still count its days as something else.
         val apart = week.filter { d -> d.day >= today && diet.find { it.day == d.day }?.let { it.dayType.effective != d.sessions.dayType() } == true }
         if (apart.isNotEmpty()) {
-            item {
+            item(key = "apart") {
                 Section {
                     Text(stringResource(R.string.diet_apart, apart.map { it.day.long() }.joinToString(", ")))
                     BigButton(stringResource(R.string.use_week)) { save(week.filter { it.day >= today }.associate { it.day to it.sessions }) }
                 }
             }
         }
-        item {
-            Section {
-                CardTitle(stringResource(R.string.care_title))
-                FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(care.sore.isNotEmpty(), { asked = Asked.Sore }, { Text(stringResource(R.string.care_sore)) })
-                    FilterChip(care.missing.isNotEmpty(), { asked = Asked.Missing }, { Text(stringResource(R.string.care_missing)) })
-                }
-            }
-        }
-        home.runs?.let { runs -> item { Distance(runs, week.takeIf { !next }.orEmpty().filter { it.day >= today }) } }
-    }
-    when (val now = asked) {
-        null -> Unit
-        is Asked.Of -> {
-            val d = week.find { it.day == now.day } ?: return
-            Sheet(d.day.long(), close) {
-                Small(stringResource(d.sessions.dayType().label))
-                for (s in d.sessions) {
-                    Choice(s.title(), touched(home, d.copy(sessions = listOf(s)), care)) {
-                        close()
-                        onOpen(d.day, s)
-                    }
-                }
-                if (d.day < today) return@Sheet
-                if (d.sessions.isNotEmpty()) {
-                    TextButton({ asked = Asked.Move(d.day) }) { Text(stringResource(R.string.move_day)) }
-                    TextButton({ save(mapOf(d.day to emptyList())) }) { Text(stringResource(R.string.rest_that_day)) }
-                }
-                TextButton({ asked = Asked.Add(d.day) }) { Text(stringResource(R.string.add_session)) }
-            }
-        }
-        is Asked.Move -> {
-            val from = home.week.first { it.day == now.day }
-            Sheet(stringResource(R.string.move_to), close) {
-                Small(stringResource(R.string.move_hint, from.day.long()))
-                for (to in home.week.filter { it.day >= today && it.day != from.day }) {
-                    Choice(to.day.long(), to.sessions.map { it.title() }.joined() ?: stringResource(R.string.type_rest)) {
-                        save(mapOf(from.day to to.sessions, to.day to from.sessions))
-                    }
-                }
-            }
-        }
-        is Asked.Add -> {
-            val d = home.week.first { it.day == now.day }
-            val codes = RunKind.entries.filter { home.runs != null }.map { it.code } + home.outlines.map { "strength:${it.name}" } + home.outlines.map { "light:${it.name}" }
-            Sheet(stringResource(R.string.add_session), close) {
-                for (code in codes.filter { c -> d.sessions.none { it.code == c } }) {
-                    val session = sessionOf(code)
-                    Choice(session.title(), null) { save(mapOf(d.day to d.sessions + session)) }
-                }
-            }
-        }
-        Asked.Sore -> Sheet(stringResource(R.string.care_sore), close) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((region, label) in SORE) {
-                    val on = region in care.sore
-                    FilterChip(on, { actions.careFor(care.copy(sore = if (on) care.sore - region else care.sore + region)) }, { Text(stringResource(label)) })
-                }
-            }
-            Small(stringResource(R.string.care_hint), Modifier.padding(top = 8.dp))
-        }
-        Asked.Missing -> Sheet(stringResource(R.string.care_missing), close) {
-            val equipment = home.outlines.flatMap { o -> o.exercises.flatMap { it.equipment } }.distinct().sorted()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (e in equipment) {
-                    val on = e in care.missing
-                    FilterChip(on, { actions.careFor(care.copy(missing = if (on) care.missing - e else care.missing + e)) }, { Text(e) })
-                }
-            }
-            Small(stringResource(R.string.care_when), Modifier.padding(top = 12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(care.missingOn == null, { actions.careFor(care.copy(missingOn = null)) }, { Text(stringResource(R.string.care_all_week)) })
-                for (d in home.week.filter { it.day >= today }.take(WEEK)) {
-                    FilterChip(care.missingOn == d.day, { actions.careFor(care.copy(missingOn = d.day)) }, { Text(d.day.relativeTo(today)) })
-                }
-            }
-        }
-    }
-    if (meals.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = { meals = emptySet() },
-            title = { Text(stringResource(R.string.type_changed)) },
-            text = { Text(stringResource(R.string.type_changed_body, meals.sorted().map { it.long() }.joinToString(", "))) },
-            confirmButton = {
-                TextButton({
-                    val days = meals
-                    meals = emptySet()
-                    onMeals(days)
-                }) { Text(stringResource(R.string.adjust_meals)) }
-            },
-            dismissButton = { TextButton({ meals = emptySet() }) { Text(stringResource(R.string.leave_meals)) } },
-        )
+        home.runs?.let { runs -> item(key = "distance") { Distance(runs, week.takeIf { !next }.orEmpty().filter { it.day >= today }) } }
     }
 }
+
+private fun WeekSession.run() = RunKind.entries.first { it.code == code }
 
 private fun List<String>.joined(): String? = takeIf { it.isNotEmpty() }?.joinToString(" + ")
 
-/** The exercises of a day that what hurts or is missing touches, by name. */
+/** Seven days to touch. While something is moved, touching one puts it there. */
 @Composable
-private fun touched(home: TrainingHome, d: WeekSessions, care: Care): String? {
-    val names = d.sessions.filter { it.kind != SessionKind.RUN }
-        .flatMap { s -> care.touches(home.outlines.find { it.name == s.name }, d.day) }.map { it.name }.distinct()
-    return if (names.isEmpty()) null else stringResource(R.string.care_touches, names.joinToString(", "))
-}
-
-@Composable
-private fun DayRow(d: WeekSessions, today: Boolean, kcal: Double?, warning: String?, onOpen: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClick = onOpen).heightIn(min = 60.dp).padding(vertical = 8.dp),
-    Arrangement.spacedBy(12.dp),
-    Alignment.CenterVertically,
-) {
+private fun Strip(
+    week: List<WeekSessions>,
+    on: LocalDate,
+    today: LocalDate,
+    next: Boolean,
+    moving: Boolean,
+    onStop: () -> Unit,
+    onOther: () -> Unit,
+    onDay: (LocalDate) -> Unit,
+) = Section {
     val colors = MaterialTheme.colorScheme
-    Text(
-        d.day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale()).replaceFirstChar { it.titlecase(locale()) },
-        Modifier.width(48.dp),
-        color = if (today) colors.primary else colors.onSurface,
-        fontWeight = if (today) FontWeight.Bold else FontWeight.SemiBold,
-    )
-    Column(Modifier.weight(1f)) {
-        Text(d.sessions.map { it.title() }.joined() ?: stringResource(R.string.type_rest), fontWeight = FontWeight.SemiBold)
-        Small(listOfNotNull(stringResource(d.sessions.dayType().label), kcal?.let { stringResource(R.string.kcal, it.shown()) }).joinToString(" · "))
-        warning?.let { Small(it, color = colors.tertiary) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CardTitle(stringResource(if (moving) R.string.move_where else if (next) R.string.next_week else R.string.this_week), Modifier.weight(1f))
+        if (moving) TextButton(onStop) { Text(stringResource(R.string.cancel)) }
+        TextButton(onOther) { Text(stringResource(if (next) R.string.this_week else R.string.next_week)) }
     }
-    Icon(painterResource(R.drawable.ic_next), contentDescription = null, tint = colors.onSurfaceVariant)
+    if (moving) Small(stringResource(R.string.move_swap))
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(4.dp)) {
+        for (d in week) {
+            val open = !moving || (d.day >= today && d.day != on)
+            val chosen = d.day == on
+            val about = "${d.day.long()}: ${d.sessions.map { it.title() }.joined() ?: stringResource(R.string.type_rest)}"
+            val ink = when {
+                !open -> colors.onSurfaceVariant.copy(alpha = 0.4f)
+                chosen -> colors.onPrimaryContainer
+                d.day == today -> colors.primary
+                else -> colors.onSurface
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                    .background(if (chosen) colors.primaryContainer else if (moving && open) colors.surfaceContainerHighest else Color.Transparent)
+                    .clickable(enabled = open) { onDay(d.day) }
+                    .clearAndSetSemantics {
+                        contentDescription = about
+                        selected = chosen
+                        if (open) {
+                            onClick {
+                                onDay(d.day)
+                                true
+                            }
+                        }
+                    }
+                    .heightIn(min = 64.dp).padding(vertical = 8.dp),
+                Arrangement.spacedBy(4.dp),
+                Alignment.CenterHorizontally,
+            ) {
+                Text(d.day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale()), style = MaterialTheme.typography.labelMedium, color = ink)
+                Text("${d.day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = ink, fontWeight = if (d.day == today) FontWeight.Bold else FontWeight.SemiBold)
+                Row(Modifier.height(6.dp), Arrangement.spacedBy(3.dp)) {
+                    for (s in d.sessions) Box(Modifier.size(6.dp).clip(CircleShape).background(if (s.kind == SessionKind.RUN) RunBlue else colors.primary))
+                }
+            }
+        }
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Choice(title: String, detail: String?, onChoose: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onChoose).heightIn(min = 52.dp).padding(vertical = 10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        detail?.let { Small(it) }
+private fun Add(home: TrainingHome, there: List<WeekSession>, open: Boolean, onOpen: (Boolean) -> Unit, onAdd: (WeekSession) -> Unit) {
+    if (!open) {
+        OutlinedButton({ onOpen(true) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.add_session)) }
+        return
     }
-    HorizontalDivider()
+    val codes = RunKind.entries.filter { home.runs != null }.map { it.code } + home.outlines.map { "strength:${it.name}" } + home.outlines.map { "light:${it.name}" }
+    Section {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CardTitle(stringResource(R.string.add_session), Modifier.weight(1f))
+            TextButton({ onOpen(false) }) { Text(stringResource(R.string.cancel)) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The light one of a session is that session.
+            for (session in codes.map(::sessionOf).filter { s -> there.none { it.code == s.code || (it.name != null && it.name == s.name) } }) {
+                FilterChip(false, {
+                    onOpen(false)
+                    onAdd(session)
+                }, { Text(session.title()) })
+            }
+        }
+    }
+}
+
+/** What hurts and what is missing: it marks exercises, and the user decides. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LookAfter(home: TrainingHome, care: Care, on: LocalDate, actions: TrainingActions) = Section {
+    var sore by rememberSaveable { mutableStateOf(care.sore.isNotEmpty()) }
+    var missing by rememberSaveable { mutableStateOf(care.missing.isNotEmpty()) }
+    CardTitle(stringResource(R.string.care_title))
+    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(sore || care.sore.isNotEmpty(), { sore = !sore }, { Text(stringResource(R.string.care_sore)) })
+        FilterChip(missing || care.missing.isNotEmpty(), { missing = !missing }, { Text(stringResource(R.string.care_missing)) })
+    }
+    if (sore) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((region, label) in SORE) {
+                val marked = region in care.sore
+                FilterChip(marked, { actions.careFor(care.copy(sore = if (marked) care.sore - region else care.sore + region)) }, { Text(stringResource(label)) })
+            }
+        }
+        Small(stringResource(R.string.care_hint))
+    }
+    if (missing) {
+        val equipment = home.outlines.flatMap { o -> o.exercises.flatMap { it.equipment } }.distinct().sorted()
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (e in equipment) {
+                val marked = e in care.missing
+                // Rain is of a day until it is said to be of the week.
+                val whenever = if (care.missing.isEmpty()) on else care.missingOn
+                FilterChip(marked, { actions.careFor(care.copy(missing = if (marked) care.missing - e else care.missing + e, missingOn = whenever)) }, { Text(e) })
+            }
+        }
+        if (care.missing.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(care.missingOn == on, { actions.careFor(care.copy(missingOn = on)) }, { Text(stringResource(R.string.care_this_day)) })
+                FilterChip(care.missingOn == null, { actions.careFor(care.copy(missingOn = null)) }, { Text(stringResource(R.string.care_all_week)) })
+            }
+        }
+    }
 }
 
 /** What the week adds up to, and what the rule allows. Said, not enforced: the user decides. */

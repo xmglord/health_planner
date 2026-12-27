@@ -1750,8 +1750,25 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.55** Each dish is saved as its own estimate (R2.12), and what was planned for that meal is
   taken off unless the user keeps it. *Checked.*
 
-Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea. Reading a plate
-or a menu is still to be measured with real photos.
+- **R9.56** *(2026-12-26)* The training tab shows one day at a time: the week on top, the chosen day
+  in full below, with one main action for each of its sessions. Moving a session is choosing its new
+  day in the same week. What was done earlier in the week can be read.
+- **R9.57** Strength is compared with eight weeks before, by exercise: the last two sessions against
+  the first two, in repetitions and load together (Epley), with four sessions at least. The body
+  counts always as much as it weighs today, so that losing weight is neither a gain nor a loss.
+  Sessions made light on purpose are left out, and a new variation starts its own comparison. Two
+  per cent either way is the same. These are conventions to compare a person with themselves, not
+  measures of strength. *Checked.*
+- **R9.58** Easy runs are compared by their pace at one heart rate, the mean of those of the period,
+  in the same way. The distance of each week, the longest run of 30 days, the time under the cap
+  and the repeats of the intervals are shown as they were. *Checked.*
+- **R9.59** Progress opens with what the weight, the strength and the pace say together. With too
+  few sessions it says so and concludes nothing. No model takes part.
+
+Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea. A plate
+costs about 0.001 USD and a menu 0.0014, over eight freely licensed photos: tacos were counted right
+in both of theirs, pozole in both, and chilaquiles in one of two, the other being a close-up. The
+menus gave most of their dishes, with some mistakes between headings and dishes.
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an
 emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

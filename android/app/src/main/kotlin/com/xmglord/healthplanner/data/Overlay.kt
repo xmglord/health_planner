@@ -38,6 +38,7 @@ import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
+import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.dayType
 import com.xmglord.healthplanner.api.sessionOf
 import com.xmglord.healthplanner.domain.DomainException
@@ -155,11 +156,35 @@ private fun Snapshot.planned(id: Int, meal: Meal, time: String?, line: AddedLine
 
 private fun Snapshot.trainingWeek(write: SaveTrainingWeek): Snapshot {
     val changed = write.days.associate { it.day to it.sessions.map(::sessionOf) }
+    val before = training?.week.orEmpty().associate { it.day to it.sessions }
+
+    /** The server takes out what the day had and no longer has; a day of rest keeps nothing. */
+    fun left(day: LocalDate, kind: (WeekSession) -> String?): (String) -> Boolean {
+        val now = changed.getValue(day)
+        val names = now.mapNotNull(kind)
+        val had = before[day].orEmpty().mapNotNull(kind)
+        return { it !in names && (now.isEmpty() || it in had) }
+    }
     val home = training?.copy(
         week = training.week.map { d -> changed[d.day]?.let { d.copy(sessions = it, saved = true) } ?: d },
         days = training.days.map { d ->
-            val first = changed[d.day]?.let { sessions -> sessions.find { it.kind != SessionKind.RUN } } ?: return@map if (d.day in changed) d.copy(suggestedSession = null, suggestedLight = false) else d
-            d.copy(suggestedSession = first.name, suggestedLight = first.kind == SessionKind.LIGHT)
+            val sessions = changed[d.day] ?: return@map d
+            val first = sessions.find { it.kind != SessionKind.RUN }
+            val gone = left(d.day) { it.name }
+            d.copy(
+                suggestedSession = first?.name,
+                suggestedLight = first?.kind == SessionKind.LIGHT,
+                planned = d.planned.filterNot { it.status == "saved" && gone(it.sessionType) },
+            )
+        },
+        runs = training.runs?.let { runs ->
+            runs.copy(
+                days = runs.days.map { d ->
+                    if (d.day !in changed) return@map d
+                    val gone = left(d.day) { s -> s.code.takeIf { s.kind == SessionKind.RUN } }
+                    d.copy(planned = d.planned?.takeUnless { gone(it.plan.kind.code) })
+                },
+            )
         },
     )
     return write.days.fold(copy(training = home)) { s, d ->

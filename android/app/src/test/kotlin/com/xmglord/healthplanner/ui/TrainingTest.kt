@@ -31,6 +31,7 @@ import com.xmglord.healthplanner.api.ReadSession
 import com.xmglord.healthplanner.api.SaveResult
 import com.xmglord.healthplanner.api.SaveSession
 import com.xmglord.healthplanner.api.ServerJson
+import com.xmglord.healthplanner.api.SessionKind
 import com.xmglord.healthplanner.api.SetAnswer
 import com.xmglord.healthplanner.api.SetNote
 import com.xmglord.healthplanner.api.Side
@@ -115,8 +116,7 @@ class TrainingTest {
             override val training = desk
         }
         val state = PlannerState(
-            // Straight to the session: the week has its own tests.
-            Planner(Contract.snapshot.let { it.copy(training = it.training?.copy(week = emptyList())) }, Contract.now, emptyList(), emptyList()),
+            Planner(ALONE, Contract.now, emptyList(), emptyList()),
             signedIn = true,
             today = day,
             training = shown.value,
@@ -298,6 +298,10 @@ class TrainingTest {
     }
 
     private companion object {
+        /** Only the strength session on each day: the week has its own tests. */
+        val ALONE = Contract.snapshot.let { s ->
+            s.copy(training = s.training?.let { t -> t.copy(week = t.week.map { d -> d.copy(sessions = d.sessions.filter { it.kind != SessionKind.RUN }) }) })
+        }
         val PRETTY = Json { prettyPrint = true }
         val answers = Json.parseToJsonElement(Contract.folder.resolve("training_responses.json").readText()).jsonObject
         val PROPOSAL = ServerJson.decodeFromJsonElement(Proposal.serializer(), answers.getValue("propose"))

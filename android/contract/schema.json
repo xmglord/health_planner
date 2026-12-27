@@ -2758,6 +2758,37 @@
     "title": "Dish",
     "type": "object"
    },
+   "EasyPace": {
+    "properties": {
+     "avg_hr": {
+      "title": "Avg Hr",
+      "type": "integer"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "level_s": {
+      "description": "The same at the heart rate of `at_hr`",
+      "title": "Level S",
+      "type": "number"
+     },
+     "pace_s": {
+      "description": "Seconds a kilometre, as it was run",
+      "title": "Pace S",
+      "type": "number"
+     }
+    },
+    "required": [
+     "day",
+     "pace_s",
+     "avg_hr",
+     "level_s"
+    ],
+    "title": "EasyPace",
+    "type": "object"
+   },
    "EnergySplit": {
     "properties": {
      "estimated": {
@@ -2999,6 +3030,131 @@
      "loads"
     ],
     "title": "ExerciseOption",
+    "type": "object"
+   },
+   "ExerciseProgress": {
+    "properties": {
+     "change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A share; null with fewer than four sessions",
+      "title": "Change"
+     },
+     "exercise": {
+      "title": "Exercise",
+      "type": "string"
+     },
+     "measure": {
+      "title": "Measure",
+      "type": "string"
+     },
+     "sessions": {
+      "description": "Oldest first",
+      "items": {
+       "$ref": "#/$defs/ExerciseSession"
+      },
+      "title": "Sessions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "exercise",
+     "measure",
+     "change",
+     "sessions"
+    ],
+    "title": "ExerciseProgress",
+    "type": "object"
+   },
+   "ExerciseSession": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "index": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Against the first ones of the period, which are 100",
+      "title": "Index"
+     },
+     "load": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Load",
+      "type": "object"
+     },
+     "load_kg": {
+      "title": "Load Kg",
+      "type": "number"
+     },
+     "rir": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Rir",
+      "type": "array"
+     },
+     "values": {
+      "description": "Repetitions or seconds; the weaker side of each set",
+      "items": {
+       "type": "number"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "day",
+     "values",
+     "load",
+     "load_kg",
+     "rir",
+     "index"
+    ],
+    "title": "ExerciseSession",
+    "type": "object"
+   },
+   "GroupSets": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "per_week": {
+      "title": "Per Week",
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "per_week"
+    ],
+    "title": "GroupSets",
     "type": "object"
    },
    "Hold": {
@@ -4293,6 +4449,28 @@
     "title": "ProductOut",
     "type": "object"
    },
+   "Progress": {
+    "properties": {
+     "runs": {
+      "$ref": "#/$defs/RunProgress"
+     },
+     "since": {
+      "format": "date",
+      "title": "Since",
+      "type": "string"
+     },
+     "strength": {
+      "$ref": "#/$defs/StrengthProgress"
+     }
+    },
+    "required": [
+     "since",
+     "strength",
+     "runs"
+    ],
+    "title": "Progress",
+    "type": "object"
+   },
    "Remaining": {
     "properties": {
      "kcal": {
@@ -4610,6 +4788,95 @@
     "title": "RunPlan",
     "type": "object"
    },
+   "RunProgress": {
+    "properties": {
+     "at_hr": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At Hr"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the pace at `at_hr`; less than zero is faster",
+      "title": "Change"
+     },
+     "easy": {
+      "items": {
+       "$ref": "#/$defs/EasyPace"
+      },
+      "title": "Easy",
+      "type": "array"
+     },
+     "longest_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the last 30 days",
+      "title": "Longest M"
+     },
+     "per_week": {
+      "title": "Per Week",
+      "type": "number"
+     },
+     "repeats": {
+      "description": "Of each interval run, oldest first",
+      "items": {
+       "type": "integer"
+      },
+      "title": "Repeats",
+      "type": "array"
+     },
+     "under_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Of the easy time, under the cap",
+      "title": "Under Share"
+     },
+     "weeks": {
+      "items": {
+       "$ref": "#/$defs/WeekMetres"
+      },
+      "title": "Weeks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "at_hr",
+     "easy",
+     "change",
+     "weeks",
+     "longest_m",
+     "under_share",
+     "repeats",
+     "per_week"
+    ],
+    "title": "RunProgress",
+    "type": "object"
+   },
    "RunStepOut": {
     "properties": {
      "high": {
@@ -4699,6 +4966,14 @@
       "$ref": "#/$defs/WeekDistance",
       "description": "Of this week, from Monday"
      },
+     "earlier": {
+      "description": "This week's days before yesterday",
+      "items": {
+       "$ref": "#/$defs/RunDay"
+      },
+      "title": "Earlier",
+      "type": "array"
+     },
      "next": {
       "description": "The next of each kind, as of today",
       "items": {
@@ -4711,7 +4986,8 @@
     "required": [
      "next",
      "days",
-     "distance"
+     "distance",
+     "earlier"
     ],
     "title": "RunsHome",
     "type": "object"
@@ -5109,6 +5385,58 @@
     "title": "StockLevel",
     "type": "object"
    },
+   "StrengthProgress": {
+    "properties": {
+     "change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The mean of the exercises that have one",
+      "title": "Change"
+     },
+     "exercises": {
+      "items": {
+       "$ref": "#/$defs/ExerciseProgress"
+      },
+      "title": "Exercises",
+      "type": "array"
+     },
+     "per_week": {
+      "description": "Sessions, over the last four weeks",
+      "title": "Per Week",
+      "type": "number"
+     },
+     "sets": {
+      "description": "Of the last four weeks, by session type",
+      "items": {
+       "$ref": "#/$defs/GroupSets"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "weeks": {
+      "items": {
+       "$ref": "#/$defs/WeekIndex"
+      },
+      "title": "Weeks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "exercises",
+     "change",
+     "weeks",
+     "sets",
+     "per_week"
+    ],
+    "title": "StrengthProgress",
+    "type": "object"
+   },
    "Target": {
     "properties": {
      "fat_g_min": {
@@ -5240,6 +5568,14 @@
       "title": "Days",
       "type": "array"
      },
+     "earlier": {
+      "description": "This week's days before yesterday",
+      "items": {
+       "$ref": "#/$defs/TrainingDay"
+      },
+      "title": "Earlier",
+      "type": "array"
+     },
      "exercises": {
       "items": {
        "$ref": "#/$defs/ExerciseOption"
@@ -5253,6 +5589,9 @@
       },
       "title": "Outlines",
       "type": "array"
+     },
+     "progress": {
+      "$ref": "#/$defs/Progress"
      },
      "runs": {
       "anyOf": [
@@ -5279,7 +5618,9 @@
      "exercises",
      "week",
      "outlines",
-     "runs"
+     "runs",
+     "earlier",
+     "progress"
     ],
     "title": "TrainingHome",
     "type": "object"
@@ -5366,6 +5707,44 @@
      "limit_m"
     ],
     "title": "WeekDistance",
+    "type": "object"
+   },
+   "WeekIndex": {
+    "properties": {
+     "index": {
+      "title": "Index",
+      "type": "number"
+     },
+     "until": {
+      "format": "date",
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "until",
+     "index"
+    ],
+    "title": "WeekIndex",
+    "type": "object"
+   },
+   "WeekMetres": {
+    "properties": {
+     "metres": {
+      "title": "Metres",
+      "type": "number"
+     },
+     "monday": {
+      "format": "date",
+      "title": "Monday",
+      "type": "string"
+     }
+    },
+    "required": [
+     "monday",
+     "metres"
+    ],
+    "title": "WeekMetres",
     "type": "object"
    },
    "WeighIn": {

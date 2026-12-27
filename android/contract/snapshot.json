@@ -12679,6 +12679,222 @@
    "distance": {
     "done_m": 4300.0,
     "limit_m": 20540.0
+   },
+   "earlier": [
+    {
+     "day": "2030-03-11",
+     "planned": null,
+     "done": []
+    }
+   ]
+  },
+  "earlier": [
+   {
+    "day": "2030-03-11",
+    "suggested_session": "Full body",
+    "suggested_light": false,
+    "session_types": [
+     "Full body",
+     "Core"
+    ],
+    "planned": [],
+    "done": [],
+    "holds": []
+   }
+  ],
+  "progress": {
+   "since": "2030-01-21",
+   "strength": {
+    "exercises": [
+     {
+      "exercise": "Diamond push-up",
+      "measure": "reps",
+      "change": null,
+      "sessions": [
+       {
+        "day": "2030-03-06",
+        "values": [
+         6.0,
+         6.0
+        ],
+        "load": {},
+        "load_kg": 0.0,
+        "rir": [
+         2.0,
+         2.0
+        ],
+        "index": null
+       }
+      ]
+     },
+     {
+      "exercise": "Plank",
+      "measure": "seconds",
+      "change": null,
+      "sessions": [
+       {
+        "day": "2030-03-06",
+        "values": [
+         40.0,
+         35.0
+        ],
+        "load": {},
+        "load_kg": 0.0,
+        "rir": [
+         2.0,
+         2.0
+        ],
+        "index": null
+       }
+      ]
+     },
+     {
+      "exercise": "Push-up",
+      "measure": "reps",
+      "change": null,
+      "sessions": [
+       {
+        "day": "2030-03-06",
+        "values": [
+         6.0,
+         6.0
+        ],
+        "load": {},
+        "load_kg": 0.0,
+        "rir": [
+         2.0,
+         2.0
+        ],
+        "index": null
+       }
+      ]
+     },
+     {
+      "exercise": "Ring row",
+      "measure": "reps",
+      "change": null,
+      "sessions": [
+       {
+        "day": "2030-03-06",
+        "values": [
+         8.0,
+         8.0,
+         7.0
+        ],
+        "load": {
+         "Vest": [
+          "shell"
+         ]
+        },
+        "load_kg": 1.0,
+        "rir": [
+         2.0,
+         2.0,
+         2.0
+        ],
+        "index": null
+       }
+      ]
+     },
+     {
+      "exercise": "Split squat",
+      "measure": "reps",
+      "change": null,
+      "sessions": [
+       {
+        "day": "2030-03-06",
+        "values": [
+         12.0,
+         12.0
+        ],
+        "load": {
+         "Dumbbells": [
+          "6 kg"
+         ]
+        },
+        "load_kg": 12.0,
+        "rir": [
+         2.0,
+         2.0
+        ],
+        "index": null
+       }
+      ]
+     }
+    ],
+    "change": null,
+    "weeks": [],
+    "sets": [
+     {
+      "name": "Full body",
+      "per_week": 2.8
+     }
+    ],
+    "per_week": 0.25
+   },
+   "runs": {
+    "at_hr": 128,
+    "easy": [
+     {
+      "day": "2030-02-26",
+      "pace_s": 440.0,
+      "avg_hr": 128,
+      "level_s": 440.0
+     },
+     {
+      "day": "2030-03-05",
+      "pace_s": 440.0,
+      "avg_hr": 128,
+      "level_s": 440.0
+     },
+     {
+      "day": "2030-03-12",
+      "pace_s": 440.0,
+      "avg_hr": 128,
+      "level_s": 440.0
+     }
+    ],
+    "change": null,
+    "weeks": [
+     {
+      "monday": "2030-01-21",
+      "metres": 0.0
+     },
+     {
+      "monday": "2030-01-28",
+      "metres": 0.0
+     },
+     {
+      "monday": "2030-02-04",
+      "metres": 0.0
+     },
+     {
+      "monday": "2030-02-11",
+      "metres": 0.0
+     },
+     {
+      "monday": "2030-02-18",
+      "metres": 0.0
+     },
+     {
+      "monday": "2030-02-25",
+      "metres": 9900.0
+     },
+     {
+      "monday": "2030-03-04",
+      "metres": 15800.0
+     },
+     {
+      "monday": "2030-03-11",
+      "metres": 4300.0
+     }
+    ],
+    "longest_m": 6500.0,
+    "under_share": 0.96,
+    "repeats": [
+     4
+    ],
+    "per_week": 1.5
    }
   }
  },

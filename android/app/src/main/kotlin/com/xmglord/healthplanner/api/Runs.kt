@@ -32,7 +32,7 @@ enum class RunKind(val code: String) {
 }
 
 @Serializable
-data class RunsHome(val next: List<RunPlan>, val days: List<RunDay>, val distance: WeekDistance)
+data class RunsHome(val next: List<RunPlan>, val days: List<RunDay>, val distance: WeekDistance, val earlier: List<RunDay> = emptyList())
 
 @Serializable
 data class WeekDistance(val doneM: Double, val limitM: Double? = null)

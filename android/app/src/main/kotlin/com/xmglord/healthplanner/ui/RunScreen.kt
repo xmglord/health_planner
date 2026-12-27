@@ -9,32 +9,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.xmglord.healthplanner.R
+import com.xmglord.healthplanner.api.RunDay
 import com.xmglord.healthplanner.api.RunDone
 import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.RunPlan
 import com.xmglord.healthplanner.api.RunReading
 import com.xmglord.healthplanner.api.RunStep
-import com.xmglord.healthplanner.api.TrainingHome
+import com.xmglord.healthplanner.api.RunsHome
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -53,56 +52,65 @@ fun RunPlan.metres(): Double {
     return speed * (seconds ?: 0.0)
 }
 
-/** One run: what it asks for, when to ease off, and how it went once it is done. */
+/** One run of a day: what it asks for, when to ease off, and how it went once it is done. */
 @Composable
-fun RunScreen(
+fun RunCard(
     kind: RunKind,
     day: LocalDate,
     today: LocalDate,
-    home: TrainingHome,
+    now: RunDay?,
+    runs: RunsHome,
     state: TrainingState,
     actions: TrainingActions,
-    onBack: () -> Unit,
+    foot: @Composable () -> Unit,
 ) {
-    val runs = home.runs ?: return
-    val now = state.freshRun?.takeIf { it.day == day } ?: runs.days.find { it.day == day }
     val planned = now?.planned?.takeIf { it.plan.kind == kind }
     val done = now?.done.orEmpty()
     val plan = planned?.plan ?: runs.next.find { it.kind == kind } ?: return
+    val mine = done.filter { it.kind == kind }
+    if (mine.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { for (run in mine) Done(run, plan) }
+        return
+    }
+    var more by rememberSaveable(day.toEpochDay(), kind) { mutableStateOf(false) }
     val name = kind.title()
-    Column {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.back)) }
-            Text(name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Small(day.relativeTo(today), Modifier.padding(end = 16.dp))
+    Section {
+        SessionTitle(name, stringResource(R.string.on_your_watch).takeIf { planned?.onWatch == true })
+        if (day < today.minusDays(1)) {
+            Small(stringResource(R.string.not_recorded))
+            return@Section
         }
-        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (ask in state.runAsks) item(key = ask.activityId) { WhatWasIt(ask, day, state.busy, actions) }
-            for (run in done) item(key = "done ${run.id}") { Done(run, plan) }
-            if (done.none { it.kind == kind }) {
-                item { Prescription(plan) }
-                item { WhenToEase(plan) }
+        Text(plan.figure(), style = MaterialTheme.typography.displayMedium)
+        val main = plan.steps.find { it.role == "main" || it.role == "work" }?.range()
+        val total = plan.seconds?.let { stringResource(R.string.run_total, minutes(it)) }
+        Small(listOfNotNull(main, total).joinToString(" · "))
+        Blocks(plan.steps)
+        Text(ease(plan))
+        if (more) {
+            Steps(plan)
+            Why(plan)
+        }
+        TextButton({ more = !more }) { Text(stringResource(if (more) R.string.less_detail else R.string.more_detail)) }
+        when {
+            day > today.plusDays(1) -> Small(stringResource(R.string.run_later))
+            day < today -> BigButton(stringResource(R.string.run_read), enabled = !state.busy) { actions.readRun(day) }
+            planned?.onWatch == true -> if (day == today) {
+                BigButton(stringResource(R.string.run_read), enabled = !state.busy) { actions.readRun(day) }
+            } else {
+                Small(stringResource(R.string.training_on_watch))
             }
-            item { Why(plan) }
-            // Loads and minutes are of the day: a run further ahead is only a look at it.
-            if (done.isEmpty() && day in today..today.plusDays(1)) {
-                item {
-                    if (planned?.onWatch == true) {
-                        Text(stringResource(R.string.training_on_watch), color = MaterialTheme.colorScheme.primary)
-                        if (day == today) BigButton(stringResource(R.string.run_read), enabled = !state.busy) { actions.readRun(day) }
-                    } else {
-                        BigButton(stringResource(R.string.training_send), enabled = !state.busy) { actions.sendRun(day, kind, name) }
-                        if (day == today) TextButton({ actions.readRun(day) }, enabled = !state.busy) { Text(stringResource(R.string.run_read)) }
-                    }
-                }
-            } else if (done.isEmpty() && day == today.minusDays(1)) {
-                item { BigButton(stringResource(R.string.run_read), enabled = !state.busy) { actions.readRun(day) } }
-            } else if (day > today.plusDays(1)) {
-                item { Small(stringResource(R.string.run_later)) }
+            else -> {
+                BigButton(stringResource(R.string.training_send), enabled = !state.busy) { actions.sendRun(day, kind, name) }
+                if (day == today) TextButton({ actions.readRun(day) }, enabled = !state.busy) { Text(stringResource(R.string.run_did)) }
             }
         }
+        foot()
     }
 }
+
+/** A run that was not one of the day's. */
+@Composable
+fun OtherRun(run: RunDone, runs: RunsHome) = runs.next.firstOrNull()?.let { Done(run, it) }
 
 @Composable
 private fun RunPlan.figure(): String = when (kind) {
@@ -119,10 +127,7 @@ private fun RunStep.range(): String? = when {
 }
 
 @Composable
-private fun Prescription(plan: RunPlan) = Section {
-    Text(plan.figure(), style = MaterialTheme.typography.displayMedium)
-    plan.steps.find { it.role == "main" || it.role == "work" }?.range()?.let { Small(it) }
-    Blocks(plan.steps)
+private fun Steps(plan: RunPlan) {
     for (step in plan.steps) {
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
@@ -132,7 +137,7 @@ private fun Prescription(plan: RunPlan) = Section {
             Small(listOfNotNull(long, step.range()).joinToString(", "))
         }
     }
-    plan.seconds?.let { Small(stringResource(R.string.run_total, minutes(it)), Modifier.padding(top = 4.dp)) }
+    HorizontalDivider()
 }
 
 private fun RunStep.name(): Int = when (role) {
@@ -168,21 +173,16 @@ private fun Blocks(steps: List<RunStep>) {
 }
 
 @Composable
-private fun WhenToEase(plan: RunPlan) = Section {
-    CardTitle(stringResource(R.string.run_ease))
-    Text(
-        if (plan.kind == RunKind.INTERVALS) {
-            stringResource(R.string.run_ease_intervals, plan.limits.recoveryHigh)
-        } else {
-            stringResource(R.string.run_ease_easy, plan.limits.easyCap, plan.limits.easyBack)
-        },
-        Modifier.padding(top = 4.dp),
-    )
-}
+private fun ease(plan: RunPlan): String =
+    if (plan.kind == RunKind.INTERVALS) {
+        stringResource(R.string.run_ease_intervals, plan.limits.recoveryHigh)
+    } else {
+        stringResource(R.string.run_ease_easy, plan.limits.easyCap, plan.limits.easyBack)
+    }
 
 /** What moved it, or why it did not move. */
 @Composable
-private fun Why(plan: RunPlan) = Section {
+private fun Why(plan: RunPlan) = Column(Modifier.padding(top = 8.dp)) {
     plan.last?.let {
         val was = when (plan.kind) {
             RunKind.EASY -> minutes(it.mainS)
@@ -199,13 +199,12 @@ private fun Why(plan: RunPlan) = Section {
         "start" -> R.string.run_start
         else -> R.string.run_hold
     }
-    Text(plan.figure(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     Small(stringResource(why))
 }
 
 @Composable
 private fun Done(run: RunDone, plan: RunPlan) = Section {
-    Small(stringResource(R.string.run_from_watch))
+    SessionTitle(run.kind?.title() ?: stringResource(R.string.run_free), stringResource(R.string.done_mark))
     Text(km(run.distanceM), style = MaterialTheme.typography.displayMedium)
     val pace = if (run.distanceM > 0) (run.durationS / (run.distanceM / 1000)).roundToInt() else 0
     Small(
@@ -239,7 +238,7 @@ private fun Done(run: RunDone, plan: RunPlan) = Section {
 
 /** A run made without its workout: its pace does not say what it was. */
 @Composable
-private fun WhatWasIt(ask: RunReading, day: LocalDate, busy: Boolean, actions: TrainingActions) = Section {
+fun WhatWasIt(ask: RunReading, day: LocalDate, busy: Boolean, actions: TrainingActions) = Section {
     CardTitle(stringResource(R.string.run_what))
     Small("${km(ask.distanceM)} · ${minutes(ask.durationS)}")
     for (kind in RunKind.entries) {

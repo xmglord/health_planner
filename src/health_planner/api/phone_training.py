@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from health_planner.api import training as api
 from health_planner.domain import loads
 from health_planner.domain.session_builder import Labels
-from health_planner.service import runs, training, training_week
+from health_planner.service import progress, runs, training, training_week
 from health_planner.service import watch as sessions
 from health_planner.service.garmin import Watch
 from health_planner.service.program import Program, read_program
@@ -45,6 +45,7 @@ class RunsHome(BaseModel):
     next: list[runs.RunPlan] = Field(description="The next of each kind, as of today")
     days: list[runs.RunDay] = Field(description="Yesterday, today and tomorrow")
     distance: runs.WeekDistance = Field(description="Of this week, from Monday")
+    earlier: list[runs.RunDay] = Field(description="This week's days before yesterday")
 
 
 class TrainingHome(BaseModel):
@@ -53,6 +54,8 @@ class TrainingHome(BaseModel):
     week: list[training_week.PlannedDay] = Field(description="Two weeks from this Monday")
     outlines: list[Outline]
     runs: RunsHome | None = Field(description="Null without heart-rate settings")
+    earlier: list[api.TrainingDay] = Field(description="This week's days before yesterday")
+    progress: progress.Progress
 
 
 class _Body(BaseModel):
@@ -133,7 +136,12 @@ def _runs(conn: sa.Connection, today: date, monday: date) -> RunsHome | None:
         next=[runs.propose(conn, k, as_of) for k in kinds],
         days=days,
         distance=runs.week_distance(conn, monday),
+        earlier=[runs.run_day(conn, d) for d in _earlier(monday, today)],
     )
+
+
+def _earlier(monday: date, today: date) -> list[date]:
+    return [monday + timedelta(i) for i in range(today.weekday() - 1)]
 
 
 def home(conn: sa.Connection, today: date) -> TrainingHome:
@@ -144,6 +152,8 @@ def home(conn: sa.Connection, today: date) -> TrainingHome:
         outlines=_outlines(program, conn),
         runs=_runs(conn, today, monday),
         days=[training.get_training_day(conn, today + timedelta(i)) for i in (-1, 0, 1)],
+        earlier=[training.get_training_day(conn, d) for d in _earlier(monday, today)],
+        progress=progress.progress(conn, program, today),
         exercises=[
             ExerciseOption(
                 name=v.name,

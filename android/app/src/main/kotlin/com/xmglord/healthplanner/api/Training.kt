@@ -17,6 +17,9 @@ data class TrainingHome(
     val outlines: List<Outline> = emptyList(),
     /** Null while the server has no heart-rate settings. */
     val runs: RunsHome? = null,
+    /** This week's days before yesterday. */
+    val earlier: List<TrainingDay> = emptyList(),
+    val progress: Progress? = null,
 )
 
 @Serializable

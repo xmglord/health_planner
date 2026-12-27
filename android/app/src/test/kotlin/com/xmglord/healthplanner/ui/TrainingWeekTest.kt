@@ -3,6 +3,7 @@ package com.xmglord.healthplanner.ui
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,6 +19,7 @@ import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.api.ConfirmRun
 import com.xmglord.healthplanner.api.DaySessions
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.PlannedRun
 import com.xmglord.healthplanner.api.Proposal
 import com.xmglord.healthplanner.api.ReadRun
 import com.xmglord.healthplanner.api.RunKind
@@ -103,12 +105,19 @@ class TrainingWeekTest {
 
     private fun photograph(name: String) = compose.onRoot().captureRoboImage("build/screens/$name.png")
     private fun reach(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true))
-    /** Over the week, which names the same sessions. */
-    private fun inSheet(text: String) = compose.onAllNodes(hasText(text) and hasClickAction()).onLast().performClick().also {
+    private fun settle() {
         compose.waitForIdle()
-        ShadowSystemClock.advanceBy(Duration.ofSeconds(1)) // past the taps a closing sheet swallows
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1)) // past the taps that are swallowed after a change
     }
-    private fun row(text: String) = compose.onAllNodes(hasText(text, substring = true) and hasClickAction()).onFirst()
+    private fun day(text: String) {
+        compose.onNode(hasContentDescription(text, substring = true) and hasClickAction()).performClick()
+        settle()
+    }
+    private fun tap(text: String, last: Boolean = false) {
+        reach(text)
+        compose.onAllNodes(hasText(text) and hasClickAction()).let { if (last) it.onLast() else it.onFirst() }.performScrollTo().performClick()
+        settle()
+    }
 
     @Test
     fun `the calls are the ones the server is tested with`() {
@@ -122,50 +131,71 @@ class TrainingWeekTest {
     }
 
     @Test
-    fun `the week, and a session opened from it`() {
+    fun `today is open under the week`() {
         show()
-        compose.onNodeWithText("Full body + Trote suave").assertExists()
+        compose.onNode(hasContentDescription("Full body + Trote suave", substring = true)).assertExists()
         photograph("training_week")
-        compose.onNodeWithText("Full body + Trote suave").performClick()
-        inSheet("Trote suave")
-        compose.onNodeWithText("Cuándo bajar o parar").assertExists()
+        reach("Si pasas de")
+        tap("Ver detalle")
+        reach("La vez pasada")
         photograph("run_easy")
-        reach("Mandar al reloj")
-        photograph("run_send")
-        compose.onNodeWithText("Mandar al reloj").performClick()
+        tap("Mandar al reloj", last = true)
         assertEquals(Triple(today, RunKind.EASY, "Trote suave"), done.last())
     }
 
     @Test
     fun `a day further ahead opens its own session, only to look at`() {
-        val proposal = ServerJson.decodeFromJsonElement(
-            Proposal.serializer(),
-            Json.parseToJsonElement(Contract.folder.resolve("training_responses.json").readText()).jsonObject.getValue("propose"),
-        )
         val next = today.plusDays(5)
-        show(TrainingState(proposal = proposal.copy(day = next)))
+        show(TrainingState(proposal = PROPOSAL.copy(day = next)))
         compose.onNodeWithText("La que sigue").performClick()
-        row("Lun").performClick()
-        inSheet("Full body")
-        assertEquals(Triple(next, "Full body", false), done.first())
+        settle()
         compose.onNodeWithText("Lunes 18 mar").assertExists()
         reach("Así iría hoy")
         compose.onNodeWithText("Mandar al reloj").assertDoesNotExist()
+        compose.onNodeWithText("Ring row").assertExists()
     }
 
     @Test
-    fun `a day changes place and the diet hears of it`() {
+    fun `each day asks for its own session`() {
         show()
-        row("Intervalos").performClick()
-        compose.onNodeWithText("Cambiar de día").performClick()
+        day("Sábado 16 mar")
+        assertEquals(Triple(today.plusDays(3), "Core", true), done.last())
+    }
+
+    @Test
+    fun `a session moves by touching its new day, and the diet hears of it`() {
+        show()
+        day("Jueves 14 mar")
+        photograph("run_intervals")
+        compose.onNodeWithText("se acaban los intervalos de hoy", substring = true).assertExists()
+        tap("Mover")
+        photograph("training_move")
         val to = today.plusDays(2)
-        compose.onNode(hasText("Viernes 15 mar") and hasClickAction()).performScrollTo().performClick()
-        assertEquals(mapOf(today.plusDays(1) to emptyList(), to to listOf("intervals")), done.single())
+        day("Viernes 15 mar")
+        assertEquals(mapOf(today.plusDays(1) to emptyList(), to to listOf("intervals")), done.filterIsInstance<Map<*, *>>().single())
         val types = snapshot.value.days.associate { it.day to it.dayType.planned }
         assertEquals(DayTypeName.REST, types[today.plusDays(1)])
         assertEquals(DayTypeName.CARDIO, types[to])
+        reach("Ajustar las comidas")
         compose.onNodeWithText("Ajustar las comidas").performClick()
         assertEquals(setOf(today.plusDays(1), to), done.last())
+    }
+
+    @Test
+    fun `a session is taken out, and with it what was waiting`() {
+        val run = home.runs!!.next.first { it.kind == RunKind.EASY }
+        val waiting = home.runs.let { r -> r.copy(days = r.days.map { if (it.day == today) it.copy(planned = PlannedRun(1, run, onWatch = true)) else it }) }
+        snapshot.value = snapshot.value.copy(training = home.copy(runs = waiting))
+        show()
+        reach("En tu reloj")
+        tap("Quitar", last = true)
+        assertEquals(mapOf(today to listOf("strength:Full body")), done.filterIsInstance<Map<*, *>>().last())
+        assertEquals(null, snapshot.value.training!!.runs!!.days.first { it.day == today }.planned)
+        tap("Quitar")
+        compose.onNodeWithText("Nada que hacer este día.").assertExists()
+        tap("Agregar una sesión")
+        tap("Trote largo")
+        assertEquals(mapOf(today to listOf("long")), done.filterIsInstance<Map<*, *>>().last())
     }
 
     @Test
@@ -173,7 +203,7 @@ class TrainingWeekTest {
         show()
         reach("Usar esta semana también en la dieta")
         compose.onNodeWithText("Usar esta semana también en la dieta").performClick()
-        val saved = done.single() as Map<*, *>
+        val saved = done.filterIsInstance<Map<*, *>>().single()
         assertEquals((0L..4L).map { today.plusDays(it) }.toSet(), saved.keys)
         val used = snapshot.value.days.filter { it.day in saved.keys }.associate { it.day to it.dayType.planned }
         assertEquals(DayTypeName.STRENGTH_CARDIO, used[today])
@@ -182,48 +212,48 @@ class TrainingWeekTest {
 
     @Test
     fun `what hurts or is missing marks its exercises`() {
-        show()
-        reach("Me duele algo")
-        compose.onNodeWithText("Me duele algo").performClick()
-        compose.onNodeWithText("Rodilla").performClick()
+        show(TrainingState(proposal = PROPOSAL.copy(day = today)))
+        tap("Me duele algo")
+        tap("Rodilla")
         assertEquals(setOf("knee"), shown.value.care.sore)
         val full = home.outlines.single { it.name == "Full body" }
         assertEquals(listOf("Split squat"), shown.value.care.touches(full, today).map { it.name })
+        reach("Con cuidado")
+        photograph("training_care")
         val rain = Care(missing = setOf("Rings"), missingOn = today.plusDays(1))
         assertTrue(rain.touches(full, today).isEmpty())
         assertEquals(listOf("Ring row"), rain.touches(full, today.plusDays(1)).map { it.name })
     }
 
     @Test
-    fun `intervals say when they are over`() {
-        show()
-        row("Intervalos").performClick()
-        inSheet("Intervalos")
-        compose.onAllNodes(hasText("5 × 4 min")).onFirst().assertExists()
-        compose.onNodeWithText("se acaban los intervalos de hoy", substring = true).assertExists()
-        photograph("run_intervals")
-    }
-
-    @Test
     fun `a run is read back with its heart rate`() {
         show(TrainingState(freshRun = READ.day))
-        compose.onNodeWithText("Full body + Trote suave").performClick()
-        inSheet("Trote suave")
-        compose.onNodeWithText("Bajo el límite: 35 min de 35 min").assertExists()
+        reach("Bajo el límite: 35 min de 35 min")
         photograph("run_done")
     }
 
     @Test
     fun `a run without its workout is asked about`() {
         show(TrainingState(runAsks = listOf(RunReading(77, "2030-03-13 19:00:00", 5200.0, 2300.0))))
-        compose.onNodeWithText("Full body + Trote suave").performClick()
-        inSheet("Trote suave")
         compose.onNodeWithText("¿Qué carrera fue esta?").assertExists()
         compose.onNodeWithText("Ninguna de estas").performClick()
         assertEquals(77L to null, done.last())
     }
 
+    @Test
+    fun `a day of the week that passed says what was done`() {
+        show()
+        day("Martes 12 mar")
+        reach("Hecho ✓")
+        compose.onNodeWithText("Mover").assertDoesNotExist()
+        compose.onNodeWithText("Agregar una sesión").assertDoesNotExist()
+    }
+
     private companion object {
+        val PROPOSAL by lazy {
+            val answers = Json.parseToJsonElement(Contract.folder.resolve("training_responses.json").readText()).jsonObject
+            ServerJson.decodeFromJsonElement(Proposal.serializer(), answers.getValue("propose"))
+        }
         val PRETTY = Json { prettyPrint = true }
         private val answers by lazy { Json.parseToJsonElement(Contract.folder.resolve("run_responses.json").readText()).jsonObject }
         val SAVED by lazy { ServerJson.decodeFromJsonElement(RunSaved.serializer(), answers.getValue("save_run")) }
