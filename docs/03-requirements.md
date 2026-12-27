@@ -1783,7 +1783,8 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.62** *(decided by the user)* "What do I do today?" asks how the user feels and answers by
   rule, with its reasons. Well: what the week has; without it, what the week missed and then what
   has gone longest without being done, never what was done yesterday or comes tomorrow, no run
-  before intervals or a long run, and within the distance of the week; rest after five days in a
+  before intervals or a long run, neither of those first with under three days trained of the last
+  seven, and within the distance of the week; rest after five days in a
   row, and something light after ten without training. Tired: a light session or an easy run, never
   intervals. Ill: rest, and a softer tomorrow if the user wants. It comes in the snapshot, so it
   works without a connection, and nothing changes until the user takes it. The figures are

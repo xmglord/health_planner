@@ -27,6 +27,7 @@ Why = Literal[
 
 IN_A_ROW = 5
 GAP_DAYS = 10
+LITTLE = 3  # days trained of the last seven: with fewer, intervals and the long run go last
 OTHERS = 2
 HARD = ("intervals", "long")
 RUNS = ("easy", "long", "intervals")
@@ -98,11 +99,14 @@ def _fits(now: Now, code: str) -> bool:
 
 
 def _due(now: Now) -> list[str]:
-    """What fits today: first what this week missed, then what has gone longest without."""
+    """What fits today: first what this week missed, then what has gone longest without. After a
+    week with little training, a hard run is not the way back."""
+    little = sum(1 for ago in range(1, 8) if now.did(ago)) < LITTLE
 
-    def order(code: str) -> tuple[bool, int]:
+    def order(code: str) -> tuple[bool, bool, int]:
         last = now.last(code)
-        return now.missed(code) is None, -(now.today - last).days if last else -9999
+        ago = -(now.today - last).days if last else -9999
+        return little and code in HARD, now.missed(code) is None, ago
 
     codes = [c for c in dict.fromkeys(now.usual) if not c.startswith("light:")]
     return sorted((c for c in codes if _fits(now, c)), key=order)

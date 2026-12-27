@@ -38,6 +38,8 @@ def now(
         (now({3: [A], 9: ["easy"], 8: [B]}, {2: [B]}), (B,), "missed"),
         (now({1: [A], 9: ["easy"], 5: [B], 6: ["intervals"], 7: ["long"]}), ("easy",), "since"),
         (now({1: [A], 2: ["easy"], 3: [B], 4: ["long"]}), ("intervals",), "never"),
+        # After a week with little training, not the intervals it missed.
+        (now({3: ["easy"], 8: [A]}, {1: ["intervals"]}, usual=["intervals", A]), (A,), "since"),
         # Not what was done yesterday, nor what comes tomorrow, nor a run before a hard one.
         (now({1: [A]}, {-1: ["intervals"]}, usual=[A, "easy", B]), (B,), "never"),
         (now({1: [A]}, {-1: [B]}, usual=[A, B]), (), "enough"),
