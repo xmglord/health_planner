@@ -42,16 +42,20 @@ data class PlateLine(
     val count: Int,
     val amount: Double,
     val fromPhoto: Boolean = false,
+    val smallPer100: CoreNutrients? = null,
 ) {
+    /** At the grams of a small one or under them, it is made as a small one. */
+    val asSmall: Boolean get() = smallPer100 != null && amount <= sizes.first()
+
     fun total(share: Double): Double = amount * count * share
 
-    fun nutrients(share: Double): CoreNutrients = per100.times(total(share) / WHOLE)
+    fun nutrients(share: Double): CoreNutrients = (smallPer100?.takeIf { asSmall } ?: per100).times(total(share) / WHOLE)
 }
 
 fun CoreNutrients.times(by: Double) = CoreNutrients(kcal?.times(by), proteinG?.times(by), fatG?.times(by), carbsG?.times(by))
 
 fun Dish.line(count: Int = 1, size: DishSize = DishSize.NORMAL, fromPhoto: Boolean = false) =
-    PlateLine(name, unit, per100, sizes, count, sizes[size.ordinal], fromPhoto)
+    PlateLine(name, unit, per100, sizes, count, sizes[size.ordinal], fromPhoto, smallPer100)
 
 /** What was written down before, with the figures it had. Null when it had no energy or no amount. */
 fun Entry.asLine(): PlateLine? {
@@ -65,7 +69,7 @@ fun MenuDish.lines(dishes: Map<String, Dish>): List<PlateLine> {
     val lines = madeOf.mapNotNull { dishes[it.dish]?.line(it.count, it.size, fromPhoto = true) }
     val estimated = lines.kcal()
     val by = kcal?.takeIf { estimated > 0 }?.let { it / estimated } ?: return lines
-    return lines.map { it.copy(per100 = it.per100.times(by)) }
+    return lines.map { it.copy(per100 = it.per100.times(by), smallPer100 = it.smallPer100?.times(by)) }
 }
 
 fun List<PlateLine>.kcal(share: Double = 1.0): Double = sumOf { it.nutrients(share).kcal ?: 0.0 }

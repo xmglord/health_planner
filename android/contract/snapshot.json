@@ -12905,7 +12905,7 @@
    "en": "Pork taco",
    "unit": "g",
    "sizes": [
-    54.0,
+    71.0,
     77.0,
     108.0
    ],
@@ -12914,6 +12914,12 @@
     "protein_g": 16.24,
     "fat_g": 11.59,
     "carbs_g": 14.78
+   },
+   "small_per_100": {
+    "kcal": 227.72,
+    "protein_g": 13.35,
+    "fat_g": 9.18,
+    "carbs_g": 23.21
    }
   },
   {
@@ -12922,7 +12928,7 @@
    "en": "Beef taco",
    "unit": "g",
    "sizes": [
-    55.0,
+    72.0,
     79.0,
     111.0
    ],
@@ -12931,6 +12937,12 @@
     "protein_g": 17.2,
     "fat_g": 10.75,
     "carbs_g": 14.41
+   },
+   "small_per_100": {
+    "kcal": 219.56,
+    "protein_g": 14.16,
+    "fat_g": 8.19,
+    "carbs_g": 22.89
    }
   },
   {
@@ -12939,7 +12951,7 @@
    "en": "Chicken taco",
    "unit": "g",
    "sizes": [
-    55.0,
+    72.0,
     79.0,
     111.0
    ],
@@ -12948,6 +12960,12 @@
     "protein_g": 18.68,
     "fat_g": 6.51,
     "carbs_g": 14.41
+   },
+   "small_per_100": {
+    "kcal": 197.47,
+    "protein_g": 15.24,
+    "fat_g": 5.09,
+    "carbs_g": 22.89
    }
   },
   {
@@ -12956,7 +12974,7 @@
    "en": "Chorizo taco",
    "unit": "g",
    "sizes": [
-    50.0,
+    69.0,
     72.0,
     101.0
    ],
@@ -12965,6 +12983,12 @@
     "protein_g": 12.72,
     "fat_g": 16.57,
     "carbs_g": 17.27
+   },
+   "small_per_100": {
+    "kcal": 254.87,
+    "protein_g": 10.87,
+    "fat_g": 12.9,
+    "carbs_g": 24.95
    }
   },
   {
@@ -12973,7 +12997,7 @@
    "en": "Birria taco",
    "unit": "g",
    "sizes": [
-    58.0,
+    72.0,
     83.0,
     116.0
    ],
@@ -12982,6 +13006,12 @@
     "protein_g": 17.4,
     "fat_g": 11.73,
     "carbs_g": 15.86
+   },
+   "small_per_100": {
+    "kcal": 228.72,
+    "protein_g": 14.74,
+    "fat_g": 9.24,
+    "carbs_g": 22.89
    }
   },
   {
@@ -12999,7 +13029,8 @@
     "protein_g": 19.9,
     "fat_g": 16.5,
     "carbs_g": 13.33
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "taco_tripe",
@@ -13007,7 +13038,7 @@
    "en": "Tripe taco",
    "unit": "g",
    "sizes": [
-    57.0,
+    74.0,
     82.0,
     115.0
    ],
@@ -13016,6 +13047,12 @@
     "protein_g": 8.67,
     "fat_g": 9.05,
     "carbs_g": 13.88
+   },
+   "small_per_100": {
+    "kcal": 181.19,
+    "protein_g": 7.94,
+    "fat_g": 7.01,
+    "carbs_g": 22.27
    }
   },
   {
@@ -13033,7 +13070,8 @@
     "protein_g": 10.75,
     "fat_g": 14.51,
     "carbs_g": 17.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "taco_shrimp",
@@ -13050,7 +13088,8 @@
     "protein_g": 7.75,
     "fat_g": 14.31,
     "carbs_g": 18.74
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "taco_dorado",
@@ -13067,7 +13106,8 @@
     "protein_g": 12.5,
     "fat_g": 10.4,
     "carbs_g": 31.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "taco_basket",
@@ -13084,7 +13124,8 @@
     "protein_g": 5.74,
     "fat_g": 12.58,
     "carbs_g": 29.06
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "gringa",
@@ -13101,7 +13142,8 @@
     "protein_g": 18.6,
     "fat_g": 15.16,
     "carbs_g": 18.48
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "quesadilla",
@@ -13118,7 +13160,8 @@
     "protein_g": 13.4,
     "fat_g": 16.2,
     "carbs_g": 28.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "quesadilla_meat",
@@ -13135,7 +13178,8 @@
     "protein_g": 14.1,
     "fat_g": 15.1,
     "carbs_g": 27.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "quesadilla_fried",
@@ -13152,7 +13196,8 @@
     "protein_g": 12.2,
     "fat_g": 19.58,
     "carbs_g": 24.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sope",
@@ -13169,7 +13214,8 @@
     "protein_g": 17.0,
     "fat_g": 19.4,
     "carbs_g": 13.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "gordita_beans",
@@ -13186,7 +13232,8 @@
     "protein_g": 5.83,
     "fat_g": 11.8,
     "carbs_g": 20.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "huarache",
@@ -13203,7 +13250,8 @@
     "protein_g": 13.42,
     "fat_g": 11.3,
     "carbs_g": 21.68
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tostada",
@@ -13220,7 +13268,8 @@
     "protein_g": 15.34,
     "fat_g": 8.99,
     "carbs_g": 14.39
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tostada_ceviche",
@@ -13237,7 +13286,8 @@
     "protein_g": 8.99,
     "fat_g": 5.18,
     "carbs_g": 12.25
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "torta_pork",
@@ -13254,7 +13304,8 @@
     "protein_g": 15.27,
     "fat_g": 10.92,
     "carbs_g": 19.98
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "torta_ham",
@@ -13271,7 +13322,8 @@
     "protein_g": 12.79,
     "fat_g": 10.59,
     "carbs_g": 23.68
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "torta_cubana",
@@ -13288,7 +13340,8 @@
     "protein_g": 15.48,
     "fat_g": 13.18,
     "carbs_g": 17.04
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "torta_ahogada",
@@ -13305,7 +13358,8 @@
     "protein_g": 10.78,
     "fat_g": 6.58,
     "carbs_g": 17.15
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "burrito",
@@ -13322,7 +13376,8 @@
     "protein_g": 10.2,
     "fat_g": 7.18,
     "carbs_g": 27.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "burrito_beans",
@@ -13339,7 +13394,8 @@
     "protein_g": 8.1,
     "fat_g": 5.16,
     "carbs_g": 29.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "fajitas",
@@ -13356,7 +13412,8 @@
     "protein_g": 11.3,
     "fat_g": 9.8,
     "carbs_g": 18.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "enchilada",
@@ -13373,7 +13430,8 @@
     "protein_g": 10.0,
     "fat_g": 9.02,
     "carbs_g": 14.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chilaquiles",
@@ -13390,7 +13448,8 @@
     "protein_g": 10.6,
     "fat_g": 10.7,
     "carbs_g": 14.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tamal",
@@ -13407,7 +13466,8 @@
     "protein_g": 7.38,
     "fat_g": 9.04,
     "carbs_g": 15.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pozole",
@@ -13424,7 +13484,8 @@
     "protein_g": 3.38,
     "fat_g": 1.23,
     "carbs_g": 4.59
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chile_relleno",
@@ -13441,7 +13502,8 @@
     "protein_g": 8.73,
     "fat_g": 20.19,
     "carbs_g": 4.01
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "empanada",
@@ -13458,7 +13520,8 @@
     "protein_g": 5.07,
     "fat_g": 7.78,
     "carbs_g": 27.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "elote",
@@ -13475,7 +13538,8 @@
     "protein_g": 4.66,
     "fat_g": 11.67,
     "carbs_g": 15.85
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "esquites",
@@ -13492,7 +13556,8 @@
     "protein_g": 4.39,
     "fat_g": 10.29,
     "carbs_g": 16.23
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "mole",
@@ -13509,7 +13574,8 @@
     "protein_g": 19.0,
     "fat_g": 5.58,
     "carbs_g": 3.22
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "arrachera",
@@ -13526,7 +13592,8 @@
     "protein_g": 27.0,
     "fat_g": 12.9,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "nachos",
@@ -13543,7 +13610,8 @@
     "protein_g": 7.6,
     "fat_g": 15.8,
     "carbs_g": 23.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "guacamole",
@@ -13560,7 +13628,8 @@
     "protein_g": 1.95,
     "fat_g": 14.2,
     "carbs_g": 8.45
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "queso_fundido",
@@ -13577,7 +13646,8 @@
     "protein_g": 23.7,
     "fat_g": 20.4,
     "carbs_g": 4.44
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "salsa",
@@ -13594,7 +13664,8 @@
     "protein_g": 1.44,
     "fat_g": 0.19,
     "carbs_g": 6.74
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "totopos",
@@ -13611,7 +13682,8 @@
     "protein_g": 6.41,
     "fat_g": 21.8,
     "carbs_g": 63.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tortilla",
@@ -13628,7 +13700,8 @@
     "protein_g": 5.7,
     "fat_g": 2.85,
     "carbs_g": 44.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tortilla_flour",
@@ -13645,7 +13718,8 @@
     "protein_g": 8.2,
     "fat_g": 7.99,
     "carbs_g": 49.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "beans",
@@ -13662,7 +13736,8 @@
     "protein_g": 6.7,
     "fat_g": 9.48,
     "carbs_g": 16.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "rice",
@@ -13679,7 +13754,8 @@
     "protein_g": 2.87,
     "fat_g": 2.6,
     "carbs_g": 19.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "burger",
@@ -13696,7 +13772,8 @@
     "protein_g": 17.5,
     "fat_g": 14.4,
     "carbs_g": 20.7
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cheeseburger",
@@ -13713,7 +13790,8 @@
     "protein_g": 17.9,
     "fat_g": 16.2,
     "carbs_g": 18.7
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "burger_double",
@@ -13730,7 +13808,8 @@
     "protein_g": 16.2,
     "fat_g": 16.2,
     "carbs_g": 18.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "big_mac",
@@ -13747,7 +13826,8 @@
     "protein_g": 11.9,
     "fat_g": 14.1,
     "carbs_g": 21.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "hot_dog",
@@ -13764,7 +13844,8 @@
     "protein_g": 9.99,
     "fat_g": 21.42,
     "carbs_g": 21.67
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "hot_dog_bacon",
@@ -13781,7 +13862,8 @@
     "protein_g": 11.47,
     "fat_g": 23.5,
     "carbs_g": 21.54
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "fries",
@@ -13798,7 +13880,8 @@
     "protein_g": 3.43,
     "fat_g": 14.7,
     "carbs_g": 41.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "onion_rings",
@@ -13815,7 +13898,8 @@
     "protein_g": 4.19,
     "fat_g": 19.8,
     "carbs_g": 39.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pizza_cheese",
@@ -13832,7 +13916,8 @@
     "protein_g": 11.4,
     "fat_g": 9.69,
     "carbs_g": 33.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pizza_pepperoni",
@@ -13849,7 +13934,8 @@
     "protein_g": 11.7,
     "fat_g": 11.9,
     "carbs_g": 32.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pizza_meat",
@@ -13866,7 +13952,8 @@
     "protein_g": 11.5,
     "fat_g": 9.83,
     "carbs_g": 28.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "nuggets",
@@ -13883,7 +13970,8 @@
     "protein_g": 15.9,
     "fat_g": 20.4,
     "carbs_g": 14.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chicken_strips",
@@ -13900,7 +13988,8 @@
     "protein_g": 19.2,
     "fat_g": 14.0,
     "carbs_g": 17.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "boneless",
@@ -13917,7 +14006,8 @@
     "protein_g": 12.4,
     "fat_g": 16.9,
     "carbs_g": 20.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "wing",
@@ -13934,7 +14024,8 @@
     "protein_g": 19.0,
     "fat_g": 15.5,
     "carbs_g": 7.28
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "mozzarella_stick",
@@ -13951,7 +14042,8 @@
     "protein_g": 14.8,
     "fat_g": 18.3,
     "carbs_g": 25.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "corn_dog",
@@ -13968,7 +14060,8 @@
     "protein_g": 8.57,
     "fat_g": 12.0,
     "carbs_g": 27.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sandwich_ham",
@@ -13985,7 +14078,8 @@
     "protein_g": 14.1,
     "fat_g": 7.46,
     "carbs_g": 22.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sandwich_club",
@@ -14002,7 +14096,8 @@
     "protein_g": 15.1,
     "fat_g": 7.48,
     "carbs_g": 23.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sandwich_turkey",
@@ -14019,7 +14114,8 @@
     "protein_g": 12.0,
     "fat_g": 3.68,
     "carbs_g": 26.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sandwich_tuna",
@@ -14036,7 +14132,8 @@
     "protein_g": 9.86,
     "fat_g": 11.8,
     "carbs_g": 18.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sandwich_chicken",
@@ -14053,7 +14150,8 @@
     "protein_g": 15.9,
     "fat_g": 4.4,
     "carbs_g": 24.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sandwich_fish",
@@ -14070,7 +14168,8 @@
     "protein_g": 15.3,
     "fat_g": 11.0,
     "carbs_g": 22.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "gyro",
@@ -14087,7 +14186,8 @@
     "protein_g": 11.2,
     "fat_g": 6.76,
     "carbs_g": 18.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "falafel",
@@ -14104,7 +14204,8 @@
     "protein_g": 6.22,
     "fat_g": 14.8,
     "carbs_g": 27.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "steak",
@@ -14121,7 +14222,8 @@
     "protein_g": 28.0,
     "fat_g": 11.3,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "ribeye",
@@ -14138,7 +14240,8 @@
     "protein_g": 25.0,
     "fat_g": 17.7,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "ribs",
@@ -14155,7 +14258,8 @@
     "protein_g": 16.2,
     "fat_g": 15.1,
     "carbs_g": 12.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chicken_grilled",
@@ -14172,7 +14276,8 @@
     "protein_g": 29.6,
     "fat_g": 5.45,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chicken_roast",
@@ -14189,7 +14294,8 @@
     "protein_g": 26.4,
     "fat_g": 7.67,
     "carbs_g": 0.09
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "milanesa",
@@ -14206,7 +14312,8 @@
     "protein_g": 19.2,
     "fat_g": 14.0,
     "carbs_g": 17.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "salmon",
@@ -14223,7 +14330,8 @@
     "protein_g": 25.9,
     "fat_g": 16.5,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "fish_grilled",
@@ -14240,7 +14348,8 @@
     "protein_g": 25.5,
     "fat_g": 4.42,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "fish_fried",
@@ -14257,7 +14366,8 @@
     "protein_g": 17.2,
     "fat_g": 13.5,
     "carbs_g": 11.7
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "shrimp_garlic",
@@ -14274,7 +14384,8 @@
     "protein_g": 15.4,
     "fat_g": 13.0,
     "carbs_g": 2.27
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "shrimp_cocktail",
@@ -14291,7 +14402,8 @@
     "protein_g": 13.2,
     "fat_g": 1.22,
     "carbs_g": 7.92
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "ceviche",
@@ -14308,7 +14420,8 @@
     "protein_g": 10.5,
     "fat_g": 0.76,
     "carbs_g": 3.58
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "calamari",
@@ -14325,7 +14438,8 @@
     "protein_g": 13.8,
     "fat_g": 13.2,
     "carbs_g": 14.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "meatballs",
@@ -14342,7 +14456,8 @@
     "protein_g": 18.0,
     "fat_g": 12.0,
     "carbs_g": 0.15
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "stew",
@@ -14359,7 +14474,8 @@
     "protein_g": 14.6,
     "fat_g": 14.8,
     "carbs_g": 6.53
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pasta_tomato",
@@ -14376,7 +14492,8 @@
     "protein_g": 3.41,
     "fat_g": 7.97,
     "carbs_g": 18.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pasta_cream",
@@ -14393,7 +14510,8 @@
     "protein_g": 3.72,
     "fat_g": 14.0,
     "carbs_g": 15.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "lasagna",
@@ -14410,7 +14528,8 @@
     "protein_g": 7.45,
     "fat_g": 4.97,
     "carbs_g": 16.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "mac_cheese",
@@ -14427,7 +14546,8 @@
     "protein_g": 8.68,
     "fat_g": 10.5,
     "carbs_g": 23.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chicken_parm",
@@ -14444,7 +14564,8 @@
     "protein_g": 16.2,
     "fat_g": 8.34,
     "carbs_g": 8.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sushi_roll",
@@ -14461,7 +14582,8 @@
     "protein_g": 2.92,
     "fat_g": 0.67,
     "carbs_g": 18.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sushi_fried",
@@ -14478,7 +14600,8 @@
     "protein_g": 3.14,
     "fat_g": 13.36,
     "carbs_g": 14.86
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sashimi",
@@ -14495,7 +14618,8 @@
     "protein_g": 24.4,
     "fat_g": 0.49,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "ramen",
@@ -14512,7 +14636,8 @@
     "protein_g": 7.13,
     "fat_g": 4.57,
     "carbs_g": 14.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "fried_rice",
@@ -14529,7 +14654,8 @@
     "protein_g": 3.84,
     "fat_g": 3.19,
     "carbs_g": 32.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "noodles",
@@ -14546,7 +14672,8 @@
     "protein_g": 4.77,
     "fat_g": 2.35,
     "carbs_g": 20.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pad_thai",
@@ -14563,7 +14690,8 @@
     "protein_g": 8.13,
     "fat_g": 7.5,
     "carbs_g": 14.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "orange_chicken",
@@ -14580,7 +14708,8 @@
     "protein_g": 14.5,
     "fat_g": 12.7,
     "carbs_g": 22.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "teriyaki",
@@ -14597,7 +14726,8 @@
     "protein_g": 25.7,
     "fat_g": 5.96,
     "carbs_g": 1.62
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "spring_roll",
@@ -14614,7 +14744,8 @@
     "protein_g": 5.62,
     "fat_g": 14.1,
     "carbs_g": 30.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "curry",
@@ -14631,7 +14762,8 @@
     "protein_g": 6.48,
     "fat_g": 6.48,
     "carbs_g": 6.54
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "salad_plain",
@@ -14648,7 +14780,8 @@
     "protein_g": 0.83,
     "fat_g": 0.18,
     "carbs_g": 3.66
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "salad_dressing",
@@ -14665,7 +14798,8 @@
     "protein_g": 0.91,
     "fat_g": 7.18,
     "carbs_g": 4.01
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "salad_caesar",
@@ -14682,7 +14816,8 @@
     "protein_g": 12.0,
     "fat_g": 12.63,
     "carbs_g": 2.54
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "salad_tuna",
@@ -14699,7 +14834,8 @@
     "protein_g": 10.3,
     "fat_g": 15.4,
     "carbs_g": 2.74
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "soup_tortilla",
@@ -14716,7 +14852,8 @@
     "protein_g": 4.22,
     "fat_g": 4.17,
     "carbs_g": 12.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "soup_chicken",
@@ -14733,7 +14870,8 @@
     "protein_g": 3.84,
     "fat_g": 1.4,
     "carbs_g": 6.21
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "soup_vegetable",
@@ -14750,7 +14888,8 @@
     "protein_g": 0.84,
     "fat_g": 0.45,
     "carbs_g": 5.08
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "consomme",
@@ -14767,7 +14906,8 @@
     "protein_g": 5.43,
     "fat_g": 2.94,
     "carbs_g": 4.23
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "potato_baked",
@@ -14784,7 +14924,8 @@
     "protein_g": 1.95,
     "fat_g": 0.1,
     "carbs_g": 21.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "bread",
@@ -14801,7 +14942,8 @@
     "protein_g": 10.8,
     "fat_g": 2.42,
     "carbs_g": 51.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "butter",
@@ -14818,7 +14960,8 @@
     "protein_g": 0.85,
     "fat_g": 82.2,
     "carbs_g": 0.06
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "dressing",
@@ -14835,7 +14978,8 @@
     "protein_g": 1.32,
     "fat_g": 44.5,
     "carbs_g": 5.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sour_cream",
@@ -14852,7 +14996,8 @@
     "protein_g": 3.07,
     "fat_g": 18.0,
     "carbs_g": 5.56
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cheese",
@@ -14869,7 +15014,8 @@
     "protein_g": 20.7,
     "fat_g": 31.3,
     "carbs_g": 4.33
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "avocado",
@@ -14886,7 +15032,8 @@
     "protein_g": 2.0,
     "fat_g": 14.7,
     "carbs_g": 8.53
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "eggs_scrambled",
@@ -14903,7 +15050,8 @@
     "protein_g": 11.6,
     "fat_g": 15.8,
     "carbs_g": 0.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "eggs_fried",
@@ -14920,7 +15068,8 @@
     "protein_g": 11.6,
     "fat_g": 15.8,
     "carbs_g": 0.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "eggs_rancheros",
@@ -14937,7 +15086,8 @@
     "protein_g": 7.25,
     "fat_g": 10.81,
     "carbs_g": 12.94
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "omelette",
@@ -14954,7 +15104,8 @@
     "protein_g": 12.6,
     "fat_g": 17.4,
     "carbs_g": 1.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "machaca",
@@ -14971,7 +15122,8 @@
     "protein_g": 13.46,
     "fat_g": 18.77,
     "carbs_g": 1.32
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pancakes",
@@ -14988,7 +15140,8 @@
     "protein_g": 7.41,
     "fat_g": 12.1,
     "carbs_g": 35.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "waffle",
@@ -15005,7 +15158,8 @@
     "protein_g": 7.42,
     "fat_g": 9.49,
     "carbs_g": 48.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "french_toast",
@@ -15022,7 +15176,8 @@
     "protein_g": 10.4,
     "fat_g": 11.4,
     "carbs_g": 32.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "crepe",
@@ -15039,7 +15194,8 @@
     "protein_g": 8.03,
     "fat_g": 15.68,
     "carbs_g": 31.62
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "bagel",
@@ -15056,7 +15212,8 @@
     "protein_g": 9.53,
     "fat_g": 8.47,
     "carbs_g": 41.77
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "molletes",
@@ -15073,7 +15230,8 @@
     "protein_g": 12.31,
     "fat_g": 9.39,
     "carbs_g": 27.04
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "fruit",
@@ -15090,7 +15248,8 @@
     "protein_g": 0.63,
     "fat_g": 0.25,
     "carbs_g": 12.22
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pan_dulce",
@@ -15107,7 +15266,8 @@
     "protein_g": 9.07,
     "fat_g": 12.2,
     "carbs_g": 56.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "croissant",
@@ -15124,7 +15284,8 @@
     "protein_g": 8.2,
     "fat_g": 21.0,
     "carbs_g": 45.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "donut",
@@ -15141,7 +15302,8 @@
     "protein_g": 5.52,
     "fat_g": 22.9,
     "carbs_g": 49.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "churro",
@@ -15158,7 +15320,8 @@
     "protein_g": 6.05,
     "fat_g": 22.2,
     "carbs_g": 48.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "muffin",
@@ -15175,7 +15338,8 @@
     "protein_g": 4.49,
     "fat_g": 16.1,
     "carbs_g": 53.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cookie",
@@ -15192,7 +15356,8 @@
     "protein_g": 5.1,
     "fat_g": 24.7,
     "carbs_g": 65.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "brownie",
@@ -15209,7 +15374,8 @@
     "protein_g": 4.8,
     "fat_g": 16.3,
     "carbs_g": 63.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cake",
@@ -15226,7 +15392,8 @@
     "protein_g": 2.84,
     "fat_g": 14.8,
     "carbs_g": 53.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tres_leches",
@@ -15243,7 +15410,8 @@
     "protein_g": 6.39,
     "fat_g": 8.67,
     "carbs_g": 42.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cheesecake",
@@ -15260,7 +15428,8 @@
     "protein_g": 4.8,
     "fat_g": 23.9,
     "carbs_g": 38.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pie",
@@ -15277,7 +15446,8 @@
     "protein_g": 2.7,
     "fat_g": 15.3,
     "carbs_g": 37.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "flan",
@@ -15294,7 +15464,8 @@
     "protein_g": 5.23,
     "fat_g": 4.94,
     "carbs_g": 28.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "ice_cream",
@@ -15311,7 +15482,8 @@
     "protein_g": 3.57,
     "fat_g": 11.3,
     "carbs_g": 26.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sundae",
@@ -15328,7 +15500,8 @@
     "protein_g": 3.7,
     "fat_g": 11.2,
     "carbs_g": 31.9
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "gelatin",
@@ -15345,7 +15518,8 @@
     "protein_g": 1.22,
     "fat_g": 0.0,
     "carbs_g": 14.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chips",
@@ -15362,7 +15536,8 @@
     "protein_g": 6.39,
     "fat_g": 34.0,
     "carbs_g": 53.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "peanuts",
@@ -15379,7 +15554,8 @@
     "protein_g": 28.0,
     "fat_g": 52.5,
     "carbs_g": 15.3
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "popcorn",
@@ -15396,7 +15572,8 @@
     "protein_g": 4.96,
     "fat_g": 58.8,
     "carbs_g": 31.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "chicharron",
@@ -15413,7 +15590,8 @@
     "protein_g": 61.3,
     "fat_g": 31.3,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "beer",
@@ -15430,7 +15608,8 @@
     "protein_g": 0.46,
     "fat_g": 0.0,
     "carbs_g": 3.55
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "beer_light",
@@ -15447,7 +15626,8 @@
     "protein_g": 0.24,
     "fat_g": 0.0,
     "carbs_g": 1.64
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "michelada",
@@ -15464,7 +15644,8 @@
     "protein_g": 0.54,
     "fat_g": 0.06,
     "carbs_g": 3.71
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "caguama",
@@ -15481,7 +15662,8 @@
     "protein_g": 0.46,
     "fat_g": 0.0,
     "carbs_g": 3.55
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "wine_red",
@@ -15498,7 +15680,8 @@
     "protein_g": 0.07,
     "fat_g": 0.0,
     "carbs_g": 2.61
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "wine_white",
@@ -15515,7 +15698,8 @@
     "protein_g": 0.07,
     "fat_g": 0.0,
     "carbs_g": 2.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "tequila",
@@ -15532,7 +15716,8 @@
     "protein_g": 0.0,
     "fat_g": 0.0,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "spirit",
@@ -15549,7 +15734,8 @@
     "protein_g": 0.0,
     "fat_g": 0.0,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "margarita",
@@ -15566,7 +15752,8 @@
     "protein_g": 0.08,
     "fat_g": 0.08,
     "carbs_g": 16.1
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "paloma",
@@ -15583,7 +15770,8 @@
     "protein_g": 0.04,
     "fat_g": 0.02,
     "carbs_g": 8.24
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cuba",
@@ -15600,7 +15788,8 @@
     "protein_g": 0.0,
     "fat_g": 0.19,
     "carbs_g": 7.8
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "gin_tonic",
@@ -15617,7 +15806,8 @@
     "protein_g": 0.0,
     "fat_g": 0.0,
     "carbs_g": 6.57
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "mojito",
@@ -15634,7 +15824,8 @@
     "protein_g": 0.09,
     "fat_g": 0.03,
     "carbs_g": 2.45
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "pina_colada",
@@ -15651,7 +15842,8 @@
     "protein_g": 0.36,
     "fat_g": 2.14,
     "carbs_g": 19.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "sangria",
@@ -15668,7 +15860,8 @@
     "protein_g": 0.04,
     "fat_g": 0.02,
     "carbs_g": 7.23
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "soda",
@@ -15685,7 +15878,8 @@
     "protein_g": 0.0,
     "fat_g": 0.25,
     "carbs_g": 10.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "soda_diet",
@@ -15702,7 +15896,8 @@
     "protein_g": 0.11,
     "fat_g": 0.03,
     "carbs_g": 0.29
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "agua_fresca",
@@ -15719,7 +15914,8 @@
     "protein_g": 0.0,
     "fat_g": 0.0,
     "carbs_g": 16.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "horchata",
@@ -15736,7 +15932,8 @@
     "protein_g": 1.09,
     "fat_g": 0.13,
     "carbs_g": 20.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "iced_tea",
@@ -15753,7 +15950,8 @@
     "protein_g": 0.0,
     "fat_g": 0.02,
     "carbs_g": 7.94
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "juice",
@@ -15770,7 +15968,8 @@
     "protein_g": 0.77,
     "fat_g": 0.34,
     "carbs_g": 10.2
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "smoothie",
@@ -15787,7 +15986,8 @@
     "protein_g": 2.32,
     "fat_g": 1.1,
     "carbs_g": 12.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "milkshake",
@@ -15804,7 +16004,8 @@
     "protein_g": 3.76,
     "fat_g": 6.11,
     "carbs_g": 13.6
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "coffee_black",
@@ -15821,7 +16022,8 @@
     "protein_g": 0.12,
     "fat_g": 0.02,
     "carbs_g": 0.0
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "latte",
@@ -15838,7 +16040,8 @@
     "protein_g": 2.81,
     "fat_g": 1.61,
     "carbs_g": 4.35
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "cappuccino",
@@ -15855,7 +16058,8 @@
     "protein_g": 1.71,
     "fat_g": 0.99,
     "carbs_g": 2.75
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "frappe",
@@ -15872,7 +16076,8 @@
     "protein_g": 1.56,
     "fat_g": 0.93,
     "carbs_g": 13.4
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "hot_chocolate",
@@ -15889,7 +16094,8 @@
     "protein_g": 2.73,
     "fat_g": 1.54,
     "carbs_g": 16.5
-   }
+   },
+   "small_per_100": null
   },
   {
    "key": "atole",
@@ -15906,7 +16112,8 @@
     "protein_g": 1.69,
     "fat_g": 1.54,
     "carbs_g": 16.3
-   }
+   },
+   "small_per_100": null
   }
  ]
 }

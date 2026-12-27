@@ -15,6 +15,8 @@ data class Dish(
     /** Of one: small, normal and large. */
     val sizes: List<Double>,
     @SerialName("per_100") val per100: CoreNutrients,
+    /** When a small one is made of something else: a small taco comes on two tortillas. */
+    @SerialName("small_per_100") val smallPer100: CoreNutrients? = null,
 ) {
     /** What it is called, and what it is saved as. */
     val name: String get() = if (Locale.getDefault().language == "es") es else en

@@ -343,6 +343,7 @@ private fun LineCard(line: PlateLine, onChange: (PlateLine) -> Unit, onDrop: () 
             last = true,
         )
     }
+    if (line.asSmall) Small(stringResource(R.string.two_tortillas))
     val figures = line.nutrients(1.0)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

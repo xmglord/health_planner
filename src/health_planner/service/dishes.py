@@ -27,6 +27,9 @@ class Dish(BaseModel):
     unit: Literal["g", "ml"]
     sizes: tuple[float, float, float] = Field(description="Of one: small, normal and large")
     per_100: Per100
+    small_per_100: Per100 | None = Field(
+        None, description="When a small one is made of something else, as a taco on two tortillas"
+    )
 
 
 @cache

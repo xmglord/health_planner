@@ -4,15 +4,16 @@
 # figure comes from there (scripts/build_dishes.py). Several foods, or a "~" before the sizes, mean
 # the portions are ours and not the table's. Sizes are the grams of the whole dish (or ml); without
 # them, a small one is 0.7 of the normal and a large one 1.4.
+# "small:" is for a small one made of something else: a small taco comes on two tortillas.
 
 ## Tacos y antojitos
-taco_pork | Taco de cerdo (pastor, carnitas) | Pork taco | Tortilla, corn:24 + Pork, carnitas:45 + Onions, raw:8
-taco_beef | Taco de res (bistec, suadero) | Beef taco | Tortilla, corn:24 + Beef, steak, NFS:45 + Vegetable oil, NFS:2 + Onions, raw:8
-taco_chicken | Taco de pollo | Chicken taco | Tortilla, corn:24 + Chicken breast, grilled without sauce, skin not eaten:45 + Vegetable oil, NFS:2 + Onions, raw:8
-taco_chorizo | Taco de chorizo (campechano) | Chorizo taco | Tortilla, corn:24 + Chorizo:40 + Onions, raw:8
-taco_birria | Taco de birria o barbacoa | Birria taco | Tortilla, corn:28 + Beef, stew meat:45 + Vegetable oil, NFS:2 + Onions, raw:8
+taco_pork | Taco de cerdo (pastor, carnitas) | Pork taco | Tortilla, corn:24 + Pork, carnitas:45 + Onions, raw:8 | small: Tortilla, corn:36 + Pork, carnitas:30 + Onions, raw:5
+taco_beef | Taco de res (bistec, suadero) | Beef taco | Tortilla, corn:24 + Beef, steak, NFS:45 + Vegetable oil, NFS:2 + Onions, raw:8 | small: Tortilla, corn:36 + Beef, steak, NFS:30 + Vegetable oil, NFS:1 + Onions, raw:5
+taco_chicken | Taco de pollo | Chicken taco | Tortilla, corn:24 + Chicken breast, grilled without sauce, skin not eaten:45 + Vegetable oil, NFS:2 + Onions, raw:8 | small: Tortilla, corn:36 + Chicken breast, grilled without sauce, skin not eaten:30 + Vegetable oil, NFS:1 + Onions, raw:5
+taco_chorizo | Taco de chorizo (campechano) | Chorizo taco | Tortilla, corn:24 + Chorizo:40 + Onions, raw:8 | small: Tortilla, corn:36 + Chorizo:28 + Onions, raw:5
+taco_birria | Taco de birria o barbacoa | Birria taco | Tortilla, corn:28 + Beef, stew meat:45 + Vegetable oil, NFS:2 + Onions, raw:8 | small: Tortilla, corn:36 + Beef, stew meat:30 + Vegetable oil, NFS:1 + Onions, raw:5
 quesabirria | Quesabirria | Birria taco with cheese | Tortilla, corn:28 + Beef, stew meat:45 + Cheese, Mozzarella, NFS:25 + Vegetable oil, NFS:4
-taco_tripe | Taco de tripa | Tripe taco | Tortilla, corn:24 + Tripe:45 + Vegetable oil, NFS:5 + Onions, raw:8
+taco_tripe | Taco de tripa | Tripe taco | Tortilla, corn:24 + Tripe:45 + Vegetable oil, NFS:5 + Onions, raw:8 | small: Tortilla, corn:36 + Tripe:30 + Vegetable oil, NFS:3 + Onions, raw:5
 taco_fish | Taco de pescado capeado | Fried fish taco | Tortilla, corn:28 + Fish, tilapia, fried:60 + Lettuce, raw:15 + Mayonnaise, regular:10
 taco_shrimp | Taco de camarón capeado | Fried shrimp taco | Tortilla, corn:28 + Shrimp, fried:50 + Lettuce, raw:15 + Mayonnaise, regular:10
 taco_dorado | Taco dorado o flauta | Crispy taco or flauta | Taquito, chicken:70

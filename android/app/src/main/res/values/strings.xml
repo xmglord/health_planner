@@ -609,4 +609,5 @@
     <string name="interval_repeats">Interval repeats</string>
     <string name="runs_done">Runs</string>
     <string name="trend_description">%5$s from %1$s to %2$s: from %3$s to %4$s</string>
+    <string name="two_tortillas">On two tortillas</string>
 </resources>

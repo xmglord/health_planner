@@ -29,9 +29,7 @@ def table(path: str) -> dict[str, dict[str, float]]:
     }
 
 
-def dish(line: str, foods: dict[str, dict[str, float]]) -> dict[str, object]:
-    key, es, en, made, *rest = (x.strip() for x in line.split("|"))
-    unit = "ml" if made.endswith(" ml") else "g"
+def parts_of(key: str, made: str, foods: dict[str, dict[str, float]]) -> list[tuple[str, float]]:
     parts = []
     for part in made.removesuffix(" ml").split(" + "):
         name, _, grams = part.rpartition(":")
@@ -39,19 +37,35 @@ def dish(line: str, foods: dict[str, dict[str, float]]) -> dict[str, object]:
             near = difflib.get_close_matches(name, foods, 4, 0.4)
             raise SystemExit(f"{key}: no food {name!r}; near: {near}")
         parts.append((name, float(grams)))
+    return parts
+
+
+def mean(parts: list[tuple[str, float]], foods: dict[str, dict[str, float]]) -> dict[str, float]:
+    """What 100 of it have."""
+    whole = sum(g for _, g in parts)
+    return {n: round(sum(foods[f][n] * g for f, g in parts) / whole, 2) for n in NUTRIENTS.values()}
+
+
+def dish(line: str, foods: dict[str, dict[str, float]]) -> dict[str, object]:
+    key, es, en, made, *rest = (x.strip() for x in line.split("|"))
+    unit = "ml" if made.endswith(" ml") else "g"
+    parts = parts_of(key, made, foods)
     normal = sum(g for _, g in parts)
+    smaller = None
+    if rest and rest[-1].startswith("small:"):
+        smaller = parts_of(key, rest.pop().removeprefix("small:").strip(), foods)
     own = len(parts) > 1 or not rest or rest[0].startswith("~")
     if rest:
         sizes = [float(x) for x in rest[0].lstrip("~ ").split(",")]
     else:
         sizes = [round(normal * k) for k in (0.7, 1, 1.4)]
+    if smaller:
+        sizes[0] = sum(g for _, g in smaller)
     if len(sizes) != 3 or sizes != sorted(sizes) or abs(sizes[1] - normal) > 1:
         raise SystemExit(f"{key}: sizes {sizes} for a normal one of {normal:g}")
-    per_100 = {
-        n: round(sum(foods[f][n] * g for f, g in parts) / normal, 2) for n in NUTRIENTS.values()
-    }
     return {
-        "key": key, "es": es, "en": en, "unit": unit, "sizes": sizes, "per_100": per_100,
+        "key": key, "es": es, "en": en, "unit": unit, "sizes": sizes, "per_100": mean(parts, foods),
+        **({"small_per_100": mean(smaller, foods)} if smaller else {}),
         "made_of": [{"food": f, "amount": g} for f, g in parts], "own_portions": own,
     }  # fmt: skip
 

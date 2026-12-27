@@ -2738,6 +2738,18 @@
       "title": "Sizes",
       "type": "array"
      },
+     "small_per_100": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Per100"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "When a small one is made of something else, as a taco on two tortillas"
+     },
      "unit": {
       "enum": [
        "g",

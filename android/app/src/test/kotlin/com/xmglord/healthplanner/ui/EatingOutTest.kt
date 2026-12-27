@@ -101,6 +101,17 @@ class EatingOutTest {
     }
 
     @Test
+    fun `a small taco comes on two tortillas`() {
+        val dish = dishes.single { it.key == "taco_pork" }
+        show(at(EatingStep.PLATE).copy(lines = listOf(dish.line(3))))
+        compose.onNodeWithText("Con doble tortilla").assertDoesNotExist()
+        compose.onNodeWithText("Chico").performClick()
+        compose.onNodeWithText("Con doble tortilla").assertExists()
+        val small = 3 * dish.sizes[0] * dish.smallPer100!!.kcal!! / 100
+        assertEquals(small, shown.value!!.lines.single().nutrients(1.0).kcal!!, 1e-9)
+    }
+
+    @Test
     fun `a plate from a photo is checked, shared and saved`() {
         show(at(EatingStep.PLATE).withPlate(PLATE, dishes))
         compose.onNodeWithText("Leído por IA: revisa los tamaños").assertExists()

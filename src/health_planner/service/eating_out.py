@@ -27,7 +27,8 @@ that only resembles it.
 otherwise 1.
 - size compares one with the grams the list gives for a normal one: small, normal or large. Use \
 normal when you cannot tell.
-- A taco counts one tortilla. When they come with two, add the second ones as tortilla, small.
+- A small taco already counts two tortillas, and a normal or large one a single one. A taco's \
+tortillas are never listed apart.
 - Never give calories or grams of your own.
 - Write names and descriptions in {language}."""
 

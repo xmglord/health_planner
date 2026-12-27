@@ -1734,7 +1734,8 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
   FNDDS 2021-2023 (public domain), with the grams of a small, a normal and a large one. No model
   gives a figure. FNDDS lacks tortas, birria and tacos as they are made in Mexico, so those are
   recipes of its foods; their portions, and others the table does not give, are ours and reviewed by
-  the user in `src/health_planner/data/dishes.txt`. `scripts/build_dishes.py` works the rest out.
+  the user in `src/health_planner/data/dishes.txt`. `scripts/build_dishes.py` works the rest out. A
+  small taco comes on two tortillas, and a normal or a large one on a single one.
   *Checked: a dish's energy agrees with its macronutrients.*
 - **R9.52** From a photo of the plate, a model names dishes of that table, how many, and small,
   normal or large. What it sees and cannot match is asked about, not left out. The user corrects the

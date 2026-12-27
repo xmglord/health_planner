@@ -46,12 +46,27 @@ def phone(engine: sa.Engine, reader: FixedDishes) -> Iterator[TestClient]:
 # The table ----------------------------------------------------------------------------------------
 
 
+def listed_line(lines: list[str], key: str) -> str:
+    return next(x for x in lines if x.startswith(f"{key} |"))
+
+
+def test_a_small_taco_comes_on_two_tortillas() -> None:
+    taco = TABLE["taco_pork"]
+    assert taco.small_per_100 is not None
+    small = taco.sizes[0] * taco.small_per_100.kcal / 100
+    normal = taco.sizes[1] * taco.per_100.kcal / 100
+    assert small < normal
+    # More of it is tortilla.
+    assert taco.small_per_100.carbs_g > taco.per_100.carbs_g
+
+
 def test_the_table_is_the_list_worked_out() -> None:
     lines = [x for x in DISHES_TXT.splitlines() if x and x[0] != "#"]
     listed = {x.split("|")[0].strip(): [p.strip() for p in x.split("|")] for x in lines}
     assert len(lines) == len(listed) == len(TABLE)
     for key, d in TABLE.items():
         _, es, en, made, *_ = listed[key]
+        assert (d.small_per_100 is not None) == ("| small:" in listed_line(lines, key))
         assert (d.es, d.en) == (es, en), "run scripts/build_dishes.py again"
         assert d.sizes[1] == pytest.approx(sum(map(float, re.findall(r":(\d+)", made))), abs=1)
 
