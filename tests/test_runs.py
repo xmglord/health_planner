@@ -219,6 +219,40 @@ def test_a_saved_week_changes_the_days_and_their_targets(phone: TestClient) -> N
     assert r.json()["code"] == "invalid_argument"
 
 
+def test_a_day_turned_to_rest_leaves_nothing_on_the_watch(
+    phone: TestClient, watch: DoneWatch
+) -> None:
+    proposal = ask(phone, "propose", session_type="Full body").json()["proposal_id"]
+    assert ask(phone, "save", key="key-save-1", proposal_id=proposal).json()["on_watch"]
+    assert ask(phone, "save_run", kind="easy", name="Easy run").json()["on_watch"]
+    assert (len(watch.sent), len(watch.sent_runs)) == (1, 1)
+    today = w.TODAY.isoformat()
+
+    # Without the run, the session stays.
+    days = [{"day": today, "sessions": ["strength:Full body"]}]
+    assert write(phone, "save_training_week", "key-week-1", days=days).status_code == 200
+    assert (len(watch.sent), len(watch.sent_runs)) == (1, 0)
+
+    # Garmin does not answer: the day is rest anyway, and the workout goes with the next snapshot.
+    watch.down = True
+    days = [{"day": today, "sessions": []}]
+    assert write(phone, "save_training_week", "key-week-2", days=days).status_code == 200
+    assert len(watch.sent) == 1
+    watch.down = False
+    home = training(phone)
+    assert watch.sent == {}
+    assert next(d for d in home["days"] if d["day"] == today)["planned"] == []
+    assert next(d for d in home["runs"]["days"] if d["day"] == today)["planned"] is None
+
+
+def test_a_run_already_done_stays_when_its_day_changes(phone: TestClient, watch: DoneWatch) -> None:
+    ask(phone, "save_run", kind="easy", name="Easy run")
+    ask(phone, "read_run")
+    days = [{"day": w.TODAY.isoformat(), "sessions": []}]
+    assert write(phone, "save_training_week", days=days).status_code == 200
+    assert len(watch.sent_runs) == 1
+
+
 def test_a_light_session_moves_no_progression(phone: TestClient) -> None:
     light = ask(phone, "propose", session_type="Full body", light=True).json()["exercises"]
     assert {(len(x["targets"]), x["kind"]) for x in light} == {(2, "override")}

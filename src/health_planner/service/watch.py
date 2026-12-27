@@ -128,17 +128,30 @@ def _steps(
     return session_builder.build_session(exercises, labels)
 
 
+def clear_removed(engine: sa.Engine, watch: Watch) -> None:
+    """Delete from Garmin every workout whose session or run was taken out of its day (R8.36). One
+    that could not be deleted keeps its id, so the next call tries again."""
+    for table in (t.planned_session, t.planned_run):
+        with engine.connect() as conn:
+            gone = conn.execute(
+                sa.select(table.c.id, table.c.garmin_workout_id).where(
+                    table.c.removed_at.is_not(None), table.c.garmin_workout_id.is_not(None)
+                )
+            ).all()
+        for r in gone:
+            watch.delete(r.garmin_workout_id)
+            with engine.begin() as conn:
+                conn.execute(
+                    sa.update(table).where(table.c.id == r.id).values(garmin_workout_id=None)
+                )
+
+
 def send(engine: sa.Engine, watch: Watch, day: date, labels: Labels) -> None:
     """Put the day's pending sessions on the watch, and take away the ones they replaced. Calling
     it again does only what is missing."""
     s = t.planned_session
     with engine.connect() as conn:
         program = read_program(conn, day)
-        old = conn.execute(
-            sa.select(s.c.id, s.c.garmin_workout_id).where(
-                s.c.day == day, s.c.removed_at.is_not(None), s.c.garmin_workout_id.is_not(None)
-            )
-        ).all()
         waiting = [
             (r.id, r.name, _steps(conn, _planned_sets(conn, program, r.id), labels))
             for r in conn.execute(
@@ -159,10 +172,7 @@ def send(engine: sa.Engine, watch: Watch, day: date, labels: Labels) -> None:
             conn.execute(
                 sa.update(s).where(s.c.id == session_id).values(garmin_workout_id=workout_id)
             )
-    for r in old:
-        watch.delete(r.garmin_workout_id)
-        with engine.begin() as conn:
-            conn.execute(sa.update(s).where(s.c.id == r.id).values(garmin_workout_id=None))
+    clear_removed(engine, watch)
 
 
 def save_and_send(

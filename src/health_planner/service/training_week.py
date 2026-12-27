@@ -100,6 +100,34 @@ def day_type(sessions: Sequence[Session]) -> models.DayTypeName:
     return "strength" if lifts else "cardio" if ran else "rest"
 
 
+def _take_out(conn: sa.Connection, day: date, stay: Sequence[Session], now: datetime) -> None:
+    """What was waiting for that day and is no longer in it. Its workouts are deleted from Garmin
+    afterwards, outside the transaction. A session the week never had, asked for on its own, goes
+    only when the day becomes rest."""
+    before = planned_days(conn, [day])[0].sessions
+    names = {s.name for s in stay if s.kind != "run"}
+    kinds = {s.code for s in stay if s.kind == "run"}
+    s, y, p, r = t.planned_session, t.session_type, t.planned_run, t.run_log
+    waiting = sa.select(s.c.id).join(y, y.c.id == s.c.session_type_id)
+    lifts: list[sa.ColumnElement[bool]] = [
+        s.c.day == day,
+        s.c.status == "saved",
+        s.c.removed_at.is_(None),
+    ]
+    done = sa.select(r.c.planned_run_id).where(r.c.planned_run_id.is_not(None))
+    ran: list[sa.ColumnElement[bool]] = [
+        p.c.day == day,
+        p.c.removed_at.is_(None),
+        p.c.id.not_in(done),
+    ]
+    if stay:
+        lifts.append(y.c.name.in_({x.name for x in before if x.kind != "run"} - names))
+        ran.append(p.c.kind.in_({x.code for x in before if x.kind == "run"} - kinds))
+    gone = conn.execute(waiting.where(*lifts)).scalars().all()
+    conn.execute(sa.update(s).where(s.c.id.in_(gone)).values(removed_at=now))
+    conn.execute(sa.update(p).where(*ran).values(removed_at=now))
+
+
 def save_day(
     conn: sa.Connection, day: date, codes: Sequence[str], today: date, now: datetime
 ) -> None:
@@ -111,6 +139,7 @@ def save_day(
     if len(set(codes)) != len(codes) or None in sessions:
         raise DomainError("invalid_argument", "a session of that day is not in the program")
     known = [s for s in sessions if s is not None]
+    _take_out(conn, day, known, now)
     d = t.week_day
     conn.execute(sa.delete(d).where(d.c.day == day))
     conn.execute(sa.insert(d).values(day=day, sessions=[s.code for s in known], saved_at=now))

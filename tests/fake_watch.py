@@ -27,6 +27,8 @@ class DoneWatch:
         return workout_id
 
     def delete(self, workout_id: int) -> None:
+        if self.down:
+            raise DomainError("garmin_unavailable", "Garmin did not answer; try later")
         self.sent.pop(workout_id, None)
         self.sent_runs.pop(workout_id, None)
 

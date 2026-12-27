@@ -17,6 +17,7 @@ from typing import Annotated, Any, Literal
 
 import sqlalchemy as sa
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -50,6 +51,7 @@ from health_planner.service.catalog import product_out
 from health_planner.service.day_view import day_view
 from health_planner.service.garmin import NoWatch, Watch
 from health_planner.service.model_calls import Meter
+from health_planner.service.watch import clear_removed
 from health_planner.service.writes import idempotent
 
 PREFIX = "/api/v1"
@@ -641,17 +643,26 @@ def phone_routes(
 
         return guarded
 
+    def tidy_watch() -> None:
+        """After the answer, so the phone does not wait for Garmin. What fails is tried again with
+        the next snapshot."""
+        try:
+            clear_removed(engine, watch or NoWatch())
+        except DomainError as exc:
+            log_refusal("phone_tidy_watch", exc.code)
+
     async def snapshot(request: Request) -> Response:
         data = await run_in_threadpool(phone.snapshot)
         content = data.model_dump_json().encode()
         etag = f'"{hashlib.sha256(content).hexdigest()[:32]}"'
+        tidy = BackgroundTask(tidy_watch)
         headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Accept-Encoding"}
         if request.headers.get("if-none-match") == etag:
-            return Response(status_code=304, headers=headers)
+            return Response(status_code=304, headers=headers, background=tidy)
         if "gzip" in request.headers.get("accept-encoding", ""):
             content = await run_in_threadpool(gzip.compress, content, 6)
             headers["Content-Encoding"] = "gzip"
-        return Response(content, media_type="application/json", headers=headers)
+        return Response(content, media_type="application/json", headers=headers, background=tidy)
 
     def answering(
         name: str, model: type[BaseModel], handle: Callable[[Any], BaseModel]
@@ -670,7 +681,10 @@ def phone_routes(
             except DomainError as exc:
                 log_refusal(name, exc.code)
                 return error(STATUS.get(exc.code, 422), exc.code, exc.message)
-            return Response(result.model_dump_json(), media_type="application/json")
+            tidy = BackgroundTask(tidy_watch) if model is SaveTrainingWeek else None
+            return Response(
+                result.model_dump_json(), media_type="application/json", background=tidy
+            )
 
         return owner_only(name, answer)
 

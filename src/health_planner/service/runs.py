@@ -11,6 +11,7 @@ from health_planner.db import schema as t
 from health_planner.domain import run_steps, runs
 from health_planner.domain.errors import DomainError
 from health_planner.service.garmin import RunActivity, Watch
+from health_planner.service.watch import clear_removed
 from health_planner.service.writes import inserted_id
 
 RULES = runs.Rules()
@@ -235,9 +236,8 @@ def save_and_send(
         waiting = run_day(conn, day).planned
         old = _saved(conn, day) if waiting is not None else None
         if waiting is not None and old is not None and waiting.plan == plan:
-            run_id, workout_id, replaced = old.id, old.garmin_workout_id, None
+            run_id, workout_id = old.id, old.garmin_workout_id
         else:
-            replaced = old.garmin_workout_id if old is not None else None
             if old is not None:
                 conn.execute(sa.update(p).where(p.c.id == old.id).values(removed_at=now))
             values = {"day": day, "kind": kind, "outcome": plan.outcome}
@@ -253,8 +253,7 @@ def save_and_send(
                 conn.execute(
                     sa.update(p).where(p.c.id == run_id).values(garmin_workout_id=workout_id)
                 )
-        if replaced is not None:
-            watch.delete(replaced)
+        clear_removed(engine, watch)
     except DomainError as e:
         problem = e.message
     with engine.connect() as conn:

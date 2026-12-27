@@ -1524,6 +1524,10 @@ The rules are R1–R8 of ADR 0007. The sketch of the week was approved by the us
 - **R8.35** The runs of the past are imported once, with their kind taken from what was prescribed,
   never from their pace. What was none of the three kinds counts only as distance.
   *Checked.*
+- **R8.36** *(2026-12-26, from use)* What the user takes out of a day leaves Garmin too: its workout
+  is deleted, and with it its place in the calendar. The phone does not wait for it, and one that
+  could not be deleted is tried again with the next snapshot. A run or session already done stays.
+  *Checked.*
 
 ## 9. Increment 3: the Android client (draft)
 
