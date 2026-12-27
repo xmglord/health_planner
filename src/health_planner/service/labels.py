@@ -6,11 +6,9 @@ reaches the catalog until the user confirms it on the phone (I6). A figure it di
 twice, stays empty. The photo is never stored, and neither is what was read.
 """
 
-import base64
 from collections import Counter
 from typing import Literal, Protocol
 
-import anthropic
 from pydantic import BaseModel, Field
 
 from health_planner.domain.errors import DomainError
@@ -101,27 +99,7 @@ class ClaudeReader:
         self.claude = claude
 
     def read(self, image: bytes) -> tuple[Transcription | None, Usage]:
-        try:
-            return self.claude.ask(
-                [
-                    {
-                        "type": "image",
-                        "source": {
-                            "type": "base64",
-                            "media_type": "image/jpeg",
-                            "data": base64.standard_b64encode(image).decode(),
-                        },
-                    },
-                    {"type": "text", "text": PROMPT},
-                ],
-                Transcription,
-            )
-        except anthropic.BadRequestError as exc:
-            if "credit" in exc.message:
-                raise DomainError("reader_unavailable", "the reader has no credit left") from exc
-            raise DomainError("label_unreadable", "the reader could not open the photo") from exc
-        except anthropic.APIError as exc:
-            raise DomainError("reader_unavailable", "the label reader did not answer") from exc
+        return self.claude.look(image, PROMPT, Transcription)
 
 
 def to_reading(seen: Transcription) -> LabelReading:

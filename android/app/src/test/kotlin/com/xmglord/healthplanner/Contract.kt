@@ -15,6 +15,7 @@ import com.xmglord.healthplanner.api.CorrectEntry
 import com.xmglord.healthplanner.api.CorrectWeighIn
 import com.xmglord.healthplanner.api.DayTypeName
 import com.xmglord.healthplanner.api.DayView
+import com.xmglord.healthplanner.api.ESTIMATED_PHOTO
 import com.xmglord.healthplanner.api.EstimatedItem
 import com.xmglord.healthplanner.api.LABEL_PORTION
 import com.xmglord.healthplanner.api.LogIntake
@@ -121,6 +122,10 @@ object Contract {
             StockOut("contract-18", at(9), product("Egg").id, OutReason.OTHER_USE),
             // A day of an accepted week, in place of what was planned for it.
             SaveTrainingWeek("contract-21", at(9), listOf(DaySessions(day.plusDays(4), listOf("long", "light:Core")), DaySessions(day.plusDays(5), emptyList()))),
+            LogIntake(
+                "contract-22", at(10), day, Meal.SNACK,
+                listOf(EstimatedItem("Beer", Amount(355.0, "ml"), CoreNutrients(152.7, 1.6, 0.0, 12.6), ESTIMATED_PHOTO, 0.7)),
+            ),
             RetireProduct("contract-20", at(9), product("Microwave popcorn").id),
             SaveWeek(
                 "contract-19", at(10),

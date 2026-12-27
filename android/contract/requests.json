@@ -363,6 +363,32 @@
         }
     },
     {
+        "path": "log_intake",
+        "body": {
+            "key": "contract-22",
+            "occurred_at": "2030-03-13T20:10:00Z",
+            "day": "2030-03-13",
+            "meal": "snack",
+            "items": [
+                {
+                    "name": "Beer",
+                    "quantity": {
+                        "value": 355.0,
+                        "unit": "ml"
+                    },
+                    "nutrients": {
+                        "kcal": 152.7,
+                        "protein_g": 1.6,
+                        "fat_g": 0.0,
+                        "carbs_g": 12.6
+                    },
+                    "provenance": "estimated_photo",
+                    "confidence": 0.7
+                }
+            ]
+        }
+    },
+    {
         "path": "retire_product",
         "body": {
             "key": "contract-20",

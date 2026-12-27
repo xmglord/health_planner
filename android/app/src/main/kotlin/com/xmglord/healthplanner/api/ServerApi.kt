@@ -16,6 +16,8 @@ import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
 import java.io.IOException
+import java.util.Locale
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -93,6 +95,30 @@ class ServerApi(private val server: String, private val http: HttpClient, privat
                 LabelResult.Read(ServerJson.decodeFromString(LabelReading.serializer(), text))
             } else {
                 LabelResult.Refused(ServerJson.decodeFromString(ServerError.serializer(), text).code)
+            }
+        } catch (e: SerializationException) {
+            throw IOException("the server answered ${response.status.value}", e)
+        }
+    }
+
+    suspend fun readPlate(jpeg: ByteArray) = readPhoto("read_plate", jpeg, PlateReading.serializer())
+
+    suspend fun readMenu(jpeg: ByteArray) = readPhoto("read_menu", jpeg, MenuReading.serializer())
+
+    private suspend fun <R> readPhoto(path: String, jpeg: ByteArray, answer: KSerializer<R>): PhotoResult<R> {
+        val response = authorized { token ->
+            http.post("$server/api/v1/$path") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                header(HttpHeaders.AcceptLanguage, Locale.getDefault().toLanguageTag())
+                setBody(ByteArrayContent(jpeg, ContentType.Image.JPEG))
+            }
+        }
+        val text = response.bodyAsText()
+        return try {
+            if (response.status.isSuccess()) {
+                PhotoResult.Read(ServerJson.decodeFromString(answer, text))
+            } else {
+                PhotoResult.Refused(ServerJson.decodeFromString(ServerError.serializer(), text).code)
             }
         } catch (e: SerializationException) {
             throw IOException("the server answered ${response.status.value}", e)

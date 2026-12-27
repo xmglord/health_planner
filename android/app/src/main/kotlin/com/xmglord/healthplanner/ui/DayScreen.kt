@@ -68,6 +68,7 @@ sealed interface Open {
     data class Edit(val entry: Entry) : Open
     data object NewWeighIn : Open
     data object TryCraving : Open
+    data object AteOut : Open
     data class FixWeighIn(val old: WeighIn) : Open
     data object Close : Open
 }
@@ -140,7 +141,7 @@ fun DayScreen(
     val close = { open = null }
     if (day != null) {
         when (val now = open) {
-            null, Open.TryCraving -> Unit
+            null, Open.TryCraving, Open.AteOut -> Unit
             is Open.Weigh -> WeighMealSheet(
                 now.meal,
                 day.pending(now.meal),

@@ -1677,7 +1677,7 @@ Decided by the user on 2026-12-24:
 ### 9.7 The daily flow in the app (ADR 0011)
 
 In this order, agreed on 2026-12-26: the pantry, purchases and editing the plan; the week of meals;
-the week of training, with runs; and eating out, from a photo. The first two are built:
+the week of training, with runs (§8.10); and eating out, from a photo. All four are built:
 
 - **R9.38** A planned meal, today's or a later one, is edited on the phone: other amounts, food taken
   off, food of the catalog added, all or nothing. A line keeps its id and its first amount, so what
@@ -1726,8 +1726,28 @@ the week of training, with runs; and eating out, from a photo. The first two are
   milligrams beside fats in grams. The model says which is printed and code converts. *Checked.*
 - **R9.50** *(from use)* A product can be taken out of the catalog and the pantry, after asking. Past
   days keep it, and one still planned is taken off the plan first. *Checked.*
+- **R9.51** Dishes eaten out come from a table on the phone: 177 of them, each made of foods of USDA
+  FNDDS 2021-2023 (public domain), with the grams of a small, a normal and a large one. No model
+  gives a figure. FNDDS lacks tortas, birria and tacos as they are made in Mexico, so those are
+  recipes of its foods; their portions, and others the table does not give, are ours and reviewed by
+  the user in `src/health_planner/data/dishes.txt`. `scripts/build_dishes.py` works the rest out.
+  *Checked: a dish's energy agrees with its macronutrients.*
+- **R9.52** From a photo of the plate, a model names dishes of that table, how many, and small,
+  normal or large. What it sees and cannot match is asked about, not left out. The user corrects the
+  count and the size, or gives the grams, and says how much of it was theirs; nothing is saved
+  before. Vision models fall short on large portions, so the size is always on screen. *Checked.*
+- **R9.53** From a photo of the menu it copies names, prices and printed calories, and says what
+  each dish is made of. The phone shows what each would leave of the meal's room, in the order of the
+  menu until the user asks for another (R1.6). Printed calories win over the table's. A dish with a
+  part that is not in the table is shown without an estimate. *Checked.*
+- **R9.54** Searching a dish, and repeating something written down before with the figures it had,
+  need neither a model nor a connection. A photo that could not be sent is kept to try again while
+  the app is open. Photos are not stored on the server. *Checked.*
+- **R9.55** Each dish is saved as its own estimate (R2.12), and what was planned for that meal is
+  taken off unless the user keeps it. *Checked.*
 
-Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea.
+Measured on 2026-12-26 with Claude Haiku 5.5: about 0.0005 USD for a note or an idea. Reading a plate
+or a menu is still to be measured with real photos.
 
 Open: the whole is reviewed after the first days of use. The app is also tried on an
 emulator against a test server (`scripts/emulator.sh`); the camera and the watch, on the real ones.

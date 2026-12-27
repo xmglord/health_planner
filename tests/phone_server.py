@@ -27,6 +27,7 @@ from health_planner.db.engine import create_engine
 from health_planner.service.labels import Printed, Transcription
 from health_planner.service.model_calls import Usage
 from tests import phone_world
+from tests.fake_dishes import FixedDishes
 from tests.fake_watch import DoneWatch
 from tests.fake_week import FixedHelper
 
@@ -86,6 +87,7 @@ def main() -> None:
         now=clock,
         label_reader=Reader(),
         week_helper=FixedHelper(),
+        dish_reader=FixedDishes(),
         watch=DoneWatch(),
     )
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")  # noqa: S104 - in a container

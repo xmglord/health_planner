@@ -1,0 +1,201 @@
+# Dishes eaten out. One per line: key | Spanish | English | made of | small, normal, large
+#
+# "Made of" names foods of USDA FNDDS exactly as it does, with their grams in a normal one; every
+# figure comes from there (scripts/build_dishes.py). Several foods, or a "~" before the sizes, mean
+# the portions are ours and not the table's. Sizes are the grams of the whole dish (or ml); without
+# them, a small one is 0.7 of the normal and a large one 1.4.
+
+## Tacos y antojitos
+taco_pork | Taco de cerdo (pastor, carnitas) | Pork taco | Tortilla, corn:24 + Pork, carnitas:45 + Onions, raw:8
+taco_beef | Taco de res (bistec, suadero) | Beef taco | Tortilla, corn:24 + Beef, steak, NFS:45 + Vegetable oil, NFS:2 + Onions, raw:8
+taco_chicken | Taco de pollo | Chicken taco | Tortilla, corn:24 + Chicken breast, grilled without sauce, skin not eaten:45 + Vegetable oil, NFS:2 + Onions, raw:8
+taco_chorizo | Taco de chorizo (campechano) | Chorizo taco | Tortilla, corn:24 + Chorizo:40 + Onions, raw:8
+taco_birria | Taco de birria o barbacoa | Birria taco | Tortilla, corn:28 + Beef, stew meat:45 + Vegetable oil, NFS:2 + Onions, raw:8
+quesabirria | Quesabirria | Birria taco with cheese | Tortilla, corn:28 + Beef, stew meat:45 + Cheese, Mozzarella, NFS:25 + Vegetable oil, NFS:4
+taco_tripe | Taco de tripa | Tripe taco | Tortilla, corn:24 + Tripe:45 + Vegetable oil, NFS:5 + Onions, raw:8
+taco_fish | Taco de pescado capeado | Fried fish taco | Tortilla, corn:28 + Fish, tilapia, fried:60 + Lettuce, raw:15 + Mayonnaise, regular:10
+taco_shrimp | Taco de camarón capeado | Fried shrimp taco | Tortilla, corn:28 + Shrimp, fried:50 + Lettuce, raw:15 + Mayonnaise, regular:10
+taco_dorado | Taco dorado o flauta | Crispy taco or flauta | Taquito, chicken:70
+taco_basket | Taco de canasta | Basket taco | Tortilla, corn:28 + Refried beans, from fast food / restaurant:25 + Vegetable oil, NFS:4
+gringa | Gringa | Pork and cheese on flour tortillas | Tortilla, flour:60 + Pork, carnitas:70 + Cheese, Mozzarella, NFS:40
+quesadilla | Quesadilla de queso | Cheese quesadilla | Quesadilla, cheese only:120 | 60, 120, 180
+quesadilla_meat | Quesadilla con carne | Meat quesadilla | Quesadilla, beef or pork:140 | 70, 140, 210
+quesadilla_fried | Quesadilla frita de masa | Fried corn quesadilla | Tortilla, corn:45 + Cheese, Mozzarella, NFS:35 + Vegetable oil, NFS:9
+sope | Sope o gordita con carne | Sope or gordita with meat | Gordita, meat:175 | ~ 110, 175, 230
+gordita_beans | Gordita o tlacoyo de frijol | Bean gordita | Gordita, with beans:175 | ~ 110, 175, 230
+huarache | Huarache con carne | Huarache with meat | Tortilla, corn:110 + Refried beans, from fast food / restaurant:50 + Beef, steak, NFS:80 + Cheese, Mozzarella, NFS:20 + Vegetable oil, NFS:8
+tostada | Tostada con carne o pollo | Tostada with meat or chicken | Taco shell, corn:18 + Refried beans, from fast food / restaurant:30 + Chicken breast, grilled without sauce, skin not eaten:45 + Lettuce, raw:20 + Cheese, Mozzarella, NFS:8
+tostada_ceviche | Tostada de ceviche | Ceviche tostada | Taco shell, corn:18 + Ceviche:100 + Avocado, raw:15
+torta_pork | Torta de pierna o milanesa | Pork or breaded meat torta | Roll, French or Vienna:90 + Pork, roast:90 + Avocado, raw:30 + Refried beans, from fast food / restaurant:30 + Mayonnaise, regular:12 + Cheese, Mozzarella, NFS:25
+torta_ham | Torta de jamón | Ham torta | Roll, French or Vienna:90 + Ham:60 + Avocado, raw:30 + Mayonnaise, regular:12 + Cheese, Mozzarella, NFS:25
+torta_cubana | Torta cubana | Loaded torta | Roll, French or Vienna:110 + Pork, roast:80 + Ham:40 + Hot dog, NFS:45 + Cheese, Mozzarella, NFS:50 + Avocado, raw:40 + Mayonnaise, regular:15
+torta_ahogada | Torta ahogada | Torta in tomato sauce | Roll, French or Vienna:100 + Pork, carnitas:110 + Refried beans, from fast food / restaurant:30 + Salsa, red:150
+burrito | Burrito de carne con arroz y frijol | Meat, rice and bean burrito | Burrito, meat, with beans and rice, no cheese:220 | 110, 220, 330
+burrito_beans | Burrito de frijol con queso | Bean and cheese burrito | Burrito, with beans, cheese:190 | 95, 190, 285
+fajitas | Fajitas (una, con tortilla) | Fajita with its tortilla | Fajita, chicken:95
+enchilada | Enchilada (una) | Enchilada, one | Enchilada, NFS:150 | ~ 100, 150, 190
+chilaquiles | Chilaquiles | Chilaquiles | Chilaquiles:300 | ~ 200, 300, 420
+tamal | Tamal | Tamale | Tamale, pork:140 | ~ 100, 140, 200
+pozole | Pozole | Pozole | Soup, pozole:490 | 245, 490, 735
+chile_relleno | Chile relleno | Stuffed pepper | Stuffed pepper, with meat:149 + Vegetable oil, NFS:8
+empanada | Empanada | Turnover | Turnover or hot pocket, meatless:130 | 35, 130, 180
+elote | Elote con mayonesa y queso | Corn on the cob with mayonnaise and cheese | Corn, fresh, cooked, no added fat:105 + Mayonnaise, regular:15 + Cheese, Parmesan, dry grated:8
+esquites | Esquites | Corn in a cup | Corn, fresh, cooked, no added fat:165 + Mayonnaise, regular:20 + Cheese, Parmesan, dry grated:10
+mole | Pollo con mole | Chicken in mole | Chicken with mole sauce:244
+arrachera | Arrachera, cecina o bistec | Grilled beef | Beef, steak, NFS:160 | 120, 160, 240
+nachos | Nachos con queso | Nachos | Nachos, NFS:250
+guacamole | Guacamole | Guacamole | Guacamole, NFS:60 | 30, 60, 120
+queso_fundido | Queso fundido | Melted cheese | Cheese, Mozzarella, NFS:90
+salsa | Salsa | Salsa | Salsa, red:32 | 16, 32, 64
+totopos | Totopos | Tortilla chips | Taco shell, corn:40 | ~ 20, 40, 80
+tortilla | Tortilla de maíz | Corn tortilla | Tortilla, corn:28 | 18, 28, 44
+tortilla_flour | Tortilla de harina | Flour tortilla | Tortilla, flour:45 | 33, 45, 71
+beans | Frijoles refritos | Refried beans | Refried beans, from fast food / restaurant:90 | ~ 50, 90, 180
+rice | Arroz rojo o blanco | Rice | Spanish rice, fat added:120 | ~ 80, 120, 240
+
+## Hamburguesas, pizza y comida rápida
+burger | Hamburguesa sencilla | Hamburger | Hamburger, on white bun, 1 medium patty:145 | ~ 100, 145, 200
+cheeseburger | Hamburguesa con queso | Cheeseburger | Cheeseburger, on white bun, 1 medium patty:165 | 115, 165, 230
+burger_double | Hamburguesa doble con queso | Double cheeseburger | Double cheeseburger (McDonalds):165 | 140, 165, 280
+big_mac | Big Mac | Big Mac | Big Mac (McDonalds):205 | 135, 205, 315
+hot_dog | Hot dog con pan | Hot dog in a bun | Roll, white, hot dog bun:45 + Hot dog, NFS:57 + Mayonnaise, regular:8
+hot_dog_bacon | Hot dog con tocino | Bacon hot dog | Roll, white, hot dog bun:45 + Hot dog, NFS:57 + Bacon bits:10 + Mayonnaise, regular:12
+fries | Papas a la francesa | French fries | Potato, french fries, fast food:145 | 110, 145, 180
+onion_rings | Aros de cebolla | Onion rings | Fried onion rings:120 | 50, 120, 180
+pizza_cheese | Pizza de queso (rebanada) | Cheese pizza, slice | Pizza, cheese, from restaurant or fast food, medium crust:107 | ~ 80, 107, 150
+pizza_pepperoni | Pizza de pepperoni (rebanada) | Pepperoni pizza, slice | Pizza with pepperoni, from restaurant or fast food, medium crust:111 | ~ 80, 111, 155
+pizza_meat | Pizza con carnes o verduras (rebanada) | Loaded pizza, slice | Pizza with meat and vegetables, from restaurant or fast food, medium crust:120 | ~ 85, 120, 165
+nuggets | Nuggets (6 piezas) | Nuggets, 6 | Chicken nuggets, from fast food:96 | 64, 96, 160
+chicken_strips | Tira de pollo empanizada | Chicken strip | Chicken tenders or strips, NFS:50
+boneless | Boneless con salsa (uno) | Boneless wing | Chicken "wings", boneless, with hot sauce, from fast food / restaurant:35
+wing | Alita con salsa (una) | Chicken wing with sauce | Chicken wing, grilled with sauce:55 | ~ 35, 55, 70
+mozzarella_stick | Dedo de queso | Mozzarella stick | Mozzarella sticks, breaded, baked, or fried:44 | ~ 30, 44, 55
+corn_dog | Banderilla | Corn dog | Corn dog:88 | ~ 70, 88, 113
+sandwich_ham | Sándwich de jamón y queso | Ham and cheese sandwich | Ham sandwich on white, with cheese:135 | 70, 135, 205
+sandwich_club | Club sándwich | Club sandwich | Club sandwich on white:260 | ~ 130, 260, 330
+sandwich_turkey | Sándwich o wrap de pavo | Turkey sandwich or wrap | Turkey sandwich on white:115 | 60, 115, 175
+sandwich_tuna | Sándwich de atún | Tuna sandwich | Tuna salad sandwich on white:180 | 90, 180, 270
+sandwich_chicken | Sándwich de pollo | Chicken sandwich | Barbecue chicken sandwich, on white bun:180 | ~ 120, 180, 270
+sandwich_fish | Sándwich de pescado | Fish sandwich | Fish sandwich, NFS:151
+gyro | Gyro o shawarma | Gyro or shawarma | Gyro sandwich:200
+falafel | Falafel en pan | Falafel sandwich | Falafel sandwich:215
+
+## Platos fuertes
+steak | Corte de res (sirloin, New York) | Strip or sirloin steak | Beef, steak, strip, lean only eaten:240 | 180, 240, 360
+ribeye | Rib eye | Rib eye | Beef, steak, ribeye, NS as to fat eaten:240 | 180, 240, 360
+ribs | Costillitas BBQ (una) | Pork rib | Pork, ribs:35
+chicken_grilled | Pechuga a la plancha | Grilled chicken breast | Chicken breast, grilled without sauce, skin not eaten:120 | 85, 120, 180
+chicken_roast | Pollo rostizado (un cuarto) | Rotisserie chicken, a quarter | Chicken breast, rotisserie, skin eaten:155 | ~ 80, 155, 300
+milanesa | Milanesa de pollo o res | Breaded cutlet | Chicken tenders or strips, NFS:150 | ~ 100, 150, 220
+salmon | Salmón a la plancha | Grilled salmon | Fish, salmon, grilled:140 | 90, 140, 210
+fish_grilled | Pescado a la plancha | Grilled fish | Fish, tilapia, grilled:135 | 90, 135, 200
+fish_fried | Pescado frito o empanizado | Fried fish | Fish, tilapia, fried:135 | 90, 135, 270
+shrimp_garlic | Camarones al ajo o a la mantequilla | Shrimp in garlic or butter | Shrimp scampi:150 | ~ 90, 150, 220
+shrimp_cocktail | Coctel de camarón | Shrimp cocktail | Shrimp cocktail:250
+ceviche | Ceviche o aguachile | Ceviche | Ceviche:250 | ~ 150, 250, 350
+calamari | Calamares fritos | Fried calamari | Calamari, fried:135
+meatballs | Albóndigas | Meatballs | Meatballs, NS as to type of meat, with sauce:220
+stew | Guisado de res con papa | Beef and potato stew | Beef stew with potatoes, Puerto Rican style:212
+pasta_tomato | Pasta con salsa de tomate | Pasta with tomato sauce | Pasta with tomato-based sauce, restaurant:300 | ~ 200, 300, 420
+pasta_cream | Pasta Alfredo o con crema | Pasta with cream sauce | Pasta with cream sauce, restaurant:300 | ~ 200, 300, 420
+lasagna | Lasaña | Lasagna | Lasagna with meat:232 | ~ 160, 232, 320
+mac_cheese | Macarrones con queso | Macaroni and cheese | Macaroni or noodles with cheese:230 | ~ 120, 230, 350
+chicken_parm | Pollo a la parmesana | Chicken parmigiana | Chicken or turkey parmigiana:182
+
+## Asiática
+sushi_roll | Rollo de sushi (pieza) | Sushi roll, piece | Sushi roll, California:30 | ~ 20, 30, 45
+sushi_fried | Rollo empanizado con queso crema (pieza) | Fried roll with cream cheese, piece | Sushi roll, California:30 + Cream cheese, regular, plain:6 + Vegetable oil, NFS:3
+sashimi | Sashimi | Sashimi | Fish, tuna, raw:90 | ~ 45, 90, 150
+ramen | Ramen | Ramen | Ramen bowl, NFS:600 | ~ 400, 600, 800
+fried_rice | Arroz frito | Fried rice | Rice, fried, NFS:198 | ~ 120, 198, 350
+noodles | Fideos fritos (lo mein, yakisoba) | Fried noodles | Lo mein, NFS:250 | ~ 150, 250, 400
+pad_thai | Pad thai | Pad thai | Pad Thai, NFS:300 | ~ 200, 300, 420
+orange_chicken | Pollo a la naranja o agridulce | Orange or sweet and sour chicken | Orange chicken:170 | ~ 110, 170, 252
+teriyaki | Pollo teriyaki | Teriyaki chicken | Chicken or turkey with teriyaki:170 | ~ 110, 170, 244
+spring_roll | Rollo primavera | Spring roll | Egg roll, meatless:64
+curry | Curry de pollo | Chicken curry | Chicken curry:240
+
+## Ensaladas, sopas y acompañamientos
+salad_plain | Ensalada verde sin aderezo | Green salad, no dressing | Lettuce, raw:80 + Tomatoes, raw:50 + Cucumber, raw:30
+salad_dressing | Ensalada verde con aderezo | Green salad with dressing | Lettuce, raw:80 + Tomatoes, raw:50 + Cucumber, raw:30 + Ranch dressing:30
+salad_caesar | Ensalada César con pollo | Caesar salad with chicken | Lettuce, raw:120 + Chicken breast, grilled without sauce, skin not eaten:90 + Caesar dressing:44 + Cheese, Parmesan, dry grated:10
+salad_tuna | Ensalada de atún | Tuna salad | Tuna salad with egg:150
+soup_tortilla | Sopa de tortilla | Tortilla soup | Soup, tortilla:300 | 245, 300, 440
+soup_chicken | Caldo o sopa de pollo | Chicken soup | Soup, chicken noodle:350 | 245, 350, 500
+soup_vegetable | Sopa de verduras | Vegetable soup | Soup, vegetable:300 | 245, 300, 440
+consomme | Consomé con carne | Broth with meat | Soup, vegetable:200 + Beef, stew meat:40
+potato_baked | Papa al horno | Baked potato | Potato, baked, NFS:285 | 230, 285, 400
+bread | Pan (bolillo o pieza) | Bread roll | Roll, French or Vienna:45 | 34, 45, 90
+butter | Mantequilla o aceite (cucharada) | Butter or oil, tablespoon | Butter, NFS:14
+dressing | Aderezo o mayonesa (cucharada) | Dressing or mayonnaise, tablespoon | Ranch dressing:15
+sour_cream | Crema (cucharada) | Sour cream, tablespoon | Sour cream, regular:15
+cheese | Queso (rebanada) | Cheese, slice | Cheese, NFS:21
+avocado | Aguacate (medio) | Avocado, half | Avocado, raw:75 | 30, 75, 150
+
+## Desayunos
+eggs_scrambled | Huevos revueltos (dos) | Scrambled eggs, two | Egg omelet or scrambled egg, made with oil:110 | 55, 110, 220
+eggs_fried | Huevos estrellados (dos) | Fried eggs, two | Egg, whole, fried with oil:110 | 55, 110, 165
+eggs_rancheros | Huevos rancheros | Eggs on tortillas with salsa | Egg, whole, fried with oil:110 + Tortilla, corn:56 + Vegetable oil, NFS:6 + Salsa, red:60
+omelette | Omelette con queso | Cheese omelette | Egg omelet or scrambled egg, with cheese, made with oil:180 | 120, 180, 240
+machaca | Huevo con jamón, chorizo o machaca | Eggs with meat | Egg omelet or scrambled egg, made with oil:110 + Chorizo:35
+pancakes | Hot cakes (uno) | Pancake | Pancakes, NFS:50 | 30, 50, 90
+waffle | Waffle | Waffle | Waffle, NFS:75 | ~ 50, 75, 125
+french_toast | Pan francés (rebanada) | French toast, slice | French toast, NFS:65
+crepe | Crepa con relleno dulce | Sweet filled crepe | Crepe, NFS:80 + Chocolate hazelnut spread:25
+bagel | Bagel con queso crema | Bagel with cream cheese | Bagel:105 + Cream cheese, regular, plain:30
+molletes | Mollete (medio pan) | Bean and cheese toast | Roll, French or Vienna:40 + Refried beans, from fast food / restaurant:40 + Cheese, Mozzarella, NFS:25
+fruit | Fruta picada | Cut fruit | Pineapple, raw:60 + Watermelon, raw:60 + Mango, raw:60
+
+## Pan y postres
+pan_dulce | Pan dulce | Sweet bread | Pan dulce, NFS:93 | 40, 93, 116
+croissant | Cuernito | Croissant | Croissant:57 | 28, 57, 73
+donut | Dona | Doughnut | Doughnut, NFS:75 | ~ 40, 75, 100
+churro | Churro | Churro | Churros:45 | 15, 45, 80
+muffin | Panqué o muffin | Muffin | Muffin, NFS:130 | 70, 130, 180
+cookie | Galleta | Cookie | Cookie, NFS:30 | 20, 30, 45
+brownie | Brownie | Brownie | Cookie, brownie, NS as to icing:60 | 30, 60, 100
+cake | Pastel (rebanada) | Cake, slice | Cake or cupcake, NFS:175 | ~ 90, 175, 230
+tres_leches | Pastel de tres leches (rebanada) | Tres leches cake, slice | Cake, tres leche:200 | ~ 110, 200, 260
+cheesecake | Cheesecake (rebanada) | Cheesecake, slice | Cheesecake, fruit:200 | ~ 110, 200, 260
+pie | Pay (rebanada) | Pie, slice | Pie, apple:150 | ~ 100, 150, 250
+flan | Flan | Flan | Flan:130 | ~ 90, 130, 180
+ice_cream | Helado (bola) | Ice cream, scoop | Ice cream, NFS:120 | ~ 70, 120, 240
+sundae | Copa de helado con jarabe | Ice cream sundae | Ice cream sundae, NFS:180 | ~ 130, 180, 260
+gelatin | Gelatina | Gelatin | Gelatin dessert:120 | ~ 95, 120, 240
+
+## Botanas
+chips | Papas fritas de bolsa | Potato chips | Potato chips, plain:57 | 28, 57, 85
+peanuts | Cacahuates | Peanuts | Peanuts, roasted, salted:30 | ~ 15, 30, 50
+popcorn | Palomitas de cine | Movie popcorn | Popcorn, movie theater, with added butter:90 | ~ 50, 90, 160
+chicharron | Chicharrón de cerdo | Pork rinds | Pork skin rinds:28 | ~ 15, 28, 57
+
+## Bebidas
+beer | Cerveza | Beer | Beer:355 ml | 330, 355, 480
+beer_light | Cerveza light | Light beer | Beer, light:355 ml | 330, 355, 480
+michelada | Michelada o chelada | Beer with lime or tomato | Beer:355 + Tomato juice, 100%:90 ml
+caguama | Cerveza, caguama o litro | Beer, a litre | Beer:940 ml | ~ 710, 940, 1200
+wine_red | Vino tinto (copa) | Red wine, glass | Wine, red:150 ml | ~ 100, 150, 225
+wine_white | Vino blanco (copa) | White wine, glass | Wine, white:150 ml | ~ 100, 150, 225
+tequila | Tequila o mezcal (caballito) | Tequila or mezcal, shot | Tequila:42 ml | 28, 42, 63
+spirit | Whisky, vodka o ron (trago) | Whisky, vodka or rum, a measure | Whiskey:42 ml | 28, 42, 63
+margarita | Margarita | Margarita | Margarita:225 ml
+paloma | Paloma | Tequila and grapefruit soda | Tequila:45 + Soft drink, fruit flavored, caffeine free:200 ml
+cuba | Cuba (ron con refresco) | Rum and cola | Rum and cola:225 ml
+gin_tonic | Gin tonic | Gin and tonic | Gin and tonic:225 ml
+mojito | Mojito | Mojito | Mojito:225 ml
+pina_colada | Piña colada | Pina colada | Pina Colada:225 ml
+sangria | Sangría | Sangria | Sangria, red:228 ml
+soda | Refresco | Soft drink | Soft drink, cola:355 ml | 235, 355, 600
+soda_diet | Refresco sin azúcar | Diet soft drink | Soft drink, cola, diet:355 ml | 235, 355, 600
+agua_fresca | Agua fresca (jamaica, limón) | Sweetened fruit water | Fruit flavored drink:400 ml | 250, 400, 600
+horchata | Agua de horchata | Horchata | Horchata, made with water:400 ml | 250, 400, 600
+iced_tea | Té helado con azúcar | Sweet iced tea | Tea, iced, brewed, black, pre-sweetened with sugar:400 ml | 250, 400, 600
+juice | Jugo de naranja | Orange juice | Orange juice, 100%, NFS:250 ml | 180, 250, 400
+smoothie | Licuado o smoothie de fruta | Fruit smoothie | Fruit smoothie, NFS:400 ml | 300, 400, 600
+milkshake | Malteada | Milk shake | Milk shake with malt:400 ml | 300, 400, 600
+coffee_black | Café solo o americano | Black coffee | Coffee, brewed:350 ml | 240, 350, 480
+latte | Latte | Latte | Coffee, Latte:360 ml | 240, 360, 480
+cappuccino | Capuchino | Cappuccino | Coffee, Cappuccino:360 ml | 240, 360, 480
+frappe | Frappé o café frío con crema | Blended iced coffee | Frozen coffee drink:496 ml | 372, 496, 620
+hot_chocolate | Chocolate caliente | Hot chocolate | Hot chocolate / cocoa, made with whole or reduced fat (2%) milk:248 ml | ~ 180, 248, 360
+atole | Atole o champurrado | Atole | Atole:248 ml | ~ 200, 248, 400

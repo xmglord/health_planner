@@ -722,7 +722,7 @@ class ScreensTest {
 
     @Test
     fun `what was eaten before comes back with its figures`() {
-        val corn = Contract.writes.filterIsInstance<LogIntake>().single()
+        val corn = Contract.writes.filterIsInstance<LogIntake>().first()
         val past = state(waiting = listOf(corn)).planner!!.snapshot!!.past()
         form { SheetBody("Agregar") { AddFoodForm(Contract.snapshot.products, "corn", past) { done.add(it) } } }
         compose.onNodeWithText("Street corn").performClick()
@@ -734,7 +734,7 @@ class ScreensTest {
 
     @Test
     fun `half of what was eaten before is half its figures`() {
-        val corn = Contract.writes.filterIsInstance<LogIntake>().single()
+        val corn = Contract.writes.filterIsInstance<LogIntake>().first()
         val past = state(waiting = listOf(corn)).planner!!.snapshot!!.past()
         form { SheetBody("Agregar") { AddFoodForm(Contract.snapshot.products, "corn", past) { done.add(it) } } }
         compose.onNodeWithText("Street corn").performClick()

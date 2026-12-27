@@ -1697,6 +1697,152 @@
   "title": "LogIntake",
   "type": "object"
  },
+ "menu_reading": {
+  "$defs": {
+   "MenuDish": {
+    "properties": {
+     "kcal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kcal"
+     },
+     "made_of": {
+      "items": {
+       "$ref": "#/$defs/Seen"
+      },
+      "title": "Made Of",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price"
+     }
+    },
+    "required": [
+     "name",
+     "price",
+     "kcal",
+     "made_of"
+    ],
+    "title": "MenuDish",
+    "type": "object"
+   },
+   "Seen": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "dish": {
+      "title": "Dish",
+      "type": "string"
+     },
+     "size": {
+      "enum": [
+       "small",
+       "normal",
+       "large"
+      ],
+      "title": "Size",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dish",
+     "count",
+     "size"
+    ],
+    "title": "Seen",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "dishes": {
+    "items": {
+     "$ref": "#/$defs/MenuDish"
+    },
+    "title": "Dishes",
+    "type": "array"
+   }
+  },
+  "required": [
+   "dishes"
+  ],
+  "title": "MenuReading",
+  "type": "object"
+ },
+ "plate_reading": {
+  "$defs": {
+   "Seen": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "dish": {
+      "title": "Dish",
+      "type": "string"
+     },
+     "size": {
+      "enum": [
+       "small",
+       "normal",
+       "large"
+      ],
+      "title": "Size",
+      "type": "string"
+     }
+    },
+    "required": [
+     "dish",
+     "count",
+     "size"
+    ],
+    "title": "Seen",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "dishes": {
+    "items": {
+     "$ref": "#/$defs/Seen"
+    },
+    "title": "Dishes",
+    "type": "array"
+   },
+   "unknown": {
+    "description": "Seen, but not in the table",
+    "items": {
+     "type": "string"
+    },
+    "title": "Unknown",
+    "type": "array"
+   }
+  },
+  "required": [
+   "dishes",
+   "unknown"
+  ],
+  "title": "PlateReading",
+  "type": "object"
+ },
  "prepare_meal": {
   "$defs": {
    "ConfirmLine": {
@@ -2557,6 +2703,61 @@
     "title": "DayView",
     "type": "object"
    },
+   "Dish": {
+    "properties": {
+     "en": {
+      "title": "En",
+      "type": "string"
+     },
+     "es": {
+      "title": "Es",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "per_100": {
+      "$ref": "#/$defs/Per100"
+     },
+     "sizes": {
+      "description": "Of one: small, normal and large",
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Sizes",
+      "type": "array"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml"
+      ],
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "es",
+     "en",
+     "unit",
+     "sizes",
+     "per_100"
+    ],
+    "title": "Dish",
+    "type": "object"
+   },
    "EnergySplit": {
     "properties": {
      "estimated": {
@@ -3377,6 +3578,34 @@
      "equipment"
     ],
     "title": "OutlinedExercise",
+    "type": "object"
+   },
+   "Per100": {
+    "properties": {
+     "carbs_g": {
+      "title": "Carbs G",
+      "type": "number"
+     },
+     "fat_g": {
+      "title": "Fat G",
+      "type": "number"
+     },
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kcal",
+     "protein_g",
+     "fat_g",
+     "carbs_g"
+    ],
+    "title": "Per100",
     "type": "object"
    },
    "PlanItem": {
@@ -5336,6 +5565,14 @@
     "title": "Days",
     "type": "array"
    },
+   "dishes": {
+    "description": "What can be eaten out, with its figures",
+    "items": {
+     "$ref": "#/$defs/Dish"
+    },
+    "title": "Dishes",
+    "type": "array"
+   },
    "products": {
     "items": {
      "$ref": "#/$defs/ProductOut"
@@ -5381,7 +5618,8 @@
    "stock",
    "shopping",
    "weight",
-   "training"
+   "training",
+   "dishes"
   ],
   "title": "Snapshot",
   "type": "object"

@@ -20,6 +20,7 @@ import java.time.LocalDate
 interface PlannerActions {
     val training: TrainingActions get() = NoTraining
     val week: WeekActions get() = NoWeek
+    val eating: EatingActions get() = NoEating
 
     /** Ways to make up for what a day lacks. */
     fun fillDay(day: LocalDate) {}

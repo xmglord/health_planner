@@ -72,6 +72,8 @@ data class PlannerState(
     /** The week being planned, if one is. */
     val week: WeekState? = null,
     val fill: FillState? = null,
+    /** A meal eaten out, while it is written down. */
+    val eating: EatingState? = null,
 )
 
 class PlannerViewModel(
@@ -91,6 +93,8 @@ class PlannerViewModel(
     override val training: TrainingActions = desk
     private val weekDesk = WeekDesk(container, viewModelScope)
     override val week: WeekActions = weekDesk
+    private val eatingDesk = EatingDesk(container, viewModelScope, { state.value.today }) { state.value.planner?.snapshot?.dishes.orEmpty() }
+    override val eating: EatingActions = eatingDesk
     private val fill = MutableStateFlow<FillState?>(null)
     private val clock = flow {
         while (true) {
@@ -119,6 +123,7 @@ class PlannerViewModel(
         state.copy(label = label, waitingLabels = waiting.size, training = training.against(state.planner?.fetchedAt).copy(notes = notes))
     }.combine(weekDesk.state) { state, week -> state.copy(week = week) }
         .combine(fill) { state, fill -> state.copy(fill = fill) }
+        .combine(eatingDesk.state) { state, eating -> state.copy(eating = eating) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), PlannerState())
 
     private fun add(write: (key: String, at: Instant) -> Write) {
@@ -339,6 +344,7 @@ class PlannerViewModel(
             photos.clear()
             container.trainingNotes.set(null)
             weekDesk.leave()
+            eatingDesk.close()
         }
     }
 

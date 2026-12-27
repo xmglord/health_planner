@@ -40,6 +40,7 @@ from health_planner.config import Settings
 from health_planner.db.engine import create_engine
 from health_planner.ops import CHECKS, OpsSettings, run_job
 from health_planner.request_log import keep_on_disk, kept_files, report, summarize
+from health_planner.service.eating_out import ClaudeDishReader
 from health_planner.service.garmin import seed_tokens
 from health_planner.service.labels import ClaudeReader
 from health_planner.service.model_calls import Claude
@@ -345,6 +346,7 @@ def main(argv: list[str]) -> int:
             ops=ops,
             label_reader=ClaudeReader(claude) if claude else None,
             week_helper=ClaudeHelper(claude) if claude else None,
+            dish_reader=ClaudeDishReader(claude) if claude else None,
         ),
         host="0.0.0.0",  # noqa: S104 - inside the container, behind the host's proxy
         port=8000,

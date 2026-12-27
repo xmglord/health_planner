@@ -1,0 +1,80 @@
+{
+ "plate": {
+  "dishes": [
+   {
+    "dish": "taco_pork",
+    "count": 3,
+    "size": "normal"
+   },
+   {
+    "dish": "guacamole",
+    "count": 1,
+    "size": "small"
+   },
+   {
+    "dish": "beer",
+    "count": 1,
+    "size": "normal"
+   }
+  ],
+  "unknown": [
+   "white sauce, on the side"
+  ]
+ },
+ "menu": {
+  "dishes": [
+   {
+    "name": "Grilled chicken with salad",
+    "price": 165.0,
+    "kcal": null,
+    "made_of": [
+     {
+      "dish": "chicken_grilled",
+      "count": 1,
+      "size": "normal"
+     },
+     {
+      "dish": "salad_dressing",
+      "count": 1,
+      "size": "normal"
+     }
+    ]
+   },
+   {
+    "name": "Burger with fries",
+    "price": 189.0,
+    "kcal": 1050.0,
+    "made_of": [
+     {
+      "dish": "cheeseburger",
+      "count": 1,
+      "size": "normal"
+     },
+     {
+      "dish": "fries",
+      "count": 1,
+      "size": "normal"
+     }
+    ]
+   },
+   {
+    "name": "Pozole",
+    "price": 130.0,
+    "kcal": null,
+    "made_of": [
+     {
+      "dish": "pozole",
+      "count": 1,
+      "size": "normal"
+     }
+    ]
+   },
+   {
+    "name": "House special",
+    "price": 210.0,
+    "kcal": null,
+    "made_of": []
+   }
+  ]
+ }
+}

@@ -4,6 +4,7 @@ One limit covers them all, and each call is recorded even when its answer was of
 is paid for all the same. What was sent or answered is never kept.
 """
 
+import base64
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -70,6 +71,32 @@ class Claude:
             return answer.model_validate_json(text), usage
         except ValidationError:
             return None, usage
+
+    def look[T: BaseModel](
+        self, image: bytes, prompt: str, answer: type[T]
+    ) -> tuple[T | None, Usage]:
+        """The same about a photo, with what went wrong in the phone's own codes."""
+        try:
+            return self.ask(
+                [
+                    {
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": "image/jpeg",
+                            "data": base64.standard_b64encode(image).decode(),
+                        },
+                    },
+                    {"type": "text", "text": prompt},
+                ],
+                answer,
+            )
+        except anthropic.BadRequestError as exc:
+            if "credit" in exc.message:
+                raise DomainError("reader_unavailable", "the reader has no credit left") from exc
+            raise DomainError("label_unreadable", "the reader could not open the photo") from exc
+        except anthropic.APIError as exc:
+            raise DomainError("reader_unavailable", "the reader did not answer") from exc
 
 
 class Meter:

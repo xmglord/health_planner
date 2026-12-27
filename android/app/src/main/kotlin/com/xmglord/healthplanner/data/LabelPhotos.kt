@@ -6,6 +6,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.xmglord.healthplanner.api.Meal
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.LocalDate
 import kotlin.math.max
@@ -39,7 +40,7 @@ class LabelPhotos(private val context: Context) {
     }
 
     /** Upright, no larger than what is read, and without the place and time a camera writes in it. */
-    suspend fun keep(photo: Uri, day: LocalDate, meal: Meal?): WaitingLabel = withContext(Dispatchers.IO) {
+    suspend fun jpeg(photo: Uri): ByteArray = withContext(Dispatchers.IO) {
         val source = ImageDecoder.createSource(context.contentResolver, photo)
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -48,10 +49,18 @@ class LabelPhotos(private val context: Context) {
                 decoder.setTargetSize((info.size.width * scale).roundToInt(), (info.size.height * scale).roundToInt())
             }
         }
+        ByteArrayOutputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it)
+            shot.delete()
+            it.toByteArray()
+        }
+    }
+
+    suspend fun keep(photo: Uri, day: LocalDate, meal: Meal?): WaitingLabel = withContext(Dispatchers.IO) {
+        val jpeg = jpeg(photo)
         folder.mkdirs()
         val file = File(folder, "${System.currentTimeMillis()}_${day}_${meal?.name ?: NO_MEAL}.jpg")
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }
-        shot.delete()
+        file.writeBytes(jpeg)
         found.value = list()
         WaitingLabel(file.name, day, meal)
     }

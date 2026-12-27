@@ -76,6 +76,9 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
     var tab by rememberSaveable { mutableStateOf(start) }
     var account by rememberSaveable { mutableStateOf(false) }
     var logging by rememberSaveable { mutableStateOf(false) }
+    // Leaving it for a look at another tab loses nothing.
+    var outside by rememberSaveable { mutableStateOf(false) }
+    val takePhoto = rememberFoodCamera(actions)
     var ask by remember { mutableStateOf<Open?>(null) }
     BackHandler(account) { account = false }
     BackHandler(!account && tab != Tab.TODAY) { tab = Tab.TODAY }
@@ -84,6 +87,7 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
         bottomBar = {
             Menu(tab.takeIf { !account }, { logging = true }) {
                 tab = it
+                outside = false
                 account = false
             }
         },
@@ -92,6 +96,12 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
             if (account) {
                 AccountBar { account = false }
                 AccountScreen(state, actions)
+                return@Column
+            }
+            val eating = state.eating?.takeIf { outside }
+            if (eating != null) {
+                val day = snapshot.days.find { it.day == eating.day }
+                EatingOutScreen(eating, day, snapshot.dishes, snapshot.past(), actions.eating, takePhoto) { outside = false }
                 return@Column
             }
             val openAccount = { account = true }
@@ -123,7 +133,13 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
             logging = false
             account = false
             tab = Tab.TODAY
-            ask = it
+            if (it == Open.AteOut) {
+                val next = day?.let { d -> snapshot.mealOrder(d).firstOrNull { m -> d.mealState(m) == MealState.TO_WEIGH } }
+                actions.eating.start(today, next ?: Meal.SNACK)
+                outside = true
+            } else {
+                ask = it
+            }
         }
     }
 }
@@ -160,6 +176,7 @@ private fun LogSheet(day: DayView?, order: List<Meal>, onClose: () -> Unit, onAs
         val weighed = day.weighIns.find { it.countsForDay }
         val rows = order.filter { day.mealState(it) == MealState.TO_WEIGH }
             .map { stringResource(R.string.weigh_meal, stringResource(it.label)) to Open.Weigh(it) } + listOf(
+            stringResource(R.string.ate_out) to Open.AteOut,
             stringResource(R.string.try_one) to Open.TryCraving,
             stringResource(R.string.add_a_food) to Open.Add(null),
             if (weighed == null) {

@@ -35,7 +35,7 @@ from health_planner.config import AuthSettings, Settings
 from health_planner.ops import OpsSettings, run_forever
 from health_planner.request_log import RequestLog
 from health_planner.server import build_server, watch_of
-from health_planner.service import labels, week_ideas
+from health_planner.service import eating_out, labels, week_ideas
 from health_planner.service.garmin import Watch
 
 log = logging.getLogger("health_planner.auth")
@@ -112,6 +112,7 @@ def build_app(
     ops: OpsSettings | None = None,
     label_reader: labels.Reader | None = None,
     week_helper: week_ideas.Helper | None = None,
+    dish_reader: eating_out.DishReader | None = None,
     watch: Watch | None = None,
 ) -> Starlette:
     auth = settings.auth
@@ -228,7 +229,17 @@ def build_app(
     )
     if auth.android_cert_sha256:
         routes.extend(
-            phone_routes(settings, auth, engine, provider, now, label_reader, watch, week_helper)
+            phone_routes(
+                settings,
+                auth,
+                engine,
+                provider,
+                now,
+                label_reader,
+                watch,
+                week_helper,
+                dish_reader,
+            )
         )
         routes.extend(public_routes(auth, page))
     app.add_middleware(RequestLog)

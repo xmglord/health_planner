@@ -85,6 +85,8 @@ data class Snapshot(
     val weight: WeightTrend,
     /** Null while the server has no training. */
     val training: TrainingHome? = null,
+    /** What can be eaten out, with its figures. */
+    val dishes: List<Dish> = emptyList(),
 )
 
 @Serializable
@@ -566,6 +568,7 @@ data class CoreNutrients(
 const val WEIGHED = "weighed"
 const val LABEL_PORTION = "label_portion"
 const val ESTIMATED_DESCRIPTION = "estimated_description"
+const val ESTIMATED_PHOTO = "estimated_photo"
 
 /** The server tells the two apart by their fields, so no type marker is written. */
 object IntakeItemSerializer : JsonContentPolymorphicSerializer<IntakeItem>(IntakeItem::class) {

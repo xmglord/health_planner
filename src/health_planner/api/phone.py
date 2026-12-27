@@ -35,6 +35,7 @@ from health_planner.request_log import log_refusal
 from health_planner.service import (
     body,
     catalog,
+    eating_out,
     intake,
     inventory,
     labels,
@@ -44,6 +45,7 @@ from health_planner.service import (
     week_ideas,
     weight_trend,
 )
+from health_planner.service import dishes as eaten_out
 from health_planner.service.catalog import product_out
 from health_planner.service.day_view import day_view
 from health_planner.service.garmin import NoWatch, Watch
@@ -83,6 +85,7 @@ class Snapshot(BaseModel):
     training: phone_training.TrainingHome | None = Field(
         description="Null while the training tools are off"
     )
+    dishes: list[eaten_out.Dish] = Field(description="What can be eaten out, with its figures")
 
 
 class Written(BaseModel):
@@ -317,6 +320,7 @@ class Phone:
                     TREND_WINDOW,
                 ),
                 training=phone_training.home(conn, today) if self.settings.training_tools else None,
+                dishes=list(eaten_out.dishes().values()),
             )
 
     def write(self, kind: str, request: PhoneWrite) -> WriteResponse:
@@ -602,6 +606,7 @@ def phone_routes(
     reader: labels.Reader | None = None,
     watch: Watch | None = None,
     helper: week_ideas.Helper | None = None,
+    dish_reader: eating_out.DishReader | None = None,
 ) -> list[Route]:
     phone = Phone(settings, engine, now)
     training = phone_training.PhoneTraining(
@@ -609,6 +614,7 @@ def phone_routes(
     )
     meter = Meter(engine, settings.label_monthly_usd, settings.time_zone, now)
     label_reader = labels.Labels(reader, meter)
+    outside = eating_out.EatingOut(dish_reader, meter)
     weeks = phone_week.PhoneWeek(
         engine, week_ideas.WeekHelp(engine, helper, meter), lambda: phone.diet_day(now())
     )
@@ -668,20 +674,27 @@ def phone_routes(
 
         return owner_only(name, answer)
 
-    async def read_label(request: Request) -> Response:
-        """The one call that waits for a model. It writes nothing but what it cost."""
-        image = await limited_body(request, labels.MAX_IMAGE)
-        if image is None:
-            return error(413, "invalid_argument", "the photo is too large")
-        try:
-            reading = await run_in_threadpool(label_reader.read, image)
-        except DomainError as exc:
-            log_refusal("phone_read_label", exc.code)
-            return error(STATUS.get(exc.code, 422), exc.code, exc.message)
-        return Response(reading.model_dump_json(), media_type="application/json")
+    def reading(name: str, read: Callable[[bytes, str], BaseModel]) -> Route:
+        """A photo in, what a model saw in it out. It writes nothing but what it cost."""
+
+        async def answer(request: Request) -> Response:
+            image = await limited_body(request, labels.MAX_IMAGE)
+            if image is None:
+                return error(413, "invalid_argument", "the photo is too large")
+            spanish = request.headers.get("accept-language", "").startswith("es")
+            try:
+                seen = await run_in_threadpool(read, image, "Spanish" if spanish else "English")
+            except DomainError as exc:
+                log_refusal(f"phone_{name}", exc.code)
+                return error(STATUS.get(exc.code, 422), exc.code, exc.message)
+            return Response(seen.model_dump_json(), media_type="application/json")
+
+        return Route(f"{PREFIX}/{name}", owner_only(f"phone_{name}", answer), methods=["POST"])
 
     return [
-        Route(f"{PREFIX}/read_label", owner_only("phone_read_label", read_label), methods=["POST"]),
+        reading("read_label", lambda image, _: label_reader.read(image)),
+        reading("read_plate", outside.plate),
+        reading("read_menu", outside.menu),
         Route(f"{PREFIX}/snapshot", owner_only("phone_snapshot", snapshot), methods=["GET"]),
         *(
             Route(
@@ -735,6 +748,8 @@ def schema() -> dict[str, Any]:
     out: dict[str, Any] = {"snapshot": Snapshot.model_json_schema(mode="serialization")}
     out["write_response"] = WriteResponse.model_json_schema(mode="serialization")
     out["label_reading"] = labels.LabelReading.model_json_schema(mode="serialization")
+    out["plate_reading"] = eating_out.PlateReading.model_json_schema(mode="serialization")
+    out["menu_reading"] = eating_out.MenuReading.model_json_schema(mode="serialization")
     out |= {kind: model.model_json_schema() for kind, model in WRITES.items()}
     for name, module in (("training", phone_training), ("week", phone_week)):
         for kind, model in module.CALLS.items():
