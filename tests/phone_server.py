@@ -29,7 +29,7 @@ from health_planner.service.model_calls import Usage
 from tests import phone_world
 from tests.fake_dishes import FixedDishes
 from tests.fake_trainer import FixedTrainer
-from tests.fake_watch import DoneWatch
+from tests.fake_watch import DoneWatch, recorded
 from tests.fake_week import FixedHelper
 
 
@@ -82,6 +82,13 @@ def main() -> None:
         return phone_world.NOW + timedelta(seconds=time.monotonic() - started)
 
     clock = running if os.environ.get("CLOCK_RUNS") else lambda: phone_world.NOW
+    watch = DoneWatch()
+    yesterday = phone_world.TODAY - timedelta(1)
+    watch.recorded = [
+        recorded(80, yesterday),
+        recorded(81, yesterday, hour=18),
+        recorded(5005, yesterday, "run", 19),
+    ]
     app = build_app(
         settings,
         engine,
@@ -90,7 +97,7 @@ def main() -> None:
         week_helper=FixedHelper(),
         dish_reader=FixedDishes(),
         trainer=FixedTrainer(),
-        watch=DoneWatch(),
+        watch=watch,
     )
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")  # noqa: S104 - in a container
 
