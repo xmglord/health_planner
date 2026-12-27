@@ -14,7 +14,6 @@ from health_planner.domain.week import (
     fill_day,
     fit,
     plan_week,
-    with_other_sides,
 )
 
 GOAL = DayGoal(1800, 120, 200, ("breakfast", "lunch", "dinner"))
@@ -73,12 +72,17 @@ def test_a_meal_that_always_changed_does_not_repeat_the_day_after() -> None:
     assert all(a != b for a, b in pairwise(dishes))
 
 
-def test_the_base_of_a_meal_may_repeat_and_a_dish_takes_other_sides() -> None:
+def test_the_base_of_a_meal_may_repeat() -> None:
     assert bases(PAST["breakfast"]) == {EGGS, BREAD}
     assert bases(PAST["lunch"]) == frozenset()
-    made = {c.products for c in with_other_sides(PAST["lunch"]) if c.times == 0}
-    assert made == {frozenset({CHICKEN, SALAD}), frozenset({FISH, RICE})}
-    assert with_other_sides(PAST["breakfast"]) == PAST["breakfast"]
+
+
+def test_only_what_was_eaten_together_is_put_together() -> None:
+    eaten = {m: {c.products for c in cs} for m, cs in PAST.items()}
+    for day in plan_week([GOAL] * 7, PAST, pantry()):
+        for meal, c in day.meals.items():
+            assert c.products in eaten[meal]
+            assert all(o.products in eaten[meal] for o in day.options[meal])
 
 
 def test_what_is_gone_and_not_bought_is_not_planned() -> None:

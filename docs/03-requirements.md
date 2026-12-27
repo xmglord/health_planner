@@ -1696,8 +1696,11 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.41** What calls a model has one colour and one mark, used for nothing else, and nothing calls
   one until the user taps it. What a model read or proposed keeps the mark until the user accepts it.
 
-- **R9.42** Code proposes the week, without a model, out of the meals accepted in the last 90 days:
-  the same combination, or a main dish with the sides of another when that meal has no fixed base.
+- **R9.42** Code proposes the week, without a model, out of the meals eaten in the last 90 days, each
+  combination as it was eaten. *(2026-12-27, from use: it used to mix the sides of one dish with
+  another, and to learn from its own proposals before they were eaten.)* Only what is always bought,
+  what was eaten on five days or more, and what the user asks for may need shopping; the rest is
+  used while there is some.
   Amounts move only between the least and the most planned of that food in that meal, and a portion
   that was nearly always the same does not move. A day is judged by its energy, its protein, what
   has to be bought, food repeated that day, and a dish repeated in the week as much as that meal
