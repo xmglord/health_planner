@@ -687,4 +687,5 @@
         <item quantity="other">Regresas después de %1$d días: hoy, más ligero.</item>
     </plurals>
     <string name="adapt_no_other">Nada de tu programa lo sustituye sin el mismo problema.</string>
+    <string name="region_upper_back">Dorsales y espalda alta</string>
 </resources>

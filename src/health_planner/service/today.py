@@ -14,7 +14,6 @@ from health_planner.service import runs, training, training_week
 from health_planner.service.program import Program
 
 LOOK_BACK = 60
-ALIKE = 0.6  # of a session's exercises: a session logged without its name was that one
 
 
 class Reason(BaseModel):
@@ -53,14 +52,11 @@ def _lifted(conn: sa.Connection, program: Program, since: date) -> dict[date, li
         .distinct()
     ):
         tracks[r.training_session_id].add(r.track_id)
-    known = {
-        name: {k.id for k in found if k.id is not None}
-        for name, found in training.templates(conn, program)
-    }
+    known = training.templates(conn, program)
 
     def like(done: set[int]) -> str:
-        shared, name = max(((len(done & ids), n) for n, ids in known.items()), default=(0, ""))
-        return f"strength:{name}" if done and shared >= ALIKE * len(done) else ""
+        name = training.type_by_exercises(known, done)
+        return f"strength:{name}" if name else ""
 
     out: dict[date, list[str]] = defaultdict(list)
     for row in conn.execute(

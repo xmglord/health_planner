@@ -41,6 +41,7 @@ private val SORE = listOf(
     "elbow" to R.string.region_elbow,
     "wrist" to R.string.region_wrist,
     "grip" to R.string.region_grip,
+    "upper_back" to R.string.region_upper_back,
     "lower_back" to R.string.region_lower_back,
     "hip" to R.string.region_hip,
     "knee" to R.string.region_knee,

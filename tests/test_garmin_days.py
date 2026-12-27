@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import date, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from starlette.testclient import TestClient
 from health_planner.db import schema as t
 from health_planner.service import garmin_days
 from health_planner.service.garmin import summary
+from health_planner.service.training import type_by_exercises
 from tests import phone_world as w
 from tests.fake_watch import DoneWatch, recorded
 from tests.test_auth import FakeWorld
@@ -65,6 +67,7 @@ def test_a_week_says_what_was_done_and_how_it_went(
     day = on(week, LAST_WEEK)
     assert day["sessions"][0]["figures"]["kcal"] == 210
     assert day["sessions"][0]["done"]["exercises"][0]["exercise"] == "Ring row"
+    assert day["sessions"][0]["done"]["session_type"] == "Full body"  # by its exercises
     assert [x["activity_id"] for x in day["walks"]] == [80, 81]
     after = on(week, LAST_WEEK + timedelta(1))
     assert after["sessions"] == []
@@ -141,3 +144,25 @@ def test_the_sport_of_an_activity(sport: str, kind: str) -> None:
          "activityType": {"typeKey": sport}, "calories": 0.0}
     )  # fmt: skip
     assert (got.kind, got.avg_hr, got.kcal) == (kind, 118, None)
+
+
+@pytest.mark.parametrize(
+    ("done", "name"),
+    [
+        ({1, 2, 3}, "A"),
+        ({1, 2, 9}, "A"),  # two of three, and half of A
+        ({1, 8, 9}, None),
+        ({3, 4}, None),  # both have the two
+        ({1}, None),  # one of the four of A
+        ({4, 5}, "B"),
+        (set(), None),
+    ],
+)
+def test_a_session_without_its_plan_is_named_by_its_exercises(
+    done: set[int], name: str | None
+) -> None:
+    def tracks(*ids: int) -> list[Any]:
+        return [SimpleNamespace(id=i) for i in ids]
+
+    known = [("A", tracks(1, 2, 3, 4)), ("B", tracks(3, 4, 5))]
+    assert type_by_exercises(known, done) == name

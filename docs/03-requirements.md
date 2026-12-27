@@ -1792,6 +1792,10 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.63** The usual week is edited whole on the phone. It is what a day has until it is changed by
   hand, so days already changed stay. *Checked.*
 
+- **R9.64** *(2026-12-27, asked for by the user)* A strength session stored without its plan is
+  named by its exercises: the session of the program that 60% of them belong to, if half of that
+  session was done. When there is none, or two alike, it stays without a name. *Checked.*
+
 Measured on 2026-12-27 with Claude Haiku 5.5, for R9.61: 0.0002 to 0.001 USD a question. Free to
 choose from the whole program it put presses in the place of pull-ups; with the alternatives listed
 for each exercise it did not.

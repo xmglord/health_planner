@@ -680,4 +680,5 @@
         <item quantity="other">You come back after %1$d days: today, easier.</item>
     </plurals>
     <string name="adapt_no_other">Nothing in your program takes its place without the same problem.</string>
+    <string name="region_upper_back">Upper back and lats</string>
 </resources>

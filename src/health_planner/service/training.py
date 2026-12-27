@@ -4,7 +4,7 @@ The numbers of a session come from domain/progression.py, or from an override th
 (T1). A proposal is kept until it is saved, so what is stored is what the rules gave (R8.19).
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from itertools import groupby
@@ -180,6 +180,27 @@ def templates(conn: sa.Connection, program: Program) -> list[tuple[str, list[Tra
     return [
         (y.name, [i.track for i in _template(conn, program, y.id)]) for y in _session_types(conn)
     ]
+
+
+ALIKE = 0.6  # of what was done, that is in the type
+WHOLE = 0.5  # of the type, that was done: two exercises of a session are not that session
+
+
+def type_by_exercises(
+    known: Sequence[tuple[str, Sequence[Track]]], done: Collection[int]
+) -> str | None:
+    """The type of a session stored without its plan: the only one that most of it belongs to, and
+    that was done at least by half. None when there is no such one, or two (R9.64)."""
+    did = set(done)
+    alike = [
+        (len(ids & did), name)
+        for name, tracks in known
+        if (ids := {k.id for k in tracks if k.id is not None})
+        and len(ids & did) >= max(ALIKE * len(did), WHOLE * len(ids))
+    ]
+    best = max((n for n, _ in alike), default=0)
+    names = [name for n, name in alike if n == best]
+    return names[0] if len(names) == 1 else None
 
 
 def _same(a: Track, b: Track) -> bool:
@@ -701,7 +722,8 @@ def session_done(conn: sa.Connection, session_id: int) -> api.SessionDone:
     return api.SessionDone(
         id=session.id,
         day=session.day,
-        session_type=session.session_type,
+        session_type=session.session_type
+        or type_by_exercises(templates(conn, rules.program), {r.track_id for r in rows}),
         exercises=exercises,
         not_done=[line.exercise for line in planned if line.track not in done_tracks],
         missing_rir=missing,
