@@ -29,7 +29,7 @@
     <string name="fat">Fat</string>
     <string name="carbs">Carbs</string>
     <string name="energy">Energy</string>
-    <string name="of_target">%1$s of %2$s g</string>
+    <string name="of_target">%1$s of %2$s\u00A0g</string>
     <string name="protein_over">Over the ceiling of %1$s g</string>
     <string name="estimated_share">%1$s kcal are estimated</string>
     <string name="unknown_values">Some food has unknown values</string>
@@ -159,7 +159,7 @@
     <string name="try_one">Try a craving</string>
     <string name="close">Close</string>
     <string name="goal">Target</string>
-    <string name="protein_of">Protein: %1$s of %2$s g</string>
+    <string name="protein_of">Protein: %1$s of %2$s\u00A0g</string>
     <string name="craving_title">What do you crave?</string>
     <string name="craving_up_to">Up to %1$s fits.</string>
     <string name="craving_none">Nothing more fits today without changing the plan.</string>
@@ -186,7 +186,7 @@
     <string name="glass_planned">%1$s planned, %2$s kcal</string>
     <string name="uncounted">Not counted, no figures: %1$s</string>
     <string name="piece_grams">Grams</string>
-    <string name="piece_grams_usual">Not weighed: %1$s g</string>
+    <string name="piece_grams_usual">≈ %1$s g</string>
     <string name="optional">Optional</string>
     <string name="piece_grams_wrong">Check the grams</string>
     <string name="correct_weigh_in">Correct the weight</string>

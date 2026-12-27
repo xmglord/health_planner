@@ -26,7 +26,7 @@
     <string name="fat">Grasa</string>
     <string name="carbs">Carbos</string>
     <string name="energy">Energía</string>
-    <string name="of_target">%1$s de %2$s g</string>
+    <string name="of_target">%1$s de %2$s\u00A0g</string>
     <string name="protein_over">Arriba del tope de %1$s g</string>
     <string name="estimated_share">%1$s kcal son estimadas</string>
     <string name="unknown_values">Hay alimentos con valores desconocidos</string>
@@ -159,7 +159,7 @@
     <string name="try_one">Probar un antojo</string>
     <string name="close">Cerrar</string>
     <string name="goal">Meta</string>
-    <string name="protein_of">Proteína: %1$s de %2$s g</string>
+    <string name="protein_of">Proteína: %1$s de %2$s\u00A0g</string>
     <string name="craving_title">¿Qué se te antoja?</string>
     <string name="craving_up_to">Te caben hasta %1$s.</string>
     <string name="craving_none">Hoy ya no te cabe nada sin ajustar el plan.</string>
@@ -186,7 +186,7 @@
     <string name="glass_planned">%1$s planeada, %2$s kcal</string>
     <string name="uncounted">Falta contar, sin calorías: %1$s</string>
     <string name="piece_grams">Gramos</string>
-    <string name="piece_grams_usual">Sin pesar: %1$s g</string>
+    <string name="piece_grams_usual">≈ %1$s g</string>
     <string name="optional">Opcional</string>
     <string name="piece_grams_wrong">Revisa los gramos</string>
     <string name="correct_weigh_in">Corregir peso</string>

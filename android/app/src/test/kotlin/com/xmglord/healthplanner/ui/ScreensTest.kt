@@ -75,6 +75,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** The screens over the server's own sample data, used by hand and photographed. */
@@ -593,12 +594,23 @@ class ScreensTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun `pieces and their grams stay level with large text`() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        form { SheetBody("Dinner") { WeighMealForm(Contract.today.pending(Meal.DINNER), onReady = {}) {} } }
+        photograph("weigh_large_text")
+        val pieces = compose.onNodeWithText("Protein shake").fetchSemanticsNode().boundsInRoot
+        val grams = compose.onNodeWithContentDescription("Protein shake, g").fetchSemanticsNode().boundsInRoot
+        assertEquals(pieces.top, grams.top, 1f)
+    }
+
+    @Test
     fun `pieces can go on the scale, and a slipped digit is caught`() {
         val dinner = Contract.today.pending(Meal.DINNER)
         form { SheetBody("Cena") { WeighMealForm(dinner, onReady = { done.add(it) }) {} } }
         compose.onNodeWithText("Pesé todo como lo planeado").performClick()
         val grams = compose.onNodeWithContentDescription("Protein shake, g")
-        compose.onNodeWithText("Sin pesar: 330 g").assertExists() // what it counts when left empty
+        compose.onNodeWithText("≈ 330 g").assertExists() // what it counts when left empty
         grams.performTextInput("34") // a shake weighs 330
         compose.onNodeWithText("Revisa los gramos").assertExists()
         compose.onNodeWithText("Pesada, la dejo lista").assertIsNotEnabled()

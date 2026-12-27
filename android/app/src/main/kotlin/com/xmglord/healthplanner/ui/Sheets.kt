@@ -130,7 +130,8 @@ fun ColumnScope.WeighMealForm(
         val on = item.id !in skipped
         val name = item.productName.orEmpty()
         val eatenLabel = "$name: ${stringResource(R.string.eaten)}"
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // By their tops: a hint that takes more lines than its neighbour's would move the fields apart.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
             NumberField(
                 value = if (on) typed[item.id].orEmpty() else "",
                 onChange = { typed = typed + (item.id to it) },
@@ -172,7 +173,7 @@ fun ColumnScope.WeighMealForm(
             Switch(
                 on,
                 { skipped = if (it) skipped - item.id else skipped + item.id },
-                Modifier.padding(start = 12.dp).semantics { contentDescription = eatenLabel },
+                Modifier.padding(start = 12.dp, top = 12.dp).semantics { contentDescription = eatenLabel },
             )
         }
     }

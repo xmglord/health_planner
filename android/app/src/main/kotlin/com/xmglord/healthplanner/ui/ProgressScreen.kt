@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -99,8 +100,9 @@ fun ProgressScreen(snapshot: Snapshot) {
                             opened = null
                         },
                         SegmentedButtonDefaults.itemShape(v.ordinal, View.entries.size),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         icon = {},
-                    ) { Text(stringResource(v.label), maxLines = 1) }
+                    ) { Text(stringResource(v.label), maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                 }
             }
         }

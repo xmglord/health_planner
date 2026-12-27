@@ -1,6 +1,7 @@
 package com.xmglord.healthplanner.ui
 
 import android.app.Application
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.api.EasyPace
@@ -24,10 +27,12 @@ import com.xmglord.healthplanner.api.TrendDay
 import com.xmglord.healthplanner.api.WeekIndex
 import com.xmglord.healthplanner.api.WeekMetres
 import com.xmglord.healthplanner.data.Planner
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** The progress tab over eight invented weeks. */
@@ -98,6 +103,21 @@ class ProgressTest {
         photograph("progress_all")
         reach("Constancia")
         photograph("progress_all_end")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun `its parts can be read with large text`() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        show()
+        photograph("progress_large_text")
+        for (part in listOf("Summary", "Body", "Strength", "Running")) {
+            val drawn = mutableListOf<TextLayoutResult>()
+            compose.onAllNodes(hasText(part) and hasClickAction())[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(drawn)) }
+            val wide = drawn.single().multiParagraph.intrinsics.maxIntrinsicWidth
+            val room = drawn.single().layoutInput.constraints.maxWidth
+            assertTrue("$part takes $wide of $room", wide <= room)
+        }
     }
 
     @Test
