@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Planear la semana</title>
+<meta name="claude:search" content="Tappable phone mock-up, in Spanish, of weekly meal planning in a diet app: set the days, review the whole week, tap a meal to swap it, confirm what is in the pantry and get the shopping list. Every place that uses AI carries one mint mark. Dark green and sand, invented data, like a meal planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#d9c199;--ink:#1c1508;--b:#0e1f1e;--c:#19302e;--h:#213c39;--v:#2f4a47;--t:#f1ece2;--m:#a9b8b2;--a:#e9cfa1;--at:#1c1508;--k:#d98f6c;--ia:#7df0cf;--iab:#123f39}
+:root[data-theme=dark]{--bg:#081211;--ink:#f1ece2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#081211;--ink:#f1ece2}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:32px 20px;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:12px 52px;align-items:start}
+h1{font-size:40px;line-height:1.05;font-weight:700;margin:0 0 10px}h2{font-size:19px;line-height:1.25;margin:26px 0 8px}p{margin:0 0 10px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0 14px;border-radius:14px;text-align:start}
+:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}.note{font-size:14px}
+.go2{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.go2 button{border:2px solid color-mix(in srgb,var(--ink) 30%,transparent)}.go2 [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.key{background:var(--b);color:var(--t);border-radius:20px;padding:16px;display:grid;gap:12px}.key .tag{justify-self:start}.key div{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;font-size:14px}
+#phone{grid-column:2;grid-row:1/4;height:800px;background:var(--b);color:var(--t);border-radius:36px;box-shadow:0 0 0 8px #000;overflow:hidden;display:flex;flex-direction:column;position:relative}
+#phone small{font-size:14px;color:var(--m)}
+header{display:flex;align-items:center;padding:16px 18px 8px;gap:8px}header h3{flex:1;margin:0;font-size:22px;line-height:1.2;font-weight:600}
+#scr{flex:1;overflow-y:auto;padding:4px 14px 18px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.card{background:var(--c);border-radius:20px;padding:14px 16px;flex:none}
+h4{margin:0;font-size:17px;line-height:1.25;font-weight:600}
+.r{display:flex;align-items:center;gap:10px}.r>:first-child{flex:1}
+.go{background:var(--a);color:var(--at);font-weight:700;text-align:center;width:100%;min-height:52px;flex:none}
+.alt{background:var(--v);font-weight:600;text-align:center}
+.ia{border-radius:14px;background:var(--iab);color:var(--ia);border:1.5px solid var(--ia);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;flex:none}
+.tag{display:inline-flex;align-items:center;gap:4px;color:var(--ia);border:1.5px solid var(--ia);background:var(--iab);border-radius:9px;padding:1px 7px;font-size:13px;font-weight:700;white-space:nowrap;line-height:1.5}
+.by{border:1.5px dashed var(--ia)}
+svg.s{width:15px;height:15px;fill:currentColor;flex:none}
+.st{display:flex;gap:6px;padding:0 18px 10px}.st i{flex:1;height:5px;border-radius:5px;background:var(--v)}.st .d{background:var(--a)}
+.qty{display:flex;align-items:center;gap:4px}.qty button{background:var(--v);width:44px;padding:0;text-align:center;font-size:20px}.qty b{width:70px;text-align:center;font-weight:600}
+.day{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--v)}.day:first-of-type{border:0}.day button{background:var(--v);font-size:14px;font-weight:600;text-align:center;padding:0 10px}.day [aria-pressed=true]{background:var(--k);color:#2a1206}
+.q{background:var(--h);border-radius:14px;padding:12px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips button{border:1.5px dashed var(--ia);font-size:14px;padding:0 12px}
+.meal{display:grid;grid-template-columns:8px 1fr auto;gap:10px;align-items:center;width:100%;padding:7px 0;border-radius:0;border-top:1px solid var(--v);line-height:1.3}.meal i{width:8px;height:28px;border-radius:4px}.meal>span:last-child{font-size:14px;color:var(--m)}
+.sheet{position:absolute;inset:auto 0 0;max-height:86%;overflow-y:auto;background:var(--h);border-radius:24px 24px 0 0;padding:18px;box-shadow:0 0 0 900px #000a;display:grid;gap:8px}.opt{background:var(--v);padding:10px 14px;width:100%}.opt b{display:block;line-height:1.3}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:#0a1817;padding:8px 4px 14px;text-align:center;font-size:13px;font-weight:600;color:var(--m);align-items:center}nav b{color:var(--a)}nav button{background:var(--a);color:var(--at);border-radius:50%;width:46px;height:46px;font-size:26px;padding:0;text-align:center;justify-self:center}
+@media(max-width:860px){main{display:block;padding:20px 12px 40px}h1{font-size:32px}#phone{max-width:392px;height:740px;margin:22px auto}}
+@media(max-width:430px){#phone{border-radius:28px;box-shadow:0 0 0 4px #000}}
+</style></head><body><main>
+<div><h1>Planear la semana</h1>
+<p>El código arma la semana. La IA solo entra donde ves el verde menta.</p>
+<p class="note">Toca el celular o salta a una pantalla. Los alimentos y números son inventados.</p>
+<div class="go2" id="jump"></div></div>
+<div id="phone"></div>
+<div><h2>Cómo se distingue la IA</h2>
+<div class="key" id="key"></div>
+<h2>Quién hace qué</h2><ul>
+<li><b>Código:</b> elige entre comidas que ya has aceptado y arma otras con tu despensa, ajusta gramos, cuida tus metas, pone snack los días que entrenas y saca la lista de compras.</li>
+<li><b>IA:</b> convierte tu nota en reglas, inventa una combinación si ninguna opción te gusta y lee fotos.</li>
+<li><b>Sin internet o sin saldo:</b> puedes planear igual, solo se apagan los botones menta.</li></ul></div>
+</main><script>{
+const star='<svg class="s" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.7 4.700 3.300 7.300 8 8-4.700.7-7.300 3.300-8 8-.7-4.700-3.300-7.300-8-8 4.700-.7 7.300-3.300 8-8z"/></svg>';
+const tag=t=>`<span class="tag">${star}${t}</span>`;
+const S={d:['Desayuno','#e9cfa1'],c:['Comida','#d98f6c'],s:['Snack','#c9a3cf'],n:['Cena','#8fb8d6']};
+const F={huevo:['Huevo','pza',20],avena:['Avena','g',300],yogur:['Yogur griego','g',450],pollo:['Pollo','g',600],arroz:['Arroz','g',900],atun:['Atún','lata',2],pasta:['Pasta','g',250],carne:['Carne molida','g',0],pan:['Pan','pza',4],papa:['Papa','g',500],queso:['Queso panela','g',200],salmon:['Salmón','g',0],platano:['Plátano','pza',3],nuez:['Nuez','g',120]};
+const M={
+d1:['Huevos con pan',560,{huevo:3,pan:2}],d2:['Avena con yogur',540,{avena:70,yogur:200}],d3:['Omelette de panela',580,{huevo:3,queso:60}],d4:['Yogur con avena tostada',520,{yogur:250,avena:50}],
+c1:['Pollo con arroz',820,{pollo:220,arroz:110}],c2:['Pasta con atún',800,{pasta:110,atun:1}],c3:['Pollo con papa',790,{pollo:220,papa:300}],c4:['Carne con arroz',860,{carne:200,arroz:100}],
+n1:['Tostado de atún',610,{atun:1,pan:2}],n2:['Salmón con papa',690,{salmon:180,papa:250}],n3:['Huevos con panela',640,{huevo:3,queso:80}],n4:['Hamburguesa en casa',720,{carne:180,pan:1,queso:30}],n5:['Bowl de pollo',660,{pollo:180,arroz:80}],
+s1:['Plátano con avena',240,{platano:1,avena:30}],s2:['Yogur con nuez',260,{yogur:150,nuez:20}],s3:['Pan con plátano',230,{pan:1,platano:1}],
+x4:['Avena con nuez',250,{avena:35,nuez:20}],x1:['Pasta fría con pollo y panela',780,{pasta:90,pollo:180,queso:40}],x2:['Tortilla de papa',600,{huevo:3,papa:200}],x3:['Avena salada con huevo',550,{avena:70,huevo:2}]};
+const T=['Fuerza','Cardio','Descanso'],GO={Fuerza:2400,Cardio:2300,Descanso:1900},D=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const fresh=()=>({view:'plan',sheet:null,stock:Object.fromEntries(Object.entries(F).map(([k,v])=>[k,v[2]])),types:[0,1,0,1,0,1,2],out:{},rules:null,week:null,ai:{},ok:false,more:[]});
+let s=fresh();const P=document.getElementById('phone'),f=n=>n.toLocaleString('es-MX');
+const pool=k=>Object.keys(M).filter(m=>m[0]===k),goal=i=>GO[T[s.types[i]]];
+const kc=(i,k)=>s.week[i][k]==='out'?750:M[s.week[i][k]][1],ks=i=>['d','c','s','n'].filter(k=>s.week[i][k]),tot=i=>ks(i).reduce((a,k)=>a+kc(i,k),0);
+function build(){const used={},w=[];for(let i=0;i<7;i++){const day={},g=goal(i);let left=g;for(const[k,sh]of[['d',.25],['c',.36],...(s.types[i]===2?[]:[['s',.11]]),['n',1]]){if(s.out[i+k]){day[k]='out';left-=750;continue}
+const want=k==='n'?left:g*sh,b=pool(k).filter(m=>m!=='n4'||(s.rules?.[0]&&!used.n4)).sort((x,y)=>Math.abs(M[x][1]-want)+(used[x]||0)*70-Math.abs(M[y][1]-want)-(used[y]||0)*70)[0];day[k]=b;used[b]=(used[b]||0)+1;left-=M[b][1]}w.push(day)}
+if(s.rules?.[0]&&!used.n4){const i=[4,2,0].find(i=>w[i].n!=='out');if(i!==undefined)w[i].n='n4'}s.week=w;s.ai={};s.ok=false}
+const uses=()=>{const n={};s.week.forEach(d=>Object.values(d).forEach(m=>{if(m!=='out')for(const[k,q]of Object.entries(M[m][2]))n[k]=(n[k]||0)+q}));return Object.entries(n)};const need=()=>uses().map(([k,q])=>[k,q-s.stock[k]]).filter(x=>x[1]>0);
+const step=k=>{const[n,u]=F[k],d=u==='g'?50:1;return `<div class="qty"><button data-do="q" data-x="${k},${-d}" aria-label="Menos ${n}">−</button><b>${f(s.stock[k])} ${u}</b><button data-do="q" data-x="${k},${d}" aria-label="Más ${n}">+</button></div>`};
+const nav='<nav><span>Hoy</span><b>Plan</b><button data-do="plus" aria-label="Registrar">+</button><span>Entreno</span><span>Progreso</span></nav>';
+const head=(t,b='',n=0)=>`<header><h3>${t}</h3>${b}</header>${n?`<div class="st" aria-label="Paso ${n} de 3">${[1,2,3].map(x=>`<i class="${x<=n?'d':''}"></i>`).join('')}</div>`:''}`;
+const V={
+plan:()=>head('Plan')+`<div id="scr"><div class="card"><h4>${s.ok?'Semana lista':'Tu plan termina el domingo'}</h4><small>${s.ok?'Siete días guardados. Puedes cambiar cualquier comida.':'Marca tus días, revisa la semana y confirma lo que tienes.'}</small></div><button class="go" data-do="v" data-x="days">${s.ok?'Planear otra vez':'Planear la semana'}</button>${s.ok?'<button class="alt" data-do="v" data-x="shop">Lista de compras</button>':''}<button class="alt" data-do="v" data-x="stock">Despensa</button></div>`+nav,
+stock:()=>head('Despensa')+`<div id="scr"><div class="card"><small>Se actualiza sola con lo que compras y comes. Toca un producto si no cuadra.</small></div><div class="card">${Object.entries(F).map(([k,[n,u]])=>`<button class="meal" style="grid-template-columns:1fr auto" data-do="item" data-x="${k}"><span>${n}</span><span>${f(s.stock[k])} ${u}</span></button>`).join('')}</div><button class="go" data-do="v" data-x="plan">Listo</button></div>`+nav,
+have:()=>head('¿Tienes esto?','',3)+`<div id="scr"><div class="card"><small>Solo lo que usa tu semana. Corrige lo que no cuadre; lo que falte va a la lista de compras.</small></div><div class="card">${uses().map(([k,q])=>`<div class="r" style="padding:6px 0;border-top:1px solid var(--v)"><span>${F[k][0]}<br><small>Usa ${f(q)} ${F[k][1]}</small></span>${step(k)}</div>`).join('')}</div>${s.more.length?`<div class="card"><h4>También tengo</h4>${s.more.map(k=>`<div class="r" style="padding:6px 0"><span>${F[k][0]}</span>${step(k)}</div>`).join('')}</div>`:''}<button class="alt" data-do="extra">Tengo algo más</button><button class="go" data-do="ok">Así está bien</button><button class="alt" data-do="v" data-x="week">Regresar</button></div>`,
+days:()=>head('¿Cómo viene tu semana?','',1)+`<div id="scr"><div class="card"><small>Toca el tipo de día para cambiarlo y marca si comes o cenas fuera.</small><div class="r" style="margin-top:8px"><small></small><small>Fuera de casa</small></div>${D.map((d,i)=>`<div class="day"><b>${d}</b><button data-do="type" data-x="${i}">${T[s.types[i]]}</button><span style="display:flex;gap:6px">${['c','n'].map(k=>`<button data-do="out" data-x="${i}${k}" aria-pressed="${!!s.out[i+k]}" aria-label="${S[k][0]} fuera el ${d}">${S[k][0]}</button>`).join('')}</span></div>`).join('')}</div>
+<div class="card"><div class="r"><h4>¿Algo más?</h4><small>Opcional</small></div><div class="q">Quiero hamburguesa un día y el sábado salgo a cenar.</div>${s.rules?`<small>Entendí esto. Quita lo que esté mal.</small><div class="chips">${['Hamburguesa una vez','Sábado: cena fuera'].map((t,i)=>s.rules[i]?`<button data-do="rule" data-x="${i}" aria-label="Quitar ${t}">${t} ×</button>`:'').join('')}</div>`:`<button class="ia" data-do="read">${star}Entender mi nota</button>`}</div>
+<button class="go" data-do="build">Armar la semana</button><button class="alt" data-do="v" data-x="plan">Regresar</button></div>`,
+week:()=>head('Tu semana','',2)+`<div id="scr">${D.map((d,i)=>`<div class="card"><div class="r"><h4>${d} · ${T[s.types[i]]}</h4><small>${f(tot(i))} de ${f(goal(i))} kcal</small></div><div style="margin-top:8px">${ks(i).map(k=>`<button class="meal" data-do="meal" data-x="${i}${k}"><i style="background:${S[k][1]}"></i><span>${s.week[i][k]==='out'?S[k][0]+' fuera':M[s.week[i][k]][0]} ${s.ai[i+k]?tag('IA'):''}</span><span>${f(kc(i,k))}</span></button>`).join('')}</div></div>`).join('')}<button class="go" data-do="v" data-x="have">Me gusta esta semana</button><button class="alt" data-do="v" data-x="days">Regresar</button></div>`,
+shop:()=>head('Lista de compras')+`<div id="scr"><div class="card"><small>Lo que pide la semana menos lo que ya tienes.</small>${need().map(([k,q])=>`<div class="r" style="padding:9px 0;border-top:1px solid var(--v)"><span>${F[k][0]}</span><b>${f(q)} ${F[k][1]}</b></div>`).join('')||'<p>No falta nada.</p>'}</div><button class="go" data-do="v" data-x="plan">Listo</button></div>`+nav};
+const kinds={
+item:k=>`<div class="r"><h4>${F[k][0]}</h4><small>La app cree que hay</small></div>${step(k)}<button class="opt" data-do="close"><b>Compré más</b><small>Suma a lo que había</small></button><button class="opt" data-do="close"><b>Lo conté</b><small>Deja la cantidad que tú digas</small></button><button class="opt" data-do="close"><b>Ya no lo tengo</b><small>Se echó a perder o lo usó alguien más; no cuenta como comido</small></button>`,
+extra:()=>`<h4>¿Qué más tienes?</h4>${Object.keys(F).filter(k=>!uses().some(u=>u[0]===k)&&!s.more.includes(k)).map(k=>`<button class="opt" data-do="add" data-x="${k}"><b>${F[k][0]}</b><small>La app cree que hay ${f(s.stock[k])} ${F[k][1]}</small></button>`).join('')||'<small>Ya está todo en la lista.</small>'}`,
+plus:()=>`<h4>Registrar</h4><button class="opt"><b>Buscar en el catálogo</b></button><button class="opt"><b>Peso de hoy</b></button><button class="ia" data-do="photo">${star}Foto de etiqueta</button><button class="ia" data-do="photo">${star}Foto del plato o del menú</button><small>Lo menta manda la foto a la IA. Tú revisas antes de guardar.</small>`,
+photo:()=>`<div class="r"><h4>Revisa antes de guardar</h4>${tag('Leído por IA')}</div><div class="card by"><h4>Galletas de avena</h4><small>Por 100 g: 440 kcal, 8 g de proteína</small></div><button class="go" data-do="close">Está bien, guardar</button><small>Al guardar se quita la marca: ya lo revisaste tú.</small>`,
+meal:x=>{const i=+x[0],k=x[1],now=s.week[i][k],o=pool(k).filter(m=>m!==now).slice(0,3),nx={d:'x3',c:'x1',n:'x2',s:'x4'}[k];return `<div class="r"><h4>${S[k][0]} del ${["lunes","martes","miércoles","jueves","viernes","sábado","domingo"][i]}</h4><small>Meta ${f(goal(i))} kcal</small></div>${o.map(m=>`<button class="opt" data-do="swap" data-x="${m}"><b>${M[m][0]}</b><small>${f(M[m][1])} kcal · el día queda en ${f(tot(i)-kc(i,k)+M[m][1])}</small></button>`).join('')}${now===nx?'':`<button class="ia" data-do="swap" data-x="${nx}">${star}Proponer algo nuevo</button>`}${k==='c'||k==='n'?`<button class="opt" data-do="swap" data-x="out"><b>${S[k][0]} fuera</b><small>Reserva 750 kcal</small></button>`:''}`}};
+const J=[['plan','Inicio'],['days','Mis días'],['week','Semana'],['have','¿Lo tengo?'],['shop','Compras'],['stock','Despensa'],['plus','Botón +']];
+function draw(top){const o=document.getElementById('scr')?.scrollTop||0;P.innerHTML=V[s.view]()+(s.sheet?`<div class="sheet" role="dialog" aria-label="Opciones">${kinds[s.sheet[0]](s.sheet[1])}<button class="alt" data-do="close">Cerrar</button></div>`:'');if(!top)document.getElementById('scr').scrollTop=o;
+document.getElementById('jump').innerHTML=J.map(([k,t])=>`<button data-j="${k}" aria-pressed="${s.sheet?s.sheet[0]===k:s.view===k}">${t}</button>`).join('')}
+const A={v(x){s.view=x},plus(){s.sheet=['plus']},photo(){s.sheet=['photo']},close(){s.sheet=null},q(x){const[k,n]=x.split(',');s.stock[k]=Math.max(0,s.stock[k]+ +n)},type(i){s.types[i]=(s.types[i]+1)%3},out(x){s.out[x]=!s.out[x]},read(){s.rules=[true,true];s.out['5n']=true},rule(i){s.rules[i]=false;if(i==='1')s.out['5n']=false},build(){build();s.view='week'},meal(x){s.sheet=['meal',x]},swap(m){const x=s.sheet[1];s.week[+x[0]][x[1]]=m;s.ai[x]=m[0]==='x';s.sheet=null},item(k){s.sheet=['item',k]},extra(){s.sheet=['extra']},add(k){s.more.push(k);s.sheet=null},ok(){s.ok=true;s.view='shop'}};
+P.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const v=s.view;A[b.dataset.do](b.dataset.x);draw(v!==s.view)});
+document.getElementById('jump').addEventListener('click',e=>{const k=e.target.closest('[data-j]')?.dataset.j;if(!k)return;if(!s.week&&(k==='week'||k==='shop'||k==='have'))build();s.sheet=null;if(k==='plus'){s.view='plan';s.sheet=['plus']}else s.view=k;draw(true)});
+document.getElementById('key').innerHTML=`<div><span class="ia" style="min-height:44px;font-size:14px">${star}Acción</span><span>Tocarlo llama a la IA. Nada la llama sin que tú lo toques.</span></div><div>${tag('IA')}<span>Esto lo propuso o lo leyó la IA.</span></div><div><span class="card by" style="padding:8px;text-align:center">Dato</span><span>Borde punteado: falta que lo revises.</span></div><div><b>Sin menta</b><span>Lo calculó el código o lo pusiste tú. El color no se usa para nada más.</span></div>`;
+const hot=window.claude?.hot,start=d=>{if(d?.more)s=d;draw(true)};hot?.snapshot?.(()=>s);hot?.ready?hot.ready(start):start(hot?.data)}</script></body></html>

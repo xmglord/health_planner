@@ -58,7 +58,7 @@ class Watch(Protocol):
         """The strength activities between two days, oldest first."""
         ...
 
-    def send_run(self, name: str, steps: Steps, day: date) -> int: ...
+    def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int: ...
 
     def runs(self, first: date, last: date) -> list[RunActivity]:
         """The runs between two days, oldest first, with their laps and heart rate."""
@@ -80,7 +80,7 @@ class NoWatch:
     def strength(self, first: date, last: date) -> list[Activity]:
         raise self._no()
 
-    def send_run(self, name: str, steps: Steps, day: date) -> int:
+    def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int:
         raise self._no()
 
     def runs(self, first: date, last: date) -> list[RunActivity]:
@@ -167,8 +167,8 @@ def payload(name: str, steps: Sequence[Step]) -> Any:
     return w.StrengthWorkout(workoutName=name, estimatedDurationInSecs=0, workoutSegments=[segment])
 
 
-def run_payload(name: str, steps: Steps) -> Any:
-    """A run as the client's typed model, with every range in bpm."""
+def run_payload(name: str, steps: Steps, seconds: float | None = None) -> Any:
+    """A run as the client's typed model, with every range in bpm and about how long it takes."""
     from garminconnect import workout as w
 
     roles = {
@@ -223,7 +223,11 @@ def run_payload(name: str, steps: Steps) -> Any:
             built.append(one(s))
     running = {"sportTypeId": 1, "sportTypeKey": "running", "displayOrder": 1}
     segment = w.WorkoutSegment(segmentOrder=1, sportType=running, workoutSteps=built)
-    return w.RunningWorkout(workoutName=name, estimatedDurationInSecs=0, workoutSegments=[segment])
+    return w.RunningWorkout(
+        workoutName=name,
+        estimatedDurationInSecs=round(seconds or 0),
+        workoutSegments=[segment],
+    )
 
 
 def beats_of(details: dict[str, Any]) -> tuple[Beat, ...]:
@@ -329,9 +333,11 @@ class GarminWatch:
 
         return self._call(use)
 
-    def send_run(self, name: str, steps: Steps, day: date) -> int:
+    def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int:
         def use(api: Any) -> int:
-            workout_id = int(api.upload_running_workout(run_payload(name, steps))["workoutId"])
+            workout_id = int(
+                api.upload_running_workout(run_payload(name, steps, seconds))["workoutId"]
+            )
             api.schedule_workout(workout_id, day.isoformat())
             return workout_id
 

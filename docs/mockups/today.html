@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Bocetos de la pantalla principal</title>
+<meta name="claude:search" content="Tappable phone mock-up, in Spanish, of the main screen of a meal-planning app. A colourful glass fills with each meal of the day and shows how much energy is left. A person weighs a meal, leaves it ready, marks it eaten and tests whether a craving fits. UX sketch, interactive prototype with invented data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14110f);--ink:light-dark(#1b1512,#f8f1ea);--dim:light-dark(#65584f,#b8aba0);--line:light-dark(#e6ddd4,#3a322c);--out:light-dark(#fbf1e4,#0c0a09);--hero:light-dark(#0c5a54,#0a413d);--b:#ffc53d;--l:#ff7d5c;--d:#a9b8ff;--x:#ff9fce;--dark:#1d1410}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--out);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:40px;padding:32px 20px;align-items:start}
+h1{font-size:36px;line-height:1.05;font-weight:900;margin:0 0 10px}h2{font-size:21px;font-weight:800;margin:0;line-height:1.15}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:14px;padding:0 16px;font-weight:700;cursor:pointer;background:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.seg{display:flex;gap:4px;margin-top:16px;border-radius:16px;padding:4px;background:var(--bg)}.seg button{flex:1;padding:0 6px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#phone{background:var(--bg);border-radius:34px;overflow:hidden;padding-bottom:18px}
+.hero{background:var(--hero);color:#fff;padding:20px 18px;display:grid;grid-template-columns:134px minmax(0,1fr);gap:18px;align-items:end}
+.glass{height:300px;position:relative;border:4px solid #fff;border-top:0;border-radius:6px 6px 26px 26px;overflow:hidden;display:flex;flex-direction:column-reverse;background:#ffffff14}
+.lay{flex:none;display:grid;place-content:center;text-align:center;color:var(--dark);font-size:14px;font-weight:700;line-height:1.15;background:var(--c);border-top:2px solid var(--hero);transition:height .35s;overflow:hidden}
+.lay.ready{background:repeating-linear-gradient(45deg,var(--c) 0 9px,color-mix(in srgb,var(--c) 68%,#fff) 9px 18px)}
+.lay.plan{background:color-mix(in srgb,var(--c) 34%,#063733);color:#fff}
+.goal{position:absolute;left:0;right:0;border-top:3px dashed #fff;font-size:13px;font-weight:700;height:0;pointer-events:none}.goal span{position:absolute;right:6px;bottom:4px;line-height:1}
+.num{font-size:58px;font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
+.fit{background:var(--x);color:var(--dark);border-radius:16px;padding:10px 12px;margin-top:14px;font-weight:600;line-height:1.25}.fit{text-align:left;width:100%}.fit u{display:block;margin-top:6px;font-weight:800}.fit b{font-size:22px;font-weight:900;display:block}
+.prot{margin-top:12px;font-size:14px}.prot i{display:block;height:8px;border-radius:9px;background:#ffffff30;margin-top:5px;overflow:hidden}.prot i::before{content:"";display:block;height:100%;width:var(--w);background:#fff;border-radius:9px}
+.list{padding:14px 14px 0;display:grid;gap:10px}
+.meal{background:var(--c);color:var(--dark);border-radius:22px;padding:4px 14px}
+.meal.plan{background:color-mix(in srgb,var(--c) 30%,var(--bg));color:var(--ink)}
+.top{width:100%;padding:10px 0;display:flex;align-items:center;gap:10px;text-align:left;min-height:60px}.top span{flex:1}.top small{display:block;font-size:14px;font-weight:500}
+.go{background:var(--dark);color:#fff;width:100%;min-height:54px;font-size:18px;margin-bottom:10px}
+.meal.plan .go{background:var(--ink);color:var(--bg)}
+.alt{border:2px solid currentColor;width:100%;min-height:50px;margin-bottom:10px}
+.it{display:flex;align-items:center;gap:8px;padding:5px 0}.it label{flex:1;font-weight:600}.it small{display:block;font-weight:400;font-size:14px}
+.it input{width:88px;height:46px;border:2px solid currentColor;border-radius:12px;background:var(--bg);color:var(--ink);text-align:right;padding:0 10px;font-size:18px;font-weight:700}
+.kg{border:2px solid var(--line);border-radius:22px;padding:8px 14px}
+.ant{border:3px solid var(--x);border-radius:22px;padding:12px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{border:2px solid var(--line);border-radius:99px;font-weight:600}.chips [aria-pressed=true]{background:var(--x);border-color:var(--x);color:var(--dark)}
+.ans{font-size:20px;font-weight:800;line-height:1.2;margin:4px 0 10px}
+.dim{color:var(--dim)}
+@media(max-width:820px){main{display:block;padding:18px 0 40px}.intro{padding:0 16px 16px;max-width:460px;margin:auto}#phone{max-width:440px;margin:auto}h1{font-size:30px}}
+@media(max-width:440px){#phone{border-radius:28px 28px 0 0}}
+@media(max-width:370px){.hero{grid-template-columns:104px minmax(0,1fr);gap:12px}.num{font-size:46px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<div class="intro"><h1>¿Me cabe un antojo?</h1>
+<p>El vaso es tu día. Se llena con lo que comes, y el hueco bajo la línea es lo que te cabe. Elige un momento, toca el cuadro rosa y prueba un antojo. Los datos son inventados.</p>
+<div class="seg" id="moment" role="group" aria-label="Momento del día"></div></div>
+<div id="phone"></div>
+</main>
+<script>{
+const F={huevo:['Huevo',143,12.6],pan:['Pan integral',260,11],pollo:['Pollo',165,31],arroz:['Arroz',130,2.7],agua:['Aguacate',160,2],yog:['Yogur griego',60,10],avena:['Avena',380,13],nuez:['Nueces',654,15]};
+const MEALS=[['b','Desayuno',[['huevo',180],['pan',90]]],['l','Comida',[['pollo',200],['arroz',250],['agua',80]]],['d','Cena',[['yog',250],['avena',60],['nuez',10]]]];
+const ANT=[['Chocolate',40,215],['Helado',100,207],['Pan dulce',90,340],['Papas',30,160],['Pastel',130,470]];
+const GOAL=2000,PROT=110,TOP=2350,MOMENTS=['Mañana','Tarde','Noche'],EPS=1e-6;
+let S;
+const fresh=n=>({v:3,n,kg:n>0,kgD:'',open:n?null:'b',ant:null,antOpen:false,extra:[],m:Object.fromEntries(MEALS.map(([k,,it],i)=>{const r=n==1&&i==1,e=i<n;return[k,{s:e?'eaten':r?'ready':'plan',g:it.map(([,g])=>e||r?String(g):'')}]}))});
+const $=q=>document.querySelector(q),fmt=x=>Math.round(x).toLocaleString('es-MX'),num=v=>parseFloat(String(v).replace(',','.'));
+const meal=k=>MEALS.find(x=>x[0]==k);
+const grams=(k,i)=>{const v=num(S.m[k].g[i]);return S.m[k].s=='plan'||!(v>0)?meal(k)[2][i][1]:v};
+const sum=(k,j)=>meal(k)[2].reduce((t,[f],i)=>t+Math.round(F[f][j]*grams(k,i)/100),0);
+const tot=(j,ok)=>MEALS.reduce((t,[k])=>ok(S.m[k].s)?t+sum(k,j):t,0);
+const extra=()=>S.extra.reduce((t,i)=>t+ANT[i][2],0);
+const left=()=>GOAL-tot(1,s=>s=='eaten')-extra();
+const room=()=>GOAL-tot(1,()=>true)-extra();
+const STATE={plan:'Por pesar',ready:'Lista, sin comer',eaten:'Hecho'};
+const names=k=>meal(k)[2].map(([f],i)=>F[f][0]+' '+fmt(grams(k,i))+' g').join(', ');
+const lay=(c,s,name,kcal)=>`<div class="lay ${s}" style="--c:var(--${c});height:${kcal/TOP*100}%">${kcal/TOP*296>34?`${name}<br>${fmt(kcal)}`:kcal/TOP*296>17?name:''}</div>`;
+const glass=()=>{const o=['eaten','ready','plan'],a=[...MEALS].sort((x,y)=>o.indexOf(S.m[x[0]].s)-o.indexOf(S.m[y[0]].s)),l=([k,n])=>lay(k,S.m[k].s,n,sum(k,1));
+ return `<div class="glass" role="img" aria-label="Lo comido y lo planeado contra la meta">${a.filter(x=>S.m[x[0]].s=='eaten').map(l).join('')}${S.extra.map(i=>lay('x','eaten',ANT[i][0],ANT[i][2])).join('')}${a.filter(x=>S.m[x[0]].s!='eaten').map(l).join('')}${S.ant!=null?lay('x','ready',ANT[S.ant][0],ANT[S.ant][2]):''}<div class="goal" style="bottom:${GOAL/TOP*100}%"><span>Meta</span></div></div>`};
+const hero=()=>{const L=left(),R=room(),p=tot(2,s=>s=='eaten');return `<section class="hero">${glass()}<div><p>${L>=0?'Te quedan':'Te pasaste por'}</p><div class="num">${fmt(Math.abs(L))}</div><p>kcal</p><button class="fit" data-a="ant" aria-expanded="${S.antOpen}">${R>=0?`Te cabe un antojo de<b>${fmt(R)} kcal</b>sin salirte del plan`:`Con lo planeado te pasas por<b>${fmt(-R)} kcal</b>`}<u>${S.antOpen?'Cerrar':'Probar uno'}</u></button><div class="prot">Proteína: ${fmt(p)} de ${PROT} g<i style="--w:${Math.min(100,p/PROT*100)}%"></i></div></div></section>`};
+const form=k=>meal(k)[2].map(([f,g],i)=>`<div class="it"><label for="${k+i}">${F[f][0]}<small>Plan: ${g} g</small></label><input id="${k+i}" inputmode="decimal" data-g="${k},${i}" value="${S.m[k].g[i].replace(/[^\d.,]/g,'')}"> g</div>`).join('')+`<div style="height:8px"></div><button class="go" data-a="ready,${k}">Pesada, la dejo lista</button><button class="alt" data-a="eaten,${k}">Pesada y ya me la comí</button>`;
+const card=([k,n])=>{const s=S.m[k].s,o=S.open==k;return `<section class="meal ${s}" style="--c:var(--${k})"><button class="top" data-a="toggle,${k}" aria-expanded="${o}" style="border-radius:0"><span><h2>${n}</h2><small>${STATE[s]}</small></span><b>${fmt(sum(k,1))} kcal</b></button>${s=='ready'?`<button class="go" data-a="eaten,${k}">Ya me la comí</button>`:''}${o?(s=='plan'?form(k):`<p style="padding-bottom:10px">${names(k)}</p><button class="alt" data-a="${s=='ready'?'plan':'undo'},${k}">${s=='ready'?'Pesar otra vez':'Todavía no me la como'}</button>`):''}</section>`};
+const craving=()=>{if(!S.antOpen)return '';
+ const i=S.ant,R=room();let a='<p class="dim">Elige uno y míralo en el vaso.</p>';
+ if(i!=null){const[n,g,c]=ANT[i],max=Math.floor(R/c*g/5+EPS)*5;a=`<p class="ans">${c<=R?`Sí cabe. Después te sobran ${fmt(R-c)} kcal.`:max>=10?`Completo no: se pasa por ${fmt(c-R)} kcal. Te caben ${max} g.`:`Hoy no cabe sin cambiar tu plan: se pasa por ${fmt(c-R)} kcal.`}</p><button class="go" style="background:var(--ink);color:var(--bg)" data-a="log">Me lo comí</button>`}
+ return `<section class="ant"><h2>¿Qué se te antoja?</h2><div class="chips">${ANT.map(([n,g],j)=>`<button data-a="pick,${j}" aria-pressed="${j===i}">${n} ${g} g</button>`).join('')}</div>${a}<button class="alt" style="margin:0" data-a="ant">Cerrar</button></section>`};
+const kg=()=>S.kg?'':`<div class="kg it"><label for="kg">Peso de hoy</label><input id="kg" inputmode="decimal" placeholder="kg" value="${S.kgD.replace(/[^\d.,]/g,'')}"><button data-a="kg" style="background:var(--ink);color:var(--bg)">Guardar</button></div>`;
+const draw=()=>{$('#moment').innerHTML=MOMENTS.map((t,i)=>`<button data-a="moment,${i}" aria-pressed="${i==S.n}">${t}</button>`).join('');
+ $('#phone').innerHTML=hero()+`<div class="list">${kg()+craving()+MEALS.map(card).join('')+S.extra.map((i,j)=>`<section class="meal" style="--c:var(--x)"><div class="top"><span><h2>${ANT[i][0]}</h2><small>Extra, ${ANT[i][1]} g</small></span><button data-a="drop,${j}">Quitar</button></div></section>`).join('')}</div>`};
+document.addEventListener('input',e=>{const g=e.target.dataset.g;if(g){const[k,i]=g.split(',');S.m[k].g[i]=e.target.value}if(e.target.id=='kg')S.kgD=e.target.value});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,k]=b.dataset.a.split(',');
+ if(a=='moment')S=fresh(+k);if(a=='toggle')S.open=S.open==k?null:k;
+ if(a=='kg'){const v=num(S.kgD);if(!(v>=30&&v<=300)){$('#kg').focus();return}S.kg=true}
+ if(a=='ant'){S.antOpen=!S.antOpen;S.ant=null}if(a=='pick')S.ant=S.ant===+k?null:+k;
+ if(a=='log'){S.extra.push(S.ant);S.ant=null;S.antOpen=false}if(a=='drop')S.extra.splice(+k,1);
+ if(a=='plan'){S.m[k].s='plan';S.open=k}if(a=='undo'){S.m[k].s='ready';S.open=null}
+ if(a=='ready'||a=='eaten'){const bad=S.m[k].g.findIndex(v=>!(num(v)>0));if(bad>=0){const f=document.getElementById(k+bad);if(f){f.placeholder='gramos';f.focus()}return}S.m[k].s=a;S.open=null}
+ draw()});
+const start=d=>{S=d&&d.v==3?d:fresh(1);draw()};
+const h=window.claude&&window.claude.hot;if(h&&h.snapshot)h.snapshot(()=>S);if(h&&h.ready)h.ready(start);else start(h&&h.data);
+}</script></body></html>

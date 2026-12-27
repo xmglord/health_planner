@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pestaña Entreno</title>
+<meta name="claude:search" content="Tappable phone mock-up, in Spanish, of the training tab of a strength app: read today's session, tap the reps in reserve of each set during the rests, and see what comes next. The repetitions come from the watch; the phone only asks for reps in reserve. Dark green and sand, invented data, like a workout logger.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#d9c199;--ink:#1c1508;--b:#0e1f1e;--c:#19302e;--h:#213c39;--v:#2f4a47;--t:#f1ece2;--m:#a9b8b2;--a:#e9cfa1;--at:#1c1508;--k:#d98f6c}
+:root[data-theme=dark]{--bg:#081211;--ink:#f1ece2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#081211;--ink:#f1ece2}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:32px 20px;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:12px 52px;align-items:start}
+h1{font-size:40px;line-height:1.05;font-weight:700;margin:0 0 10px}h2{font-size:19px;line-height:1.25;margin:26px 0 8px}p{margin:0 0 10px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:0 14px;border-radius:14px;text-align:start}
+:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+.pick{display:grid;gap:8px}.pick button{border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:10px 14px}.pick b{display:block}.pick [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol{margin:0;padding-left:22px}li{margin-bottom:8px}
+#phone{grid-column:2;grid-row:1/4;height:800px;background:var(--b);color:var(--t);border-radius:36px;box-shadow:0 0 0 8px #000;overflow:hidden;display:flex;flex-direction:column;position:relative}
+#phone small{font-size:14px;color:var(--m)}
+header{display:flex;align-items:center;padding:16px 18px 8px;gap:8px}header h3{flex:1;margin:0;font-size:22px;line-height:1.2;font-weight:600}
+#scr{flex:1;overflow-y:auto;padding:4px 14px 18px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.card{background:var(--c);border-radius:20px;padding:14px 16px;flex:none}.card>small,.card h4+small{display:block}
+h4{margin:0;font-size:17px;line-height:1.25;font-weight:600}
+.big{font-size:60px;line-height:1;font-weight:300;font-variant-numeric:tabular-nums}
+.r{display:flex;align-items:center;gap:10px}.r>:first-child{flex:1}
+.up{color:var(--a);font-weight:600;font-size:14px}.warn{color:var(--k);font-weight:600;font-size:14px}
+.go{background:var(--a);color:var(--at);font-weight:700;text-align:center;width:100%;min-height:52px;flex:none}
+.alt{background:var(--v);font-weight:600;text-align:center}
+.dose{font-size:22px;font-weight:300;white-space:nowrap}
+.step{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;text-align:center;margin:14px 0}.step button{background:var(--v);font-size:26px;height:56px;border-radius:50%;padding:0;text-align:center}
+.rir{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}.rir button{min-height:60px;font-size:20px;background:var(--v);text-align:center;padding:0;font-weight:600}.rir [aria-pressed=true]{background:var(--a);color:var(--at)}
+.dots{display:flex;gap:6px;margin:12px 0 0}.dots i{flex:1;height:6px;border-radius:6px;background:var(--v)}.dots .d{background:var(--a)}.dots .n{background:var(--t)}
+.set{display:grid;grid-template-columns:52px 1fr 1fr 44px;gap:6px;align-items:center;margin-top:8px}.set select{font:600 16px Manrope,sans-serif;color:var(--t);background:var(--v);border:0;border-radius:12px;min-height:44px;width:100%;padding:0 8px}.set button{background:var(--v);padding:0;text-align:center;font-weight:700}.set [aria-pressed=true]{background:var(--a);color:var(--at)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:#0a1817;padding:8px 4px 14px;text-align:center;font-size:13px;font-weight:600;color:var(--m);align-items:center}nav b{color:var(--a)}nav i{font-style:normal;background:var(--a);color:var(--at);border-radius:50%;width:46px;height:46px;font-size:26px;line-height:44px;justify-self:center}
+.sheet{position:absolute;inset:auto 0 0;background:var(--h);border-radius:24px 24px 0 0;padding:18px 18px 24px;box-shadow:0 0 0 900px #000a}.sheet button{width:100%;padding:0;border-radius:0;border-top:1px solid var(--v);min-height:56px}.sheet b{display:block;line-height:1.2}
+.note{font-size:14px}.ask{display:grid;gap:8px;margin-top:10px}.ask [aria-pressed=true]{background:var(--a);color:var(--at)}button:disabled{opacity:.45}
+@media(max-width:860px){main{display:block;padding:20px 12px 40px}h1{font-size:32px}#phone{max-width:392px;height:740px;margin:22px auto}}
+@media(max-width:430px){#phone{border-radius:28px;box-shadow:0 0 0 4px #000}}
+</style></head><body><main>
+<div><h1>Tu sesión, en la app</h1>
+<p>Las repeticiones las pone tu Garmin. Aquí solo tocas el RIR en el descanso.</p>
+<p class="note">Toca “Mandar al reloj” y sigue la sesión. Los ejercicios y números son inventados.</p></div>
+<div id="phone"></div>
+<div><h2>Cómo funciona</h2><ol>
+<li><b>Antes:</b> lees la sesión, qué cambió desde la última vez, y la mandas al reloj.</li>
+<li><b>Durante:</b> el reloj te guía y cuenta. En la app tocas el RIR y pasa sola a la siguiente serie.</li>
+<li><b>Al final:</b> guardas la actividad en el reloj y la app trae las series de Garmin.</li></ol>
+<h2>Si algo no cuadra</h2><p>Si en el reloj hay una serie de más o un ejercicio sin nombre, te pregunta. Nunca lo adivina.</p>
+<p>Si Garmin no responde, la sesión y el RIR se quedan guardados y vuelves a traerla después.</p></div>
+</main><script>{
+const E=[
+{n:'Remo en anillas',l:'chaleco: base + bolsas chicas',t:[9,9,8],g:[9,9,9],was:'8, 8, 7',up:'+1 repetición',s:'Anillas · palmas de frente'},
+{n:'Sentadilla búlgara',l:'mancuernas de 8 kg',t:[10,10],g:[10,9],was:'12, 12 con 6 kg',up:'Sube la carga',s:'Por lado'},
+{n:'Plancha',l:'sin carga',t:[40,40],g:[40,40],was:'40, 35',up:'+5 s en la segunda',s:'Segundos',u:' s'}];
+let view='plan',sheet=null,note={},R={},cur=0,extra=null;
+const all=E.flatMap((e,x)=>e.t.map((t,s)=>({x,s,t}))),$=i=>document.getElementById(i),P=$('phone');
+const head=(t,b='')=>`<header><h3>${t}</h3>${b}</header>`;
+const nav='<nav aria-hidden="true"><span>Hoy</span><span>Plan</span><i>+</i><b>Entreno</b><span>Progreso</span></nav>';
+const menu=x=>`<button class="alt" data-do="menu" data-x="${x}" aria-label="Opciones de ${E[x].n}">⋯</button>`;
+const rirs=(k)=>`<div class="rir" role="group" aria-label="RIR">${[0,1,2,3,4].map(n=>`<button data-do="rir" data-x="${k}-${n}" aria-pressed="${R[k]===n}">${n===4?'4+':n}</button>`).join('')}</div>`;
+const cards=()=>E.map((e,x)=>`<div class="card"><div class="r"><h4>${e.n}</h4>${menu(x)}</div><div class="r"><small>${e.l}<br>${e.s}</small><span class="dose">${e.t.join(' · ')}${e.u||''}</span></div><div class="r" style="margin-top:8px"><small>Antes: ${e.was}</small><span class="up">${note[x]||e.up}</span></div></div>`).join('');
+const views={
+plan:()=>head('Cuerpo completo','<small>Hoy</small>')+`<div id="scr">${cards()}<button class="go" data-do="send">Mandar al reloj</button></div>`+nav,
+sent:()=>head('Cuerpo completo','<small class="up">En tu reloj</small>')+`<div id="scr">${cards()}<button class="go" data-do="start">Empezar</button></div>`+nav,
+one:()=>{const a=all[cur],e=E[a.x],nx=all[cur+1];return head(e.n,menu(a.x))+`<div id="scr"><div class="card"><small>Serie ${a.s+1} de ${e.t.length} · ${e.s}</small><div class="r" style="margin:12px 0"><div class="big">${a.t}${e.u||''}</div><small style="text-align:end">${e.l}</small></div><div class="dots">${all.map((_,i)=>`<i class="${i<cur?'d':i===cur?'n':''}"></i>`).join('')}</div></div>
+<div class="card"><h4>¿Cuántas más podías?</h4>${rirs(cur)}<small>Al tocarlo pasa a la siguiente serie.</small></div>
+${nx?`<div class="card"><small>Sigue</small><h4>${nx.x===a.x?'Serie '+(nx.s+1):E[nx.x].n}</h4><small>${nx.t}${E[nx.x].u||''} · ${E[nx.x].l}</small></div>`:''}<div class="r"><button class="alt" data-do="back" ${cur?'':'disabled'}>Serie anterior</button><button class="alt" data-do="skip">Sin RIR</button></div><button class="alt" data-do="end">Terminar</button></div>`},
+wait:()=>head('Falta el reloj')+`<div id="scr"><div class="card"><h4>Guarda la actividad en tu Garmin</h4><small>Cuando se sincronice con tu celular, trae las series. El RIR ya quedó guardado.</small></div><button class="go" data-do="read">Traer del reloj</button><button class="alt" data-do="back2">Volver a la sesión</button></div>`,
+end:()=>{let k=0;return head('Así quedó','<small>De tu Garmin</small>')+`<div id="scr">${E.map((e,x)=>{const ks=e.t.map(()=>k++),inc=e.u?5:1,no=ks.filter(i=>R[i]==null).length;return `<div class="card"><div class="r"><h4>${e.n}</h4><span class="dose">${e.g.join(' · ')}${e.u||''}</span></div><small>Plan: ${e.t.join(' · ')} — RIR ${ks.map(i=>R[i]==null?'–':R[i]===4?'4+':R[i]).join(' · ')}</small>${no?`<span class="warn">Falta el RIR de ${no===1?'una serie':no+' series'}</span>`:''}<div class="r" style="margin-top:8px"><small>La próxima vez</small><span class="up">${e.g.map(v=>v+inc).join(' · ')}${e.u||''}</span></div></div>`}).join('')}
+<div class="card"><h4>Hay una serie de más en el reloj</h4><small>12 repeticiones, sin nombre. ¿Qué fue?</small><div class="ask">${['Remo en anillas','Otro ejercicio','No cuenta'].map((t,i)=>`<button class="alt" data-do="what" data-x="${i}" aria-pressed="${extra===i}">${t}</button>`).join('')}</div></div>
+<button class="go" data-do="save" ${extra===null?'disabled':''}>Guardar sesión</button></div>`},
+saved:()=>head('Entreno')+`<div id="scr"><div class="card"><h4>Sesión guardada</h4><small>Tu próxima sesión ya se calculó con lo que hiciste.</small></div><div class="card"><small>Siguiente</small><h4>Cuerpo completo, jueves</h4></div><button class="alt" data-do="reset">Ver el boceto desde el inicio</button></div>`+nav};
+const S=[['Cambiarlo hoy','Otro ejercicio, con su propio avance'],['Saltarlo hoy','Queda como no hecho'],['Repetir lo mismo la próxima vez','Hasta que lo sueltes'],['Ajustar solo hoy','Menos carga o repeticiones; no cuenta para el avance']];
+const next=()=>{if(cur===all.length-1)view='wait';else cur++};
+function draw(top){const o=$('scr')?.scrollTop||0;P.innerHTML=views[view]()+(sheet===null?'':`<div class="sheet" role="dialog" aria-label="Opciones"><h4>${E[sheet].n}</h4>${S.map(([a,b],i)=>`<button data-do="act" data-x="${i}"><b>${a}</b><small>${b}</small></button>`).join('')}<button data-do="close">Cerrar</button></div>`);if(!top)$('scr').scrollTop=o}
+const A={send(){view='sent'},start(){view='one';cur=0},menu(x){sheet=+x},close(){sheet=null},act(i){note[sheet]=S[i][0];sheet=null},rir(v){const[k,n]=v.split('-').map(Number);R[k]=n;next()},skip(){next()},back(){cur--},back2(){view='one'},end(){view='wait'},read(){view='end'},what(i){extra=+i},save(){view='saved'},reset(){view='plan';R={};note={};extra=null;cur=0}};
+P.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const v=view;A[b.dataset.do](b.dataset.x);draw(v!==view)});
+draw(true)}</script></body></html>

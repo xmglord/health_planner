@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pantallas de la app</title>
+<meta name="claude:search" content="Gallery, in Spanish, of the screens of a food and training app: the current screens as pictures and the tappable phone mock-ups, each with its state. A person picks one from the list and tries it beside it. Dark green and sand, invented data, like a design library.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--b:#0e1f1e;--c:#19302e;--v:#2f4a47;--t:#f1ece2;--m:#a9b8b2;--a:#e9cfa1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--b);color:var(--t);font:16px/1.45 Manrope,system-ui,sans-serif;display:grid;grid-template-columns:290px minmax(0,1fr);height:100vh}
+aside{overflow-y:auto;padding:24px 16px}h1{font-size:28px;line-height:1.1;margin:0 8px 6px}aside p{margin:0 8px 14px;color:var(--m);font-size:14px}
+h2{font-size:15px;margin:20px 8px 4px;color:var(--a)}
+aside a{display:block;color:inherit;text-decoration:none;padding:9px 10px;border-radius:12px;min-height:44px;line-height:1.3}aside a small{display:block;color:var(--m);font-size:14px}aside a[aria-current]{background:var(--v)}
+:focus-visible{outline:3px solid var(--a);outline-offset:-3px}
+iframe{width:100%;height:100%;border:0;background:#081211}#shots{overflow-y:auto;padding:24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px;align-content:start}
+#shots h3{grid-column:1/-1;margin:8px 0 -8px;font-size:20px}#shots figure{margin:0}#shots img{width:100%;height:auto;border-radius:18px;display:block}#shots figcaption{font-size:14px;color:var(--m);margin-top:6px}[hidden]{display:none!important}
+@media(max-width:760px){body{display:block;height:auto}aside{padding:16px 8px}iframe{height:92vh}#shots{padding:16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+</style></head><body>
+<aside><h1>Pantallas de la app</h1><p>Lo que hay hoy y lo que se está diseñando. Todos los datos son inventados.</p><div id="list"></div></aside>
+<div id="shots"></div><iframe id="view" title="Boceto" hidden></iframe>
+<script>{
+const G=[['La app hoy',[['now','Versión 0.9.0','capturas de cada pantalla']]],
+['Por aprobar',[['training','Entreno, un día a la vez','reemplaza la semana en lista'],['progress','Progreso','con fuerza y carrera']]],
+['Aprobado, por construir',[['eat_out','Comer fuera','foto del plato o del menú']]],
+['Ya en la app',[['training_session','Sesión de fuerza','RIR en el descanso'],['plan_week','Planear la semana','y cómo se marca la IA'],['progress_body','Progreso: cuerpo','idea original'],['today','Hoy','idea original'],['themes','Temas','se eligió Calma con aro']]]];
+const S=[['Hoy',[['morning','Al empezar el día'],['today','A media jornada'],['log','Registrar'],['craving_fits','Un antojo'],['add_product','Algo del catálogo'],['label_form','Etiqueta leída'],['weigh_in','Peso del día'],['fill_day','Completar el día']]],
+['Plan',[['plan','Plan'],['week_days','Los días'],['week_note','La nota'],['week_proposed','La semana'],['week_swap','Cambiar una comida'],['week_have','¿Lo tengo?'],['pantry','Despensa']]],
+['Entreno',[['training_week','La semana'],['training_proposal','Fuerza'],['training_set','Durante la sesión'],['training_done','Al terminar'],['run_easy','Trote suave'],['run_intervals','Intervalos'],['run_done','Carrera hecha']]],
+['Progreso y cuenta',[['progress','Progreso'],['progress_end','Ritmo'],['account','Cuenta']]]];
+const $=i=>document.getElementById(i);
+$('list').innerHTML=G.map(([t,x])=>`<h2>${t}</h2>`+x.map(([k,n,d])=>`<a href="#${k}" data-k="${k}">${n}<small>${d}</small></a>`).join('')).join('');
+$('shots').innerHTML=S.map(([t,x])=>`<h3>${t}</h3>`+x.map(([k,n])=>`<figure><img src="screens/${k}.png" alt="${n}" loading="lazy" width="411" height="891"><figcaption>${n}</figcaption></figure>`).join('')).join('');
+const all=G.flatMap(g=>g[1].map(x=>x[0]));
+const show=()=>{const k=all.includes(location.hash.slice(1))?location.hash.slice(1):'now';document.querySelectorAll('aside a').forEach(a=>a.dataset.k===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('shots').hidden=k!=='now';$('view').hidden=k==='now';if(k!=='now'){$('view').src=k+'.html';if(innerWidth<=760)$('view').scrollIntoView()}};
+addEventListener('hashchange',show);show()}</script></body></html>

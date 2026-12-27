@@ -18,6 +18,7 @@ import com.xmglord.healthplanner.Contract
 import com.xmglord.healthplanner.api.ConfirmRun
 import com.xmglord.healthplanner.api.DaySessions
 import com.xmglord.healthplanner.api.DayTypeName
+import com.xmglord.healthplanner.api.Proposal
 import com.xmglord.healthplanner.api.ReadRun
 import com.xmglord.healthplanner.api.RunKind
 import com.xmglord.healthplanner.api.RunRead
@@ -133,6 +134,23 @@ class TrainingWeekTest {
         photograph("run_send")
         compose.onNodeWithText("Mandar al reloj").performClick()
         assertEquals(Triple(today, RunKind.EASY, "Trote suave"), done.last())
+    }
+
+    @Test
+    fun `a day further ahead opens its own session, only to look at`() {
+        val proposal = ServerJson.decodeFromJsonElement(
+            Proposal.serializer(),
+            Json.parseToJsonElement(Contract.folder.resolve("training_responses.json").readText()).jsonObject.getValue("propose"),
+        )
+        val next = today.plusDays(5)
+        show(TrainingState(proposal = proposal.copy(day = next)))
+        compose.onNodeWithText("La que sigue").performClick()
+        row("Lun").performClick()
+        inSheet("Full body")
+        assertEquals(Triple(next, "Full body", false), done.first())
+        compose.onNodeWithText("Lunes 18 mar").assertExists()
+        reach("Así iría hoy")
+        compose.onNodeWithText("Mandar al reloj").assertDoesNotExist()
     }
 
     @Test

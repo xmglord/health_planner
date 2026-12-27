@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Progreso, con fuerza y carrera</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body><main>
+<div><h1>Progreso, con fuerza y carrera</h1>
+<p>Lo que ya tienes de peso pasa a Cuerpo. Se suman Fuerza, Carrera y un Resumen que cruza las tres.</p>
+<p class="note">Los números son inventados.</p>
+<div class="jump" id="jump"></div></div>
+<div id="phone"></div>
+<div><h2>Qué responde cada una</h2><ul>
+<li><b>Resumen:</b> ¿bajo de peso sin perder fuerza?</li>
+<li><b>Fuerza:</b> ¿qué ejercicios suben y cuáles se estancaron?</li>
+<li><b>Carrera:</b> ¿corro más rápido con el mismo pulso?</li></ul>
+<h2>De dónde sale</h2><p>De tus sesiones y carreras guardadas, con reglas. Sin IA. Si hay pocos datos, lo dice en vez de sacar conclusiones.</p></div>
+</main><script>{
+const W=[67.2,66.8,66.3,65.9,65.2,64.8,64.3,64],F=[100,101,103,103,105,104,107,108],T=['20 ene','10 mar'];
+const E=[['Remo en anillas','9 · 9 · 8','chaleco 5 kg',[5,5.4,5.9,6.2,6.8,7.1,7.6,8],'Sube',14],['Press con mancuernas','10 · 10','mancuernas 14 kg',[7,7,7.4,8,8.2,8.3,8.6,8.8],'Sube',11],['Lagartija diamante','8 · 8 · 7','sin carga',[7.5,7.6,7.6,7.7,7.6,7.7,7.6,7.7],'Igual hace 3 sesiones',1],['Sentadilla búlgara','10 · 10','mancuernas 8 kg',[6,6.6,6.6,7,7.4,8,8,8.4],'Sube',9],['Peso muerto','12 · 12','barra 40 kg',[9,9,8.8,8.6,8.5,8.4,8.4,8.3],'Baja',-4]];
+const KM=[8.2,9.6,10.4,6.1,11.2,12.5,13.4,14.6],PA=[7.95,7.9,7.75,7.8,7.6,7.5,7.45,7.35];
+let s={v:'all',e:null};const P=document.getElementById('phone');
+const line=(d,c,f,lo=Math.min(...d),hi=Math.max(...d))=>{const x=i=>8+i*(300/(d.length-1)),y=v=>14+(hi-v)/((hi-lo)||1)*52;return `<svg class="pl" viewBox="0 0 330 92" role="img" aria-label="De ${f(d[0])} a ${f(d.at(-1))}"><path d="${d.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(d.length-1)}" cy="${y(d.at(-1))}" r="4.5" fill="${c}"/><text x="8" y="88">${T[0]}</text><text x="312" y="88" text-anchor="end">${T[1]}</text></svg>`};
+const pace=v=>`${Math.floor(v)}:${String(Math.round(v%1*60)).padStart(2,'0')}`;
+const V={
+all:()=>`<div class="card"><h4>Bajas de peso y tu fuerza sube</h4><small>Últimas 8 semanas</small></div>
+<div class="card"><div class="r"><h4>Peso</h4><b>64 kg <small style="display:inline">−3.2</small></b></div>${line(W,'var(--a)',v=>v+' kg')}</div>
+<div class="card"><div class="r"><h4>Fuerza</h4><b>+8% <small style="display:inline">promedio de 14 ejercicios</small></b></div>${line(F,'var(--k)',v=>v-100+'%')}</div>
+<div class="card"><div class="r"><h4>Ritmo a pulso suave</h4><b>7:21 por km</b></div>${line(PA.map(v=>-v),'var(--rn)',v=>pace(-v))}<small>Hacia arriba es más rápido.</small></div>
+<div class="card"><h4>Constancia</h4><div class="ln"><span>Fuerza</span><span>22 de 24 sesiones</span></div><div class="ln"><span>Carrera</span><span>19 de 24 carreras</span></div></div>`,
+str:()=>`<div class="card"><h4>3 suben, 1 igual, 1 baja</h4><small>Contra hace 8 semanas, contando repeticiones y carga.</small></div><div class="card">${E.map((e,i)=>`<button class="opt" data-e="${i}"><span><b>${e[0]}</b><small>${e[1]} · ${e[2]}</small></span><em class="${e[5]>2?'up':e[5]<-2?'w':''}">${e[5]>0?'+':''}${e[5]}%<small>${e[4]}</small></em></button>`).join('')}</div>
+<div class="card"><h4>Series por semana</h4><small>Promedio de las últimas 4</small>${[['Empuje',12],['Tirón',11],['Pierna',9],['Core',6]].map(([n,v])=>`<div class="ln"><span style="width:64px">${n}</span><span style="flex:1;align-self:center"><i style="display:block;height:12px;border-radius:4px;background:var(--a);width:${v/12*100}%"></i></span><span>${v}</span></div>`).join('')}</div>`,
+ex:()=>{const e=E[s.e];return `<button class="x" data-v="str" style="align-self:start">‹ Fuerza</button><div class="card"><h4>${e[0]}</h4><small>${e[4]} · ${e[5]>0?'+':''}${e[5]}% en 8 semanas</small>${line(e[3],'var(--k)',v=>v)}</div><div class="card"><h4>Últimas sesiones</h4>${[['10 mar',e[1],'2 · 1 · 0'],['6 mar','la anterior','2 · 1 · 1'],['3 mar','una antes','3 · 2 · 1']].map(([d,x,r])=>`<div class="ln"><span>${d}<small>RIR ${r}</small></span><span>${x}</span></div>`).join('')}</div><div class="card"><h4>La próxima vez</h4><small>La misma regla de siempre: sube cuando completas todas las series.</small></div>`},
+run:()=>`<div class="card"><h4>Más rápido con el mismo pulso</h4><div class="big">7:21</div><small>por km en trote suave. Hace 8 semanas: 7:57.</small>${line(PA.map(v=>-v),'var(--rn)',v=>pace(-v))}<small>Solo trotes suaves. Hacia arriba es más rápido.</small></div>
+<div class="card"><h4>Kilómetros por semana</h4><div class="bars">${KM.map((v,i)=>`<div>${v.toFixed(0)}<i style="height:${v/15*85}%;opacity:${i===7?1:.55}"></i></div>`).join('')}</div><div class="r" style="margin-top:4px"><small>${T[0]}</small><small>Esta semana</small></div></div>
+<div class="card"><div class="ln"><span>Carrera más larga del mes</span><span>6.6 km</span></div><div class="ln"><span>Tiempo bajo el límite</span><span>94%</span></div><div class="ln"><span>Intervalos</span><span>de 3 a 5 repeticiones</span></div></div>`,
+body:()=>'<div class="card"><h4>Cuerpo</h4><small>Lo que hoy es Progreso, igual: peso, grasa, de lo que bajaste y ritmo por semana.</small></div><button class="alt" data-v="all">Ver el resumen</button>'};
+const B=[['all','Resumen'],['body','Cuerpo'],['str','Fuerza'],['run','Carrera']];
+const draw=()=>{P.innerHTML=`<header><h3>Progreso</h3></header><div id="scr"><div class="seg">${B.map(([k,t])=>`<button data-v="${k}" aria-pressed="${k===s.v||(k==='str'&&s.v==='ex')}">${t}</button>`).join('')}</div>${V[s.v]()}</div><nav class="tabs"><span>Hoy</span><span>Plan</span><i>+</i><span>Entreno</span><b>Progreso</b></nav>`;document.getElementById('jump').innerHTML=[...B,['ex','Un ejercicio']].map(([k,t])=>`<button data-v="${k}" aria-pressed="${k===s.v}">${t}</button>`).join('')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-e]');if(!b)return;if(b.dataset.e){s.e=+b.dataset.e;s.v='ex'}else{s.v=b.dataset.v;s.e??=0}draw()});
+draw()}</script></body></html>

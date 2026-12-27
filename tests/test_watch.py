@@ -53,7 +53,7 @@ class FakeWatch:
         self._answer()
         return self.done
 
-    def send_run(self, name: str, steps: Steps, day: date) -> int:
+    def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int:
         raise NotImplementedError
 
     def runs(self, first: date, last: date) -> list[RunActivity]:

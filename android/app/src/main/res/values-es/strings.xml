@@ -522,4 +522,5 @@
     <string name="run_other">Ninguna de estas</string>
     <string name="diet_apart">La dieta tiene otro tipo de día en: %1$s.</string>
     <string name="use_week">Usar esta semana también en la dieta</string>
+    <string name="training_look">Así iría hoy. Se vuelve a calcular con lo que hagas antes, y se puede mandar al reloj desde un día antes.</string>
 </resources>

@@ -248,7 +248,7 @@ def save_and_send(
     problem = None
     try:
         if workout_id is None:
-            workout_id = watch.send_run(name, _rebuilt(plan), day)
+            workout_id = watch.send_run(name, _rebuilt(plan), day, plan.seconds)
             with engine.begin() as conn:
                 conn.execute(
                     sa.update(p).where(p.c.id == run_id).values(garmin_workout_id=workout_id)

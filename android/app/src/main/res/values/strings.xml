@@ -519,4 +519,5 @@
     <string name="run_other">None of these</string>
     <string name="diet_apart">The diet counts another type of day on: %1$s.</string>
     <string name="use_week">Use this week in the diet too</string>
+    <string name="training_look">This is how it would go today. It is computed again with what you do before then, and can go to the watch from the day before.</string>
 </resources>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Comer fuera</title>
+<meta name="claude:search" content="Tappable phone mock-up, in Spanish, of logging a restaurant meal in a diet app: photograph the plate and correct the portions, photograph the menu to see what fits the day, search a dish, or repeat an earlier one. Dark green and sand, invented data, like a calorie tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body><main>
+<div><h1>Comer fuera</h1>
+<p>Una foto del plato o del menú. La IA dice qué hay; las calorías salen de una tabla y las porciones las confirmas tú.</p>
+<p class="note">Toca el celular o salta a una pantalla. Los números son de ejemplo.</p>
+<div class="jump" id="jump"></div></div>
+<div id="phone"></div>
+<div><h2>Quién hace qué</h2><ul>
+<li><b>La IA:</b> reconoce los platillos, cuenta piezas y propone un tamaño. Nunca da calorías.</li>
+<li><b>La tabla:</b> pone las calorías y macros de cada platillo y los gramos de cada tamaño.</li>
+<li><b>Tú:</b> corriges el tamaño y guardas. Todo queda marcado como estimado.</li></ul>
+<h2>Sin IA</h2><p>Buscar un platillo y repetir algo que ya comiste son gratis y funcionan sin internet.</p></div>
+</main><script>{
+const star='<svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
+// k,p: per piece at the normal size; z: grams by size
+const F={pastor:{n:'Taco de cerdo',s:'tortilla de maíz + carne de cerdo',k:158,p:9,z:[65,85,110]},gringa:{n:'Quesadilla con carne',s:'',k:427,p:20,z:[100,140,200]},guac:{n:'Guacamole',s:'',k:47,p:1,z:[15,30,70]},beer:{n:'Cerveza clara',s:'',k:155,p:2,z:[355,360,480],u:'ml'},elote:{n:'Elote con mayonesa y queso',s:'elote + mayonesa + queso',k:310,p:9,z:[150,200,260]},torta:{n:'Torta de pierna',s:'telera + cerdo + aguacate',k:640,p:33,z:[220,300,400]},pozole:{n:'Pozole',s:'',k:211,p:17,z:[350,490,700]},birria:{n:'Quesabirria',s:'tortilla + res + queso',k:240,p:15,z:[80,105,130]}};
+const M=[['Pechuga a la plancha con ensalada',340,46,165],['Orden de 3 tacos de cerdo',474,27,96],['Enchiladas verdes',535,30,139],['Pozole grande',301,24,130],['Hamburguesa con papas',940,38,189]];
+F.pechuga={n:'Pechuga a la plancha con ensalada',s:'pollo + ensalada',k:340,p:46,z:[200,270,340]};F.enchi={n:'Enchiladas verdes',s:'orden de 3',k:535,p:30,z:[200,300,450]};F.burger={n:'Hamburguesa con papas',s:'hamburguesa + papas a la francesa',k:940,p:38,z:[260,330,430]};F.pozg={n:'Pozole grande',s:'',k:301,p:24,z:[490,700,900]};
+const L=720,LP=48;
+const fresh=()=>({v:'start',it:[['pastor',3,1],['gringa',1,1],['guac',1,1]],share:1,ask:true,sort:0,q:'',back:'start'});
+let s=fresh();const P=document.getElementById('phone'),nf=x=>Math.round(x).toLocaleString('es-MX');
+const val=([k,n,z])=>{const f=F[k],r=f.z[z]/f.z[1];return{g:f.z[z]*n,k:f.k*r*n,p:f.p*r*n}};
+const tot=()=>s.it.reduce((a,i)=>{const v=val(i);return{k:a.k+v.k*s.share,p:a.p+v.p*s.share}},{k:0,p:0});
+const head=(t,b)=>`<header>${b?`<button data-do="go" data-x="${b}" aria-label="Regresar" style="padding:0 6px">‹</button>`:''}<h3>${t}</h3></header>`;
+const V={
+start:()=>head('Comí fuera')+`<div id="scr"><div class="card"><small>Comida de hoy, te quedan</small><div class="big">${L} kcal</div><small>y ${LP} g de proteína</small></div>
+<button class="ia" data-do="photo">${star}Foto del plato</button><button class="ia" data-do="go" data-x="menu">${star}Foto del menú</button><button class="alt" data-do="search" data-x="start">Buscar un platillo</button>
+<div class="card"><h4>Ya lo has comido</h4>${[['pastor',3],['beer',1],['gringa',1]].map(([k,n])=>`<button class="opt" data-do="again" data-x="${k},${n}"><span><b>${n>1?n+' × ':''}${F[k].n}</b><small>con lo que anotaste la última vez</small></span><em>${nf(F[k].k*n)} kcal</em></button>`).join('')}</div></div>`,
+plate:()=>{const t=tot(),l=L-t.k;return head('Tu plato','start')+`<div id="scr">
+${s.it.map((i,j)=>{const f=F[i[0]],v=val(i);return `<div class="card by"><div class="r"><h4>${f.n}</h4><div class="qty"><button data-do="n" data-x="${j},-1" aria-label="Menos">−</button><b>${i[1]}</b><button data-do="n" data-x="${j},1" aria-label="Más">+</button></div></div><small>${f.s?f.s+' · ':''}${nf(v.g)} ${f.u||'g'}</small><div class="ch">${['Chico','Normal','Grande'].map((x,z)=>`<button data-do="z" data-x="${j},${z}" aria-pressed="${i[2]===z}">${x}</button>`).join('')}</div><div class="r" style="margin-top:8px"><b>${nf(v.k)} kcal · ${nf(v.p)} g de proteína</b><button class="x" data-do="del" data-x="${j}">Quitar</button></div></div>`}).join('')||'<div class="card">No queda nada en el plato.</div>'}
+${s.ask?`<div class="card by"><small class="ask">No reconocí algo: “salsa o crema blanca, a un lado”</small><div class="ch"><button data-do="ask">No cuenta</button><button data-do="search" data-x="plate">Buscarlo</button></div></div>`:''}
+<button class="alt" data-do="search" data-x="plate">Agregar algo que no salió</button>
+<div class="card"><h4>¿Cuánto comiste tú?</h4><div class="ch">${[[1,'Todo'],[.5,'La mitad'],[1/3,'Un tercio']].map(([x,n])=>`<button data-do="share" data-x="${x}" aria-pressed="${s.share===x}">${n}</button>`).join('')}</div></div>
+<div class="card"><small>Estimado</small><div class="big">${nf(t.k)} kcal</div><small>${nf(t.p)} g de proteína</small><h4 class="${l<0?'w':''}" style="margin-top:6px">${l<0?`Te pasas por ${nf(-l)} kcal`:`Te quedan ${nf(l)} kcal`}</h4></div>
+<button class="go" data-do="go" data-x="done">Guardar</button></div>`},
+menu:()=>{const m=[...M].sort([()=>0,(a,b)=>b[2]-a[2],(a,b)=>a[1]-b[1],(a,b)=>a[3]-b[3]][s.sort]);return head('Del menú','start')+`<div id="scr"><div class="card"><small>Te quedan</small><h4>${L} kcal y ${LP} g de proteína</h4></div><div><small>Ordenar por</small><div class="ch" style="margin-top:4px">${['Como en el menú','Más proteína','Menos calorías','Precio'].map((x,i)=>`<button data-do="sort" data-x="${i}" aria-pressed="${s.sort===i}">${x}</button>`).join('')}</div></div>
+<div class="card by">${m.map(([n,k,p,c])=>`<button class="opt" data-do="pick" data-x="${M.findIndex(z=>z[0]===n)}"><span><b>${n}</b><small>${p} g de proteína · $${c}</small><small class="${k>L?'w':''}">${k>L?`Te pasas por ${nf(k-L)} kcal`:`Te quedarían ${nf(L-k)} kcal`}</small></span><em>${nf(k)} kcal</em></button>`).join('')}</div><small>Si el menú trae calorías impresas, se usan esas. 2 platillos no se pudieron estimar: “Especial de la casa” y “Molcajete mixto”.</small></div>`},
+search:()=>{const q=s.q.toLowerCase(),r=Object.entries(F).filter(([,f])=>f.n.toLowerCase().includes(q));return head('Buscar un platillo',s.back)+`<div id="scr"><input class="in" id="q" aria-label="Buscar" placeholder="torta, pozole, elote…" value="${s.q.replace(/"/g,'&quot;')}"><div class="card">${r.map(([k,f])=>`<button class="opt" data-do="put" data-x="${k}"><span><b>${f.n}</b><small>${f.s||'de la tabla'} · normal, ${f.z[1]} ${f.u||'g'}</small></span><em>${f.k} kcal</em></button>`).join('')||'<small>Nada con ese nombre. Prueba con lo que lleva: “tortilla”, “res”.</small>'}</div></div>`},
+done:()=>{const t=tot();return head('Guardado')+`<div id="scr"><div class="card"><small>Comida, estimada</small><div class="big">${nf(t.k)} kcal</div>${s.it.map(i=>`<small>${i[1]>1?i[1]+' × ':''}${F[i[0]].n}</small>`).join('')}</div><div class="card"><h4>Lo que tenías planeado</h4><small>Pollo con arroz y ensalada ya no se cuenta hoy y sigue en tu despensa.</small></div><div class="card"><h4>${t.k>L?`La comida se pasó por ${nf(t.k-L)} kcal`:`A la comida le sobraron ${nf(L-t.k)} kcal`}</h4><small>Puedes acomodar la cena con lo que queda del día.</small></div><button class="go" data-do="go" data-x="start">Acomodar la cena</button><button class="alt" data-do="go" data-x="start">Dejarla como está</button></div>`}};
+const J=[['start','Inicio'],['plate','Foto del plato'],['menu','Foto del menú'],['search','Buscar'],['done','Al guardar']];
+function draw(top){const o=document.getElementById('scr')?.scrollTop||0;P.innerHTML=V[s.v]();if(!top)document.getElementById('scr').scrollTop=o;
+document.getElementById('jump').innerHTML=J.map(([k,t])=>`<button data-j="${k}" aria-pressed="${s.v===k}">${t}</button>`).join('')}
+const two=x=>x.split(',').map(Number);
+const A={go(x){s.v=x},photo(){s=fresh();s.v='plate'},again(x){const[k,n]=x.split(',');s=fresh();s.ask=false;s.it=[[k,+n,1]];s.v='plate'},n(x){const[j,d]=two(x);s.it[j][1]=Math.max(1,s.it[j][1]+d)},z(x){const[j,z]=two(x);s.it[j][2]=z},del(j){s.it.splice(j,1)},ask(){s.ask=false},share(x){s.share=+x},sort(i){s.sort=+i},
+pick(i){s=fresh();s.ask=false;s.it=[[['pechuga','pastor','enchi','pozg','burger'][i],+i===1?3:1,1]];s.v='plate'},search(b){s.back=b;s.q='';s.v='search'},put(k){if(s.back==='start'){s=fresh();s.ask=false;s.it=[]}else s.ask=false;s.it.push([k,1,1]);s.v='plate'}};
+P.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const v=s.v;A[b.dataset.do](b.dataset.x);draw(v!==s.v)});
+P.addEventListener('input',e=>{if(e.target.id!=='q')return;s.q=e.target.value;const c=e.target.selectionStart;draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(c,c)});
+document.getElementById('jump').addEventListener('click',e=>{const k=e.target.closest('[data-j]')?.dataset.j;if(!k)return;if(k==='search'){s.back='start';s.q=''}s.v=k;draw(true)});
+draw(true)}</script></body></html>

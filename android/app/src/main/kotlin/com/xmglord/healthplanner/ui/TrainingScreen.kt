@@ -99,7 +99,9 @@ fun TrainingScreen(
     var following by rememberSaveable { mutableStateOf(false) }
     val days = home.days.map { d -> state.fresh?.takeIf { it.day == d.day } ?: d }
         .filter { it.day >= today || it.waiting != null }
-    val day = days.find { it.day.toEpochDay() == chosen } ?: days.find { it.day == today } ?: days.firstOrNull() ?: return
+    // The snapshot has three days; any other of the two weeks opens as a look at how it would go.
+    val ahead = chosen?.let(LocalDate::ofEpochDay)?.takeIf { c -> days.none { it.day == c } }?.let { home.look(it) }
+    val day = ahead ?: days.find { it.day.toEpochDay() == chosen } ?: days.find { it.day == today } ?: days.firstOrNull() ?: return
     val planned = day.waiting
     val notes = state.notes?.takeIf { it.sessionId == planned?.id }
     val reading = state.reading
@@ -118,7 +120,8 @@ fun TrainingScreen(
                         open = Opened.Run(on, RunKind.entries.first { it.code == session.code })
                     } else {
                         chosen = on.toEpochDay()
-                        if (days.any { it.day == on && it.waiting == null && it.done.isEmpty() }) actions.propose(on, session.name, session.kind == SessionKind.LIGHT)
+                        val there = days.find { it.day == on }
+                        if (on >= today && (there == null || (there.waiting == null && there.done.isEmpty()))) actions.propose(on, session.name, session.kind == SessionKind.LIGHT)
                         open = Opened.Strength
                     }
                 }
@@ -146,12 +149,25 @@ fun TrainingScreen(
             }
             following && planned != null && notes != null && state.proposal?.day != day.day ->
                 Following(planned, notes, day.day, state, actions) { following = false }
-            else -> Before(days, day, state, actions, home.exercises, { chosen = it.toEpochDay() }) {
+            else -> Before(days, day, state, actions, home.exercises, day.day <= today.plusDays(1), { chosen = it.toEpochDay() }) {
                 actions.begin(it.id)
                 following = true
             }
         }
     }
+}
+
+private fun TrainingHome.look(on: LocalDate): TrainingDay? {
+    val session = week.find { it.day == on }?.sessions?.find { it.kind != SessionKind.RUN } ?: return null
+    return TrainingDay(
+        day = on,
+        sessionTypes = outlines.map { it.name },
+        suggestedSession = session.name,
+        suggestedLight = session.kind == SessionKind.LIGHT,
+        planned = emptyList(),
+        done = emptyList(),
+        holds = emptyList(),
+    )
 }
 
 @Composable
@@ -167,6 +183,7 @@ private fun Before(
     state: TrainingState,
     actions: TrainingActions,
     exercises: List<ExerciseOption>,
+    sendable: Boolean,
     onDay: (LocalDate) -> Unit,
     onBegin: (PlannedSession) -> Unit,
 ) {
@@ -177,7 +194,7 @@ private fun Before(
     LaunchedEffect(day.day, wanted) { if (wanted != null && !state.busy) actions.propose(day.day, wanted, day.suggestedLight) }
     var menu by remember { mutableStateOf<List<Line>?>(null) }
     LazyScreen {
-        item { DayChips(days, day, onDay) }
+        item { if (sendable) DayChips(days, day, onDay) else CardTitle(day.day.long()) }
         when {
             proposal != null -> {
                 item { Types(day, proposal.sessionType, state.busy) { actions.propose(day.day, it) } }
@@ -188,7 +205,13 @@ private fun Before(
                 if (state.changes.isNotEmpty()) {
                     item { TextButton(actions::undoChanges, enabled = !state.busy) { Text(stringResource(R.string.training_undo)) } }
                 }
-                item { BigButton(stringResource(R.string.training_send), enabled = !state.busy) { actions.send(day.day, proposal) } }
+                item {
+                    if (sendable) {
+                        BigButton(stringResource(R.string.training_send), enabled = !state.busy) { actions.send(day.day, proposal) }
+                    } else {
+                        Small(stringResource(R.string.training_look))
+                    }
+                }
             }
             planned != null -> {
                 item { Planned(planned, day, state, actions) }

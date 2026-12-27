@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Entreno, un día a la vez</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body><main>
+<div><h1>Entreno, un día a la vez</h1>
+<p>La semana queda arriba y el día que tocas se ve completo abajo. Sin listas que abren menús.</p>
+<p class="note">Toca los días. Los ejercicios y números son inventados.</p>
+<div class="jump" id="jump"></div></div>
+<div id="phone"></div>
+<div><h2>Qué cambia</h2><ul>
+<li><b>Cualquier día se abre:</b> los que siguen muestran cómo irían hoy; los pasados, qué hiciste.</li>
+<li><b>Mover:</b> tocas Mover y luego el día. Lo que había ahí toma su lugar.</li>
+<li><b>Un solo botón fuerte por sesión:</b> mandar, empezar o leer del reloj, según toque.</li>
+<li><b>Agregar, dolor y lluvia:</b> al final del día, sin tapar la pantalla.</li></ul></div>
+</main><script>{
+const D=['L','M','X','J','V','S','D'],N=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],TODAY=2;
+const K={
+full:{n:'Cuerpo completo',i:'4 ejercicios · 50 min',ex:[['Remo en anillas','9 · 9 · 8','codo',1],['Sentadilla búlgara','10 · 10','rodilla'],['Lagartija diamante','7 · 7','muñeca'],['Plancha','45 · 40 s','']]},
+core:{n:'Core',i:'3 ejercicios · 20 min',ex:[['Plancha','45 · 40 s',''],['Colgado','30 · 30 s','muñeca',1],['Puente de glúteo','12 · 12','']]},
+suave:{n:'Trote suave',r:1,b:'35 min',i:'hasta 133 ppm · 43 min en total',km:4.8,bars:[[8,14,''],[74,34,'ez'],[7,12,'']],rule:'Si pasas de 133, baja o camina hasta 125.'},
+inter:{n:'Intervalos',r:1,b:'4 × 4 min',i:'de 171 a 180 ppm · 43 min en total',km:5.2,bars:[[14,14,''],[9,52,'on'],[7,16,'ez'],[9,52,'on'],[7,16,'ez'],[9,52,'on'],[7,16,'ez'],[9,52,'on'],[8,12,'']],rule:'Si al terminar un descanso sigues arriba de 133, se acaban los de hoy.'},
+largo:{n:'Trote largo',r:1,b:'6.6 km',i:'hasta 133 ppm · unos 50 min',km:6.6,bars:[[90,34,'ez']],rule:'Si pasas de 133, baja o camina hasta 125.'}};
+const fresh=()=>({d:TODAY,w:[['full'],['suave'],['full','suave'],['inter'],[],['largo','core'],[]],sent:{},mv:null,add:false,care:null,pain:null,rain:false,meals:null});
+let s=fresh();const P=document.getElementById('phone');
+const type=x=>{const r=x.some(k=>K[k].r),l=x.some(k=>!K[k].r);return r&&l?['Fuerza y cardio',2600]:l?['Fuerza',2500]:r?['Cardio',2400]:['Descanso',2050]};
+const strip=()=>`<div class="card" style="padding:10px 8px"><div class="r" style="padding:0 8px 6px"><h4>${s.mv?'¿A qué día lo muevo?':'Esta semana'}</h4>${s.mv?'<button class="x" data-do="stop">Cancelar</button>':'<small>Siguiente ›</small>'}</div><div class="wk">${D.map((d,i)=>`<button class="${i===TODAY?'now ':''}${s.mv&&i>=TODAY&&i!==s.d?'to':''}" data-do="day" data-x="${i}" aria-pressed="${i===s.d}" aria-label="${N[i]}: ${s.w[i].map(k=>K[k].n).join(' y ')||'descanso'}" ${s.mv&&i<TODAY?'disabled style="opacity:.35"':''}><small>${d}</small><b>${11+i}</b><span class="dots">${s.w[i].map(k=>`<i class="${K[k].r?'run ':''}${i<TODAY?'ok':''}"></i>`).join('')}</span></button>`).join('')}</div></div>`;
+const note=e=>s.pain&&e[2]===s.pain?`carga ${s.pain}`:s.rain&&e[3]?'necesita la barra':'';
+const ses=k=>{const x=K[k],i=s.d,past=i<TODAY,near=i<=TODAY+1,sent=s.sent[i+k];
+const body=x.r?`<div class="big">${x.b}</div><small>${x.i}</small><div class="bar" aria-hidden="true">${x.bars.map(([w,h,c])=>`<i class="${c}" style="flex:${w};height:${h}px"></i>`).join('')}</div>${past?`<div class="ln"><span>Lo hiciste</span><span>${x.b}, 131 ppm en promedio</span></div>`:`<small>${x.rule}</small>`}`:x.ex.map(e=>`<div class="ln"><span>${e[0]}${note(e)&&!past?`<small class="w">${note(e)}</small>`:''}</span><span>${e[1]}</span></div>`).join('');
+return `<div class="card"><div class="r"><h4>${x.n}</h4><small>${past?'Hecho':sent?'En tu reloj':x.r?'':x.i}</small></div>${body}
+${past?'':near?`<button class="go" style="margin-top:12px" data-do="${sent?'go':'send'}" data-x="${k}">${sent?(x.r?'Leer del reloj':'Empezar'):'Mandar al reloj'}</button>`:'<small style="margin-top:8px">Así iría hoy. Se recalcula con lo que hagas antes, y se manda desde un día antes.</small>'}
+${past?'':`<div class="foot"><button data-do="move" data-x="${k}">Mover</button>${x.r?'':'<button data-do="noop">Cambiar ejercicios</button>'}<button data-do="drop" data-x="${k}">Quitar</button></div>`}</div>`};
+function draw(top){const o=document.getElementById('scr')?.scrollTop||0,x=s.w[s.d],[t,kc]=type(x),past=s.d<TODAY,km=s.w.flat().reduce((a,k)=>a+(K[k].km||0),0);
+P.innerHTML=`<header><h3>Entreno</h3></header><div id="scr">${strip()}<div class="r" style="padding:4px 6px 0"><h4>${s.d===TODAY?'Hoy':N[s.d]}</h4><small>${t} · ${kc.toLocaleString('es-MX')} kcal</small></div>
+${s.meals?`<div class="card"><h4>Cambió la meta de ${s.meals}</h4><small>Ya tienes comidas planeadas.</small><div class="ch"><button data-do="fed" aria-pressed="true">Ajustar las comidas</button><button data-do="fed">Dejarlas así</button></div></div>`:''}
+${x.map(ses).join('')||'<div class="card"><h4>Descanso</h4><small>Nada que hacer este día.</small></div>'}
+${past?'':s.add?`<div class="card"><h4>Agregar</h4><div class="ch">${Object.entries(K).filter(([k])=>!x.includes(k)).map(([k,v])=>`<button data-do="put" data-x="${k}">${v.n}</button>`).join('')}</div></div>`:'<button class="alt" data-do="add">Agregar una sesión</button>'}
+${past?'':`<div class="card"><h4>¿Algo que cuidar?</h4><div class="ch"><button data-do="care" aria-pressed="${!!s.pain}">${s.pain?'Me duele: '+s.pain:'Me duele algo'}</button><button data-do="rain" aria-pressed="${s.rain}">Va a llover</button></div>${s.care?`<div class="ch">${['hombro','codo','muñeca','rodilla','tobillo'].map(p=>`<button data-do="pain" data-x="${p}" aria-pressed="${s.pain===p}">${p}</button>`).join('')}</div>`:''}</div>`}
+<div class="card"><div class="ln"><span>Carrera de la semana</span><span>unos ${km.toFixed(1)} km</span></div><div class="ln"><span>Aumento prudente</span><span class="${km>16?'w':''}">hasta 16 km</span></div></div></div><nav class="tabs"><span>Hoy</span><span>Plan</span><i>+</i><b>Entreno</b><span>Progreso</span></nav>`;
+if(!top)document.getElementById('scr').scrollTop=o;
+document.getElementById('jump').innerHTML=[['0','Un día pasado'],['2','Hoy'],['3','Mañana'],['5','Más adelante'],['m','Mover'],['p','Dolor']].map(([k,t])=>`<button data-j="${k}" aria-pressed="${k==='m'?!!s.mv:k==='p'?!!s.pain:!s.mv&&!s.pain&&s.d===+k}">${t}</button>`).join('')}
+const A={day(i){i=+i;if(s.mv){if(i!==s.d){const k=s.mv,a=type(s.w[i])[0],b=type(s.w[s.d])[0],had=s.w[i];s.w[i]=[k];s.w[s.d]=s.w[s.d].filter(z=>z!==k).concat(had);if(type(s.w[i])[0]!==a||type(s.w[s.d])[0]!==b)s.meals=`${N[s.d].toLowerCase()} y ${N[i].toLowerCase()}`;s.d=i}s.mv=null}else{s.d=i;s.add=false}},stop(){s.mv=null},move(k){s.mv=k},drop(k){s.w[s.d]=s.w[s.d].filter(z=>z!==k)},send(k){s.sent[s.d+k]=true},go(){},noop(){},add(){s.add=true},put(k){s.w[s.d].push(k);s.add=false},care(){s.care=!s.care;if(!s.care)s.pain=null},pain(p){s.pain=s.pain===p?null:p},rain(){s.rain=!s.rain},fed(){s.meals=null}};
+P.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;A[b.dataset.do](b.dataset.x);draw(['day','move'].includes(b.dataset.do))});
+document.getElementById('jump').addEventListener('click',e=>{const k=e.target.closest('[data-j]')?.dataset.j;if(!k)return;s=fresh();if(k==='m')s.mv='full';else if(k==='p'){s.care=true;s.pain='codo'}else s.d=+k;draw(true)});
+draw(true)}</script></body></html>

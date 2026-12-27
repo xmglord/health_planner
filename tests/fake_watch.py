@@ -40,7 +40,7 @@ class DoneWatch:
         activity = {"exerciseSets": [*sets, extra]}
         return [Activity(workout_id * 10, f"{day} 18:00:00", (workout_id,), activity)]
 
-    def send_run(self, name: str, steps: Steps, day: date) -> int:
+    def send_run(self, name: str, steps: Steps, day: date, seconds: float | None) -> int:
         if self.down:
             raise DomainError("garmin_unavailable", "Garmin did not answer; try later")
         workout_id = self.next_id

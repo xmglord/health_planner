@@ -86,7 +86,8 @@ def test_the_payload_is_what_the_watch_takes() -> None:
     assert (work["targetValueOne"], work["targetValueTwo"]) == (167, 177)
     assert work["targetType"]["workoutTargetTypeKey"] == "heart.rate.zone"
     assert cool["stepOrder"] == 5
-    long = run_payload("Long", (RunStep("main", None, 6600.0, 93, 133),)).to_dict()
+    long = run_payload("Long", (RunStep("main", None, 6600.0, 93, 133),), 2999.6).to_dict()
+    assert long["estimatedDurationInSecs"] == 3000
     step = long["workoutSegments"][0]["workoutSteps"][0]
     assert step["endCondition"]["conditionTypeKey"] == "distance"
 
