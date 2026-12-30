@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>¿Qué comiste?</title>
+<meta name="claude:search" content="Tappable phone mock-up, in Spanish, of one way to log any food in a diet app: write or dictate what was eaten, add several photos if wanted, answer what was ambiguous, correct it after saving, and plan a meal out to see how much fits. Dark green and sand, invented data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>.ta{min-height:92px;resize:none}.ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ph div{width:64px;height:64px;border-radius:14px;background:var(--h);display:grid;place-items:center;font-size:13px;color:var(--m)}.ph button{width:64px;height:64px;border:1.5px dashed var(--m);text-align:center;padding:0;font-size:24px}.nm{padding:0;font-size:17px;font-weight:600;text-decoration:underline dotted;text-underline-offset:4px}.go[disabled]{opacity:.35}.mt{height:10px;border-radius:5px;background:var(--v);overflow:hidden;margin:8px 0}.mt i{display:block;height:100%;background:var(--a)}</style>
+</head><body><main>
+<div><h1>¿Qué comiste?</h1>
+<p>Una sola entrada para todo: en casa, en la calle, un antojo o algo de ayer. Primero lo dices tú; las fotos ayudan, pero no mandan.</p>
+<p class="note">Escribe en el celular o toca un ejemplo. Los números son inventados, y aquí solo se reconocen unas cuantas comidas.</p>
+<div class="jump" id="jump"></div></div>
+<div id="phone"></div>
+<div><h2>Quién hace qué</h2><ul>
+<li><b>Tú:</b> dices qué fue. Lo que escribes gana sobre lo que se vea en la foto.</li>
+<li><b>La IA:</b> separa tu frase en alimentos. Nunca da calorías.</li>
+<li><b>La app:</b> busca cada uno en lo que ya comiste, tu catálogo y la tabla de platillos, y hace las cuentas.</li>
+<li><b>Si algo es ambiguo,</b> te pregunta en vez de adivinar.</li></ul>
+<h2>Comer fuera, planeado</h2><p>Desde Hoy o Plan, cualquier comida se puede marcar como “fuera”. Te dice cuánto cabe con lo demás como está, y puedes guardarle más espacio.</p></div>
+</main><script>{
+const star='<svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
+// w: words that name it; k,p: one of the normal size; z: factor by size; o: where it was found
+const F={
+suadero:{n:'Taco de suadero',w:['suadero'],k:190,p:11,o:'tabla de platillos'},
+pastor:{n:'Taco al pastor',w:['pastor'],k:160,p:9,o:'tabla de platillos'},
+pollo:{n:'Taco de pollo',w:['taco de pollo','tacos de pollo'],k:150,p:12,o:'tabla de platillos'},
+horchata:{n:'Agua de horchata',w:['horchata'],k:180,p:1,o:'tabla de platillos'},
+galleta:{n:'Galleta de avena',w:['galleta'],k:95,p:1.5,o:'tu catálogo'},
+cafe:{n:'Café con leche',w:['café','cafe'],k:90,p:5,o:'lo que ya comiste'},
+sope:{n:'Sope con frijol y queso',w:['sope'],k:230,p:8,o:'tabla de platillos'},
+quesadilla:{n:'Quesadilla de queso',w:['quesadilla'],k:260,p:12,o:'tabla de platillos'},
+ramen:{n:'Ramen de cerdo',w:['ramen'],k:620,p:28,o:'tabla de platillos'}};
+const Z=[.75,1,1.35],N={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6};
+const MEALS=['Desayuno','Comida','Snack','Cena'],EX=['3 tacos de suadero y una horchata','unos tacos y un café','2 galletas','un tlacoyo'];
+const G=2200,GP=150,PLAN=[['Desayuno',420,32,'Huevo con pan'],['Comida',650,48,'Pollo con arroz'],['Snack',220,25,'Yogurt'],['Cena',560,40,'Atún con tostadas']];
+const DONE=420,LEFT0=G-DONE;
+const fresh=()=>({v:'start',t:'',ph:0,day:'Hoy',meal:1,it:[],q:[],plan:null,ed:null,out:0,big:1,seen:false,isOut:false});
+let s=fresh();const P=document.getElementById('phone'),nf=x=>Math.round(x).toLocaleString('es-MX'),esc=x=>x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const val=i=>({k:F[i.f].k*i.n*Z[i.z],p:F[i.f].p*i.n*Z[i.z]}),sum=a=>a.reduce((t,i)=>{const v=val(i);return{k:t.k+v.k,p:t.p+v.p}},{k:0,p:0});
+function read(t){s.it=[];s.q=[];for(const raw of t.toLowerCase().split(/,| y | con (?=un)/)){const x=raw.trim();if(!x)continue;
+const w=x.split(/\s+/),num=+w[0]||N[w[0]]||0,vague=/^(unos|unas|varios|varias)\b/.test(x),f=Object.keys(F).find(k=>F[k].w.some(y=>x.includes(y)));
+const i={f:f||null,n:num||1,z:1,said:x};s.it.push(i);const j=s.it.length-1;
+if(!f&&/\btacos?\b/.test(x))s.q.push({j,k:'what',t:'¿De qué eran los tacos?',o:['suadero','pastor','pollo']});
+else if(!f)s.q.push({j,k:'what',none:true,t:`No tengo “${esc(x)}”. ¿A qué se parece más?`,o:['sope','quesadilla']});
+if(vague||(!num&&/s\b/.test(w[0])&&!f))s.q.push({j,k:'n',t:'¿Cuántos fueron?',o:[2,3,4,5]})}}
+const head=(t,b)=>`<header>${b?`<button data-do="go" data-x="${b}" aria-label="Regresar" style="padding:0 6px">‹</button>`:''}<h3>${t}</h3></header>`;
+const nav=on=>`<nav class="tabs">${['Hoy','Plan'].map(x=>x===on?`<b>${x}</b>`:`<span>${x}</span>`).join('')}<i>+</i><span>Entreno</span><span>Progreso</span></nav>`;
+const chips=(a,on,d)=>`<div class="ch">${a.map((x,i)=>`<button data-do="${d}" data-x="${i}" aria-pressed="${on===i}">${x}</button>`).join('')}</div>`;
+const line=(i,j)=>{const f=F[i.f],v=val(i);return `<div class="card by"><div class="r"><div><button class="nm" data-do="swap" data-x="${j}">${f.n}</button><small>${f.o}</small></div><div class="qty"><button data-do="n" data-x="${j},-1" aria-label="Menos">−</button><b>${i.n}</b><button data-do="n" data-x="${j},1" aria-label="Más">+</button></div></div>
+<div class="ch">${['Chico','Normal','Grande'].map((x,z)=>`<button data-do="z" data-x="${j},${z}" aria-pressed="${i.z===z}">${x}</button>`).join('')}</div><div class="r" style="margin-top:8px"><b>${nf(v.k)} kcal · ${nf(v.p)} g</b><button class="x" data-do="del" data-x="${j}">Quitar</button></div></div>`};
+const SAVE=[0,150,300],most=()=>PLAN.map((m,i)=>i).filter(i=>i!==s.out).sort((a,b)=>PLAN[b][1]-PLAN[a][1])[0],kc=i=>PLAN[i][1]-(s.isOut&&i===most()?SAVE[s.big]:0);
+const room=()=>{const o=PLAN.reduce((a,m,i)=>i===s.out?a:{k:a.k+m[1],p:a.p+m[2]},{k:0,p:0});return{k:G-o.k,p:GP-o.p}};
+const V={
+start:()=>head('¿Qué comiste?')+`<div id="scr"><div class="card"><textarea class="in ta" id="t" aria-label="Qué comiste" placeholder="Como lo dirías: 3 tacos de suadero y una horchata">${esc(s.t)}</textarea>
+<div class="ph">${Array.from({length:s.ph},(_,i)=>`<div>foto ${i+1}</div>`).join('')}<button data-do="ph" aria-label="Agregar foto">+</button></div><small style="margin-top:6px">Fotos: opcionales, las que quieras. También la del menú.</small></div>
+<div class="card"><div class="r"><h4>${s.day}, ${MEALS[s.meal].toLowerCase()}</h4></div>${chips(['Hoy','Ayer'],s.day==='Hoy'?0:1,'day')}${chips(MEALS,s.meal,'meal')}</div>
+<button class="ia" id="go" data-do="read" ${s.t.trim()||s.ph?'':'style="opacity:.4"'}>${star}Listo</button>
+<div class="card"><h4>Repetir</h4>${[['cafe',1],['galleta',2],['pastor',3]].map(([k,n])=>`<button class="opt" data-do="again" data-x="${k},${n}"><span><b>${n>1?n+' × ':''}${F[k].n}</b><small>como la última vez, sin IA</small></span><em>${nf(F[k].k*n)} kcal</em></button>`).join('')}</div>
+<div><small>Ejemplos para este boceto</small><div class="ch">${EX.map((x,i)=>`<button data-do="ex" data-x="${i}">${x}</button>`).join('')}</div></div></div>`,
+ask:()=>{const q=s.q[0];return head('Una duda','start')+`<div id="scr"><div class="card"><small>${s.seen?'En la foto veo':'Dijiste'}</small><h4>${s.seen?'Tacos, sin saber de qué':esc(s.t)}</h4></div><div class="card by"><h4>${q.t}</h4><div class="ch">${q.o.map(o=>`<button data-do="ans" data-x="${o}">${q.k==='n'?o:F[o].n}</button>`).join('')}</div>${q.none?`<div class="ch"><button data-do="ans" data-x="">No lo cuentes</button></div>`:''}</div><small>${s.q.length>1?`Falta otra pregunta después de esta.`:'Es la última pregunta.'}</small></div>`},
+check:()=>{const t=sum(s.it),past=s.day==='Ayer',m=PLAN[s.meal],eaten=s.meal===0,has=!past&&!eaten&&s.it.length>0;
+const left=(past?300:LEFT0-PLAN.slice(1).reduce((a,x)=>a+x[1],0))+(has&&s.plan!==false?m[1]:0)-t.k;
+return head(`${s.day}, ${MEALS[s.meal].toLowerCase()}`,'start')+`<div id="scr">${s.it.map(line).join('')||'<div class="card">No queda nada.</div>'}
+<button class="alt" data-do="go" data-x="start">Agregar algo más</button>
+${has?`<div class="card"><h4>¿Fue en lugar de tu ${MEALS[s.meal].toLowerCase()} del plan?</h4><small>${m[3]}, ${m[1]} kcal</small><div class="ch"><button data-do="plan" data-x="1" aria-pressed="${s.plan===true}">Sí, quítala</button><button data-do="plan" data-x="0" aria-pressed="${s.plan===false}">No, también la comeré</button></div></div>`:''}
+<div class="card"><small>Estimado</small><div class="big">${nf(t.k)} kcal</div><small>${nf(t.p)} g de proteína</small><h4 class="${left<0?'w':''}" style="margin-top:6px">${left<0?`El día se pasaría por ${nf(-left)} kcal`:`Al día le quedarían ${nf(left)} kcal`}</h4></div></div>
+<div style="padding:10px 14px 14px"><button class="go" data-do="save" ${!s.it.length||(has&&s.plan===null)?'disabled':''}>${has&&s.plan===null?'Contesta lo del plan':'Guardar'}</button></div>`},
+swap:()=>head('Cambiar por','check')+`<div id="scr"><small>Busca en lo que ya comiste, tu catálogo y la tabla, todo junto.</small><div class="card">${Object.entries(F).map(([k,f])=>`<button class="opt" data-do="put" data-x="${k}"><span><b>${f.n}</b><small>${f.o}</small></span><em>${f.k} kcal</em></button>`).join('')}</div></div>`,
+done:()=>{const t=sum(s.it);return head(s.day)+`<div id="scr"><div class="card"><small>${MEALS[s.meal]}, estimada</small><div class="big">${nf(t.k)} kcal</div>${s.it.map((i,j)=>`<button class="opt" data-do="edit"><span><b>${i.n>1?i.n+' × ':''}${F[i.f].n}</b><small>toca para corregir</small></span><em>${nf(val(i).k)} kcal</em></button>`).join('')}</div>${s.plan?`<div class="card"><small>${PLAN[s.meal][3]} salió del plan y sigue en tu despensa.</small><div class="ch"><button data-do="undo">Regresarlo al plan</button></div></div>`:''}<button class="go" data-do="new">Anotar otra cosa</button></div>${nav('Hoy')}`},
+day:()=>{const r=PLAN.reduce((a,m,i)=>a+(i===s.out&&s.isOut?0:kc(i)),0),pr=PLAN.reduce((a,m,i)=>a+(i===s.out&&s.isOut?0:m[2]),0);
+return head('Mañana')+`<div id="scr"><div class="card"><small>Planeado</small><div class="big">${nf(r)} kcal</div><div class="mt"><i style="width:${r/G*100}%"></i></div><small>de ${nf(G)} kcal · proteína ${pr} de ${GP} g</small>${s.isOut?`<h4 style="margin-top:8px">Para comer fuera quedan ${nf(G-r)} kcal</h4>`:''}</div>
+${PLAN.map((m,i)=>`<div class="card"><div class="r"><h4>${m[0]}</h4><b>${s.isOut&&i===s.out?'fuera':kc(i)+' kcal'}</b></div><small>${s.isOut&&i===s.out?`Caben ${nf(G-r)} kcal · busca unos ${GP-pr} g de proteína`:m[3]}</small><div class="ch"><button data-do="${s.isOut&&i===s.out?'plano':'out'}" data-x="${i}">${s.isOut&&i===s.out?'Ver qué cabe':'Comeré fuera'}</button>${s.isOut&&i===s.out?'<button data-do="unout">Mejor en casa</button>':'<button>Cambiar</button>'}</div></div>`).join('')}</div>${nav('Hoy')}`},
+out:()=>{const r=room(),save=SAVE[s.big],k=r.k+save,cut=PLAN[most()];
+const fit=[['3 tacos de suadero',570,33],['Ramen de cerdo',620,28],['2 quesadillas',520,24],['Hamburguesa con papas',940,38]];
+return head(`${MEALS[s.out]} fuera`,'day')+`<div id="scr"><div class="card"><small>Caben</small><div class="big">${nf(k)} kcal</div><small>para tu meta de proteína, busca unos ${r.p} g</small></div>
+<div class="card"><h4>¿Cuánto espacio le guardo?</h4>${chips(['Lo que hay','Un poco más','Mucho más'],s.big,'big')}<small style="margin-top:8px">${save?`${cut[0]} bajaría de ${cut[1]} a ${cut[1]-save} kcal. Nada cambia hasta que guardes.`:'Lo demás del día se queda como está.'}</small></div>
+<div class="card"><h4>¿Ya sabes qué vas a pedir?</h4><small>Opcional. También sirve una foto del menú.</small>${fit.map(([n,c,p])=>`<div class="ln"><span>${n}<small>${p} g de proteína</small></span><span>${c} kcal<small class="${c>k?'w':''}">${c>k?`te pasas por ${nf(c-k)}`:`te quedan ${nf(k-c)}`}</small></span></div>`).join('')}<button class="ia" style="margin-top:10px" data-do="go" data-x="start">${star}Decir qué o subir el menú</button></div></div>
+<div style="padding:10px 14px 14px"><button class="go" data-do="keep">Guardar en el plan</button></div>`}};
+const J=[['start','Anotar'],['ask','Pregunta'],['check','Revisar'],['done','Corregir después'],['day','Planear mañana'],['out','Comer fuera']];
+function draw(top){const o=document.getElementById('scr')?.scrollTop||0;P.innerHTML=V[s.v]();if(!top)document.getElementById('scr').scrollTop=o;
+document.getElementById('jump').innerHTML=J.map(([k,t])=>`<button data-j="${k}" aria-pressed="${s.v===k}">${t}</button>`).join('')}
+const two=x=>x.split(',').map(Number),next=()=>{s.it=s.it.filter(i=>i.f||s.q.some(q=>s.it[q.j]===i));s.v=s.q.length?'ask':'check'};
+const A={go(x){s.v=x},ph(){s.ph=Math.min(6,s.ph+1)},day(i){s.day=+i?'Ayer':'Hoy';s.plan=null},meal(i){s.meal=+i;s.plan=null},ex(i){s.t=EX[i]},
+read(){if(!s.t.trim()&&!s.ph)return;s.plan=null;s.seen=!s.t.trim();read(s.seen?'unos tacos':s.t);next()},
+ans(x){const q=s.q.shift(),i=s.it[q.j];if(q.k==='n')i.n=+x;else if(x)i.f=x;else i.drop=true;if(!s.q.length)s.it=s.it.filter(z=>!z.drop&&z.f);s.v=s.q.length?'ask':'check'},
+again(x){const[k,n]=x.split(',');s.plan=null;s.t='';s.it=[{f:k,n:+n,z:1}];s.v='check'},n(x){const[j,d]=two(x);s.it[j].n=Math.max(1,s.it[j].n+d)},z(x){const[j,z]=two(x);s.it[j].z=z},del(j){s.it.splice(j,1)},
+swap(j){s.ed=+j;s.v='swap'},put(k){s.it[s.ed].f=k;s.v='check'},plan(x){s.plan=x==='1'},save(){s.v='done'},edit(){s.v='check'},undo(){s.plan=false},new(){s=fresh()},
+out(i){s.isOut=false;s.out=+i;s.big=0;s.v='out'},plano(){s.v='out'},unout(){s.isOut=false},big(i){s.big=+i},keep(){s.isOut=true;s.v='day'}};
+P.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const v=s.v;A[b.dataset.do](b.dataset.x);draw(v!==s.v)});
+P.addEventListener('input',e=>{if(e.target.id==='t'){s.t=e.target.value;document.getElementById('go').style.opacity=s.t.trim()||s.ph?1:.4}});
+document.getElementById('jump').addEventListener('click',e=>{const k=e.target.closest('[data-j]')?.dataset.j;if(!k)return;const o=s.isOut;s=fresh();s.isOut=o;
+if(k==='ask'){s.t=EX[1];read(s.t)}if(k==='check'||k==='done'){s.t=EX[0];read(s.t);if(k==='done')s.plan=true}if(k==='out'){s.out=1;s.big=0}s.v=k;draw(true)});
+draw(true)}</script></body></html>
