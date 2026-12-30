@@ -1,10 +1,9 @@
 """A week of meals out of meals accepted before (ADR 0011; requirements R9.42-R9.45).
 
-No model takes part. Each day picks one past combination per meal, as it was eaten, so that the
-day lands on its target with what the pantry has. What goes with what is not known here: mixing
-the sides of one dish with another put burgers on sliced bread. Amounts only move between the
-least and the most that was planned of that food in that meal: a proposal never invents a portion.
-Days are filled in order and each one leaves the pantry as the next finds it.
+No model takes part. Each day picks one past combination per meal, or a main dish with the sides
+of another, so that the day lands on its target with what the pantry has. Amounts only move
+between the least and the most that was planned of that food in that meal: a proposal never
+invents a portion. Days are filled in order and each one leaves the pantry as the next finds it.
 """
 
 import math
@@ -25,6 +24,7 @@ AGAIN = 5.0  # the same dish the day before
 REPEATED = 3.0  # each other time that week
 SAME_DAY = 4.0  # each food in two meals of a day
 PACKAGE = 1.5  # each package to buy
+NEW = 1.0  # a main dish with the sides of another
 USUAL = 0.4  # back, each time it was eaten before, up to USUAL_TIMES
 USUAL_TIMES = 5
 EXTRA = 2.0  # a food added to a meal of today
@@ -121,6 +121,26 @@ def bases(past: Sequence[Combination]) -> frozenset[int]:
     return frozenset(p for p, n in seen.items() if n > CORE_SHARE * total)
 
 
+def with_other_sides(past: Sequence[Combination]) -> list[Combination]:
+    """Every main dish with the sides of every other. Only for a meal without a base: the ones
+    with a base already vary by what goes with it."""
+    if not past or bases(past):
+        return list(past)
+    known = {c.products for c in past}
+    out = list(past)
+    for c in past:
+        dish = main_dish(c)
+        for other in past:
+            sides = [x for x in other.lines if x is not main_dish(other)]
+            made = Combination((dish, *sides), 0)
+            repeated = dish.product_id in {x.product_id for x in sides}
+            if repeated or made.products in known:
+                continue
+            known.add(made.products)
+            out.append(made)
+    return out
+
+
 def _bought(c: Combination, pantry: Pantry, left: Mapping[int, float]) -> int | None:
     """Packages to buy for a meal; None when it lacks something that is not bought."""
     packages = 0
@@ -184,7 +204,9 @@ class _Week:
         self.usual = {
             m: _median([c.kcal for c in cs for _ in range(c.times)]) for m, cs in past.items()
         }
-        self.choices = {m: [c for c in cs if not c.products & avoid] for m, cs in past.items()}
+        self.choices = {
+            m: [c for c in with_other_sides(cs) if not c.products & avoid] for m, cs in past.items()
+        }
         # How much a meal varies on its own says how much a repetition matters in it.
         self.varied = {m: len(cs) / max(sum(c.times for c in cs), 1) for m, cs in past.items()}
         self.left = dict(pantry.stock)
@@ -199,7 +221,7 @@ class _Week:
         served = self.served[meal]
         again = sum(1 for d in served if d & dish) if dish else 0
         points = PACKAGE * packages - USUAL * min(c.times, USUAL_TIMES)
-        points += self.varied[meal] * REPEATED * again
+        points += self.varied[meal] * REPEATED * again + (NEW if c.times == 0 else 0.0)
         if dish and served and served[-1] & dish:
             points += self.varied[meal] * AGAIN
         points -= sum(WANTED for w in self._open() if w.products & c.products)
@@ -318,12 +340,9 @@ class _Week:
 
 
 def _extras(week: _Week, meal: str, now: Combination, taken: frozenset[int]) -> list[Combination]:
-    """The meal as it is with one more food, of those that went before with its main dish."""
+    """The meal as it is with one more food, of those that went with it before."""
     out, seen = [], set(now.products) | taken
-    dish = main_dish(now).product_id if now.lines else None
     for c in sorted(week.choices.get(meal, []), key=lambda c: -c.times):
-        if dish is not None and dish not in c.products:
-            continue
         for line in c.lines:
             if line.product_id not in seen:
                 seen.add(line.product_id)

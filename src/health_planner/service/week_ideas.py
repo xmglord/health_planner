@@ -153,13 +153,11 @@ class WeekHelp:
         with self.engine.connect() as conn:
             past, seen = week.accepted_meals(conn, today)
             stock = week.on_hand(conn)
-            catalog = self._catalog()
-            buy = week.bought(conn, catalog, today)
         usable = {
             p.id: p
-            for p in catalog
+            for p in self._catalog()
             if p.id not in request.others
-            and (stock.get(p.id, 0.0) > 0 or p.id in buy)
+            and (stock.get(p.id, 0.0) > 0 or p.category in week.BUYABLE)
             and p.kcal is not None
             and p.protein_g is not None
         }

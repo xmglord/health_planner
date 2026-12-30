@@ -3,7 +3,7 @@ from the database, and an accepted week into the plan. Proposing writes nothing.
 """
 
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -31,7 +31,7 @@ PAST_DAYS = 90
 ALWAYS = 0.6  # planned so this often in the same amount, it is a portion and does not move
 MAX_DAYS = 7
 MEALS: tuple[models.Meal, ...] = ("breakfast", "lunch", "snack", "dinner")
-HABIT_DAYS = 5  # eaten on so many days, something bought now and then is bought for a plan
+BUYABLE = ("staple", "occasional")
 
 
 class WeekDay(BaseModel):
@@ -112,8 +112,7 @@ def on_hand(conn: sa.Connection) -> dict[int, float]:
 def accepted_meals(
     conn: sa.Connection, today: date
 ) -> tuple[dict[str, list[rules.Combination]], dict[int, sa.Row[Any]]]:
-    """The meals eaten as planned. A plan not eaten yet proves nothing: counting it, a proposal
-    became the reason for the next one."""
+    """The meals eaten as planned, and those planned from today on: what the user accepted."""
     p, e = t.plan_item, t.intake_entry
     eaten = sa.select(e.c.plan_item_id).where(
         e.c.plan_item_id.is_not(None), e.c.superseded_by.is_(None), e.c.removed_at.is_(None)
@@ -125,7 +124,7 @@ def accepted_meals(
             p.c.product_id.is_not(None),
             p.c.superseded_by.is_(None),
             p.c.removed_at.is_(None),
-            p.c.id.in_(eaten),
+            sa.or_(p.c.day >= today, p.c.id.in_(eaten)),
         )
         .order_by(p.c.day, p.c.id)
     ).all()
@@ -166,40 +165,8 @@ def accepted_meals(
     return {m: list(c.values()) for m, c in out.items()}, products
 
 
-def bought(
-    conn: sa.Connection, products: Iterable[sa.Row[Any]], today: date, wanted: Collection[int] = ()
-) -> frozenset[int]:
-    """What a plan may put on the shopping list: what is always bought, what became a habit, and
-    what the user asks for. Anything else is used only while there is some."""
-    e = t.intake_entry
-    days = {
-        r.product_id: r.days
-        for r in conn.execute(
-            sa.select(e.c.product_id, sa.func.count(e.c.day.distinct()).label("days"))
-            .where(
-                e.c.day >= today - timedelta(PAST_DAYS),
-                e.c.product_id.is_not(None),
-                e.c.superseded_by.is_(None),
-                e.c.removed_at.is_(None),
-            )
-            .group_by(e.c.product_id)
-        )
-    }
-    return frozenset(
-        p.id
-        for p in products
-        if p.category == "staple"
-        or p.id in wanted
-        or (p.category == "occasional" and days.get(p.id, 0) >= HABIT_DAYS)
-    )
-
-
 def _pantry(
-    conn: sa.Connection,
-    products: Mapping[int, sa.Row[Any]],
-    today: date,
-    replanned: set[date],
-    wanted: Collection[int] = (),
+    conn: sa.Connection, products: Mapping[int, sa.Row[Any]], today: date, replanned: set[date]
 ) -> rules.Pantry:
     """What there will be for the days replanned: the others keep what they need."""
     stock = on_hand(conn)
@@ -216,7 +183,7 @@ def _pantry(
     return rules.Pantry(
         stock,
         {pid: p.package_quantity for pid, p in products.items()},
-        bought(conn, products.values(), today, wanted),
+        frozenset(pid for pid, p in products.items() if p.category in BUYABLE),
     )
 
 
@@ -251,13 +218,7 @@ def propose_week(conn: sa.Connection, request: ProposeWeek, today: date) -> Prop
     week = rules.plan_week(
         goals,
         past,
-        _pantry(
-            conn,
-            products,
-            today,
-            {d.day for d in days},
-            {pid for x in request.wants for pid in x.product_ids},
-        ),
+        _pantry(conn, products, today, {d.day for d in days}),
         [
             rules.Want(
                 frozenset(x.product_ids),
