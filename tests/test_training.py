@@ -237,6 +237,12 @@ async def test_a_refused_log_writes_nothing(
 # RIR and corrections ----------------------------------------------------------------------------
 
 
+async def test_a_hold_is_not_missing_its_rir(client: Client) -> None:
+    done = await log(client, w.MONDAY, {"exercise": "Ring row", "sets": sets(8)},
+                     {"exercise": "Plank", "sets": sets(30)})  # fmt: skip
+    assert done["missing_rir"] == ["Ring row"]
+
+
 async def test_rir_arrives_in_one_message(client: Client, engine: sa.Engine) -> None:
     await plan(client)
     done = await log(client, w.MONDAY, {"exercise": "Ring row", "as_prescribed": True},

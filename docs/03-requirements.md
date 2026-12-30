@@ -1658,7 +1658,9 @@ Decided by the user on 2026-12-24:
   same one, since two flavours can print the same. *Checked.*
 - **R9.32** *(2026-12-25)* In a strength session the phone never asks for repetitions: the watch
   counts them and the server reads them from Garmin. The phone shows one set at a time and asks only
-  for its RIR, in one tap that moves on to the next set. Agreed on a sketch that day.
+  for its RIR, in one tap that moves on to the next set. Agreed on a sketch that day. A hold is not
+  asked for it *(2026-12-29)*: its set ends when the time does, and nothing uses the answer. How an
+  exercise is done, such as its pause, is shown as large as the load.
 - **R9.33** *(2026-12-25, from using the app on the emulator)* Nothing typed or read is lost by
   accident: a label's photo stays, without being read again, until its product is saved or the photo
   is deleted; a craving survives another tab; going back closes what is open before leaving. An
@@ -1719,7 +1721,8 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
   the amounts: the portion planned before, or a plate's worth for food never planned. *Checked.*
 
 - **R9.46** *(2026-12-26, from use)* Today says what the day ends at, in energy and in protein, if the
-  plan is eaten; so does editing a meal, before saving. *Checked.*
+  plan is eaten; so does editing a meal, before saving. *Checked.* A day ahead
+  adds up its plan against its target, and names the meals it cannot count *(2026-12-29)*.
 - **R9.47** *(from use)* When the day would end well under its target, by 7% of the energy or 10 g of
   protein, the app offers to complete it. Code proposes up to three ways with the meals nobody has
   weighed, changing the plan the least: other amounts, one more food, or another meal; for
@@ -1751,8 +1754,10 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.54** Searching a dish, and repeating something written down before with the figures it had,
   need neither a model nor a connection. A photo that could not be sent is kept to try again while
   the app is open. Photos are not stored on the server. *Checked.*
-- **R9.55** Each dish is saved as its own estimate (R2.12), and what was planned for that meal is
-  taken off unless the user keeps it. *Checked.*
+- **R9.55** Each dish is saved as its own estimate (R2.12). When something was planned for that meal,
+  the phone asks whether it was eaten in place of it, and does not save without an answer
+  *(2026-12-29; it used to take it off by default, which could lose the plan of another meal)*.
+  *Checked.*
 
 - **R9.56** *(2026-12-26)* The training tab shows one day at a time: the week on top, the chosen day
   in full below, with one main action for each of its sessions. Moving a session is choosing its new

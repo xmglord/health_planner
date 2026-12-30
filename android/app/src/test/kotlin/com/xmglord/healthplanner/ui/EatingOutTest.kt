@@ -2,6 +2,7 @@ package com.xmglord.healthplanner.ui
 
 import android.app.Application
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -127,6 +128,12 @@ class EatingOutTest {
         assertEquals(3 * tacos.sizes[1] * tacos.per100.kcal!! / 100, shown.value!!.lines.first().nutrients(1.0).kcal!!, 1e-9)
         reach("Guardar")
         photograph("eating_total")
+        compose.onNodeWithText("Guardar").assertIsNotEnabled()
+        compose.onNodeWithText("No, también lo comeré").performClick()
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals("the plan stays unless the user says it goes", listOf(emptyList<Int>()), saved)
+        saved.clear()
+        compose.onNodeWithText("Sí, lo quito del plan").performClick()
         compose.onNodeWithText("Guardar").performClick()
         assertEquals(listOf(Contract.today.pending(Meal.LUNCH).map { it.id }), saved)
 

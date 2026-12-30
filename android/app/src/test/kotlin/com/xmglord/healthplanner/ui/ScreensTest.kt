@@ -63,6 +63,7 @@ import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.data.Planner
+import com.xmglord.healthplanner.data.expected
 import com.xmglord.healthplanner.data.Refusal
 import com.xmglord.healthplanner.data.alike
 import com.xmglord.healthplanner.data.pending
@@ -324,6 +325,17 @@ class ScreensTest {
         show()
         compose.onNodeWithText("Completar el día").performClick()
         assertEquals("fill" to Contract.today.day, done.single())
+    }
+
+    @Test
+    fun `a day ahead adds up its plan`() {
+        val ahead = Contract.snapshot.days.single { it.day == Contract.snapshot.currentDay.plusDays(1) }
+        val kcal = ahead.plan.sumOf { it.expected("kcal") ?: 0.0 }
+        assertTrue(kcal > 0)
+        show()
+        compose.onNodeWithContentDescription("Día siguiente").performClick()
+        compose.onNodeWithText("%,.0f de ".format(java.util.Locale.US, kcal), substring = true).assertExists()
+        photograph("day_ahead")
     }
 
     @Test

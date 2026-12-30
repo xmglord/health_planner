@@ -34,6 +34,7 @@ import com.xmglord.healthplanner.api.ServerJson
 import com.xmglord.healthplanner.api.SessionKind
 import com.xmglord.healthplanner.api.SetAnswer
 import com.xmglord.healthplanner.api.SetNote
+import com.xmglord.healthplanner.api.SetType
 import com.xmglord.healthplanner.api.Side
 import com.xmglord.healthplanner.api.TrainingCall
 import com.xmglord.healthplanner.api.WatchSet
@@ -48,6 +49,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -156,6 +159,13 @@ class TrainingTest {
         assertEquals(3 + 2 + 2 + 2, stops.size)
         assertEquals(listOf("Diamond push-up", "Push-up"), stops[5].lines.map { it.exercise })
         assertEquals(listOf(1, 2), stops.subList(5, 7).map { it.number })
+    }
+
+    @Test
+    fun `a hold is not asked for repetitions in reserve`() {
+        val row = PROPOSAL.exercises.first { it.setType == SetType.WORKING }
+        assertTrue(Stop(listOf(row), 1).asks)
+        assertFalse(Stop(listOf(row.copy(measure = SECONDS)), 1).asks)
     }
 
     @Test

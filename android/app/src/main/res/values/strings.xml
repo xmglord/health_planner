@@ -310,7 +310,6 @@
     <string name="training_set_of">Set %1$d of %2$d</string>
     <string name="training_set">Set %1$d</string>
     <string name="rir_question">How many more could you do?</string>
-    <string name="rir_question_seconds">How much was left?</string>
     <string name="rir_drop">After the last segment</string>
     <string name="rir_hint">0 is the limit. Tap to go to the next set.</string>
     <string name="training_done_set">Done</string>
@@ -534,7 +533,9 @@
     <string name="share_all">All</string>
     <string name="share_half">Half</string>
     <string name="share_third">A third</string>
-    <string name="drop_planned">Take off what was planned</string>
+    <string name="instead_of_planned">Was it in place of what was planned? (%1$s)</string>
+    <string name="instead_yes">Yes, take it off the plan</string>
+    <string name="instead_no">No, I will eat both</string>
     <string name="leaves">%1$s kcal left</string>
     <string name="over_by">Over by %1$s kcal</string>
     <string name="one_less">One less: %1$s</string>

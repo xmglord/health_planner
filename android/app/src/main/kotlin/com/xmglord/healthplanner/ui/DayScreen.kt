@@ -54,8 +54,10 @@ import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.WeighIn
+import com.xmglord.healthplanner.data.closing
 import com.xmglord.healthplanner.data.expected
 import com.xmglord.healthplanner.data.pending
+import com.xmglord.healthplanner.data.uncounted
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
@@ -114,7 +116,7 @@ fun DayScreen(
             if (date == today) {
                 todayItems(day, snapshot, actions, craving, { craving = it }) { open = it }
             } else {
-                item { Summary(day) { actions.setDayType(date, it) } }
+                item { Summary(day, future = date > today) { actions.setDayType(date, it) } }
                 for (meal in Meal.entries) {
                     item(key = meal) {
                         Section {
@@ -292,8 +294,10 @@ private fun DayBar(
 }
 
 @Composable
-private fun Summary(day: DayView, onType: (DayTypeName) -> Unit) = Section {
-    val kcal = day.total("kcal")
+private fun Summary(day: DayView, future: Boolean, onType: (DayTypeName) -> Unit) = Section {
+    // Of a day ahead there is only its plan to add up.
+    val figure = if (future) day::closing else day::total
+    val kcal = figure("kcal")
     val target = day.target?.kcal
     TypeRow(day, onType)
     if (kcal != null && target != null) {
@@ -308,8 +312,12 @@ private fun Summary(day: DayView, onType: (DayTypeName) -> Unit) = Section {
     } else {
         Text(stringResource(R.string.kcal, (kcal ?: 0.0).shown()), style = MaterialTheme.typography.headlineMedium)
     }
-    Protein(day)
-    Figures(day)
+    Protein(day, figure("protein_g"))
+    Figures(day, figure)
+    val uncounted = day.uncounted()
+    if (future && uncounted.isNotEmpty()) {
+        Small(stringResource(R.string.uncounted, uncounted.map { stringResource(it.label) }.joinToString()), Modifier.padding(top = 8.dp))
+    }
 }
 
 /** What the glass leaves out. */
@@ -326,11 +334,11 @@ private fun TypeRow(day: DayView, onType: (DayTypeName) -> Unit) = Row(verticalA
 }
 
 @Composable
-private fun Figures(day: DayView) {
-    val kcal = day.total("kcal")
+private fun Figures(day: DayView, figure: (String) -> Double? = day::total) {
+    val kcal = figure("kcal")
     val target = day.target?.kcal
-    val fat = day.total("fat_g")
-    val carbs = day.total("carbs_g")
+    val fat = figure("fat_g")
+    val carbs = figure("carbs_g")
     val ceiling = day.target?.proteinGMax
     val lines = listOfNotNull(
         when {
@@ -339,7 +347,7 @@ private fun Figures(day: DayView) {
             else -> null
         },
         if (fat != null && carbs != null) stringResource(R.string.fat_and_carbs, fat.shown(), carbs.shown()) else null,
-        ceiling?.takeIf { (day.total("protein_g") ?: 0.0) > it }?.let { stringResource(R.string.protein_over, it.shown()) },
+        ceiling?.takeIf { (figure("protein_g") ?: 0.0) > it }?.let { stringResource(R.string.protein_over, it.shown()) },
         day.energySplit.estimated.takeIf { it > 0 }?.let { stringResource(R.string.estimated_share, it.shown()) },
         stringResource(R.string.unknown_values)
             .takeIf { listOf("kcal", "protein_g").any { (day.totals[it]?.coveragePct ?: 100.0) < 100 } },
@@ -348,8 +356,8 @@ private fun Figures(day: DayView) {
 }
 
 @Composable
-private fun Protein(day: DayView) {
-    val eaten = day.total("protein_g") ?: return
+private fun Protein(day: DayView, eaten: Double?) {
+    if (eaten == null) return
     val target = day.target?.proteinG
     val ceiling = day.target?.proteinGMax
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp), Arrangement.SpaceBetween) {

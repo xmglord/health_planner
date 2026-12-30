@@ -27,7 +27,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,8 +81,8 @@ fun rememberFoodCamera(actions: PlannerActions): (menu: Boolean, camera: Boolean
     }
 }
 
-/** What the meal has room for: the day, less what was eaten and what is planned for the others. */
-fun DayView.roomFor(meal: Meal, replaces: Boolean): Double? = room()?.let { if (replaces) it + pendingKcal(meal) else it }
+/** What the meal has room for: the day, less what was eaten and what is planned for the others, and for it if both are eaten. */
+fun DayView.roomFor(meal: Meal, replaces: Boolean?): Double? = room()?.let { if (replaces == false) it else it + pendingKcal(meal) }
 
 /** A meal eaten out: from a photo, from a menu, by its name or as it was before (§9.10). */
 @Composable
@@ -146,7 +145,7 @@ private fun LazyListScope.start(
     item {
         Section {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (m in Meal.entries) FilterChip(m == state.meal, { actions.change(state.copy(meal = m)) }, { Text(stringResource(m.label)) })
+                for (m in Meal.entries) FilterChip(m == state.meal, { actions.change(state.copy(meal = m, replaces = null)) }, { Text(stringResource(m.label)) })
             }
             if (room != null) {
                 Small(stringResource(R.string.meal_has_room), Modifier.padding(top = 8.dp))
@@ -273,13 +272,12 @@ private fun LazyListScope.plate(state: EatingState, day: DayView?, room: Double?
     if (planned.isNotEmpty()) {
         item {
             Section {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val title = stringResource(R.string.drop_planned)
-                    Column(Modifier.weight(1f)) {
-                        Text(title)
-                        Small(planned.mapNotNull { it.productName }.joinToString(", "))
+                CardTitle(stringResource(R.string.instead_of_planned, stringResource(state.meal.label)))
+                Small(planned.mapNotNull { it.productName }.joinToString(", "))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((answer, label) in listOf(true to R.string.instead_yes, false to R.string.instead_no)) {
+                        FilterChip(state.replaces == answer, { actions.change(state.copy(replaces = answer)) }, { Text(stringResource(label)) })
                     }
-                    Switch(state.replaces, { actions.change(state.copy(replaces = it)) }, Modifier.semantics { contentDescription = title })
                 }
             }
         }
@@ -292,7 +290,10 @@ private fun LazyListScope.plate(state: EatingState, day: DayView?, room: Double?
             Small("${stringResource(R.string.protein)} ${stringResource(R.string.grams, state.lines.protein(state.share).shown())}")
             if (room != null) Text(fits(room - kcal), style = MaterialTheme.typography.titleMedium, color = over(room - kcal))
         }
-        BigButton(stringResource(R.string.save)) { actions.save(if (state.replaces) planned.map { it.id } else emptyList()) }
+        // The meal may be the wrong one, and then its plan would be lost: it goes only when the user says so.
+        BigButton(stringResource(R.string.save), enabled = planned.isEmpty() || state.replaces != null) {
+            actions.save(if (state.replaces == true) planned.map { it.id } else emptyList())
+        }
     }
 }
 

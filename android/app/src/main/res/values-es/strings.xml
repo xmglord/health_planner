@@ -312,7 +312,6 @@
     <string name="training_set_of">Serie %1$d de %2$d</string>
     <string name="training_set">Serie %1$d</string>
     <string name="rir_question">¿Cuántas más podías?</string>
-    <string name="rir_question_seconds">¿Qué tanto te quedaba?</string>
     <string name="rir_drop">Al terminar el último tramo</string>
     <string name="rir_hint">0 es al límite. Al tocarlo pasa a la siguiente serie.</string>
     <string name="training_done_set">Hecho</string>
@@ -537,7 +536,9 @@
     <string name="share_all">Todo</string>
     <string name="share_half">La mitad</string>
     <string name="share_third">Un tercio</string>
-    <string name="drop_planned">Quitar lo que estaba planeado</string>
+    <string name="instead_of_planned">¿Fue en lugar de lo planeado? (%1$s)</string>
+    <string name="instead_yes">Sí, lo quito del plan</string>
+    <string name="instead_no">No, también lo comeré</string>
     <string name="leaves">Quedan %1$s kcal</string>
     <string name="over_by">Se pasa por %1$s kcal</string>
     <string name="one_less">Uno menos: %1$s</string>

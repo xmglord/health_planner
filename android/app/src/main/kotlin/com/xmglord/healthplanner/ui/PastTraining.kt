@@ -49,7 +49,6 @@ import kotlin.math.roundToInt
  */
 
 private const val COLUMNS = 3
-private const val SECONDS = "seconds"
 
 fun LocalDate.monday(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 

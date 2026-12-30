@@ -682,7 +682,9 @@ def session_done(conn: sa.Connection, session_id: int) -> api.SessionDone:
         v = rules.program.exercises[sets[0].exercise_id]
         track = rules.program.tracks[sets[0].track_id]
         p_next = progression.next_prescription(ahead.history(track), ahead.day)
-        if any(r.rir is None and r.set_type in ("working", "drop") for r in sets):
+        # Repetitions in reserve say nothing of a hold.
+        reps = v.domain.measure == "reps"
+        if reps and any(r.rir is None and r.set_type in ("working", "drop") for r in sets):
             missing.append(v.name)
         exercises.append(
             api.ExerciseDone(

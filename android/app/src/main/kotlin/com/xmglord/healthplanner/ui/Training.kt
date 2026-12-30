@@ -50,10 +50,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** The [Line.measure] of a hold. */
+const val SECONDS = "seconds"
+
 /** One stop of a session: a set, or a whole round of a drop set. */
 data class Stop(val lines: List<Line>, val number: Int) {
     val line: Line get() = lines.last() // a drop set is asked about once, after its last segment
-    val asks get() = line.setType != SetType.SKILL
+    /** Repetitions in reserve say nothing of a hold, which ends when its time does. */
+    val asks get() = line.setType != SetType.SKILL && line.measure != SECONDS
     val last get() = number == line.targets.size
 }
 

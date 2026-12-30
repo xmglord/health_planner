@@ -71,7 +71,6 @@ import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.data.Notes
 import java.time.LocalDate
 
-private const val SECONDS = "seconds"
 private const val REASON = "asked for in the app"
 private const val MOST_RIR = 4
 private const val MOST_TARGET = 600
@@ -454,15 +453,17 @@ private fun Following(
                     stop.target(),
                     style = MaterialTheme.typography.displayLarge,
                 )
+                // How it is done, a pause or a slow way down, counts as much as how many.
+                line.setupNote?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
                 Text(loadText(line.load, line.loadKg))
-                for (note in line.notes()) Small(note)
+                for (note in line.copy(setupNote = null).notes()) Small(note)
                 Dots(stops.size, at)
             }
         }
         item {
             Section {
                 if (stop.asks) {
-                    CardTitle(stringResource(if (line.measure == SECONDS) R.string.rir_question_seconds else R.string.rir_question))
+                    CardTitle(stringResource(R.string.rir_question))
                     if (stop.lines.size > 1) Small(stringResource(R.string.rir_drop))
                     RirButtons(notes.of(line.track, stop.number)) {
                         actions.note(stop, it)

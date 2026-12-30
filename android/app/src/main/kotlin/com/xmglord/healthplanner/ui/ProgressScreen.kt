@@ -73,7 +73,6 @@ private enum class View(@param:StringRes val label: Int) {
 private const val SAME = 0.02 // as the server's: two per cent either way is the same
 private const val SAME_KG = 0.5
 private const val LATEST = 6
-private const val SECONDS = "seconds"
 
 private enum class Way { UP, SAME, DOWN }
 

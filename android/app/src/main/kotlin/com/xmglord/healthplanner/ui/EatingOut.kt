@@ -87,8 +87,8 @@ data class EatingState(
     /** How much of it the user ate. */
     val share: Double = 1.0,
     val menu: MenuReading? = null,
-    /** What was planned for the meal goes. */
-    val replaces: Boolean = true,
+    /** Whether it was eaten in place of what was planned for the meal; null until the user says. */
+    val replaces: Boolean? = null,
     val problem: LabelFailure? = null,
 )
 
