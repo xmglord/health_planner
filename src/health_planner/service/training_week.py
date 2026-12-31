@@ -13,6 +13,7 @@ from health_planner.api import models
 from health_planner.db import schema as t
 from health_planner.domain.errors import DomainError
 from health_planner.service import body
+from health_planner.service.watch import was_run
 
 RUNS = ("easy", "long", "intervals")
 
@@ -142,18 +143,17 @@ def _take_out(conn: sa.Connection, day: date, stay: Sequence[Session], now: date
     before = planned_days(conn, [day])[0].sessions
     names = {s.name for s in stay if s.kind != "run"}
     kinds = {s.code for s in stay if s.kind == "run"}
-    s, y, p, r = t.planned_session, t.session_type, t.planned_run, t.run_log
+    s, y, p = t.planned_session, t.session_type, t.planned_run
     waiting = sa.select(s.c.id).join(y, y.c.id == s.c.session_type_id)
     lifts: list[sa.ColumnElement[bool]] = [
         s.c.day == day,
         s.c.status == "saved",
         s.c.removed_at.is_(None),
     ]
-    done = sa.select(r.c.planned_run_id).where(r.c.planned_run_id.is_not(None))
     ran: list[sa.ColumnElement[bool]] = [
         p.c.day == day,
         p.c.removed_at.is_(None),
-        p.c.id.not_in(done),
+        ~was_run(p.c.id),
     ]
     if stay:
         lifts.append(y.c.name.in_({x.name for x in before if x.kind != "run"} - names))

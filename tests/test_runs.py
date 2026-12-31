@@ -183,6 +183,20 @@ def test_a_run_without_its_workout_is_asked_about(phone: TestClient, watch: Done
     assert ask(phone, "read_run").json()["asks"] == []
 
 
+@pytest.mark.parametrize(("kind", "left"), [("easy", 0), ("long", 1), (None, 1)])
+def test_the_planned_run_made_without_its_workout_is_done(
+    phone: TestClient, watch: DoneWatch, kind: str | None, left: int
+) -> None:
+    """Started on the watch as any other run: it is the planned one when the user says so."""
+    ask(phone, "save_run", kind="easy", name="Easy run")
+    steps = build(Next("easy", "start", main_s=1800), LIMITS, RULES)
+    watch.free_runs.append(ran(77, w.TODAY, steps))
+    day = ask(phone, "confirm_run", activity_id=77, kind=kind).json()["day"]
+    assert (day["planned"] is not None, len(day["done"])) == (bool(left), 1)
+    training(phone)
+    assert len(watch.sent_runs) == left
+
+
 def test_a_run_waits_when_garmin_is_down(phone: TestClient, watch: DoneWatch) -> None:
     watch.down = True
     first = ask(phone, "save_run", kind="long", name="Long run").json()

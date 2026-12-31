@@ -128,13 +128,23 @@ def _steps(
     return session_builder.build_session(exercises, labels)
 
 
+def was_run(planned_id: sa.ColumnElement[int] | int) -> sa.ColumnElement[bool]:
+    """Whether a planned run was made: from its workout, or without starting it on the watch when
+    the user said that it was that kind of run (R8.36)."""
+    p, r = t.planned_run.alias(), t.run_log
+    same = sa.and_(r.c.day == p.c.day, r.c.kind == p.c.kind, r.c.one_off.is_(False))
+    return sa.exists().where(
+        p.c.id == planned_id,
+        sa.or_(r.c.planned_run_id == p.c.id, sa.and_(r.c.planned_run_id.is_(None), same)),
+    )
+
+
 def clear_removed(engine: sa.Engine, watch: Watch) -> None:
     """Delete from Garmin every workout whose session or run was taken out of its day, or is done
     and stored (R8.36). One that could not be deleted keeps its id, so the next call tries again."""
-    ran = sa.select(t.run_log.c.planned_run_id).where(t.run_log.c.planned_run_id.is_not(None))
     done = {
         t.planned_session: t.planned_session.c.status == "done",
-        t.planned_run: t.planned_run.c.id.in_(ran),
+        t.planned_run: was_run(t.planned_run.c.id),
     }
     for table, is_done in done.items():
         with engine.connect() as conn:

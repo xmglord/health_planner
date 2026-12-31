@@ -11,7 +11,7 @@ from health_planner.db import schema as t
 from health_planner.domain import run_steps, runs
 from health_planner.domain.errors import DomainError
 from health_planner.service.garmin import RunActivity, Watch
-from health_planner.service.watch import clear_removed
+from health_planner.service.watch import clear_removed, was_run
 from health_planner.service.writes import inserted_id
 
 RULES = runs.Rules()
@@ -192,7 +192,7 @@ def run_day(conn: sa.Connection, day: date) -> RunDay:
     p = _saved(conn, day)
     r = t.run_log
     done = conn.execute(sa.select(r).where(r.c.day == day).order_by(r.c.id)).all()
-    if p is not None and any(x.planned_run_id == p.id for x in done):
+    if p is not None and conn.execute(sa.select(sa.true()).where(was_run(p.id))).first():
         p = None  # it was run
     return RunDay(
         day=day,
