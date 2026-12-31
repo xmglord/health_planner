@@ -50,6 +50,8 @@ data class MealChange(
     val removed: List<Int> = emptyList(),
     val changed: List<AdjustLine> = emptyList(),
     val added: List<AddedLine> = emptyList(),
+    /** Set when the meal will be eaten out; its lines go. */
+    val outText: String? = null,
 )
 
 /** Lines added on this phone have no id on the server yet, so nothing can be said about them. */

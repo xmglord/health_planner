@@ -13,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.ByteArrayContent
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
 import java.io.IOException
@@ -101,16 +102,18 @@ class ServerApi(private val server: String, private val http: HttpClient, privat
         }
     }
 
-    suspend fun readPlate(jpeg: ByteArray) = readPhoto("read_plate", jpeg, PlateReading.serializer())
+    suspend fun readMeal(meal: ReadMeal) =
+        read("read_meal", TextContent(ServerJson.encodeToString(ReadMeal.serializer(), meal), ContentType.Application.Json), MealReading.serializer())
 
-    suspend fun readMenu(jpeg: ByteArray) = readPhoto("read_menu", jpeg, MenuReading.serializer())
+    suspend fun readMenu(jpeg: ByteArray) =
+        read("read_menu", ByteArrayContent(jpeg, ContentType.Image.JPEG), MenuReading.serializer())
 
-    private suspend fun <R> readPhoto(path: String, jpeg: ByteArray, answer: KSerializer<R>): PhotoResult<R> {
+    private suspend fun <R> read(path: String, body: OutgoingContent, answer: KSerializer<R>): PhotoResult<R> {
         val response = authorized { token ->
             http.post("$server/api/v1/$path") {
                 header(HttpHeaders.Authorization, "Bearer $token")
                 header(HttpHeaders.AcceptLanguage, Locale.getDefault().toLanguageTag())
-                setBody(ByteArrayContent(jpeg, ContentType.Image.JPEG))
+                setBody(body)
             }
         }
         val text = response.bodyAsText()

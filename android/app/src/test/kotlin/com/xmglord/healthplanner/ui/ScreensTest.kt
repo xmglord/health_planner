@@ -272,7 +272,7 @@ class ScreensTest {
         val yogurt = Contract.product("Strawberry yogurt")
         val item = CatalogItem(yogurt.id, Amount(2500.0, "g"), WEIGHED)
         var asked: ShortStock? = null
-        val guard = PantryGuard(actions, Contract.snapshot) { asked = it }
+        val guard = PantryGuard(actions, Contract.snapshot, { null }) { asked = it }
         guard.logFood(Contract.today.day, Meal.SNACK, item.copy(quantity = Amount(100.0, "g")))
         assertEquals(1, done.size) // there was enough: nothing is asked
         guard.logFood(Contract.today.day, Meal.SNACK, item)
@@ -833,10 +833,19 @@ class ScreensTest {
     }
 
     @Test
-    fun `something extra asks in which meal`() {
-        show()
+    fun `food is added to the day and meal it is asked from`() {
+        val asked = mutableListOf<Pair<LocalDate, Meal?>>()
+        compose.setContent {
+            PlannerTheme {
+                Surface {
+                    DayScreen(Contract.snapshot, Contract.today.day, actions, {}, eat = Eat(start = { day, meal -> asked.add(day to meal) }))
+                }
+            }
+        }
         compose.onNodeWithText("Comí algo más").performScrollTo().performClick()
-        compose.onNodeWithText("¿En qué comida?").assertExists()
+        compose.onNodeWithContentDescription("Día anterior").performClick()
+        compose.onAllNodesWithText("Agregar").onFirst().performScrollTo().performClick()
+        assertEquals(listOf(Contract.today.day to null, Contract.today.day.minusDays(1) to Meal.BREAKFAST), asked)
     }
 
     @Test
@@ -889,15 +898,6 @@ class ScreensTest {
 
     private fun label(step: LabelStep, meal: Meal? = Meal.SNACK, room: Double? = null) = form {
         SheetBody("Producto nuevo") { LabelSteps(LabelState(Contract.today.day, meal, step), actions, Contract.snapshot.products, room, {}, {}) }
-    }
-
-    @Test
-    fun `a label is asked for from adding food`() {
-        show()
-        openMeal("Desayuno")
-        compose.onNodeWithText("Agregar").performScrollTo().performClick()
-        compose.onNodeWithText("Foto de la etiqueta").performClick()
-        assertEquals(Contract.today.day to Meal.BREAKFAST, done.single())
     }
 
     @Test

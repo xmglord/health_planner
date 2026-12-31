@@ -546,6 +546,30 @@ def test_a_planned_meal_is_edited(signed_in: TestClient, products: dict[str, int
     assert lunch() == after  # all of it or nothing
 
 
+def test_a_planned_meal_will_be_eaten_out(signed_in: TestClient, products: dict[str, int]) -> None:
+    tomorrow = (w.TODAY + timedelta(1)).isoformat()
+
+    def change(key: str, **fields: Any) -> Any:
+        return write(signed_in, "change_meal", key, day=tomorrow, meal="lunch", **fields)
+
+    def lunch(r: Any) -> list[dict[str, Any]]:
+        return [p for p in r.json()["day"]["plan"] if p["meal"] == "lunch"]
+
+    r = change("key-out-0001", out_text="Eating out")
+    assert r.status_code == 200, r.text
+    (out,) = lunch(r)
+    assert (out["placeholder_text"], out["product_id"], out["status"]) == (
+        "Eating out", None, "pending",
+    )  # fmt: skip
+    others = {p["meal"] for p in r.json()["day"]["plan"]}
+    assert others > {"lunch"}
+    # Better at home after all.
+    egg = [{"product_id": products["egg"], "quantity": {"value": 2, "unit": "piece"}}]
+    assert change("key-out-0002", out_text="Eating out", added=egg).status_code == 422
+    r = change("key-out-0003", removed=[out["id"]], added=egg)
+    assert [p["product_name"] for p in lunch(r)] == ["Egg"]
+
+
 def test_a_meal_with_nothing_planned_gets_food(
     signed_in: TestClient, products: dict[str, int]
 ) -> None:

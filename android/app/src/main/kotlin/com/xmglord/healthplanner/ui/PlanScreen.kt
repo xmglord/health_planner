@@ -52,7 +52,7 @@ import java.time.format.TextStyle
 
 /** The week ahead, what is missing for it, and one of its days. */
 @Composable
-fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0, planning: WeekState? = null) {
+fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0, planning: WeekState? = null, eat: Eat = Eat()) {
     if (planning != null) return WeekScreen(planning, snapshot, today, actions)
     var pantry by rememberSaveable { mutableStateOf(false) }
     if (pantry) {
@@ -61,6 +61,7 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
         return
     }
     var changing by rememberSaveable { mutableStateOf<Meal?>(null) }
+    var away by rememberSaveable { mutableStateOf<Meal?>(null) }
     var buying by remember { mutableStateOf<ShoppingItem?>(null) }
     val week = snapshot.days.filter { it.day > today }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -76,12 +77,15 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
                 Text(stringResource(R.string.pantry))
             }
         }
-        if (day != null) item { PlannedDay(day, today, { actions.fillDay(day.day) }, { actions.setDayType(day.day, it) }) { changing = it } }
+        if (day != null) item { PlannedDay(day, today, { actions.fillDay(day.day) }, { actions.setDayType(day.day, it) }, { away = it }) { changing = it } }
     }
     changing?.let { meal ->
         val close = { changing = null }
         if (day == null) return@let
         ChangeMealSheet(meal, day, snapshot.products, snapshot.timesEaten(), close) { actions.changeMeal(day.day, meal, it) }
+    }
+    away?.let { meal ->
+        if (day != null) AwaySheet(meal, day, snapshot.mealOrder(day), actions, { away = null }) { eat.look(day.day, meal) }
     }
     buying?.let { item ->
         Sheet(stringResource(R.string.bought_title), { buying = null }) {
@@ -188,7 +192,7 @@ private fun ColumnScope.PurchaseForm(item: ShoppingItem, onBuy: (Amount) -> Unit
 }
 
 @Composable
-private fun PlannedDay(day: DayView, today: LocalDate, onFill: () -> Unit, onType: (DayTypeName) -> Unit, onChange: (Meal) -> Unit) = Section {
+private fun PlannedDay(day: DayView, today: LocalDate, onFill: () -> Unit, onType: (DayTypeName) -> Unit, onAway: (Meal) -> Unit, onChange: (Meal) -> Unit) = Section {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(day.day.relativeTo(today), style = MaterialTheme.typography.titleMedium)
@@ -212,6 +216,8 @@ private fun PlannedDay(day: DayView, today: LocalDate, onFill: () -> Unit, onTyp
             val name = stringResource(meal.label)
             Small(name, Modifier.weight(1f), meal.color)
             val label = stringResource(if (items.isEmpty()) R.string.plan_something else R.string.change_plan)
+            val out = stringResource(day.awayLabel(meal))
+            TextButton({ onAway(meal) }, Modifier.semantics { contentDescription = "$out: $name" }, enabled = !waiting) { Text(out) }
             TextButton({ onChange(meal) }, Modifier.semantics { contentDescription = "$label: $name" }, enabled = !waiting) { Text(label) }
         }
         if (waiting) Small(stringResource(R.string.change_unsent))
@@ -225,5 +231,6 @@ private fun PlannedDay(day: DayView, today: LocalDate, onFill: () -> Unit, onTyp
                 if (item.quantity != null && item.unit != null) Small(amount(item.quantity, item.unit))
             }
         }
+        AwayRoom(day, meal)
     }
 }

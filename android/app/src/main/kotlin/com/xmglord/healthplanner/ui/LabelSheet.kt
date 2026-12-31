@@ -73,6 +73,7 @@ enum class LabelFailure(@param:StringRes val text: Int) {
     UNREADABLE(R.string.label_unreadable),
     BUDGET(R.string.label_budget),
     UNAVAILABLE(R.string.label_unavailable),
+    SIGNED_OUT(R.string.label_signed_out),
     ;
 
     companion object {

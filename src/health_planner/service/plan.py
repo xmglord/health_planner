@@ -542,6 +542,7 @@ def change_meal(
     amounts: dict[int, float],
     added: list[tuple[int, models.QuantityIn]],
     now: datetime,
+    out_text: str | None = None,
 ) -> None:
     """Edit a planned meal by hand (R9.38). Lines keep their ids, so what the phone wrote about
     them later still finds them; a weighed line can go but its amount is what the scale said."""
@@ -564,6 +565,14 @@ def change_meal(
             planned_time=time,
         )
         conn.execute(sa.insert(p).values(day=day, **_check_line(conn, line)))
+    if out_text is not None:
+        # What was planned at home goes, all of it: the phone may not have shown every line.
+        if added or amounts:
+            raise DomainError("invalid_argument", "a meal eaten out has no lines")
+        for line_id in set(lines) - set(removed):
+            conn.execute(sa.update(p).where(p.c.id == line_id).values(removed_at=now))
+        out = models.Placeholder(meal=cast(models.Meal, meal), text=out_text, planned_time=time)
+        conn.execute(sa.insert(p).values(day=day, **_check_line(conn, out)))
 
 
 def usual_time(conn: sa.Connection, day: date, meal: str) -> Any:

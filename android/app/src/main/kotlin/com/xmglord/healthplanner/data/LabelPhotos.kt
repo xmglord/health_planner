@@ -40,11 +40,11 @@ class LabelPhotos(private val context: Context) {
     }
 
     /** Upright, no larger than what is read, and without the place and time a camera writes in it. */
-    suspend fun jpeg(photo: Uri): ByteArray = withContext(Dispatchers.IO) {
+    suspend fun jpeg(photo: Uri, longEdge: Int = LONG_EDGE): ByteArray = withContext(Dispatchers.IO) {
         val source = ImageDecoder.createSource(context.contentResolver, photo)
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val scale = LONG_EDGE.toDouble() / max(info.size.width, info.size.height)
+            val scale = longEdge.toDouble() / max(info.size.width, info.size.height)
             if (scale < 1) {
                 decoder.setTargetSize((info.size.width * scale).roundToInt(), (info.size.height * scale).roundToInt())
             }

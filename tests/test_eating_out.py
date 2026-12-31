@@ -1,5 +1,6 @@
 """Eating out (requirements R9.51-R9.55): the table, and what a model may say of a photo."""
 
+import base64
 import json
 import os
 import re
@@ -14,10 +15,10 @@ from starlette.testclient import TestClient
 
 from health_planner.db import schema as t
 from health_planner.service import dishes, eating_out, labels
-from health_planner.service.eating_out import MenuAnswer, MenuDish, PlateAnswer
+from health_planner.service.eating_out import MealAnswer, MenuAnswer, MenuDish, PlateAnswer
 from health_planner.service.model_calls import Claude, Meter
 from tests import phone_world as w
-from tests.fake_dishes import USAGE, FixedDishes, seen
+from tests.fake_dishes import USAGE, FixedDishes, said, seen
 from tests.test_auth import FakeWorld
 from tests.test_phone_api import AUTH, PHONE, REDIRECT, serve, token
 
@@ -108,6 +109,8 @@ def test_the_answers_the_app_is_tested_on(phone: TestClient) -> None:
     answers = {
         name: phone.post(f"/api/v1/read_{name}", content=PHOTO).json() for name in ("plate", "menu")
     }
+    note = {"text": "some tacos, a beer and a tlacoyo", "language": "en"}
+    answers["meal"] = phone.post("/api/v1/read_meal", json=note).json()
     text = json.dumps(answers, indent=1, ensure_ascii=False) + "\n"
     path = w.CONTRACT / "eating_responses.json"
     if os.environ.get("UPDATE_CONTRACT"):
@@ -167,8 +170,87 @@ def test_what_cannot_be_read_says_so_and_is_paid(
     ]
 
 
+# What was eaten, in the user's words --------------------------------------------------------------
+
+
+def test_a_note_and_its_photos_go_together(phone: TestClient, reader: FixedDishes) -> None:
+    photo = base64.b64encode(PHOTO).decode()
+    before = ["Market cake", "Corner coffee"]
+    pantry = phone.get("/api/v1/snapshot").json()["products"]
+    reader.eaten = MealAnswer(
+        foods=[
+            said("cake", "b0", each=120),
+            said("yogurt", f"p{pantry[0]['id']}", 2),
+            said("pork tacos", "Taco de cerdo (pastor, carnitas)", 400, size="small"),
+            said("salsa", "guacamole", from_photo=True),
+        ]
+    )
+    asked = {
+        "text": "120 g of cake, two yogurts and tacos",
+        "photos": [photo, photo],
+        "before": before,
+    }
+    r = phone.post("/api/v1/read_meal", json=asked)
+    assert r.status_code == 200, r.text
+    lines = r.json()["lines"]
+    assert [(x["food"], x["count"], x["each"], x["size"], x["from_photo"]) for x in lines] == [
+        ({"dish": None, "product_id": None, "before": 0}, 1, 120, "normal", False),
+        ({"dish": None, "product_id": pantry[0]["id"], "before": None}, 2, None, "normal", False),
+        ({"dish": "taco_pork", "product_id": None, "before": None}, 30, None, "small", False),
+        ({"dish": "guacamole", "product_id": None, "before": None}, 1, None, "normal", True),
+    ]
+    ((images, prompt),) = reader.asked
+    assert images == [PHOTO, PHOTO]
+    assert "<note>\n120 g of cake, two yogurts and tacos\n</note>" in prompt
+    assert "b1: Corner coffee" in prompt
+    assert f"p{pantry[0]['id']}: {pantry[0]['name']}" in prompt
+    assert "kcal" not in prompt
+
+
+def test_what_is_open_is_asked_and_never_guessed(phone: TestClient, reader: FixedDishes) -> None:
+    reader.eaten = MealAnswer(
+        foods=[
+            said("some tacos", None, None, options=["taco_beef", "dragon", "taco_beef"]),
+            said("a dragon", "dragon", each=-5),
+            said("nothing", "beer", 0),
+        ]
+    )
+    lines = phone.post("/api/v1/read_meal", json={"text": "some tacos"}).json()["lines"]
+    tacos, dragon = lines
+    assert (tacos["food"], tacos["count"]) == (None, None)
+    assert [x["dish"] for x in tacos["options"]] == ["taco_beef"]
+    assert (dragon["words"], dragon["food"], dragon["options"]) == ("a dragon", None, [])
+    assert dragon["each"] is None
+
+
+def test_a_weight_the_user_did_not_write_is_dropped(phone: TestClient, reader: FixedDishes) -> None:
+    reader.eaten = MealAnswer(foods=[said("horchata", "horchata", each=400)])
+
+    def each(text: str) -> float | None:
+        r = phone.post("/api/v1/read_meal", json={"text": text})
+        got: float | None = r.json()["lines"][0]["each"]
+        return got
+
+    assert each("3 tacos and a horchata") is None
+    assert each("a horchata of 400 ml") == 400
+
+
+def test_a_note_that_says_no_food(phone: TestClient, reader: FixedDishes) -> None:
+    def read(**body: Any) -> tuple[int, str]:
+        r = phone.post("/api/v1/read_meal", json=body)
+        return r.status_code, r.json()["code"]
+
+    assert read(text="  ") == (422, "invalid_argument")
+    assert read(photos=["not base64!"]) == (422, "invalid_argument")
+    assert read(photos=[base64.b64encode(b"GIF89a").decode()]) == (422, "invalid_argument")
+    assert read(photos=["aa"] * 7) == (422, "invalid_argument")
+    assert reader.asked == []  # nothing was paid for
+    reader.eaten = MealAnswer(foods=[])
+    assert read(text="hello") == (422, "label_unreadable")
+
+
 def test_without_a_model_nothing_is_read(engine: sa.Engine) -> None:
-    unset = eating_out.EatingOut(None, Meter(engine, 5, w.TZ, lambda: w.NOW))
+    unset = eating_out.EatingOut(engine, None, Meter(engine, 5, w.TZ, lambda: w.NOW))
     with pytest.raises(Exception, match="not set up"):
         unset.plate(PHOTO, "English")
 

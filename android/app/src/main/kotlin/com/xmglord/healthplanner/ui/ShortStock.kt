@@ -19,6 +19,7 @@ import com.xmglord.healthplanner.api.ConfirmMeal
 import com.xmglord.healthplanner.api.IntakeItem
 import com.xmglord.healthplanner.api.LogIntake
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.data.Shortage
@@ -36,8 +37,16 @@ class ShortStock(val short: List<Shortage>, val save: () -> Unit)
 class PantryGuard(
     private val real: PlannerActions,
     private val snapshot: Snapshot,
+    private val eatingNow: () -> EatingState?,
     private val ask: (ShortStock) -> Unit,
 ) : PlannerActions by real {
+    override val eating: EatingActions = object : EatingActions by real.eating {
+        override fun save(planned: List<PlanItem>) {
+            val now = eatingNow() ?: return
+            check(LogIntake(DRAFT, Instant.EPOCH, now.day, now.meal, now.items())) { real.eating.save(planned) }
+        }
+    }
+
     override fun confirmMeal(day: LocalDate, meal: Meal, lines: List<ConfirmLine>) =
         check(ConfirmMeal(DRAFT, Instant.EPOCH, day, meal, lines)) { real.confirmMeal(day, meal, lines) }
 

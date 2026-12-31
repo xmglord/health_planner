@@ -642,6 +642,21 @@
     "title": "Occurred At",
     "type": "string"
    },
+   "out_text": {
+    "anyOf": [
+     {
+      "maxLength": 80,
+      "minLength": 1,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "The meal will be eaten out: this takes the place of its lines (R9.67)",
+    "title": "Out Text"
+   },
    "removed": {
     "default": [],
     "description": "Plan items taken off",
@@ -1697,6 +1712,143 @@
   "title": "LogIntake",
   "type": "object"
  },
+ "meal_reading": {
+  "$defs": {
+   "Food": {
+    "description": "One of the three.",
+    "properties": {
+     "before": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Its place in what the phone sent",
+      "title": "Before"
+     },
+     "dish": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Dish"
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Product Id"
+     }
+    },
+    "title": "Food",
+    "type": "object"
+   },
+   "MealLine": {
+    "properties": {
+     "count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when it has to be asked",
+      "title": "Count"
+     },
+     "each": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Grams or millilitres of one, when the user said them",
+      "title": "Each"
+     },
+     "food": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Food"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when it has to be asked"
+     },
+     "from_photo": {
+      "title": "From Photo",
+      "type": "boolean"
+     },
+     "options": {
+      "description": "What it may be; none when nothing is like it",
+      "items": {
+       "$ref": "#/$defs/Food"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "size": {
+      "enum": [
+       "small",
+       "normal",
+       "large"
+      ],
+      "title": "Size",
+      "type": "string"
+     },
+     "words": {
+      "title": "Words",
+      "type": "string"
+     }
+    },
+    "required": [
+     "words",
+     "food",
+     "options",
+     "count",
+     "each",
+     "size",
+     "from_photo"
+    ],
+    "title": "MealLine",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "lines": {
+    "items": {
+     "$ref": "#/$defs/MealLine"
+    },
+    "title": "Lines",
+    "type": "array"
+   }
+  },
+  "required": [
+   "lines"
+  ],
+  "title": "MealReading",
+  "type": "object"
+ },
  "menu_reading": {
   "$defs": {
    "MenuDish": {
@@ -2059,6 +2211,50 @@
    "quantity"
   ],
   "title": "Purchase",
+  "type": "object"
+ },
+ "read_meal": {
+  "additionalProperties": false,
+  "properties": {
+   "before": {
+    "default": [],
+    "description": "Names of what was written down before",
+    "items": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "maxItems": 60,
+    "title": "Before",
+    "type": "array"
+   },
+   "language": {
+    "default": "es",
+    "enum": [
+     "es",
+     "en"
+    ],
+    "title": "Language",
+    "type": "string"
+   },
+   "photos": {
+    "default": [],
+    "description": "JPEG in base64",
+    "items": {
+     "maxLength": 2000000,
+     "type": "string"
+    },
+    "maxItems": 6,
+    "title": "Photos",
+    "type": "array"
+   },
+   "text": {
+    "default": "",
+    "maxLength": 600,
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "title": "ReadMeal",
   "type": "object"
  },
  "recount": {

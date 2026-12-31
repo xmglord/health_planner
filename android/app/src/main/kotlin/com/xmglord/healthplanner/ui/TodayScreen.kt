@@ -260,7 +260,7 @@ private fun ColumnScope.CravingOver(over: Adjustment, onAdjust: () -> Unit, onAn
         return
     }
     Text(stringResource(R.string.adjust_if), Modifier.padding(top = 8.dp))
-    Changes(over)
+    AdjustmentLines(over)
     BigButton(stringResource(R.string.craving_eat_adjust), onClick = onAdjust)
     OutlinedButton(onAnyway, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp)) {
         Text(stringResource(R.string.craving_eat_anyway))
@@ -279,14 +279,14 @@ private fun AdjustCard(day: DayView, order: List<Meal>, excess: Double, actions:
     Section {
         CardTitle(stringResource(R.string.adjust_title, excess.shown()))
         Text(stringResource(R.string.adjust_to))
-        Changes(adjustment)
+        AdjustmentLines(adjustment)
         BigButton(stringResource(R.string.adjust)) { actions.adjustPlan(day.day, adjustment.lines) }
         TextButton({ accepted = excess }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.leave_it)) }
     }
 }
 
 @Composable
-private fun Changes(adjustment: Adjustment) {
+fun AdjustmentLines(adjustment: Adjustment) {
     for ((meal, changes) in adjustment.changes.groupBy { it.item.meal }) {
         Text(
             stringResource(meal.label),
@@ -408,6 +408,7 @@ private fun ColumnScope.MealInside(
         }
         MealState.TO_LOG -> {
             for (item in day.plan.filter { it.meal == meal && it.status == PlanStatus.PENDING }) PlanRow(item)
+            AwayRoom(day, meal)
             BigButton(stringResource(R.string.log_what)) { open(Open.Add(meal)) }
         }
         MealState.DONE -> {
@@ -426,6 +427,7 @@ private fun ColumnScope.MealInside(
         if (state != MealState.TO_LOG) TextButton({ open(Open.Add(meal)) }) { Text(stringResource(R.string.add_food)) }
         if (state != MealState.DONE && !day.closed) {
             TextButton({ open(Open.Change(meal)) }) { Text(stringResource(R.string.change_plan)) }
+            TextButton({ open(Open.Away(meal)) }) { Text(stringResource(day.awayLabel(meal))) }
         }
     }
 }

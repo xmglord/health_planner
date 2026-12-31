@@ -99,7 +99,7 @@ class ClaudeReader:
         self.claude = claude
 
     def read(self, image: bytes) -> tuple[Transcription | None, Usage]:
-        return self.claude.look(image, PROMPT, Transcription)
+        return self.claude.look([image], PROMPT, Transcription)
 
 
 def to_reading(seen: Transcription) -> LabelReading:

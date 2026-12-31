@@ -132,8 +132,12 @@ private fun prepare(day: DayView, write: PrepareMeal): DayView {
 }
 
 private fun Snapshot.change(day: DayView, write: ChangeMeal): DayView {
-    val kept = adjusted(day.copy(plan = day.plan.filter { it.id !in write.removed }), write.changed)
     val time = day.plan.filter { it.meal == write.meal }.firstNotNullOfOrNull { it.plannedTime }
+    if (write.outText != null) {
+        val out = PlanItem(id = localId(write, 0), meal = write.meal, plannedTime = time, placeholderText = write.outText, status = PlanStatus.PENDING)
+        return day.copy(plan = day.plan.filterNot { it.meal == write.meal && it.status == PlanStatus.PENDING } + out)
+    }
+    val kept = adjusted(day.copy(plan = day.plan.filter { it.id !in write.removed }), write.changed)
     val added = write.added.mapIndexed { i, line -> planned(localId(write, i), write.meal, time, line) }
     return kept.copy(plan = kept.plan + added)
 }

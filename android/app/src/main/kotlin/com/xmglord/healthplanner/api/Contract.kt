@@ -301,6 +301,8 @@ data class ChangeMeal(
     val removed: List<Int> = emptyList(),
     val changed: List<AdjustLine> = emptyList(),
     val added: List<AddedLine> = emptyList(),
+    /** The meal will be eaten out: this takes the place of its lines. */
+    val outText: String? = null,
 ) : Write
 
 @Serializable

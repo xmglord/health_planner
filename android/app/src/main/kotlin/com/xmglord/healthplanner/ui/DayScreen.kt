@@ -70,7 +70,8 @@ sealed interface Open {
     data class Edit(val entry: Entry) : Open
     data object NewWeighIn : Open
     data object TryCraving : Open
-    data object AteOut : Open
+    /** Say that a planned meal will be eaten out, and see what fits. */
+    data class Away(val meal: Meal) : Open
     data class FixWeighIn(val old: WeighIn) : Open
     data object Close : Open
 }
@@ -87,20 +88,29 @@ fun DayScreen(
     onAccount: () -> Unit,
     ask: Open? = null,
     onAsked: () -> Unit = {},
+    eat: Eat = Eat(),
 ) {
     // Follows the clock while the user is on today, and stays put on a day they went to.
     var offset by rememberSaveable { mutableStateOf(0L) }
-    var open by remember { mutableStateOf<Open?>(null) }
+    var opened by remember { mutableStateOf<Open?>(null) }
     // What is being tried in the glass; null when nothing is.
     var craving by rememberSaveable(stateSaver = CravingSaver) { mutableStateOf<Craving?>(null) }
     BackHandler(offset != 0L) { offset = 0 }
     BackHandler(craving != null) { craving = null }
     val date = today.plusDays(offset)
     val day = snapshot.days.find { it.day == date }
+    // Food has a screen of its own; the rest opens over the day.
+    val open: (Open) -> Unit = { what ->
+        when {
+            what is Open.Add -> eat.start(date, what.meal)
+            what is Open.Edit && what.entry.correctable -> eat.correct(date, what.entry)
+            else -> opened = what
+        }
+    }
     LaunchedEffect(ask) {
         if (ask == null) return@LaunchedEffect
         offset = 0
-        if (ask == Open.TryCraving) craving = Craving() else open = ask
+        if (ask == Open.TryCraving) craving = Craving() else open(ask)
         onAsked()
     }
     Column(Modifier.fillMaxSize()) {
@@ -114,25 +124,25 @@ fun DayScreen(
         if (day == null) return // the phone has been offline for longer than the snapshot covers
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (date == today) {
-                todayItems(day, snapshot, actions, craving, { craving = it }) { open = it }
+                todayItems(day, snapshot, actions, craving, { craving = it }, open)
             } else {
                 item { Summary(day, future = date > today) { actions.setDayType(date, it) } }
                 for (meal in Meal.entries) {
                     item(key = meal) {
                         Section {
                             MealTitle(meal, day.mealState(meal))
-                            MealBody(meal, day, future = date > today) { open = it }
+                            MealBody(meal, day, future = date > today, open)
                         }
                     }
                 }
             }
             if (date <= today) {
-                if (day.weighIns.isNotEmpty()) item { WeighInCard(day, { open = Open.FixWeighIn(it) }) { actions.chooseWeighIn(date, it) } }
+                if (day.weighIns.isNotEmpty()) item { WeighInCard(day, { open(Open.FixWeighIn(it)) }) { actions.chooseWeighIn(date, it) } }
                 item {
                     if (day.closed) {
                         Small(stringResource(R.string.day_closed), Modifier.padding(8.dp))
                     } else {
-                        OutlinedButton({ open = Open.Close }, Modifier.fillMaxWidth()) {
+                        OutlinedButton({ open(Open.Close) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.close_day))
                         }
                     }
@@ -140,26 +150,17 @@ fun DayScreen(
             }
         }
     }
-    val close = { open = null }
+    val close = { opened = null }
     if (day != null) {
-        when (val now = open) {
-            null, Open.TryCraving, Open.AteOut -> Unit
+        when (val now = opened) {
+            null, Open.TryCraving, is Open.Add -> Unit
+            is Open.Away -> AwaySheet(now.meal, day, snapshot.mealOrder(day), actions, close) { eat.look(date, now.meal) }
             is Open.Weigh -> WeighMealSheet(
                 now.meal,
                 day.pending(now.meal),
                 close,
                 onReady = { lines: List<ConfirmLine> -> actions.prepareMeal(date, now.meal, lines) }.takeIf { date == today },
             ) { actions.confirmMeal(date, now.meal, it) }
-            is Open.Add -> AddFoodSheet(
-                now.meal,
-                snapshot.products,
-                snapshot.past(),
-                close,
-                onLabel = {
-                    close()
-                    actions.startLabel(date, it)
-                },
-            ) { meal, item -> actions.logFood(date, meal, item) }
             is Open.Change -> ChangeMealSheet(now.meal, day, snapshot.products, snapshot.timesEaten(), close) {
                 actions.changeMeal(date, now.meal, it)
             }
@@ -245,6 +246,14 @@ private fun MealTitle(meal: Meal, state: MealState?) = Row(verticalAlignment = A
     }
 }
 
+/** The ways into the screen where food is written down. */
+class Eat(
+    val start: (LocalDate, Meal?) -> Unit = { _, _ -> },
+    val correct: (LocalDate, Entry) -> Unit = { _, _ -> },
+    /** Before eating it: does it fit? */
+    val look: (LocalDate, Meal) -> Unit = { _, _ -> },
+)
+
 /** What was eaten and what is planned in a meal, with what can be done about it. */
 @Composable
 private fun MealBody(meal: Meal, day: DayView, future: Boolean, open: (Open) -> Unit) {
@@ -254,9 +263,13 @@ private fun MealBody(meal: Meal, day: DayView, future: Boolean, open: (Open) -> 
     for (e in entries) EntryRow(e) { open(Open.Edit(e)) }
     if (entries.isNotEmpty() && waiting.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
     for (p in waiting) PlanRow(p)
+    AwayRoom(day, meal)
     if (future) {
-        TextButton({ open(Open.Change(meal)) }, enabled = !day.unsent(meal)) {
-            Text(stringResource(if (waiting.isEmpty()) R.string.plan_something else R.string.change_plan))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ open(Open.Change(meal)) }, enabled = !day.unsent(meal)) {
+                Text(stringResource(if (waiting.isEmpty()) R.string.plan_something else R.string.change_plan))
+            }
+            TextButton({ open(Open.Away(meal)) }, enabled = !day.unsent(meal)) { Text(stringResource(day.awayLabel(meal))) }
         }
         if (day.unsent(meal)) Small(stringResource(R.string.change_unsent))
     } else if (day.unsent(meal)) {

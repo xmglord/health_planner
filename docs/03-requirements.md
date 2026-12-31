@@ -1808,6 +1808,22 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.65** *(2026-12-30, asked for by the user)* A load is shown with a line for each implement, and
   one worn in several parts is named whole when it carries them all. A run read from the watch, or
   the question of what it was, comes into view by itself. *Checked.*
+- **R9.66** *(2026-12-31, mockup `what_i_ate` approved by the user)* All food is written down from one
+  place, for today or the two days before: in the user's words, with up to six photos if they help.
+  A model splits the words into foods of what was eaten before, the catalog and the table of R9.51,
+  and the words win over the photos. It gives no weight or energy of its own; a weight is taken only
+  when the user said it. What it cannot tell, which food or how many, is asked one question at a
+  time. A serving of another day is never multiplied without asking, and a product without a known
+  amount is not saved until the user gives one. Any line can be changed for another food, before or
+  after saving, and what was taken off the plan can go back. This replaces the photo of the plate of
+  R9.52; its endpoint stays while an older app may call it. *Checked. On 2026-12-31 Haiku 5.5
+  split 13 invented notes twice, about 0.0008 USD each; it once made up a volume, so code now drops
+  any weight that the note does not have.*
+- **R9.67** *(same)* A planned meal, today or ahead, can be marked as eaten out from the day or from
+  the plan. It shows the energy that fits with the rest as it is and the protein still missing, and
+  can get more room by reducing the other meals under the rule of R9.20, showing what changes first;
+  room that they cannot give is not promised. What will be ordered, or a menu, can be tried against
+  it without writing anything down. *Checked.*
 
 Measured on 2026-12-27 with Claude Haiku 5.5, for R9.61: 0.0002 to 0.001 USD a question. Free to
 choose from the whole program it put presses in the place of pull-ups; with the alternatives listed

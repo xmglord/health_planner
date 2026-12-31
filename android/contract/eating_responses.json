@@ -76,5 +76,51 @@
     "made_of": []
    }
   ]
+ },
+ "meal": {
+  "lines": [
+   {
+    "words": "some tacos",
+    "food": null,
+    "options": [
+     {
+      "dish": "taco_pork",
+      "product_id": null,
+      "before": null
+     },
+     {
+      "dish": "taco_beef",
+      "product_id": null,
+      "before": null
+     }
+    ],
+    "count": null,
+    "each": null,
+    "size": "normal",
+    "from_photo": false
+   },
+   {
+    "words": "beer",
+    "food": {
+     "dish": "beer",
+     "product_id": null,
+     "before": null
+    },
+    "options": [],
+    "count": 1,
+    "each": null,
+    "size": "normal",
+    "from_photo": false
+   },
+   {
+    "words": "a tlacoyo",
+    "food": null,
+    "options": [],
+    "count": 1,
+    "each": null,
+    "size": "normal",
+    "from_photo": false
+   }
+  ]
  }
 }

@@ -1,10 +1,14 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package com.xmglord.healthplanner.api
 
 import java.util.Locale
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/* Eating out (requirements R9.51-R9.55). The figures are the table's; a photo only names dishes. */
+/* What was eaten (requirements R9.51-R9.55, R9.66). A model only names foods; the figures are not its own. */
 
 @Serializable
 data class Dish(
@@ -32,8 +36,29 @@ enum class DishSize {
 @Serializable
 data class SeenDish(val dish: String, val count: Int, val size: DishSize)
 
+/** What the user ate, as they say it. [before] are names of what was written down before. */
 @Serializable
-data class PlateReading(val dishes: List<SeenDish>, val unknown: List<String>)
+data class ReadMeal(val text: String, val photos: List<String>, val before: List<String>, @EncodeDefault val language: String)
+
+/** One of the three; [before] is a place in what [ReadMeal] sent. */
+@Serializable
+data class FoodRef(val dish: String? = null, val productId: Int? = null, val before: Int? = null)
+
+/** Without a [food], or without a [count], the user is asked. */
+@Serializable
+data class MealLine(
+    val words: String,
+    val food: FoodRef? = null,
+    val options: List<FoodRef>,
+    val count: Int? = null,
+    /** Grams or millilitres of one, when the user said them. */
+    val each: Double? = null,
+    val size: DishSize,
+    val fromPhoto: Boolean,
+)
+
+@Serializable
+data class MealReading(val lines: List<MealLine>)
 
 @Serializable
 data class MenuDish(val name: String, val price: Double? = null, val kcal: Double? = null, val madeOf: List<SeenDish>)

@@ -93,7 +93,7 @@ class PlannerViewModel(
     override val training: TrainingActions = desk
     private val weekDesk = WeekDesk(container, viewModelScope)
     override val week: WeekActions = weekDesk
-    private val eatingDesk = EatingDesk(container, viewModelScope, { state.value.today }) { state.value.planner?.snapshot?.dishes.orEmpty() }
+    private val eatingDesk = EatingDesk(container, viewModelScope, { state.value.today }) { state.value.planner?.snapshot }
     override val eating: EatingActions = eatingDesk
     private val fill = MutableStateFlow<FillState?>(null)
     private val clock = flow {
@@ -210,7 +210,7 @@ class PlannerViewModel(
     }
 
     override fun changeMeal(day: LocalDate, meal: Meal, change: MealChange) =
-        add { key, at -> ChangeMeal(key, at, day, meal, change.removed, change.changed, change.added) }
+        add { key, at -> ChangeMeal(key, at, day, meal, change.removed, change.changed, change.added, change.outText) }
 
     override fun hide(item: ShoppingItem) {
         viewModelScope.launch { repository.hide(item) }

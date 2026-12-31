@@ -5,7 +5,7 @@ is paid for all the same. What was sent or answered is never kept.
 """
 
 import base64
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -73,24 +73,22 @@ class Claude:
             return None, usage
 
     def look[T: BaseModel](
-        self, image: bytes, prompt: str, answer: type[T]
+        self, images: Sequence[bytes], prompt: str, answer: type[T]
     ) -> tuple[T | None, Usage]:
-        """The same about a photo, with what went wrong in the phone's own codes."""
+        """The same about photos, with what went wrong in the phone's own codes."""
+        content: list[anthropic.types.ContentBlockParam] = [
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": base64.standard_b64encode(image).decode(),
+                },
+            }
+            for image in images
+        ]
         try:
-            return self.ask(
-                [
-                    {
-                        "type": "image",
-                        "source": {
-                            "type": "base64",
-                            "media_type": "image/jpeg",
-                            "data": base64.standard_b64encode(image).decode(),
-                        },
-                    },
-                    {"type": "text", "text": prompt},
-                ],
-                answer,
-            )
+            return self.ask([*content, {"type": "text", "text": prompt}], answer)
         except anthropic.BadRequestError as exc:
             if "credit" in exc.message:
                 raise DomainError("reader_unavailable", "the reader has no credit left") from exc

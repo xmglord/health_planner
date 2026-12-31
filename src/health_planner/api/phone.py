@@ -61,6 +61,7 @@ PAST_DAYS, NEXT_DAYS = 14, 7  # two full weeks to compare, and the week that is 
 TREND_DAYS = 365  # and never before the first weigh-in
 TREND_WINDOW = 7
 MAX_BODY = 64 * 1024
+MAX_MEAL = 8 * 1024 * 1024  # up to six photos
 MAX_CLOCK_AHEAD = timedelta(minutes=5)
 MAX_OFFLINE = timedelta(days=35)
 STATUS = {
@@ -161,6 +162,12 @@ class ChangeMeal(PhoneWrite):
     removed: list[int] = Field(default=[], description="Plan items taken off")
     changed: list[AdjustLine] = Field(default=[], description="New amounts, in the line's unit")
     added: list[AddedLine] = []
+    out_text: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=80,
+        description="The meal will be eaten out: this takes the place of its lines (R9.67)",
+    )
 
 
 class TrainingDayPlan(BaseModel):
@@ -525,7 +532,7 @@ class Phone:
     def _change_meal(self, conn: sa.Connection, r: ChangeMeal) -> Written:
         if r.day < self.diet_day(r.occurred_at):
             raise DomainError("invalid_argument", "a past day is logged, not planned")
-        if not (r.removed or r.changed or r.added):
+        if not (r.removed or r.changed or r.added or r.out_text):
             raise DomainError("invalid_argument", "nothing to change")
         self._own_units(conn, r.day, r.changed)
         plan.change_meal(
@@ -536,6 +543,7 @@ class Phone:
             {line.plan_item_id: line.quantity.value for line in r.changed},
             [(line.product_id, line.quantity) for line in r.added],
             r.occurred_at,
+            r.out_text,
         )
         return Written(warnings=[])
 
@@ -623,7 +631,7 @@ def phone_routes(
         adapt.Adapter(engine, trainer, meter),
     )
     label_reader = labels.Labels(reader, meter)
-    outside = eating_out.EatingOut(dish_reader, meter)
+    outside = eating_out.EatingOut(engine, dish_reader, meter)
     weeks = phone_week.PhoneWeek(
         engine, week_ideas.WeekHelp(engine, helper, meter), lambda: phone.diet_day(now())
     )
@@ -672,10 +680,13 @@ def phone_routes(
         return Response(content, media_type="application/json", headers=headers, background=tidy)
 
     def answering(
-        name: str, model: type[BaseModel], handle: Callable[[Any], BaseModel]
+        name: str,
+        model: type[BaseModel],
+        handle: Callable[[Any], BaseModel],
+        most: int = MAX_BODY,
     ) -> Callable[[Request], Awaitable[Response]]:
         async def answer(request: Request) -> Response:
-            raw = await limited_body(request, MAX_BODY)
+            raw = await limited_body(request, most)
             if raw is None:
                 return error(413, "invalid_argument", "the request is too large")
             try:
@@ -716,6 +727,11 @@ def phone_routes(
         reading("read_label", lambda image, _: label_reader.read(image)),
         reading("read_plate", outside.plate),
         reading("read_menu", outside.menu),
+        Route(
+            f"{PREFIX}/read_meal",
+            answering("phone_read_meal", eating_out.ReadMeal, outside.meal, MAX_MEAL),
+            methods=["POST"],
+        ),
         Route(f"{PREFIX}/snapshot", owner_only("phone_snapshot", snapshot), methods=["GET"]),
         *(
             Route(
@@ -770,6 +786,8 @@ def schema() -> dict[str, Any]:
     out["write_response"] = WriteResponse.model_json_schema(mode="serialization")
     out["label_reading"] = labels.LabelReading.model_json_schema(mode="serialization")
     out["plate_reading"] = eating_out.PlateReading.model_json_schema(mode="serialization")
+    out["read_meal"] = eating_out.ReadMeal.model_json_schema()
+    out["meal_reading"] = eating_out.MealReading.model_json_schema(mode="serialization")
     out["menu_reading"] = eating_out.MenuReading.model_json_schema(mode="serialization")
     out |= {kind: model.model_json_schema() for kind, model in WRITES.items()}
     for name, module in (("training", phone_training), ("week", phone_week)):
