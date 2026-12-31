@@ -91,5 +91,22 @@
         "body": {
             "day": "2030-03-13"
         }
+    },
+    {
+        "path": "options",
+        "body": {
+            "day": "2030-03-14",
+            "meal": "lunch",
+            "kcal": 700.0,
+            "others": [
+                1
+            ]
+        }
+    },
+    {
+        "path": "rule",
+        "body": {
+            "text": "the bun only goes with a burger"
+        }
     }
 ]

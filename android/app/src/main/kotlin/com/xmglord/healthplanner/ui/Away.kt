@@ -83,7 +83,7 @@ fun ColumnScope.AwayForm(meal: Meal, day: DayView, order: List<Meal>, actions: P
     BigButton(stringResource(R.string.save_in_plan), enabled = away == null || adjustment.changes.isNotEmpty()) {
         onClose()
         if (away == null) actions.changeMeal(day.day, meal, MealChange(outText = text))
-        if (adjustment.changes.isNotEmpty()) actions.adjustPlan(day.day, adjustment.lines)
+        if (adjustment.changes.isNotEmpty()) actions.adjustPlan(day.day, adjustment)
     }
     if (away != null) {
         TextButton(

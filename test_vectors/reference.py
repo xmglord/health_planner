@@ -639,21 +639,23 @@ CUT_STEP = {"g": 5.0, "ml": 5.0, "piece": 1.0}
 MIN_SAVING_KCAL = 25.0
 
 
-def cut_plan(excess_kcal: float, meals: list[list[dict]]) -> dict:
+def cut_plan(excess_kcal: float, meals: list[list[dict]], excess_protein_g: float = 0.0) -> dict:
     """What the meals still to be weighed go down to, so the day ends at its target.
 
-    `meals` is in the order they are eaten. A line is {product, unit, quantity, planned}: the
-    quantity as it stands and the one first planned, which differ once it has been cut. The last
-    meal gives first. In a meal the line with the least protein per kcal gives first, so the
-    protein is the last thing to go. No line goes under half of what was first planned; one that
-    would save less than MIN_SAVING_KCAL there is left alone, as is one without known values or in
-    a unit nobody weighs. Quantities land on whole steps, on the side that eats less.
+    `meals` is in the order they are eaten. A line is {product, unit, quantity, planned, optional}:
+    the quantity as it stands and the one first planned, which differ once it has been cut. An
+    optional line, a snack or a treat, gives before any other and may leave the plan whole: going
+    under half of what was first planned, it goes to 0. No other line goes under that half.
+
+    Protein over its ceiling goes first, from the lines with the most protein per kcal, and what
+    that saves counts for the energy. Then the energy: the last meal gives first and, in a meal,
+    the line with the least protein per kcal, so the protein is the last thing to go. A line that
+    would save less than MIN_SAVING_KCAL at its least is left alone, as is one without known values
+    or in a unit nobody weighs. Quantities land on whole steps, on the side that eats less.
     """
-    left = excess_kcal
-    cuts = []
-    for m in reversed(range(len(meals))):
-        lines = []
-        for n, line in enumerate(meals[m]):
+    givers = []
+    for m, meal in enumerate(meals):
+        for n, line in enumerate(meal):
             if line["unit"] not in CUT_STEP:
                 continue
             values = per_unit(line["product"], line["unit"])
@@ -661,17 +663,38 @@ def cut_plan(excess_kcal: float, meals: list[list[dict]]) -> dict:
             if kcal is None or protein is None or kcal <= 0:
                 continue
             step = CUT_STEP[line["unit"]]
-            least = math.ceil(line["planned"] / 2 / step - 1e-9) * step
-            if (line["quantity"] - least) * kcal >= MIN_SAVING_KCAL:
-                lines.append((protein / kcal, n, kcal, step, least, line["quantity"]))
-        for _, n, kcal, step, least, quantity in sorted(lines):
-            if left <= 1e-9:
-                break
-            wanted = math.floor((quantity - left / kcal) / step + 1e-9) * step
-            to = max(wanted, least)
-            left -= (quantity - to) * kcal
-            cuts.append({"meal": m, "line": n, "quantity": to})
-    return {"cuts": cuts, "left_kcal": max(left, 0.0)}
+            half = math.ceil(line["planned"] / 2 / step - 1e-9) * step
+            givers.append(
+                {"at": (m, n), "kcal": kcal, "protein": protein, "step": step, "half": half,
+                 "now": line["quantity"], "optional": line.get("optional", False)}
+            )  # fmt: skip
+    left = {"kcal": excess_kcal, "protein": excess_protein_g}
+    cuts: dict[tuple[int, int], float] = {}
+
+    def give(g: dict, nutrient: str) -> None:
+        least = 0.0 if g["optional"] else g["half"]
+        if left[nutrient] <= 1e-9 or (g["now"] - least) * g["kcal"] < MIN_SAVING_KCAL:
+            return
+        to = math.floor((g["now"] - left[nutrient] / g[nutrient]) / g["step"] + 1e-9) * g["step"]
+        if to < g["half"]:
+            to = least
+        for n in left:
+            left[n] -= (g["now"] - to) * g[n]
+        g["now"] = cuts[g["at"]] = to
+
+    for g in sorted(givers, key=lambda g: (not g["optional"], -g["protein"] / g["kcal"], g["at"])):
+        if g["protein"] > 0:
+            give(g, "protein")
+    for g in sorted(
+        givers,
+        key=lambda g: (not g["optional"], -g["at"][0], g["protein"] / g["kcal"], g["at"][1]),
+    ):
+        give(g, "kcal")
+    return {
+        "cuts": [{"meal": m, "line": n, "quantity": to} for (m, n), to in cuts.items()],
+        "left_kcal": max(left["kcal"], 0.0),
+        "left_protein_g": max(left["protein"], 0.0),
+    }
 
 
 # --- Stock from movements (requirements section 2.6, R1.3-R1.5, I7) ---------------------------

@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "suite": "plan_cut",
-  "description": "Eating more than planned: what the meals still to be weighed go down to. The last meal first, the least protein per kcal first, never under half of what was first planned.",
+  "description": "Eating more than planned: what the meals still to be weighed go down to. The last meal first, the least protein per kcal first, never under half of what was first planned; a snack or a treat goes before, and whole. Protein over its ceiling goes first of all.",
   "spec": "docs/03-requirements.md, section 3",
   "requirements": [
     "R9.20"
@@ -15,19 +15,22 @@
       "description": "The bread gives before the tuna",
       "input": {
         "excess_kcal": 100,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "tuna",
               "unit": "g",
               "quantity": 200,
-              "planned": 200
+              "planned": 200,
+              "optional": false
             },
             {
               "product": "linseed_bread",
               "unit": "g",
               "quantity": 100,
-              "planned": 100
+              "planned": 100,
+              "optional": false
             }
           ]
         ]
@@ -40,7 +43,8 @@
             "quantity": 60.0
           }
         ],
-        "left_kcal": 0.0
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
       },
       "derivation": "100 / 2.6 = 38.46 g: 61.54 goes down to the step, 60 g"
     },
@@ -49,19 +53,22 @@
       "description": "The bread stops at half and the tuna gives the rest",
       "input": {
         "excess_kcal": 200,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "tuna",
               "unit": "g",
               "quantity": 200,
-              "planned": 200
+              "planned": 200,
+              "optional": false
             },
             {
               "product": "linseed_bread",
               "unit": "g",
               "quantity": 100,
-              "planned": 100
+              "planned": 100,
+              "optional": false
             }
           ]
         ]
@@ -79,7 +86,8 @@
             "quantity": 135.0
           }
         ],
-        "left_kcal": 0.0
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
       },
       "derivation": "Bread 50 g = 130 kcal; the other 70 / 1.1 = 63.64 g of tuna: 136.36 -> 135 g"
     },
@@ -88,19 +96,22 @@
       "description": "Dinner gives what it can, then the meal before it",
       "input": {
         "excess_kcal": 200,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "tuna",
               "unit": "g",
               "quantity": 200,
-              "planned": 200
+              "planned": 200,
+              "optional": false
             },
             {
               "product": "linseed_bread",
               "unit": "g",
               "quantity": 100,
-              "planned": 100
+              "planned": 100,
+              "optional": false
             }
           ],
           [
@@ -108,7 +119,8 @@
               "product": "yogurt",
               "unit": "g",
               "quantity": 200,
-              "planned": 200
+              "planned": 200,
+              "optional": false
             }
           ]
         ]
@@ -126,7 +138,8 @@
             "quantity": 55.0
           }
         ],
-        "left_kcal": 0.0
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
       },
       "derivation": "Yogurt 100 g = 95 kcal; the other 105 / 2.6 = 40.38 g of bread: 59.62 -> 55 g"
     },
@@ -135,13 +148,15 @@
       "description": "All that can give has given and the day still ends above",
       "input": {
         "excess_kcal": 300,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "yogurt",
               "unit": "g",
               "quantity": 200,
-              "planned": 200
+              "planned": 200,
+              "optional": false
             }
           ]
         ]
@@ -154,7 +169,8 @@
             "quantity": 100.0
           }
         ],
-        "left_kcal": 205.0
+        "left_kcal": 205.0,
+        "left_protein_g": 0.0
       },
       "derivation": "300 - 95 = 205 kcal"
     },
@@ -163,13 +179,15 @@
       "description": "Half is of the first plan, not of what an earlier cut left",
       "input": {
         "excess_kcal": 300,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "yogurt",
               "unit": "g",
               "quantity": 150,
-              "planned": 200
+              "planned": 200,
+              "optional": false
             }
           ]
         ]
@@ -182,7 +200,8 @@
             "quantity": 100.0
           }
         ],
-        "left_kcal": 252.5
+        "left_kcal": 252.5,
+        "left_protein_g": 0.0
       },
       "derivation": "50 g x 0.95 = 47.5 kcal; 300 - 47.5 = 252.5"
     },
@@ -191,20 +210,23 @@
       "description": "A line that would save less than 25 kcal is left alone",
       "input": {
         "excess_kcal": 100,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "yogurt",
               "unit": "g",
               "quantity": 40,
-              "planned": 40
+              "planned": 40,
+              "optional": false
             }
           ]
         ]
       },
       "expected": {
         "cuts": [],
-        "left_kcal": 100
+        "left_kcal": 100,
+        "left_protein_g": 0.0
       },
       "derivation": "20 g x 0.95 = 19 kcal"
     },
@@ -213,13 +235,15 @@
       "description": "Pieces are not split",
       "input": {
         "excess_kcal": 70,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "tortilla",
               "unit": "piece",
               "quantity": 4,
-              "planned": 4
+              "planned": 4,
+              "optional": false
             }
           ]
         ]
@@ -232,7 +256,8 @@
             "quantity": 2.0
           }
         ],
-        "left_kcal": 0.0
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
       },
       "derivation": "70 / 65.4 = 1.07 pieces: 2.93 -> 2"
     },
@@ -241,13 +266,15 @@
       "description": "Half of three pieces is two",
       "input": {
         "excess_kcal": 500,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "tortilla",
               "unit": "piece",
               "quantity": 3,
-              "planned": 3
+              "planned": 3,
+              "optional": false
             }
           ]
         ]
@@ -260,7 +287,8 @@
             "quantity": 2.0
           }
         ],
-        "left_kcal": 434.6
+        "left_kcal": 434.6,
+        "left_protein_g": 0.0
       },
       "derivation": "500 - 65.4 = 434.6 kcal"
     },
@@ -269,26 +297,30 @@
       "description": "Unknown protein and whole packages stay as planned",
       "input": {
         "excess_kcal": 100,
+        "excess_protein_g": 0.0,
         "meals": [
           [
             {
               "product": "gum",
               "unit": "g",
               "quantity": 100,
-              "planned": 100
+              "planned": 100,
+              "optional": false
             },
             {
               "product": "tuna",
               "unit": "package",
               "quantity": 1,
-              "planned": 1
+              "planned": 1,
+              "optional": false
             }
           ]
         ]
       },
       "expected": {
         "cuts": [],
-        "left_kcal": 100
+        "left_kcal": 100,
+        "left_protein_g": 0.0
       },
       "derivation": "Neither line can give"
     },
@@ -297,13 +329,242 @@
       "description": "Everything was weighed or eaten",
       "input": {
         "excess_kcal": 50,
+        "excess_protein_g": 0.0,
         "meals": []
       },
       "expected": {
         "cuts": [],
-        "left_kcal": 50
+        "left_kcal": 50,
+        "left_protein_g": 0.0
       },
       "derivation": "Nothing is left to cut"
+    },
+    {
+      "id": "snack_leaves_whole",
+      "description": "A snack goes before dinner gives anything, and all of it",
+      "input": {
+        "excess_kcal": 150,
+        "excess_protein_g": 0.0,
+        "meals": [
+          [
+            {
+              "product": "tuna",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": false
+            },
+            {
+              "product": "linseed_bread",
+              "unit": "g",
+              "quantity": 100,
+              "planned": 100,
+              "optional": false
+            }
+          ],
+          [
+            {
+              "product": "yogurt",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": true
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "cuts": [
+          {
+            "meal": 1,
+            "line": 0,
+            "quantity": 0.0
+          }
+        ],
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
+      },
+      "derivation": "150 / 0.95 = 157.9 g of 200, under half: it leaves. 190 kcal saved"
+    },
+    {
+      "id": "snack_gives_a_part",
+      "description": "What is over fits in half of the snack, so half stays",
+      "input": {
+        "excess_kcal": 80,
+        "excess_protein_g": 0.0,
+        "meals": [
+          [
+            {
+              "product": "tuna",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": false
+            },
+            {
+              "product": "linseed_bread",
+              "unit": "g",
+              "quantity": 100,
+              "planned": 100,
+              "optional": false
+            }
+          ],
+          [
+            {
+              "product": "yogurt",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": true
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "cuts": [
+          {
+            "meal": 1,
+            "line": 0,
+            "quantity": 115.0
+          }
+        ],
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
+      },
+      "derivation": "80 / 0.95 = 84.2 g: 115.8 -> 115 g"
+    },
+    {
+      "id": "snack_then_dinner",
+      "description": "The snack leaves and the bread gives what is still over",
+      "input": {
+        "excess_kcal": 320,
+        "excess_protein_g": 0.0,
+        "meals": [
+          [
+            {
+              "product": "tuna",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": false
+            },
+            {
+              "product": "linseed_bread",
+              "unit": "g",
+              "quantity": 100,
+              "planned": 100,
+              "optional": false
+            }
+          ],
+          [
+            {
+              "product": "yogurt",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": true
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "cuts": [
+          {
+            "meal": 1,
+            "line": 0,
+            "quantity": 0.0
+          },
+          {
+            "meal": 0,
+            "line": 1,
+            "quantity": 50.0
+          }
+        ],
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
+      },
+      "derivation": "320 - 190 = 130 kcal = 50 g of bread"
+    },
+    {
+      "id": "protein_over_its_ceiling",
+      "description": "The tuna gives, not the bread, though energy is fine",
+      "input": {
+        "excess_kcal": 0,
+        "excess_protein_g": 9,
+        "meals": [
+          [
+            {
+              "product": "tuna",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": false
+            },
+            {
+              "product": "linseed_bread",
+              "unit": "g",
+              "quantity": 100,
+              "planned": 100,
+              "optional": false
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "cuts": [
+          {
+            "meal": 0,
+            "line": 0,
+            "quantity": 160.0
+          }
+        ],
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
+      },
+      "derivation": "9 / 0.25 = 36 g of tuna: 164 -> 160 g"
+    },
+    {
+      "id": "protein_and_energy",
+      "description": "What the protein saved counts for the energy",
+      "input": {
+        "excess_kcal": 100,
+        "excess_protein_g": 9,
+        "meals": [
+          [
+            {
+              "product": "tuna",
+              "unit": "g",
+              "quantity": 200,
+              "planned": 200,
+              "optional": false
+            },
+            {
+              "product": "linseed_bread",
+              "unit": "g",
+              "quantity": 100,
+              "planned": 100,
+              "optional": false
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "cuts": [
+          {
+            "meal": 0,
+            "line": 0,
+            "quantity": 160.0
+          },
+          {
+            "meal": 0,
+            "line": 1,
+            "quantity": 75.0
+          }
+        ],
+        "left_kcal": 0.0,
+        "left_protein_g": 0.0
+      },
+      "derivation": "40 g of tuna saved 44 kcal; the other 56 / 2.6 = 21.5 g of bread: 78.5 -> 75 g"
     }
   ]
 }

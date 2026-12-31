@@ -4,7 +4,7 @@ import re
 from datetime import date
 
 from health_planner.service.model_calls import Usage
-from health_planner.service.week_ideas import IdeaAnswer, NoteAnswer, NoteRule
+from health_planner.service.week_ideas import IdeaAnswer, NoteAnswer, NoteRule, RuleAnswer
 
 USAGE = Usage("claude-haiku-5-5", 3000, 400)
 
@@ -17,6 +17,8 @@ class FixedHelper:
         self.prompts: list[str] = []
         self.rules: list[NoteRule] | None = None
         self.meals: list[list[int]] | None = None
+        self.not_found: list[str] = []
+        self.said: RuleAnswer | None = None
 
     def note(self, prompt: str) -> tuple[NoteAnswer | None, Usage]:
         self.prompts.append(prompt)
@@ -31,7 +33,28 @@ class FixedHelper:
     def ideas(self, prompt: str) -> tuple[IdeaAnswer | None, Usage]:
         self.prompts.append(prompt)
         ids = [int(x) for x in re.findall(r"^(\d+) .*in the pantry", prompt, re.M)]
-        return IdeaAnswer(meals=self.meals or [ids[:2], ids[1:4]]), USAGE
+        return IdeaAnswer(meals=self.meals or [ids[:2], ids[1:4]], not_found=self.not_found), USAGE
+
+    def rule(self, prompt: str) -> tuple[RuleAnswer | None, Usage]:
+        """The bun only with the burger, and something it could not place."""
+        fields: dict[str, object] = {"times": 1, "weekdays": [], "meals": []}
+        self.prompts.append(prompt)
+        said = self.said or RuleAnswer.model_validate(
+            {
+                "rules": [
+                    fields
+                    | {
+                        "kind": "needs",
+                        "words": "bun",
+                        "product_ids": _named(prompt, "bun"),
+                        "with_words": "burger",
+                        "with_ids": _named(prompt, "burger patty"),
+                    }
+                ],
+                "not_understood": ["nothing sad"],
+            }
+        )
+        return said, USAGE
 
 
 def _named(prompt: str, text: str) -> list[int]:

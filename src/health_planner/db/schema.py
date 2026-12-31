@@ -738,3 +738,27 @@ garmin_week = sa.Table(
     sa.Column("monday", sa.Date, primary_key=True),
     sa.Column("read_at", sa.DateTime(timezone=True), nullable=False),
 )
+
+# What goes with what, what is bought and how often, as the user decided it (R9.68). The product
+# ids are lists: "burger" may be three products.
+diet_rule = sa.Table(
+    "diet_rule",
+    metadata,
+    _id(),
+    _created_at(),
+    sa.Column("kind", sa.Text, nullable=False),
+    sa.Column("words", sa.Text, nullable=False),
+    sa.Column("product_ids", sa.JSON, nullable=False),
+    sa.Column("with_words", sa.Text, nullable=False),
+    sa.Column("with_ids", sa.JSON, nullable=False),
+    sa.Column("times", sa.Integer, nullable=False),
+    sa.Column("weekdays", sa.JSON, nullable=False),  # Monday is 0
+    sa.Column("meals", sa.JSON, nullable=False),
+    sa.Column("enabled", sa.Boolean(create_constraint=False), nullable=False),
+    sa.Column("removed_at", sa.DateTime(timezone=True)),
+    sa.CheckConstraint(
+        "kind IN ('needs', 'apart', 'same', 'always', 'home', 'unused', 'at_least', 'at_most', "
+        "'eat_out')",
+        name="kind",
+    ),
+)

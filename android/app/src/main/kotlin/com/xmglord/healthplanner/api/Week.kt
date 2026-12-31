@@ -75,7 +75,11 @@ data class NoteRule(
 data class NoteAnswer(val rules: List<NoteRule>, val notUnderstood: List<String> = emptyList())
 
 @Serializable
-data class Ideas(val options: List<WeekMeal>)
+data class Ideas(
+    val options: List<WeekMeal>,
+    /** Asked for, and not in the catalog. */
+    val notFound: List<String> = emptyList(),
+)
 
 sealed interface WeekCall<R> {
     val path: String
@@ -102,7 +106,13 @@ data class ReadNote(val text: String, val days: List<WeekDay>) : WeekCall<NoteAn
 }
 
 @Serializable
-data class AskIdea(val meal: Meal, val kcal: Double, val others: List<Int>) : WeekCall<Ideas> {
+data class AskIdea(
+    val meal: Meal,
+    val kcal: Double,
+    val others: List<Int>,
+    /** What the user wants to eat, in their words. */
+    val text: String? = null,
+) : WeekCall<Ideas> {
     override val path get() = "idea"
     override val answer get() = Ideas.serializer()
     override fun body() = ServerJson.encodeToString(serializer(), this)

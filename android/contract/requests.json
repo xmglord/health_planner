@@ -397,6 +397,59 @@
         }
     },
     {
+        "path": "save_rule",
+        "body": {
+            "key": "contract-23",
+            "occurred_at": "2030-03-13T20:10:00Z",
+            "rule": {
+                "kind": "apart",
+                "words": "Egg",
+                "product_ids": [
+                    1
+                ],
+                "with_words": "yogurt",
+                "with_ids": [
+                    12
+                ]
+            }
+        }
+    },
+    {
+        "path": "save_rule",
+        "body": {
+            "key": "contract-24",
+            "occurred_at": "2030-03-13T20:10:00Z",
+            "rule": {
+                "kind": "eat_out",
+                "words": "",
+                "weekdays": [
+                    5
+                ],
+                "meals": [
+                    "lunch"
+                ]
+            }
+        }
+    },
+    {
+        "path": "change_rule",
+        "body": {
+            "key": "contract-25",
+            "occurred_at": "2030-03-13T20:10:00Z",
+            "rule_id": 1,
+            "enabled": false
+        }
+    },
+    {
+        "path": "change_rule",
+        "body": {
+            "key": "contract-26",
+            "occurred_at": "2030-03-13T20:10:00Z",
+            "rule_id": 2,
+            "remove": true
+        }
+    },
+    {
         "path": "save_week",
         "body": {
             "key": "contract-19",

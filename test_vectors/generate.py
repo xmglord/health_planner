@@ -1222,19 +1222,23 @@ def label_check() -> dict:
 # --- plan_cut.json --------------------------------------------------------------------------------
 
 
-def cut_case(cid, description, excess, meals, cuts, left, derivation):
+def cut_case(cid, description, excess, meals, cuts, left, derivation, over_g=0.0, snack=False):
     lines = [
         [
-            {"product": p, "unit": u, "quantity": q[0], "planned": q[-1]}
+            {"product": p, "unit": u, "quantity": q[0], "planned": q[-1], "optional": False}
             for p, u, *q in meal
         ]
         for meal in meals
     ]  # fmt: skip
-    out = run(ref.cut_plan, excess, lines)
+    if snack:  # the last meal
+        lines[-1] = [line | {"optional": True} for line in lines[-1]]
+    out = run(ref.cut_plan, excess, lines, over_g)
     got = [(c["meal"], c["line"], c["quantity"]) for c in out["cuts"]]
     assert got == cuts, (cid, out)
     assert close(out["left_kcal"], left), (cid, out)
-    return case(cid, description, {"excess_kcal": excess, "meals": lines}, out, derivation)
+    assert close(out["left_protein_g"], 0), (cid, out)
+    given = {"excess_kcal": excess, "excess_protein_g": over_g, "meals": lines}
+    return case(cid, description, given, out, derivation)
 
 
 def plan_cut() -> dict:
@@ -1290,11 +1294,38 @@ def plan_cut() -> dict:
             "no_meals_left", "Everything was weighed or eaten", 50, [], [], 50,
             "Nothing is left to cut",
         ),
+        cut_case(
+            "snack_leaves_whole", "A snack goes before dinner gives anything, and all of it", 150,
+            [tuna_and_bread, [("yogurt", "g", 200)]], [(1, 0, 0)], 0,
+            "150 / 0.95 = 157.9 g of 200, under half: it leaves. 190 kcal saved", snack=True,
+        ),
+        cut_case(
+            "snack_gives_a_part", "What is over fits in half of the snack, so half stays", 80,
+            [tuna_and_bread, [("yogurt", "g", 200)]], [(1, 0, 115)], 0,
+            "80 / 0.95 = 84.2 g: 115.8 -> 115 g", snack=True,
+        ),
+        cut_case(
+            "snack_then_dinner", "The snack leaves and the bread gives what is still over", 320,
+            [tuna_and_bread, [("yogurt", "g", 200)]], [(1, 0, 0), (0, 1, 50)], 0,
+            "320 - 190 = 130 kcal = 50 g of bread", snack=True,
+        ),
+        cut_case(
+            "protein_over_its_ceiling", "The tuna gives, not the bread, though energy is fine", 0,
+            [tuna_and_bread], [(0, 0, 160)], 0,
+            "9 / 0.25 = 36 g of tuna: 164 -> 160 g", over_g=9,
+        ),
+        cut_case(
+            "protein_and_energy", "What the protein saved counts for the energy", 100,
+            [tuna_and_bread], [(0, 0, 160), (0, 1, 75)], 0,
+            "40 g of tuna saved 44 kcal; the other 56 / 2.6 = 21.5 g of bread: 78.5 -> 75 g",
+            over_g=9,
+        ),
     ]  # fmt: skip
     return suite(
         "plan_cut",
         "Eating more than planned: what the meals still to be weighed go down to. The last meal "
-        "first, the least protein per kcal first, never under half of what was first planned.",
+        "first, the least protein per kcal first, never under half of what was first planned; a "
+        "snack or a treat goes before, and whole. Protein over its ceiling goes first of all.",
         ["R9.20"],
         cases,
     )

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xmglord.healthplanner.R
+import com.xmglord.healthplanner.api.CatalogItem
 import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Entry
 import com.xmglord.healthplanner.api.IntakeItem
@@ -56,7 +57,10 @@ import com.xmglord.healthplanner.data.eatenKcal
 import com.xmglord.healthplanner.data.firstPlan
 import com.xmglord.healthplanner.data.pending
 import com.xmglord.healthplanner.data.pendingKcal
+import com.xmglord.healthplanner.data.nutrientsOf
+import com.xmglord.healthplanner.data.overProteinG
 import com.xmglord.healthplanner.data.room
+import com.xmglord.healthplanner.data.treats
 import com.xmglord.healthplanner.data.uncounted
 import java.util.UUID
 import kotlin.math.abs
@@ -64,6 +68,7 @@ import kotlin.math.floor
 
 /** Under this, going over the target is rounding and not worth a question. */
 private const val WORTH_ADJUSTING_KCAL = 50.0
+private const val WORTH_ADJUSTING_PROTEIN_G = 10.0
 
 /** What is being tried in the glass; its energy is null while nothing is typed. */
 data class Craving(val kcal: Double? = null, val id: String = UUID.randomUUID().toString())
@@ -89,7 +94,7 @@ fun LazyListScope.todayItems(
     item(key = "hero") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Hero(day, order, craving, { actions.fillDay(day.day) }, onCraving)
-            if (craving == null && room != null && !day.closed) AdjustCard(day, order, -room, actions)
+            if (craving == null && room != null && !day.closed) AdjustCard(day, order, -room, snapshot.treats(), actions)
         }
     }
     if (craving != null && room != null) {
@@ -204,7 +209,7 @@ private fun CravingCard(
         fun eat(item: IntakeItem, adjustment: Adjustment?) {
             onClose()
             actions.logFood(day.day, Meal.SNACK, item)
-            adjustment?.let { actions.adjustPlan(day.day, it.lines) }
+            adjustment?.let { actions.adjustPlan(day.day, it) }
         }
         val label = {
             onClose()
@@ -212,7 +217,11 @@ private fun CravingCard(
         }
         FoodForm(snapshot.products, snapshot.past().filter { it.meal == Meal.SNACK }, "", label) { draft ->
             LaunchedEffect(draft.kcal) { onTry(draft.kcal) }
-            verdict(draft, room) { day.adjustment(it, order) }?.let { over ->
+            verdict(draft, room) {
+                val brings = draft.item?.let { item -> nutrientsOf(item, snapshot.products.find { p -> p.id == (item as? CatalogItem)?.productId })["protein_g"] } ?: 0.0
+                val over = day.target?.proteinGMax?.let { most -> (day.closing("protein_g") ?: 0.0) + brings - most } ?: 0.0
+                day.adjustment(it, order, snapshot.treats(), over.coerceAtLeast(0.0))
+            }?.let { over ->
                 CravingOver(over, { draft.item?.let { eat(it, over) } }) { draft.item?.let { eat(it, null) } }
             } ?: BigButton(stringResource(R.string.craving_eat), enabled = draft.item != null) {
                 draft.item?.let { eat(it, null) }
@@ -271,17 +280,29 @@ private fun ColumnScope.CravingOver(over: Adjustment, onAdjust: () -> Unit, onAn
 
 /** Asks once per amount: leaving it as it is holds until the day goes further over. */
 @Composable
-private fun AdjustCard(day: DayView, order: List<Meal>, excess: Double, actions: PlannerActions) {
+private fun AdjustCard(day: DayView, order: List<Meal>, excess: Double, treats: Set<Int>, actions: PlannerActions) {
     var accepted by rememberSaveable(day.day.toString()) { mutableStateOf(0.0) }
-    if (excess < accepted + WORTH_ADJUSTING_KCAL) return
-    val adjustment = day.adjustment(excess, order)
+    var acceptedProtein by rememberSaveable(day.day.toString()) { mutableStateOf(0.0) }
+    val protein = day.overProteinG()
+    val energy = excess >= accepted + WORTH_ADJUSTING_KCAL
+    if (!energy && protein < acceptedProtein + WORTH_ADJUSTING_PROTEIN_G) return
+    val adjustment = day.adjustment(if (energy) excess else 0.0, order, treats, protein)
     if (adjustment.changes.isEmpty()) return
     Section {
-        CardTitle(stringResource(R.string.adjust_title, excess.shown()))
+        CardTitle(
+            if (energy) {
+                stringResource(R.string.adjust_title, excess.shown())
+            } else {
+                stringResource(R.string.adjust_title_protein, protein.shown())
+            },
+        )
         Text(stringResource(R.string.adjust_to))
         AdjustmentLines(adjustment)
-        BigButton(stringResource(R.string.adjust)) { actions.adjustPlan(day.day, adjustment.lines) }
-        TextButton({ accepted = excess }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.leave_it)) }
+        BigButton(stringResource(R.string.adjust)) { actions.adjustPlan(day.day, adjustment) }
+        TextButton({
+            accepted = maxOf(excess, 0.0)
+            acceptedProtein = protein
+        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.leave_it)) }
     }
 }
 
@@ -296,6 +317,10 @@ fun AdjustmentLines(adjustment: Adjustment) {
         )
         for (c in changes) {
             val unit = c.item.unit.orEmpty()
+            if (c.to <= 0) {
+                Text(stringResource(R.string.fill_removed, c.item.productName.orEmpty()))
+                continue
+            }
             Text(
                 stringResource(
                     R.string.adjust_line,
@@ -308,6 +333,9 @@ fun AdjustmentLines(adjustment: Adjustment) {
     }
     if (adjustment.leftKcal >= 1) {
         Text(stringResource(R.string.adjust_left, adjustment.leftKcal.shown()), Modifier.padding(top = 8.dp))
+    }
+    if (adjustment.leftProteinG >= 1) {
+        Text(stringResource(R.string.adjust_left_protein, adjustment.leftProteinG.shown()), Modifier.padding(top = 8.dp))
     }
 }
 

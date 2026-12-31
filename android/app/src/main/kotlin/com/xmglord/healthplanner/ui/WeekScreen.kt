@@ -33,6 +33,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -68,7 +69,7 @@ private val OUTSIDE = listOf(Meal.BREAKFAST, Meal.LUNCH, Meal.DINNER)
 
 /** Three steps: how the week comes, the week itself, and what of it is in the pantry. */
 @Composable
-fun WeekScreen(state: WeekState, snapshot: Snapshot, today: LocalDate, actions: PlannerActions) {
+fun WeekScreen(state: WeekState, snapshot: Snapshot, today: LocalDate, actions: PlannerActions, diet: DietState = DietState()) {
     val week = actions.week
     val back = { if (state.step == WeekStep.DAYS) week.leave() else week.goTo(WeekStep.entries[state.step.ordinal - 1]) }
     BackHandler(onBack = back)
@@ -99,7 +100,18 @@ fun WeekScreen(state: WeekState, snapshot: Snapshot, today: LocalDate, actions: 
     val (day, meal) = open ?: return
     val shown = state.week?.days?.find { it.day == day } ?: return
     Sheet("${stringResource(meal.label)}, ${day.relativeTo(today)}", { open = null }) {
-        SwapMeal(shown, shown.meals.single { it.meal == meal }, state, week) { open = null }
+        val slot = shown.meals.single { it.meal == meal }
+        val done = { open = null }
+        SwapMeal(shown, slot, state, week, done)
+        if (!slot.out) {
+            DisposableEffect(Unit) { onDispose { actions.diet.leaveMeal() } }
+            val others = shown.meals.filter { it.meal != meal }.flatMap { it.chosen?.lines.orEmpty() }.map { it.productId }.distinct()
+            val foods = slot.chosen?.lines.orEmpty().map { Food(it.productId, it.name) }
+            MealChoices(Slot(day, meal, shown.room(meal), others), foods, snapshot, diet, actions.diet, past = false) { chosen, fromAi ->
+                week.swap(day, meal, chosen, fromAi)
+                done()
+            }
+        }
     }
 }
 

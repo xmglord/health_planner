@@ -144,6 +144,7 @@ fun ColumnScope.PantryForm(product: Product, snapshot: Snapshot, actions: Planne
             PantryMove.OUT -> actions.stockOut(product.id, reason, typed)
         }
     }
+    ProductUse(product, snapshot, actions.diet)
     Retire(product, snapshot, actions, onDone)
 }
 

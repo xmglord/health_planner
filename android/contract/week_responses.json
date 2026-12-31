@@ -775,40 +775,40 @@
      {
       "product_id": 3,
       "name": "Linseed bread",
-      "quantity": 70.0,
+      "quantity": 105.0,
       "unit": "g",
-      "kcal": 182.0,
-      "protein_g": 7.7
+      "kcal": 273.0,
+      "protein_g": 11.55
      },
      {
       "product_id": 5,
       "name": "Monterey Jack cheese",
-      "quantity": 30.0,
+      "quantity": 45.0,
       "unit": "g",
-      "kcal": 111.0,
-      "protein_g": 7.199999999999999
+      "kcal": 166.5,
+      "protein_g": 10.799999999999999
      }
     ],
-    "kcal": 293.0,
-    "protein_g": 14.899999999999999
-   },
+    "kcal": 439.5,
+    "protein_g": 22.35
+   }
+  ],
+  "not_found": []
+ },
+ "fill": {
+  "ways": []
+ },
+ "options": {
+  "options": [
    {
     "lines": [
      {
-      "product_id": 5,
-      "name": "Monterey Jack cheese",
-      "quantity": 30.0,
+      "product_id": 10,
+      "name": "Bacon burger patty",
+      "quantity": 230.0,
       "unit": "g",
-      "kcal": 111.0,
-      "protein_g": 7.199999999999999
-     },
-     {
-      "product_id": 7,
-      "name": "Protein shake",
-      "quantity": 1.0,
-      "unit": "piece",
-      "kcal": 160.0,
-      "protein_g": 30.0
+      "kcal": 437.00000000000006,
+      "protein_g": 29.900000000000002
      },
      {
       "product_id": 11,
@@ -817,14 +817,40 @@
       "unit": "g",
       "kcal": 336.00000000000006,
       "protein_g": 10.799999999999999
+     },
+     {
+      "product_id": 5,
+      "name": "Monterey Jack cheese",
+      "quantity": 30.0,
+      "unit": "g",
+      "kcal": 111.0,
+      "protein_g": 7.199999999999999
      }
     ],
-    "kcal": 607.0,
-    "protein_g": 48.0
+    "kcal": 884.0000000000001,
+    "protein_g": 47.9
    }
   ]
  },
- "fill": {
-  "ways": []
+ "rule": {
+  "rules": [
+   {
+    "kind": "needs",
+    "words": "bun",
+    "product_ids": [
+     11
+    ],
+    "with_words": "burger",
+    "with_ids": [
+     10
+    ],
+    "times": 1,
+    "weekdays": [],
+    "meals": []
+   }
+  ],
+  "not_understood": [
+   "nothing sad"
+  ]
  }
 }

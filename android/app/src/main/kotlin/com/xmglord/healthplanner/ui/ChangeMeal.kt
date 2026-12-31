@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -41,8 +42,12 @@ import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Product
+import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.api.WeekMeal
+import com.xmglord.healthplanner.data.besides
 import com.xmglord.healthplanner.data.expected
+import com.xmglord.healthplanner.data.kcalFor
 import com.xmglord.healthplanner.data.nutrientsOf
 
 /** What was changed of a planned meal, all of it saved at once. */
@@ -66,16 +71,34 @@ private val AddedSaver = listSaver<List<AddedLine>, Any>(
 fun ChangeMealSheet(
     meal: Meal,
     day: DayView,
-    products: List<Product>,
-    eaten: Map<Int?, Int>,
+    snapshot: Snapshot,
+    state: DietState,
+    diet: DietActions,
     onClose: () -> Unit,
     onSave: (MealChange) -> Unit,
 ) = Sheet(stringResource(R.string.change_meal_title, stringResource(meal.label)), onClose) {
-    ChangeMealForm(meal, day, products, eaten) {
+    // The words are of this meal: opened again, it starts over.
+    DisposableEffect(Unit) { onDispose { diet.leaveMeal() } }
+    val done = { change: MealChange ->
         onClose()
-        onSave(it)
+        onSave(change)
+    }
+    ChangeMealForm(meal, day, snapshot.products, snapshot.timesEaten(), done)
+    OtherMeal(meal, day, snapshot, state, diet, done)
+}
+
+/** Another meal takes the place of all that was planned for this one. */
+@Composable
+fun ColumnScope.OtherMeal(meal: Meal, day: DayView, snapshot: Snapshot, state: DietState, diet: DietActions, onSave: (MealChange) -> Unit) {
+    val room = day.kcalFor(meal) ?: return
+    val lines = day.plan.filter { it.meal == meal && it.status == PlanStatus.PENDING }
+    val foods = lines.mapNotNull { item -> item.productId?.let { Food(it, item.productName.orEmpty()) } }.distinct()
+    MealChoices(Slot(day.day, meal, room, day.besides(meal)), foods, snapshot, state, diet) { chosen, _ ->
+        onSave(MealChange(removed = lines.map { it.id }, added = chosen.asLines()))
     }
 }
+
+fun WeekMeal.asLines(): List<AddedLine> = lines.map { AddedLine(it.productId, Amount(it.quantity, it.unit)) }
 
 /** The figures move while it is edited, and nothing is saved until the end. */
 @Composable

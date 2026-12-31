@@ -676,6 +676,50 @@
   "title": "ChangeMeal",
   "type": "object"
  },
+ "change_rule": {
+  "additionalProperties": false,
+  "description": "Switched on or off, or taken away.",
+  "properties": {
+   "enabled": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Enabled"
+   },
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "remove": {
+    "default": false,
+    "title": "Remove",
+    "type": "boolean"
+   },
+   "rule_id": {
+    "title": "Rule Id",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "rule_id"
+  ],
+  "title": "ChangeRule",
+  "type": "object"
+ },
  "confirm_meal": {
   "$defs": {
    "ConfirmLine": {
@@ -2364,6 +2408,123 @@
   "title": "RetireProduct",
   "type": "object"
  },
+ "save_rule": {
+  "$defs": {
+   "RuleFields": {
+    "additionalProperties": false,
+    "description": "needs: products only go with one of with_ids. apart: never in one meal. same: it does not\nmatter which of product_ids. always, home, unused: bought when missing, used only while there\nis some, never planned. at_least, at_most: days a week. eat_out: weekdays and meals.",
+    "properties": {
+     "kind": {
+      "enum": [
+       "needs",
+       "apart",
+       "same",
+       "always",
+       "home",
+       "unused",
+       "at_least",
+       "at_most",
+       "eat_out"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "meals": {
+      "default": [],
+      "items": {
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ],
+       "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Meals",
+      "type": "array"
+     },
+     "product_ids": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Product Ids",
+      "type": "array"
+     },
+     "times": {
+      "default": 1,
+      "maximum": 7,
+      "minimum": 1,
+      "title": "Times",
+      "type": "integer"
+     },
+     "weekdays": {
+      "default": [],
+      "description": "Monday is 0",
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 7,
+      "title": "Weekdays",
+      "type": "array"
+     },
+     "with_ids": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "With Ids",
+      "type": "array"
+     },
+     "with_words": {
+      "default": "",
+      "maxLength": 80,
+      "title": "With Words",
+      "type": "string"
+     },
+     "words": {
+      "description": "What the user calls the food",
+      "maxLength": 80,
+      "title": "Words",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "words"
+    ],
+    "title": "RuleFields",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "A rule of the diet plan the user made or accepted (R9.68).",
+  "properties": {
+   "key": {
+    "title": "Key",
+    "type": "string"
+   },
+   "occurred_at": {
+    "description": "When it happened on the phone",
+    "format": "date-time",
+    "title": "Occurred At",
+    "type": "string"
+   },
+   "rule": {
+    "$ref": "#/$defs/RuleFields"
+   }
+  },
+  "required": [
+   "key",
+   "occurred_at",
+   "rule"
+  ],
+  "title": "SaveRule",
+  "type": "object"
+ },
  "save_training_week": {
   "$defs": {
    "TrainingDayPlan": {
@@ -2918,6 +3079,104 @@
      "moving_average"
     ],
     "title": "DayView",
+    "type": "object"
+   },
+   "DietRule": {
+    "additionalProperties": false,
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "needs",
+       "apart",
+       "same",
+       "always",
+       "home",
+       "unused",
+       "at_least",
+       "at_most",
+       "eat_out"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "meals": {
+      "default": [],
+      "items": {
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ],
+       "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Meals",
+      "type": "array"
+     },
+     "product_ids": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Product Ids",
+      "type": "array"
+     },
+     "times": {
+      "default": 1,
+      "maximum": 7,
+      "minimum": 1,
+      "title": "Times",
+      "type": "integer"
+     },
+     "weekdays": {
+      "default": [],
+      "description": "Monday is 0",
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 7,
+      "title": "Weekdays",
+      "type": "array"
+     },
+     "with_ids": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "With Ids",
+      "type": "array"
+     },
+     "with_words": {
+      "default": "",
+      "maxLength": 80,
+      "title": "With Words",
+      "type": "string"
+     },
+     "words": {
+      "description": "What the user calls the food",
+      "maxLength": 80,
+      "title": "Words",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "words",
+     "id",
+     "enabled"
+    ],
+    "title": "DietRule",
     "type": "object"
    },
    "Dish": {
@@ -6318,6 +6577,14 @@
     "title": "Products",
     "type": "array"
    },
+   "rules": {
+    "description": "The user's own, of the diet plan",
+    "items": {
+     "$ref": "#/$defs/DietRule"
+    },
+    "title": "Rules",
+    "type": "array"
+   },
    "shopping": {
     "$ref": "#/$defs/ShoppingListResult"
    },
@@ -6357,7 +6624,8 @@
    "shopping",
    "weight",
    "training",
-   "dishes"
+   "dishes",
+   "rules"
   ],
   "title": "Snapshot",
   "type": "object"
@@ -11480,6 +11748,21 @@
     },
     "title": "Others",
     "type": "array"
+   },
+   "text": {
+    "anyOf": [
+     {
+      "maxLength": 300,
+      "minLength": 1,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "What the user wants to eat",
+    "title": "Text"
    }
   },
   "required": [
@@ -11566,6 +11849,15 @@
    }
   },
   "properties": {
+   "not_found": {
+    "default": [],
+    "description": "Asked for, and not in the catalog",
+    "items": {
+     "type": "string"
+    },
+    "title": "Not Found",
+    "type": "array"
+   },
    "options": {
     "items": {
      "$ref": "#/$defs/WeekMeal"
@@ -11751,6 +12043,151 @@
    "not_understood"
   ],
   "title": "NoteAnswer",
+  "type": "object"
+ },
+ "week/options": {
+  "additionalProperties": false,
+  "description": "What else one meal could be: what was eaten before, or the foods the user put together.",
+  "properties": {
+   "day": {
+    "format": "date",
+    "title": "Day",
+    "type": "string"
+   },
+   "kcal": {
+    "description": "What the meal has room for",
+    "exclusiveMinimum": 0,
+    "maximum": 3000,
+    "title": "Kcal",
+    "type": "number"
+   },
+   "meal": {
+    "enum": [
+     "breakfast",
+     "lunch",
+     "dinner",
+     "snack"
+    ],
+    "title": "Meal",
+    "type": "string"
+   },
+   "others": {
+    "default": [],
+    "description": "Products in the rest of the day",
+    "items": {
+     "type": "integer"
+    },
+    "title": "Others",
+    "type": "array"
+   },
+   "product_ids": {
+    "default": [],
+    "description": "The user's own meal: only its amounts are missing",
+    "items": {
+     "type": "integer"
+    },
+    "maxItems": 8,
+    "title": "Product Ids",
+    "type": "array"
+   }
+  },
+  "required": [
+   "day",
+   "meal",
+   "kcal"
+  ],
+  "title": "MealOptions",
+  "type": "object"
+ },
+ "week/options_response": {
+  "$defs": {
+   "WeekLine": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "product_id": {
+      "title": "Product Id",
+      "type": "integer"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "number"
+     },
+     "unit": {
+      "enum": [
+       "g",
+       "ml",
+       "piece",
+       "package",
+       "tbsp",
+       "tsp",
+       "cup"
+      ],
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "product_id",
+     "name",
+     "quantity",
+     "unit",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekLine",
+    "type": "object"
+   },
+   "WeekMeal": {
+    "properties": {
+     "kcal": {
+      "title": "Kcal",
+      "type": "number"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/$defs/WeekLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "protein_g": {
+      "title": "Protein G",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lines",
+     "kcal",
+     "protein_g"
+    ],
+    "title": "WeekMeal",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "options": {
+    "items": {
+     "$ref": "#/$defs/WeekMeal"
+    },
+    "title": "Options",
+    "type": "array"
+   }
+  },
+  "required": [
+   "options"
+  ],
+  "title": "Options",
   "type": "object"
  },
  "week/propose": {
@@ -12103,6 +12540,138 @@
    "days"
   ],
   "title": "ProposedWeek",
+  "type": "object"
+ },
+ "week/rule": {
+  "additionalProperties": false,
+  "properties": {
+   "text": {
+    "maxLength": 300,
+    "minLength": 1,
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "ReadRule",
+  "type": "object"
+ },
+ "week/rule_response": {
+  "$defs": {
+   "RuleFields": {
+    "additionalProperties": false,
+    "description": "needs: products only go with one of with_ids. apart: never in one meal. same: it does not\nmatter which of product_ids. always, home, unused: bought when missing, used only while there\nis some, never planned. at_least, at_most: days a week. eat_out: weekdays and meals.",
+    "properties": {
+     "kind": {
+      "enum": [
+       "needs",
+       "apart",
+       "same",
+       "always",
+       "home",
+       "unused",
+       "at_least",
+       "at_most",
+       "eat_out"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "meals": {
+      "default": [],
+      "items": {
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ],
+       "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Meals",
+      "type": "array"
+     },
+     "product_ids": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Product Ids",
+      "type": "array"
+     },
+     "times": {
+      "default": 1,
+      "maximum": 7,
+      "minimum": 1,
+      "title": "Times",
+      "type": "integer"
+     },
+     "weekdays": {
+      "default": [],
+      "description": "Monday is 0",
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 7,
+      "title": "Weekdays",
+      "type": "array"
+     },
+     "with_ids": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "With Ids",
+      "type": "array"
+     },
+     "with_words": {
+      "default": "",
+      "maxLength": 80,
+      "title": "With Words",
+      "type": "string"
+     },
+     "words": {
+      "description": "What the user calls the food",
+      "maxLength": 80,
+      "title": "Words",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "words"
+    ],
+    "title": "RuleFields",
+    "type": "object"
+   }
+  },
+  "description": "What was understood. Nothing is a rule until the user keeps it.",
+  "properties": {
+   "not_understood": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Not Understood",
+    "type": "array"
+   },
+   "rules": {
+    "items": {
+     "$ref": "#/$defs/RuleFields"
+    },
+    "title": "Rules",
+    "type": "array"
+   }
+  },
+  "required": [
+   "rules",
+   "not_understood"
+  ],
+  "title": "RuleReading",
   "type": "object"
  },
  "weigh_in": {

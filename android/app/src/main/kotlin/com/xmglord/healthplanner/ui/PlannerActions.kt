@@ -14,6 +14,7 @@ import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.WeighIn
+import com.xmglord.healthplanner.data.Adjustment
 import java.time.LocalDate
 
 /** Everything the user can do. The screens know nothing of the outbox or the network. */
@@ -21,6 +22,7 @@ interface PlannerActions {
     val training: TrainingActions get() = NoTraining
     val week: WeekActions get() = NoWeek
     val eating: EatingActions get() = NoEating
+    val diet: DietActions get() = NoDiet
 
     /** Ways to make up for what a day lacks. */
     fun fillDay(day: LocalDate) {}
@@ -33,6 +35,12 @@ interface PlannerActions {
 
     /** What is still to be weighed, after eating more than planned. */
     fun adjustPlan(day: LocalDate, lines: List<AdjustLine>) {}
+
+    /** The same, with what leaves the plan. */
+    fun adjustPlan(day: LocalDate, by: Adjustment) {
+        if (by.lines.isNotEmpty()) adjustPlan(day, by.lines)
+        for ((meal, ids) in by.removed) changeMeal(day, meal, MealChange(removed = ids))
+    }
     fun logFood(day: LocalDate, meal: Meal, item: IntakeItem) {}
 
     /** Without a replacement, the entry is removed. */

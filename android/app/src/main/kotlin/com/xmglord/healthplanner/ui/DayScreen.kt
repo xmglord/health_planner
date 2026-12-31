@@ -89,6 +89,7 @@ fun DayScreen(
     ask: Open? = null,
     onAsked: () -> Unit = {},
     eat: Eat = Eat(),
+    diet: DietState = DietState(),
 ) {
     // Follows the clock while the user is on today, and stays put on a day they went to.
     var offset by rememberSaveable { mutableStateOf(0L) }
@@ -161,7 +162,7 @@ fun DayScreen(
                 close,
                 onReady = { lines: List<ConfirmLine> -> actions.prepareMeal(date, now.meal, lines) }.takeIf { date == today },
             ) { actions.confirmMeal(date, now.meal, it) }
-            is Open.Change -> ChangeMealSheet(now.meal, day, snapshot.products, snapshot.timesEaten(), close) {
+            is Open.Change -> ChangeMealSheet(now.meal, day, snapshot, diet, actions.diet, close) {
                 actions.changeMeal(date, now.meal, it)
             }
             is Open.Edit -> EditEntrySheet(now.entry, snapshot.products, close, actions) { replacement ->

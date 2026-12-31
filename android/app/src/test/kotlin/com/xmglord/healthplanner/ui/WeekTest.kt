@@ -34,7 +34,9 @@ import com.xmglord.healthplanner.api.WEIGHED
 import com.xmglord.healthplanner.api.WeekLine
 import com.xmglord.healthplanner.api.Ideas
 import com.xmglord.healthplanner.api.Meal
+import com.xmglord.healthplanner.api.MealOptions
 import com.xmglord.healthplanner.api.NoteAnswer
+import com.xmglord.healthplanner.api.ReadRule
 import com.xmglord.healthplanner.api.NoteRule
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.ProposedWeek
@@ -78,6 +80,8 @@ class WeekTest {
         ReadNote("a burger one day, lunch out tomorrow", start.asked()),
         AskIdea(Meal.LUNCH, 700.0, listOf(Contract.product("Egg").id)),
         FillDay(today),
+        MealOptions(today.plusDays(1), Meal.LUNCH, 700.0, listOf(Contract.product("Egg").id)),
+        ReadRule("the bun only goes with a burger"),
     )
 
     private val done = mutableListOf<Any?>()

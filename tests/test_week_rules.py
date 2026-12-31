@@ -9,10 +9,12 @@ from health_planner.domain.week import (
     DayGoal,
     Line,
     Pantry,
+    Rules,
     Want,
     bases,
     fill_day,
     fit,
+    meal_options,
     plan_week,
     with_other_sides,
 )
@@ -173,3 +175,94 @@ def test_with_nothing_to_buy_only_the_pantry_makes_up_for_it() -> None:
     ways = fill_day(left, now, PAST, home)
     assert ways
     assert all(BREAD not in way["dinner"].products for way in ways)
+
+
+def only(*ids: int) -> frozenset[int]:
+    return frozenset(ids)
+
+
+def lunches(rules: Rules, some: Pantry | None = None, days: int = 6) -> list[Combination]:
+    week = plan_week([GOAL] * days, PAST, some or pantry(), rules=rules)
+    return [d.meals["lunch"] for d in week if "lunch" in d.meals]
+
+
+def test_a_food_goes_only_with_what_the_user_said() -> None:
+    """Rice only with chicken, and fish never with it: a mix of both dishes is not offered."""
+    assert any(c.products == only(FISH, RICE) for c in every_option(Rules()))
+    needs = Rules(needs=((only(RICE), only(CHICKEN)),))
+    apart = Rules(apart=((only(RICE), only(FISH)),))
+    for rules in (needs, apart):
+        assert all(c.products != only(FISH, RICE) for c in every_option(rules))
+        assert all(c.products != only(FISH, RICE) for c in lunches(rules))
+        assert any(c.products == only(CHICKEN, RICE) for c in every_option(rules))
+
+
+def every_option(rules: Rules) -> list[Combination]:
+    return meal_options("lunch", 750, PAST, pantry(), rules, most=50)
+
+
+def test_a_food_not_wanted_in_plans_is_not_there() -> None:
+    assert all(FISH not in c.products for c in lunches(Rules(unused=only(FISH))))
+
+
+def test_no_more_often_than_said() -> None:
+    rules = Rules(most=(Want(only(CHICKEN), 1),))
+    assert sum(CHICKEN in c.products for c in lunches(rules)) == 1
+    none = Rules(most=(Want(only(CHICKEN), 0),))
+    assert not any(CHICKEN in c.products for c in lunches(none))
+
+
+RYE = 9
+
+
+def test_what_is_at_home_takes_the_place_of_the_same_food() -> None:
+    """The bread of every breakfast is gone and there is rye at home: nothing to buy, and as much
+    energy as before."""
+    rye = Line(RYE, "g", 1, 1, 1, 2.0, 0.08, 1.0)
+    alike = Rules(alike={(BREAD, "g"): (rye,)})
+    home = Pantry(
+        {RYE: 5000.0} | {p: 9000.0 for p in ALL - {BREAD}}, dict.fromkeys(ALL | {RYE}, 500.0), ALL
+    )
+    week = plan_week([GOAL] * 5, PAST, home, rules=alike)
+    foods = {p for d in week for c in d.meals.values() for p in c.products}
+    assert RYE in foods
+    assert BREAD not in foods
+    first = next(c for d in week for c in d.meals.values() if RYE in c.products)
+    line_ = next(x for x in first.lines if x.product_id == RYE)
+    assert line_.quantity % 5 == 0
+    # Without the rule, the plan sends the user to buy it.
+    assert BREAD in {
+        p for d in plan_week([GOAL] * 5, PAST, home) for c in d.meals.values() for p in c.products
+    }
+
+
+def test_the_same_food_in_pieces_keeps_whole_pieces() -> None:
+    slice_ = Line(RYE, "piece", 1, 1, 1, 90.0, 4.0, 1.0)
+    past = {"dinner": [combo(line(BREAD, 100, 250, 8), times=4)]}
+    home = Pantry({RYE: 20.0}, {}, frozenset())
+    (found,) = meal_options("dinner", 250, past, home, Rules(alike={(BREAD, "g"): (slice_,)}))
+    assert [(x.product_id, x.quantity) for x in found.lines] == [(RYE, 3)]
+
+
+def test_the_options_of_a_meal_fit_its_room() -> None:
+    options = meal_options("lunch", 700, PAST, pantry(), Rules(), only(EGGS))
+    assert options[0].kcal == pytest.approx(700, rel=0.1)
+    assert len({c.products for c in options}) == len(options)
+
+
+def test_a_day_that_went_over_can_lose_its_snack() -> None:
+    past = {**PAST, "snack": [combo(line(NUTS, 60, 600, 18), times=5)]}
+    now = {"snack": past["snack"][0], "dinner": PAST["dinner"][0]}
+    over = DayGoal(1800, 60, 150, ("snack", "dinner"), (), 1800 - now["dinner"].kcal, 60)
+    ways = fill_day(over, now, past, pantry())
+    assert any(not way["snack"].lines for way in ways)
+
+
+def test_protein_over_the_ceiling_weighs_more_than_a_little_energy() -> None:
+    tight = DayGoal(1800, 60, 90, ("breakfast", "lunch", "dinner"))
+    loose = DayGoal(1800, 60, 900, ("breakfast", "lunch", "dinner"))
+
+    def protein(goal: DayGoal) -> float:
+        return sum(c.protein_g for c in plan_week([goal], PAST, pantry())[0].meals.values())
+
+    assert protein(tight) <= protein(loose)

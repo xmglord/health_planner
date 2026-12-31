@@ -37,6 +37,7 @@ from health_planner.service import (
     adapt,
     body,
     catalog,
+    diet_rules,
     eating_out,
     intake,
     inventory,
@@ -90,6 +91,7 @@ class Snapshot(BaseModel):
         description="Null while the training tools are off"
     )
     dishes: list[eaten_out.Dish] = Field(description="What can be eaten out, with its figures")
+    rules: list[diet_rules.DietRule] = Field(description="The user's own, of the diet plan")
 
 
 class Written(BaseModel):
@@ -188,6 +190,20 @@ class SaveWeek(PhoneWrite):
 
     days: Annotated[list[week.SavedDay], Field(min_length=1, max_length=week.MAX_DAYS)]
     out_text: str = Field(min_length=1, max_length=80, description="What a meal eaten out says")
+
+
+class SaveRule(PhoneWrite):
+    """A rule of the diet plan the user made or accepted (R9.68)."""
+
+    rule: diet_rules.RuleFields
+
+
+class ChangeRule(PhoneWrite):
+    """Switched on or off, or taken away."""
+
+    rule_id: int
+    enabled: bool | None = None
+    remove: bool = False
 
 
 class LogIntake(PhoneWrite):
@@ -331,6 +347,7 @@ class Phone:
                 ),
                 training=phone_training.home(conn, today) if self.settings.training_tools else None,
                 dishes=list(eaten_out.dishes().values()),
+                rules=diet_rules.rules_now(conn),
             )
 
     def write(self, kind: str, request: PhoneWrite) -> WriteResponse:
@@ -418,6 +435,10 @@ class Phone:
                 return None, lambda conn: self._save_training_week(conn, r)
             case SaveWeek():
                 return None, lambda conn: self._save_week(conn, r)
+            case SaveRule():
+                return None, lambda conn: self._save_rule(conn, r)
+            case ChangeRule():
+                return None, lambda conn: self._change_rule(conn, r)
             case AddProduct():
                 eaten_on = r.eaten.day if r.eaten else None
                 return eaten_on, lambda conn: self._add_product(conn, r)
@@ -529,6 +550,16 @@ class Phone:
         week.save_week(conn, r.days, r.out_text, self.diet_day(at), at)
         return Written(warnings=[])
 
+    @staticmethod
+    def _save_rule(conn: sa.Connection, r: SaveRule) -> Written:
+        diet_rules.save_rule(conn, r.rule, r.occurred_at)
+        return Written(warnings=[])
+
+    @staticmethod
+    def _change_rule(conn: sa.Connection, r: ChangeRule) -> Written:
+        diet_rules.change_rule(conn, r.rule_id, r.enabled, r.remove, r.occurred_at)
+        return Written(warnings=[])
+
     def _change_meal(self, conn: sa.Connection, r: ChangeMeal) -> Written:
         if r.day < self.diet_day(r.occurred_at):
             raise DomainError("invalid_argument", "a past day is logged, not planned")
@@ -588,6 +619,8 @@ WRITES: dict[str, type[PhoneWrite]] = {
     "retire_product": RetireProduct,
     "change_meal": ChangeMeal,
     "save_week": SaveWeek,
+    "save_rule": SaveRule,
+    "change_rule": ChangeRule,
     "save_training_week": SaveTrainingWeek,
     "add_product": AddProduct,
 }

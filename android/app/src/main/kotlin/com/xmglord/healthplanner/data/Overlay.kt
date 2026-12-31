@@ -28,6 +28,8 @@ import com.xmglord.healthplanner.api.Product
 import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
 import com.xmglord.healthplanner.api.RetireProduct
+import com.xmglord.healthplanner.api.ChangeRule
+import com.xmglord.healthplanner.api.SaveRule
 import com.xmglord.healthplanner.api.SaveTrainingWeek
 import com.xmglord.healthplanner.api.SaveWeek
 import com.xmglord.healthplanner.api.SessionKind
@@ -90,6 +92,12 @@ private fun Snapshot.with(write: Write): Snapshot = when (write) {
     is Recount -> moved(write.productId, PantryMove.COUNT, write.counted)
     is StockOut -> moved(write.productId, PantryMove.OUT, write.quantity)
     is RetireProduct -> copy(products = products.filter { it.id != write.productId }, stock = stock.filter { it.productId != write.productId })
+    is SaveRule -> copy(rules = rules.plus(write.rule, localId(write, 0)))
+    is ChangeRule -> copy(
+        rules = rules.mapNotNull { r ->
+            if (r.id != write.ruleId) r else r.copy(enabled = write.enabled ?: r.enabled).takeUnless { write.remove }
+        },
+    )
     // The product itself waits for the server: what is logged of it needs its real id.
     is AddProduct -> write.eaten?.let { eaten ->
         onDay(eaten.day) { it.plus(entry(write, eaten)) }

@@ -6,6 +6,7 @@ import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
+import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.domain.MeasureUnit
 import com.xmglord.healthplanner.domain.PlanLine
 import com.xmglord.healthplanner.domain.cutPlan
@@ -51,19 +52,39 @@ fun DayView.room(): Double? {
 /** One line of the plan going down [to] less. */
 data class Change(val item: PlanItem, val to: Double)
 
-data class Adjustment(val changes: List<Change>, val leftKcal: Double) {
+data class Adjustment(val changes: List<Change>, val leftKcal: Double, val leftProteinG: Double = 0.0) {
+    /** What goes down and stays. */
     val lines: List<AdjustLine>
-        get() = changes.map { AdjustLine(it.item.id, Amount(it.to, it.item.unit.orEmpty())) }
+        get() = changes.filter { it.to > 0 }.map { AdjustLine(it.item.id, Amount(it.to, it.item.unit.orEmpty())) }
+
+    /** What leaves the plan, by its meal. */
+    val removed: Map<Meal, List<Int>>
+        get() = changes.filter { it.to <= 0 }.groupBy({ it.item.meal }) { it.item.id }
 }
 
-/** How to take [excessKcal] from the meals nobody has weighed; [order] is the order of the day. */
-fun DayView.adjustment(excessKcal: Double, order: List<Meal>): Adjustment {
+/** What the day would end above its protein ceiling by, once everything planned is eaten. */
+fun DayView.overProteinG(): Double =
+    target?.proteinGMax?.let { most -> closing("protein_g")?.minus(most) }?.coerceAtLeast(0.0) ?: 0.0
+
+/**
+ * How to take [excessKcal] and [excessProteinG] from the meals nobody has weighed; [order] is the
+ * order of the day. A snack, or one of the [treats], may leave the plan.
+ */
+fun DayView.adjustment(
+    excessKcal: Double,
+    order: List<Meal>,
+    treats: Set<Int> = emptySet(),
+    excessProteinG: Double = 0.0,
+): Adjustment {
     val meals = order.map(::pending).filter { lines -> lines.isNotEmpty() && lines.all { it.preparedQuantity == null } }
-    val cut = cutPlan(excessKcal, meals.map { lines -> lines.map(::planLine) })
-    return Adjustment(cut.cuts.map { Change(meals[it.meal][it.line], it.quantity) }, cut.leftKcal)
+    val cut = cutPlan(excessKcal, meals.map { lines -> lines.map { planLine(it, treats) } }, excessProteinG)
+    return Adjustment(cut.cuts.map { Change(meals[it.meal][it.line], it.quantity) }, cut.leftKcal, cut.leftProteinG)
 }
 
-private fun planLine(item: PlanItem): PlanLine {
+/** Something bought once, such as a dessert. */
+fun Snapshot.treats(): Set<Int> = products.filter { it.category == "one_off" }.map { it.id }.toSet()
+
+private fun planLine(item: PlanItem, treats: Set<Int>): PlanLine {
     val quantity = item.quantity ?: 0.0
     fun perUnit(nutrient: String) = item.nutrients?.get(nutrient)?.takeIf { quantity > 0 }?.let { it / quantity }
     return PlanLine(
@@ -72,6 +93,7 @@ private fun planLine(item: PlanItem): PlanLine {
         item.adjustedFrom ?: quantity,
         perUnit("kcal"),
         perUnit("protein_g"),
+        optional = item.meal == Meal.SNACK || item.productId in treats,
     )
 }
 

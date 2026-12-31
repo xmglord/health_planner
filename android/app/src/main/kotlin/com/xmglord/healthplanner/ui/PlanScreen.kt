@@ -52,12 +52,18 @@ import java.time.format.TextStyle
 
 /** The week ahead, what is missing for it, and one of its days. */
 @Composable
-fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0, planning: WeekState? = null, eat: Eat = Eat()) {
-    if (planning != null) return WeekScreen(planning, snapshot, today, actions)
+fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hidden: Int = 0, planning: WeekState? = null, eat: Eat = Eat(), diet: DietState = DietState()) {
+    if (planning != null) return WeekScreen(planning, snapshot, today, actions, diet)
     var pantry by rememberSaveable { mutableStateOf(false) }
     if (pantry) {
         BackHandler { pantry = false }
         PantryScreen(snapshot, today, actions) { pantry = false }
+        return
+    }
+    var rules by rememberSaveable { mutableStateOf(false) }
+    if (rules) {
+        BackHandler { rules = false }
+        RulesScreen(snapshot, diet, actions.diet) { rules = false }
         return
     }
     var changing by rememberSaveable { mutableStateOf<Meal?>(null) }
@@ -76,13 +82,16 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
             OutlinedButton({ pantry = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.pantry))
             }
+            OutlinedButton({ rules = true }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.my_rules))
+            }
         }
         if (day != null) item { PlannedDay(day, today, { actions.fillDay(day.day) }, { actions.setDayType(day.day, it) }, { away = it }) { changing = it } }
     }
     changing?.let { meal ->
         val close = { changing = null }
         if (day == null) return@let
-        ChangeMealSheet(meal, day, snapshot.products, snapshot.timesEaten(), close) { actions.changeMeal(day.day, meal, it) }
+        ChangeMealSheet(meal, day, snapshot, diet, actions.diet, close) { actions.changeMeal(day.day, meal, it) }
     }
     away?.let { meal ->
         if (day != null) AwaySheet(meal, day, snapshot.mealOrder(day), actions, { away = null }) { eat.look(day.day, meal) }

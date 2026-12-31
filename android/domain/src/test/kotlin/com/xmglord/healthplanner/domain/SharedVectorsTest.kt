@@ -117,10 +117,11 @@ class SharedVectorsTest {
                     line.number("planned"),
                     one?.totals?.get(Nutrient.KCAL)?.value,
                     one?.totals?.get(Nutrient.PROTEIN)?.value,
+                    line.getValue("optional").jsonPrimitive.boolean,
                 )
             }
         }
-        val r = cutPlan(i.number("excess_kcal"), meals)
+        val r = cutPlan(i.number("excess_kcal"), meals, i.number("excess_protein_g"))
         json(
             "cuts" to JsonArray(
                 r.cuts.map {
@@ -132,6 +133,7 @@ class SharedVectorsTest {
                 },
             ),
             "left_kcal" to num(r.leftKcal),
+            "left_protein_g" to num(r.leftProteinG),
         )
     }
 

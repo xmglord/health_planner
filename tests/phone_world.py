@@ -15,7 +15,7 @@ from health_planner.api import models
 from health_planner.api import training as training_api
 from health_planner.config import Settings
 from health_planner.db import schema as t
-from health_planner.service import body, intake, inventory, plan, training
+from health_planner.service import body, diet_rules, intake, inventory, plan, training
 from health_planner.service.program import ProgramIn, load_program
 from tests.test_get_day import insert, seed_catalog
 from tests.training_world import PROGRAM
@@ -152,6 +152,16 @@ def seed(engine: sa.Engine) -> dict[str, int]:
                     False, POLICY, at(day, 18),
                 )  # fmt: skip
             body.update_day(conn, day, None, WEEK[day.weekday()], None, True, None, at(day, 23))
+        for rule in (
+            diet_rules.RuleFields(
+                kind="needs", words="Bun", product_ids=[products["bun"]],
+                with_words="burger", with_ids=[products["burger"]],
+            ),
+            diet_rules.RuleFields(
+                kind="at_least", words="Yogurt", product_ids=[products["yogurt"]], times=3
+            ),
+        ):  # fmt: skip
+            diet_rules.save_rule(conn, rule, at(TODAY, 7))
     _train(engine)
     return products
 

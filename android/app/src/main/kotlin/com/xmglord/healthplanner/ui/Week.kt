@@ -26,6 +26,7 @@ import com.xmglord.healthplanner.api.WeekDay
 import com.xmglord.healthplanner.api.WeekMeal
 import com.xmglord.healthplanner.api.WeekResult
 import com.xmglord.healthplanner.auth.SignedOutException
+import com.xmglord.healthplanner.data.usuallyOut
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -117,6 +118,7 @@ fun Snapshot.weekChoices(today: LocalDate): List<DayChoice> = (1..WEEK_DAYS).map
     DayChoice(
         day.day,
         day.dayType.effective ?: before ?: DayTypeName.REST,
+        out = usuallyOut(day.day),
         included = day.plan.none { it.status == PlanStatus.PENDING },
     )
 }

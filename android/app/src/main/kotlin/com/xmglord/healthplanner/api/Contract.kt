@@ -87,6 +87,7 @@ data class Snapshot(
     val training: TrainingHome? = null,
     /** What can be eaten out, with its figures. */
     val dishes: List<Dish> = emptyList(),
+    val rules: List<DietRule> = emptyList(),
 )
 
 @Serializable
@@ -442,6 +443,26 @@ data class RetireProduct(
     val productId: Int,
 ) : Write
 
+/** A rule of the diet plan the user made or accepted. */
+@Serializable
+@SerialName("save_rule")
+data class SaveRule(
+    override val key: String,
+    override val occurredAt: Moment,
+    val rule: RuleFields,
+) : Write
+
+/** Switched on or off, or taken away. */
+@Serializable
+@SerialName("change_rule")
+data class ChangeRule(
+    override val key: String,
+    override val occurredAt: Moment,
+    val ruleId: Int,
+    val enabled: Boolean? = null,
+    val remove: Boolean = false,
+) : Write
+
 @Serializable
 enum class OutReason {
     @SerialName("waste") WASTE,
@@ -592,6 +613,8 @@ fun Write.request(): Pair<String, String> = when (this) {
     is ChangeMeal -> "change_meal" to ServerJson.encodeToString(ChangeMeal.serializer(), this)
     is RetireProduct -> "retire_product" to ServerJson.encodeToString(RetireProduct.serializer(), this)
     is SaveTrainingWeek -> "save_training_week" to ServerJson.encodeToString(SaveTrainingWeek.serializer(), this)
+    is SaveRule -> "save_rule" to ServerJson.encodeToString(SaveRule.serializer(), this)
+    is ChangeRule -> "change_rule" to ServerJson.encodeToString(ChangeRule.serializer(), this)
     is SaveWeek -> "save_week" to ServerJson.encodeToString(SaveWeek.serializer(), this)
     is Recount -> "recount" to ServerJson.encodeToString(Recount.serializer(), this)
     is StockOut -> "stock_out" to ServerJson.encodeToString(StockOut.serializer(), this)

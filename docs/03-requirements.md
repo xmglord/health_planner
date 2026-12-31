@@ -1627,7 +1627,10 @@ Decided by the user on 2026-12-24:
   app proposes what the meals still to be weighed go down to, and changes nothing until the user
   accepts. The last meal gives first, usually dinner; within a meal, the food with the least protein
   per kcal. No food goes under half of what was first planned, and one that would save under 25 kcal
-  stays as it is. Grams and millilitres land on multiples of 5. What cannot be recovered is said.
+  stays as it is. A snack, or something bought once, gives before any other food and may leave the
+  plan whole; and what would end over the protein ceiling goes down first, from the foods with the
+  most protein per kcal *(2026-12-31, decided by the user)*. Without a craving it also asks from 10 g
+  of protein over the ceiling. Grams and millilitres land on multiples of 5. What cannot be recovered is said.
   A weighed meal is never changed. The first plan is kept and can be put back. Without a craving, it
   asks from 50 kcal over. The rule is the suite `plan_cut`; its limits are defaults to be reviewed
   with use. *Checked.*
@@ -1709,8 +1712,9 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
   that was nearly always the same does not move. A day is judged by its energy, its protein, what
   has to be bought, food repeated that day, and a dish repeated in the week as much as that meal
   used to vary. The snack is for training days. A meal eaten out leaves its usual share free. Each
-  day starts from the pantry the last one leaves. The weights are defaults to be reviewed with use.
-  *Checked.*
+  day starts from the pantry the last one leaves. The weights are defaults to be reviewed with use:
+  on 2026-12-31 buying a package came to weigh more, after comparing them on a real pantry, because
+  the plan asked for food that another at home could replace. *Checked.*
 - **R9.43** The user sees the whole week, and other options for each meal that fit the rest of its
   day. Before accepting, only the food the week uses is confirmed against the pantry, and what the
   app does not know of can be added. Proposing writes nothing; accepting is one write, all or
@@ -1727,7 +1731,7 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
   adds up its plan against its target, and names the meals it cannot count *(2026-12-29)*.
 - **R9.47** *(from use)* When the day would end well under its target, by 7% of the energy or 10 g of
   protein, the app offers to complete it. Code proposes up to three ways with the meals nobody has
-  weighed, changing the plan the least: other amounts, one more food, or another meal; for
+  weighed, changing the plan the least: other amounts, one more food, another meal, or no snack; for
   today, only with what is in the pantry. Nothing changes until the user accepts. *Checked.*
 - **R9.48** *(from use)* The pantry does not go below zero in silence. What is eaten over the stock by
   up to 10% says the package held more than it printed: the stock is zero, on the same entry, so
@@ -1824,6 +1828,25 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
   can get more room by reducing the other meals under the rule of R9.20, showing what changes first;
   room that they cannot give is not promised. What will be ordered, or a menu, can be tried against
   it without writing anything down. *Checked.*
+- **R9.68** *(2026-12-31, mockup `diet_rules` approved by the user)* The user keeps a short list of
+  rules of the diet plan: a food that needs another, two that never go in one meal, foods that are
+  the same to them, a food always bought, used only while there is some, or never planned, how many
+  days a week at least or at most, and meals always eaten out. A rule is written in their words; a
+  model turns it into one of those, showing the products it acts on, and it counts only once the
+  user keeps it. Code keeps the rules: no week, option or completed day breaks one, and of two foods
+  that are the same, the one at home is planned, with the same energy. How often looks at any seven
+  days in a row, with what was eaten and what is planned. Rules can be switched off or removed. How
+  a product is used is also chosen in the pantry, and the last word on a product is the one that
+  counts. *Checked. On 2026-12-31 Haiku 5.5 read 22 invented rules, about 0.0002 USD each: it turned
+  one around and took "Saturdays out" for every meal; the prompt was corrected and both came right.*
+- **R9.69** *(same)* A planned meal can be changed for one asked for in the user's words, which a
+  model finds in the catalog and nothing else; for foods the user puts together; or for what was
+  eaten before and fits. Code gives the amounts, for the room the meal has in its day. What is not
+  at home is said. What the user asks for or builds may break their own rule: the app says which
+  one, and they decide. What is not in the catalog is named, never replaced. *Checked.*
+- **R9.70** *(same)* A meal that will not do can be told why: two of its foods do not go together, or
+  one is no longer bought, and that becomes a rule; or it is only for today, and nothing is kept.
+  *Checked.*
 
 Measured on 2026-12-27 with Claude Haiku 5.5, for R9.61: 0.0002 to 0.001 USD a question. Free to
 choose from the whole program it put presses in the place of pull-ups; with the alternatives listed

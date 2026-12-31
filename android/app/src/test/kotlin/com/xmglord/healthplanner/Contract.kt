@@ -30,6 +30,10 @@ import com.xmglord.healthplanner.api.Purchase
 import com.xmglord.healthplanner.api.Recount
 import com.xmglord.healthplanner.api.RetireProduct
 import com.xmglord.healthplanner.api.DaySessions
+import com.xmglord.healthplanner.api.ChangeRule
+import com.xmglord.healthplanner.api.DietKind
+import com.xmglord.healthplanner.api.RuleFields
+import com.xmglord.healthplanner.api.SaveRule
 import com.xmglord.healthplanner.api.SaveTrainingWeek
 import com.xmglord.healthplanner.api.SaveWeek
 import com.xmglord.healthplanner.api.SavedDay
@@ -127,6 +131,10 @@ object Contract {
                 listOf(EstimatedItem("Beer", Amount(355.0, "ml"), CoreNutrients(152.7, 1.6, 0.0, 12.6), ESTIMATED_PHOTO, 0.7)),
             ),
             RetireProduct("contract-20", at(9), product("Microwave popcorn").id),
+            SaveRule("contract-23", at(10), RuleFields(DietKind.APART, "Egg", listOf(product("Egg").id), "yogurt", listOf(product("Strawberry yogurt").id))),
+            SaveRule("contract-24", at(10), RuleFields(DietKind.EAT_OUT, "", weekdays = listOf(5), meals = listOf(Meal.LUNCH))),
+            ChangeRule("contract-25", at(10), snapshot.rules.first().id, enabled = false),
+            ChangeRule("contract-26", at(10), snapshot.rules.last().id, remove = true),
             SaveWeek(
                 "contract-19", at(10),
                 listOf(

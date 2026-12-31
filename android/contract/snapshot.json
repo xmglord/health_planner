@@ -16238,5 +16238,37 @@
    },
    "small_per_100": null
   }
+ ],
+ "rules": [
+  {
+   "kind": "needs",
+   "words": "Bun",
+   "product_ids": [
+    11
+   ],
+   "with_words": "burger",
+   "with_ids": [
+    10
+   ],
+   "times": 1,
+   "weekdays": [],
+   "meals": [],
+   "id": 1,
+   "enabled": true
+  },
+  {
+   "kind": "at_least",
+   "words": "Yogurt",
+   "product_ids": [
+    12
+   ],
+   "with_words": "",
+   "with_ids": [],
+   "times": 3,
+   "weekdays": [],
+   "meals": [],
+   "id": 2,
+   "enabled": true
+  }
  ]
 }

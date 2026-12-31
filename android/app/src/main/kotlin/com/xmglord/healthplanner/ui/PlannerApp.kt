@@ -132,8 +132,8 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
                     Column {
                         if (tab != Tab.TODAY) ScreenBar(stringResource(tab.label), openAccount)
                         when (tab) {
-                            Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask, { ask = null }, eat)
-                            Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden, state.week, eat)
+                            Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask, { ask = null }, eat, state.diet)
+                            Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden, state.week, eat, state.diet)
                             Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training, snapshot.days) { changed ->
                                 actions.week.begin(snapshot, today, changed)
                                 tab = Tab.PLAN

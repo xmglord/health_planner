@@ -4,7 +4,7 @@ from the database, and an accepted week into the plan. Proposing writes nothing.
 
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -18,7 +18,7 @@ from health_planner.domain import week as rules
 from health_planner.domain.errors import DomainError
 from health_planner.domain.solver import per_unit
 from health_planner.domain.units import Quantity
-from health_planner.service import inventory, plan
+from health_planner.service import diet_rules, inventory, plan
 from health_planner.service.day_view import (
     day_view,
     planned_quantity,
@@ -26,6 +26,7 @@ from health_planner.service.day_view import (
     target_for,
     to_product,
 )
+from health_planner.service.intake import current_product
 
 PAST_DAYS = 90
 ALWAYS = 0.6  # planned so this often in the same amount, it is a portion and does not move
@@ -165,8 +166,99 @@ def accepted_meals(
     return {m: list(c.values()) for m, c in out.items()}, products
 
 
+@dataclass(frozen=True)
+class UserRules:
+    """What the user decided, as the planner reads it."""
+
+    kept: rules.Rules
+    wants: list[rules.Want]
+    always: frozenset[int]
+    home: frozenset[int]
+
+    def buys(self, product: sa.Row[Any]) -> bool:
+        """The user's word on a food, or else what its category says."""
+        if product.id in self.home:
+            return False
+        return product.id in self.always or product.category in BUYABLE
+
+
+def user_rules(
+    conn: sa.Connection,
+    today: date,
+    planned: Sequence[date],
+    products: dict[int, sa.Row[Any]],
+    past: Mapping[str, Sequence[rules.Combination]],
+) -> UserRules:
+    """The rules switched on. Foods that may take the place of another join `products`."""
+    names = diet_rules.known(conn)
+    needs, apart = [], []
+    most: list[rules.Want] = []
+    wants: list[rules.Want] = []
+    uses: dict[str, frozenset[int]] = dict.fromkeys(diet_rules.USES, frozenset())
+    groups: list[frozenset[int]] = []
+    for x in diet_rules.rules_now(conn):
+        if not x.enabled:
+            continue
+        these, those = names.all(x.product_ids), names.all(x.with_ids)
+        match x.kind:
+            case "needs":
+                needs.append((these, those))
+            case "apart":
+                apart.append((these, those))
+            case "same":
+                groups.append(frozenset(x.product_ids))
+            case "always" | "home" | "unused":
+                uses[x.kind] |= these
+            case "at_least" | "at_most":
+                met = diet_rules.times_met(conn, these, today, max(planned), planned)
+                left = rules.Want(these, max(x.times - met, 0))
+                (most if x.kind == "at_most" else wants).append(left)
+            case "eat_out":
+                pass  # the phone marks those days, where they can be changed
+    alike = _alike(conn, groups, names, products, past)
+    found = rules.Rules(tuple(needs), tuple(apart), uses["unused"], tuple(most), alike)
+    return UserRules(found, wants, uses["always"], uses["home"])
+
+
+def _alike(
+    conn: sa.Connection,
+    groups: Sequence[frozenset[int]],
+    names: diet_rules.Known,
+    products: dict[int, sa.Row[Any]],
+    past: Mapping[str, Sequence[rules.Combination]],
+) -> dict[tuple[int, str], tuple[rules.Line, ...]]:
+    planned = {(x.product_id, x.unit) for cs in past.values() for c in cs for x in c.lines}
+    out: dict[tuple[int, str], tuple[rules.Line, ...]] = {}
+    for pid, unit in planned:
+        now = names.latest.get(pid, pid)
+        ones = []
+        for other in sorted(frozenset[int]().union(*(g for g in groups if now in g)) - {now}):
+            product = resolve_product(conn, other)
+            line = _one(product, unit) if product.retired_at is None else None
+            if line is not None:
+                products[product.id] = product
+                ones.append(line)
+        if ones:
+            out[pid, unit] = tuple(ones)
+    return out
+
+
+def _one(product: sa.Row[Any], unit: str) -> rules.Line | None:
+    """One unit of it: the unit of the food it stands in for or, when it has no such, its own."""
+    for u in dict.fromkeys((unit, product.unit)):
+        try:
+            return line_of(product, 1.0, u, 1.0, 1.0)
+        except DomainError:
+            continue
+    return None
+
+
 def _pantry(
-    conn: sa.Connection, products: Mapping[int, sa.Row[Any]], today: date, replanned: set[date]
+    conn: sa.Connection,
+    products: Mapping[int, sa.Row[Any]],
+    today: date,
+    replanned: set[date],
+    mine: UserRules,
 ) -> rules.Pantry:
     """What there will be for the days replanned: the others keep what they need."""
     stock = on_hand(conn)
@@ -183,7 +275,7 @@ def _pantry(
     return rules.Pantry(
         stock,
         {pid: p.package_quantity for pid, p in products.items()},
-        frozenset(pid for pid, p in products.items() if p.category in BUYABLE),
+        frozenset(pid for pid, p in products.items() if mine.buys(p)),
     )
 
 
@@ -199,6 +291,7 @@ def propose_week(conn: sa.Connection, request: ProposeWeek, today: date) -> Prop
     if days[0].day <= today or days[-1].day > today + timedelta(MAX_DAYS):
         raise DomainError("invalid_argument", "a week is planned from tomorrow, seven days ahead")
     past, products = accepted_meals(conn, today)
+    mine = user_rules(conn, today, [d.day for d in days], products, past)
     goals, targets = [], []
     for d in days:
         target = target_for(conn, d.day, d.type)
@@ -218,7 +311,7 @@ def propose_week(conn: sa.Connection, request: ProposeWeek, today: date) -> Prop
     week = rules.plan_week(
         goals,
         past,
-        _pantry(conn, products, today, {d.day for d in days}),
+        _pantry(conn, products, today, {d.day for d in days}, mine),
         [
             rules.Want(
                 frozenset(x.product_ids),
@@ -227,8 +320,10 @@ def propose_week(conn: sa.Connection, request: ProposeWeek, today: date) -> Prop
             )
             for x in request.wants
             for on in [frozenset(i for i, d in enumerate(days) if d.day in x.days)]
-        ],
+        ]
+        + mine.wants,
         frozenset(request.avoid),
+        mine.kept,
     )
     return ProposedWeek(
         days=[
@@ -291,6 +386,7 @@ def fill_day(conn: sa.Connection, day: date, today: date) -> FilledDay:
     if target is None or not target.kcal or not target.protein_g:
         raise DomainError("not_found", "the day has no target")
     past, products = accepted_meals(conn, today)
+    mine = user_rules(conn, today, [day], products, past)
     usual = {(m, x.product_id, x.unit): x for m, cs in past.items() for c in cs for x in c.lines}
     kcal, protein = view.totals["kcal"].value or 0.0, view.totals["protein_g"].value or 0.0
     already = {e.product_id for e in view.entries if e.product_id is not None}
@@ -334,11 +430,16 @@ def fill_day(conn: sa.Connection, day: date, today: date) -> FilledDay:
         kcal,
         protein,
     )
-    pantry = _pantry(conn, products, today, {day})
+    pantry = _pantry(conn, products, today, {day}, mine)
     if day == today:  # nobody goes shopping for tonight
         pantry = replace(pantry, buyable=frozenset())
     ways = rules.fill_day(
-        goal, {str(m): c for m, c in now.items()}, past, pantry, frozenset(already)
+        goal,
+        {str(m): c for m, c in now.items()},
+        past,
+        pantry,
+        frozenset(already),
+        rules=mine.kept,
     )
     return FilledDay(
         ways=[
@@ -373,6 +474,77 @@ def shown(c: rules.Combination, products: Mapping[int, sa.Row[Any]]) -> WeekMeal
         kcal=c.kcal,
         protein_g=c.protein_g,
     )
+
+
+# One meal --------------------------------------------------------------------------------------
+
+
+class MealOptions(BaseModel):
+    """What else one meal could be: what was eaten before, or the foods the user put together."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    day: date
+    meal: models.Meal
+    kcal: float = Field(gt=0, le=3000, description="What the meal has room for")
+    others: list[int] = Field(default=[], description="Products in the rest of the day")
+    product_ids: list[int] = Field(
+        default=[], max_length=8, description="The user's own meal: only its amounts are missing"
+    )
+
+
+class Options(BaseModel):
+    options: list[WeekMeal]
+
+
+# For a food with no portion on record: what a person puts on a plate. The user sees it and can
+# change it; one with a past keeps to that past.
+NEW_G = (30.0, 100.0, 250.0)
+NEW_SHARE = (0.5, 1.5)  # of a portion that was always the same
+
+
+def portion(
+    product: sa.Row[Any], meal: str, past: Mapping[str, Sequence[rules.Combination]]
+) -> rules.Line | None:
+    """As it was planned before, in this meal or another; a plate's worth when it never was."""
+    for name in (meal, *(m for m in past if m != meal)):
+        for c in past[name]:
+            for line in c.lines:
+                if line.product_id == product.id:
+                    if line.moves or line.unit not in ("g", "ml"):
+                        return line
+                    # Always the same amount in the plan; in a new meal it has to give some.
+                    q = line.quantity
+                    return replace(line, low=NEW_SHARE[0] * q, high=NEW_SHARE[1] * q)
+    if product.unit == "piece":
+        return line_of(product, 1.0, "piece", 1.0, 1.0)
+    low, usual, high = NEW_G
+    return line_of(product, usual, product.unit, low, high)
+
+
+def meal_options(conn: sa.Connection, request: MealOptions, today: date) -> Options:
+    past, products = accepted_meals(conn, today)
+    if request.product_ids:
+        lines = []
+        for pid in dict.fromkeys(request.product_ids):
+            product = current_product(conn, pid)
+            products[product.id] = product
+            line = portion(product, request.meal, past)
+            if line is None:
+                raise DomainError("invalid_argument", f"{product.name} has no known energy")
+            lines.append(line)
+        made = rules.fit({"it": rules.Combination(tuple(lines), 0)}, request.kcal)["it"]
+        return Options(options=[shown(made, products)])
+    mine = user_rules(conn, today, [request.day], products, past)
+    found = rules.meal_options(
+        request.meal,
+        request.kcal,
+        past,
+        _pantry(conn, products, today, {request.day}, mine),
+        mine.kept,
+        frozenset(request.others),
+    )
+    return Options(options=[shown(c, products) for c in found])
 
 
 # An accepted week -----------------------------------------------------------------------------
