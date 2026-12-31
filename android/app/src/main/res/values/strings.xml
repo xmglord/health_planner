@@ -683,7 +683,7 @@
     <string name="how_many">How many? (%1$s)</string>
     <string name="how_much_again">Last time you wrote down %2$s of %1$s. How much was it now?</string>
     <string name="the_same">The same</string>
-    <string name="times_that">%1$d times that</string>
+    <string name="times_that">× %1$d</string>
     <string name="another_one">Another one</string>
     <string name="more_questions">There is another question after this one.</string>
     <string name="search_food_any">Search without AI</string>

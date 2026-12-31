@@ -690,7 +690,7 @@
     <string name="how_many">¿Cuántos fueron? (%1$s)</string>
     <string name="how_much_again">La última vez anotaste %2$s de %1$s. ¿Cuánto fue ahora?</string>
     <string name="the_same">Lo mismo</string>
-    <string name="times_that">%1$d veces eso</string>
+    <string name="times_that">× %1$d</string>
     <string name="another_one">Es otro</string>
     <string name="more_questions">Falta otra pregunta después de esta.</string>
     <string name="search_food_any">Buscar sin IA</string>
