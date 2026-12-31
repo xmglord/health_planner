@@ -351,6 +351,19 @@ class TrainingWeekTest {
         assertEquals(77L to null, done.last())
     }
 
+    @Test
+    fun `what a reading brought comes into view`() {
+        show()
+        reach("Agregar")
+        compose.onNodeWithText("¿Qué carrera fue esta?").assertDoesNotExist()
+        shown.value = TrainingState(freshRun = READ.day.copy(done = emptyList()), runAsks = listOf(RunReading(77, "2030-03-13 19:00:00", 5200.0, 2300.0)))
+        settle()
+        compose.onNodeWithText("¿Qué carrera fue esta?").assertIsDisplayed()
+        shown.value = TrainingState(freshRun = READ.day)
+        settle()
+        compose.onNodeWithText("Bajo el límite: 35 min de 35 min").assertIsDisplayed()
+    }
+
     private val lastWeek = today.minusDays(9)
     private val walk = Figures(1, "2030-03-04 09:00:00", Sport.WALK, "Walk", 1500.0, 2450.0, 170, 118, 151)
 

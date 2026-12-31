@@ -276,6 +276,8 @@
     <string name="training_options">Options for %1$s</string>
     <string name="training_per_side">Each side</string>
     <string name="training_no_load">No load</string>
+    <string name="load_whole">complete</string>
+    <string name="load_total">%1$s kg in all</string>
     <string name="training_before">Before: %1$s</string>
     <string name="training_exhausted">At the top of its repetitions and load: time for a harder variation.</string>
     <string name="training_large_step">A big step in load: fewer repetitions are normal.</string>

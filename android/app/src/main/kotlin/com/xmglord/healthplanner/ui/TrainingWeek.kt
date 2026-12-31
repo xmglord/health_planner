@@ -150,6 +150,14 @@ fun TrainingWeek(
     val list = rememberLazyListState()
     // The button is at the end of a session, and the days to touch are at the top.
     LaunchedEffect(moving) { if (moving != null) list.animateScrollToItem(0) }
+    // What a reading brought, the run or the question of what it was, comes into view once.
+    val before = remember { state.freshRun }
+    LaunchedEffect(state.freshRun) {
+        val read = state.freshRun?.takeIf { it !== before && it.day == on } ?: return@LaunchedEffect
+        val top = if (meals.isEmpty()) 2 else 3 // under the week, the day's name and the meals to adjust
+        val run = sessions.indexOfFirst { s -> read.done.any { it.kind?.code == s.code } }
+        if (state.runAsks.isNotEmpty()) list.animateScrollToItem(top) else if (read.done.isNotEmpty()) list.animateScrollToItem(top + maxOf(run, 0))
+    }
 
     // Only the first session without a plan is computed by itself; any other, when it is asked for.
     val stored = day.planned.filter { it.status == "saved" }

@@ -169,6 +169,18 @@ class TrainingTest {
     }
 
     @Test
+    fun `a load is a line for each implement, and a full vest is named whole`() {
+        val vest = listOf("shell", "small", "large")
+        val exercises = listOf(
+            ExerciseOption("Squat", true, listOf(LoadOption(mapOf("Vest" to vest, "Dumbbells" to listOf("12")), 20.0), LoadOption(mapOf("Vest" to listOf("shell")), 1.0))),
+        )
+        val wholes = exercises.wholes()
+        assertEquals("one dumbbell is not a whole", mapOf("Vest" to vest), wholes)
+        assertEquals(listOf("Vest: all", "Dumbbells: 12"), mapOf("Vest" to vest.reversed(), "Dumbbells" to listOf("12")).lines(wholes, "all"))
+        assertEquals(listOf("Vest: shell + small"), mapOf("Vest" to listOf("shell", "small")).lines(wholes, "all"))
+    }
+
+    @Test
     fun `an answer opens what it needs, and nothing else`() {
         fun option(kg: Double) = LoadOption(mapOf("Dumbbells" to listOf("$kg")), kg)
         val exercises = listOf(

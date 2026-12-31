@@ -107,17 +107,20 @@ private fun Screens(state: PlannerState, real: PlannerActions, start: Tab) {
             val openAccount = { account = true }
             Banners(state, actions, openAccount)
             // Half-typed weights are still there after a look at another tab.
-            tabs.SaveableStateProvider(tab) {
-                Column {
-                    if (tab != Tab.TODAY) ScreenBar(stringResource(tab.label), openAccount)
-                    when (tab) {
-                        Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask) { ask = null }
-                        Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden, state.week)
-                        Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training, snapshot.days) { changed ->
-                            actions.week.begin(snapshot, today, changed)
-                            tab = Tab.PLAN
+            val wholes = remember(snapshot.training) { snapshot.training?.exercises.orEmpty().wholes() }
+            CompositionLocalProvider(LocalWholes provides wholes) {
+                tabs.SaveableStateProvider(tab) {
+                    Column {
+                        if (tab != Tab.TODAY) ScreenBar(stringResource(tab.label), openAccount)
+                        when (tab) {
+                            Tab.TODAY -> DayScreen(snapshot, today, actions, openAccount, ask) { ask = null }
+                            Tab.PLAN -> PlanScreen(snapshot, today, actions, state.planner.hidden, state.week)
+                            Tab.TRAINING -> TrainingScreen(snapshot.training, today, state.training, actions.training, snapshot.days) { changed ->
+                                actions.week.begin(snapshot, today, changed)
+                                tab = Tab.PLAN
+                            }
+                            Tab.PROGRESS -> ProgressScreen(snapshot)
                         }
-                        Tab.PROGRESS -> ProgressScreen(snapshot)
                     }
                 }
             }

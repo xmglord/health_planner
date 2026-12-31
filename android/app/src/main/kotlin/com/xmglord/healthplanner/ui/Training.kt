@@ -67,7 +67,18 @@ fun List<Line>.cards(): List<List<Line>> = groupBy { it.position }.toSortedMap()
 fun List<Line>.stops(): List<Stop> =
     cards().flatMap { lines -> lines.last().targets.indices.map { Stop(lines, it + 1) } }
 
-fun Load.parts(): String = entries.joinToString("; ") { (what, parts) -> "$what: ${parts.joinToString(" + ")}" }
+/** Every part of what is worn in several, as a vest and its bags: what takes one at a time has none. */
+fun List<ExerciseOption>.wholes(): Load =
+    flatMap { e -> e.loads.flatMap { it.load.entries } }
+        .groupBy({ it.key }, { it.value })
+        .mapValues { (_, used) -> used.maxBy { it.size } }
+        .filterValues { it.size > 1 }
+
+/** One line for each implement, so that what to put on is read at a glance. */
+fun Load.lines(wholes: Load, whole: String): List<String> = map { (what, parts) ->
+    val all = wholes[what]?.let { it.size == parts.size && it.containsAll(parts) } == true
+    "$what: ${if (all) whole else parts.joinToString(" + ")}"
+}
 
 /** What an exercise could carry when the watch shows [kg]: it rounds to half a kilogram. */
 fun ExerciseOption.shownAs(kg: Double): List<Load> =

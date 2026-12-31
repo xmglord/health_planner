@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -269,9 +270,18 @@ private fun Line.notes(): List<String> = listOfNotNull(
     transitionNote,
 )
 
+val LocalWholes = staticCompositionLocalOf<Load> { emptyMap() }
+
 @Composable
-fun loadText(load: Load, kg: Double): String =
-    if (load.isEmpty()) stringResource(R.string.training_no_load) else "${load.parts()} (${kg.shown(1)} kg)"
+fun loadText(load: Load, kg: Double? = null): String {
+    if (load.isEmpty()) return stringResource(R.string.training_no_load)
+    val lines = load.lines(LocalWholes.current, stringResource(R.string.load_whole))
+    return when {
+        kg == null -> lines.joinToString("\n")
+        lines.size == 1 -> "${lines[0]} (${kg.shown(1)} kg)"
+        else -> (lines + stringResource(R.string.load_total, kg.shown(1))).joinToString("\n")
+    }
+}
 
 @Composable
 private fun targets(values: List<Double>, measure: String): String {
@@ -486,7 +496,7 @@ private fun Following(
                             after.lines.joinToString(" → ") { it.exercise }
                         },
                     )
-                    Small("${after.target()} · ${loadText(after.line.load, after.line.loadKg)}")
+                    Small("${after.target()}\n${loadText(after.line.load, after.line.loadKg)}")
                 }
             }
         }
@@ -651,8 +661,7 @@ private fun SetQuestion(
     if ("which_load" in open || now.load != null) {
         Small(stringResource(R.string.reading_load), Modifier.padding(top = 8.dp))
         for (load in set.loadsFor((now.exercise ?: set.exercise).orEmpty(), exercises, session)) {
-            val text = load.parts().ifEmpty { stringResource(R.string.training_no_load) }
-            FilterChip(now.load == load, { onAnswer(now.copy(load = load)) }, { Text(text) })
+            FilterChip(now.load == load, { onAnswer(now.copy(load = load)) }, { Text(loadText(load)) })
         }
     }
     if ("how_many" in set.questions) {
@@ -700,7 +709,7 @@ private fun DoneCard(e: ExerciseDone) = Section {
         val next = e.next
         if (next.exercise != e.exercise) Text(next.exercise, color = MaterialTheme.colorScheme.primary)
         Text(
-            "${targets(next.targets, e.measure)} · ${loadText(next.load, next.loadKg)}",
+            "${targets(next.targets, e.measure)}\n${loadText(next.load, next.loadKg)}",
             color = MaterialTheme.colorScheme.primary,
         )
         if ("exhausted" in next.flags) Small(stringResource(R.string.training_exhausted), color = MaterialTheme.colorScheme.tertiary)

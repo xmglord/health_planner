@@ -192,7 +192,7 @@ private fun values(values: List<Double>, measure: String): String =
 @Composable
 private fun load(e: ExerciseProgress): String {
     val last = e.sessions.last()
-    return if (last.load.isEmpty()) stringResource(R.string.training_no_load) else last.load.parts()
+    return loadText(last.load)
 }
 
 private fun LazyListScope.strength(strength: StrengthProgress, onOpen: (String) -> Unit) {
@@ -280,7 +280,7 @@ private fun LazyListScope.one(e: ExerciseProgress, onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(s.day.short())
-                        Small(if (s.load.isEmpty()) stringResource(R.string.training_no_load) else s.load.parts())
+                        Small(loadText(s.load))
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(values(s.values, e.measure), fontWeight = FontWeight.SemiBold)

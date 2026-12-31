@@ -278,6 +278,8 @@
     <string name="training_options">Opciones de %1$s</string>
     <string name="training_per_side">Por lado</string>
     <string name="training_no_load">Sin carga</string>
+    <string name="load_whole">completo</string>
+    <string name="load_total">%1$s kg en total</string>
     <string name="training_before">Antes: %1$s</string>
     <string name="training_exhausted">Ya estás en el tope de repeticiones y de peso: toca pasar a una variante más difícil.</string>
     <string name="training_large_step">El salto de peso es grande: es normal hacer menos repeticiones.</string>
