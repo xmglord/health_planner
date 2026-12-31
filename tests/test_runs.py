@@ -245,12 +245,17 @@ def test_a_day_turned_to_rest_leaves_nothing_on_the_watch(
     assert next(d for d in home["runs"]["days"] if d["day"] == today)["planned"] is None
 
 
-def test_a_run_already_done_stays_when_its_day_changes(phone: TestClient, watch: DoneWatch) -> None:
+def test_what_is_done_leaves_the_watch_and_stays_here(phone: TestClient, watch: DoneWatch) -> None:
     ask(phone, "save_run", kind="easy", name="Easy run")
+    training(phone)
+    assert len(watch.sent_runs) == 1  # it is still to be run
     ask(phone, "read_run")
     days = [{"day": w.TODAY.isoformat(), "sessions": []}]
     assert write(phone, "save_training_week", days=days).status_code == 200
-    assert len(watch.sent_runs) == 1
+    home = training(phone)
+    assert watch.sent_runs == {}
+    today = next(d for d in home["runs"]["days"] if d["day"] == w.TODAY.isoformat())
+    assert len(today["done"]) == 1
 
 
 def test_a_light_session_moves_no_progression(phone: TestClient) -> None:

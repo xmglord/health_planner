@@ -353,6 +353,34 @@ async def test_when_garmin_says_no_it_is_left_alone(
     assert len(calls) == (3 if opens else 2)
 
 
+@pytest.mark.parametrize("push_fails", [False, True])
+async def test_a_workout_is_scheduled_and_pushed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, push_fails: bool
+) -> None:
+    calls: list[tuple[Any, ...]] = []
+
+    class Garmin:
+        def __init__(self, **_: Any) -> None: ...
+        def login(self, tokens: str) -> None: ...
+        def upload_strength_workout(self, workout: Any) -> dict[str, Any]:
+            return {"workoutId": 71}
+
+        def schedule_workout(self, workout_id: int, day: str) -> None:
+            calls.append(("schedule", workout_id, day))
+
+        def push_workout_to_device(self, workout_id: int) -> None:
+            calls.append(("push", workout_id))
+            if push_fails:
+                raise garminconnect.GarminConnectTooManyRequestsError("no")
+
+    monkeypatch.setattr(garminconnect, "Garmin", Garmin)
+    tokens = tmp_path / "tokens.json"
+    seed_tokens(str(tokens), "{}")
+    steps = [Work("PLANK", None, None, "Plank", "time", 30.0)]
+    assert GarminWatch(str(tokens)).send("Core", steps, w.MONDAY) == 71
+    assert calls == [("schedule", 71, DAY), ("push", 71)]
+
+
 async def test_a_server_without_a_login_says_so(tmp_path: Path) -> None:
     with pytest.raises(DomainError, match="seed its tokens"):
         GarminWatch(str(tmp_path / "none.json")).delete(1)

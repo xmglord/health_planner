@@ -1526,8 +1526,12 @@ The rules are R1–R8 of ADR 0007. The sketch of the week was approved by the us
   *Checked.*
 - **R8.36** *(2026-12-26, from use)* What the user takes out of a day leaves Garmin too: its workout
   is deleted, and with it its place in the calendar. The phone does not wait for it, and one that
-  could not be deleted is tried again with the next snapshot. A run or session already done stays.
+  could not be deleted is tried again with the next snapshot. *(2026-12-31, asked for by the user)*
+  So does the workout of a run or session once it is stored; what was done stays here and in Garmin.
   *Checked.*
+- **R8.37** *(2026-12-31, from use)* A workout is put on its day and also pushed to the watch that
+  synced last: the calendar alone did not always bring it. If the push fails it stays on its day.
+  *Checked*, but for the watch itself.
 
 ## 9. Increment 3: the Android client (draft)
 

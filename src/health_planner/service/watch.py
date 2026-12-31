@@ -129,13 +129,19 @@ def _steps(
 
 
 def clear_removed(engine: sa.Engine, watch: Watch) -> None:
-    """Delete from Garmin every workout whose session or run was taken out of its day (R8.36). One
-    that could not be deleted keeps its id, so the next call tries again."""
-    for table in (t.planned_session, t.planned_run):
+    """Delete from Garmin every workout whose session or run was taken out of its day, or is done
+    and stored (R8.36). One that could not be deleted keeps its id, so the next call tries again."""
+    ran = sa.select(t.run_log.c.planned_run_id).where(t.run_log.c.planned_run_id.is_not(None))
+    done = {
+        t.planned_session: t.planned_session.c.status == "done",
+        t.planned_run: t.planned_run.c.id.in_(ran),
+    }
+    for table, is_done in done.items():
         with engine.connect() as conn:
             gone = conn.execute(
                 sa.select(table.c.id, table.c.garmin_workout_id).where(
-                    table.c.removed_at.is_not(None), table.c.garmin_workout_id.is_not(None)
+                    sa.or_(table.c.removed_at.is_not(None), is_done),
+                    table.c.garmin_workout_id.is_not(None),
                 )
             ).all()
         for r in gone:

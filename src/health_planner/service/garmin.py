@@ -270,6 +270,26 @@ def beats_of(details: dict[str, Any]) -> tuple[Beat, ...]:
     )
 
 
+def _push(api: Any, workout_id: int) -> None:
+    """Leave it waiting for the watch that synced last, as "send to device" does in Garmin's app:
+    its place in the calendar did not always bring it. The workout is on Garmin already, so when
+    this fails it can still be sent by hand."""
+    import garminconnect as g
+
+    try:
+        api.push_workout_to_device(workout_id)
+    except (
+        g.GarminConnectConnectionError,
+        g.GarminConnectAuthenticationError,
+        g.GarminConnectTooManyRequestsError,
+        OSError,
+        KeyError,
+        TypeError,
+        ValueError,
+    ) as e:  # a refusal too: the next call meets it again, and raising here would send it twice
+        log.warning('{"event": "garmin_push_failed", "error": "%s"}', type(e).__name__)
+
+
 class GarminWatch:
     def __init__(self, tokens: str, clock: Callable[[], float] = time) -> None:
         self.tokens = Path(tokens)
@@ -322,6 +342,7 @@ class GarminWatch:
         def use(api: Any) -> int:
             workout_id = int(api.upload_strength_workout(payload(name, steps))["workoutId"])
             api.schedule_workout(workout_id, day.isoformat())
+            _push(api, workout_id)
             return workout_id
 
         return self._call(use)
@@ -361,6 +382,7 @@ class GarminWatch:
                 api.upload_running_workout(run_payload(name, steps, seconds))["workoutId"]
             )
             api.schedule_workout(workout_id, day.isoformat())
+            _push(api, workout_id)
             return workout_id
 
         return self._call(use)
