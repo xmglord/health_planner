@@ -110,7 +110,7 @@ fun LazyListScope.todayItems(
         }
     }
     item(key = "meals") { Meals(day, order, actions, open) }
-    item(key = "details") { Details(day) { actions.setDayType(day.day, it) } }
+    item(key = "details") { Details(day) { open(Open.Retype(it)) } }
 }
 
 // The ring ----------------------------------------------------------------------------------------

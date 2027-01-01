@@ -22,8 +22,8 @@ android {
         applicationId = "com.xmglord.healthplanner"
         minSdk = 34
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.13.0"
+        versionCode = 21
+        versionName = "0.13.1"
         buildConfigField("String", "SERVER", "\"https://$serverHost\"")
         manifestPlaceholders["serverHost"] = serverHost
     }

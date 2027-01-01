@@ -43,6 +43,7 @@ import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.dayType
 import com.xmglord.healthplanner.api.sessionOf
+import com.xmglord.healthplanner.api.typeWith
 import com.xmglord.healthplanner.domain.DomainException
 import com.xmglord.healthplanner.domain.FoodState
 import com.xmglord.healthplanner.domain.FreeItem
@@ -170,12 +171,12 @@ private fun Snapshot.trainingWeek(write: SaveTrainingWeek): Snapshot {
     val changed = write.days.associate { it.day to it.sessions.map(::sessionOf) }
     val before = training?.week.orEmpty().associate { it.day to it.sessions }
 
-    /** The server takes out what the day had and no longer has; a day of rest keeps nothing. */
+    /** The server takes out what the day had and no longer has; rest, or a day that passed, keeps only what is named. */
     fun left(day: LocalDate, kind: (WeekSession) -> String?): (String) -> Boolean {
         val now = changed.getValue(day)
         val names = now.mapNotNull(kind)
         val had = before[day].orEmpty().mapNotNull(kind)
-        return { it !in names && (now.isEmpty() || it in had) }
+        return { it !in names && (now.isEmpty() || day < currentDay || it in had) }
     }
     val home = training?.copy(
         week = training.week.map { d -> changed[d.day]?.let { d.copy(sessions = it, saved = true) } ?: d },
@@ -200,7 +201,19 @@ private fun Snapshot.trainingWeek(write: SaveTrainingWeek): Snapshot {
         },
     )
     return write.days.fold(copy(training = home)) { s, d ->
-        s.onDay(d.day) { update(it, it.dayType.copy(planned = changed.getValue(d.day).dayType())) }
+        s.onDay(d.day) { view ->
+            val sessions = changed.getValue(d.day)
+            val type = sessions.dayType()
+            val was = view.dayType
+            update(
+                view,
+                when {
+                    d.day < currentDay -> was.copy(actual = training?.typeWith(d.day, sessions) ?: type)
+                    // A type said by hand would hide this one.
+                    else -> was.copy(planned = type, actual = was.actual?.let { type })
+                },
+            )
+        }
     }
 }
 

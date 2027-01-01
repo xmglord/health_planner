@@ -3,7 +3,7 @@ they are computed on the day, from what was done until then.
 """
 
 from collections.abc import Callable, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 import sqlalchemy as sa
@@ -136,10 +136,12 @@ def day_type(sessions: Sequence[Session]) -> models.DayTypeName:
     return "strength" if lifts else "cardio" if ran else "rest"
 
 
-def _take_out(conn: sa.Connection, day: date, stay: Sequence[Session], now: datetime) -> None:
+def _take_out(
+    conn: sa.Connection, day: date, stay: Sequence[Session], now: datetime, past: bool
+) -> None:
     """What was waiting for that day and is no longer in it. Its workouts are deleted from Garmin
     afterwards, outside the transaction. A session the week never had, asked for on its own, goes
-    only when the day becomes rest."""
+    only when the day becomes rest; of a day that passed, whatever is not named goes."""
     before = planned_days(conn, [day])[0].sessions
     names = {s.name for s in stay if s.kind != "run"}
     kinds = {s.code for s in stay if s.kind == "run"}
@@ -155,7 +157,10 @@ def _take_out(conn: sa.Connection, day: date, stay: Sequence[Session], now: date
         p.c.removed_at.is_(None),
         ~was_run(p.c.id),
     ]
-    if stay:
+    if past:
+        lifts.append(y.c.name.not_in(names))
+        ran.append(p.c.kind.not_in(kinds))
+    elif stay:
         lifts.append(y.c.name.in_({x.name for x in before if x.kind != "run"} - names))
         ran.append(p.c.kind.in_({x.code for x in before if x.kind == "run"} - kinds))
     gone = conn.execute(waiting.where(*lifts)).scalars().all()
@@ -163,19 +168,39 @@ def _take_out(conn: sa.Connection, day: date, stay: Sequence[Session], now: date
     conn.execute(sa.update(p).where(*ran).values(removed_at=now))
 
 
+def _done(conn: sa.Connection, day: date) -> list[Session]:
+    """What was done that day, whatever it was, only to tell its type."""
+    x, r = t.training_session, t.run_log
+    lifted = conn.execute(sa.select(sa.exists().where(x.c.day == day))).scalar_one()
+    ran = conn.execute(sa.select(sa.exists().where(r.c.day == day))).scalar_one()
+    return [Session(code="", kind="strength", name=None)] * lifted + [
+        Session(code="", kind="run", name=None)
+    ] * ran
+
+
 def save_day(
     conn: sa.Connection, day: date, codes: Sequence[str], today: date, now: datetime
 ) -> None:
-    """The type of the day follows its sessions, and its targets follow the type."""
-    if day < today:
+    """The type of the day follows its sessions, and its targets follow the type. Of yesterday it
+    can still be said what was not done (R8.38): its type is that of what was."""
+    past = day < today
+    if day < today - timedelta(1):
         raise DomainError("invalid_argument", "a day that passed is not planned")
     types = _types(conn)
     sessions = [_session(c, types) for c in codes]
     if len(set(codes)) != len(codes) or None in sessions:
         raise DomainError("invalid_argument", "a session of that day is not in the program")
     known = [s for s in sessions if s is not None]
-    _take_out(conn, day, known, now)
+    _take_out(conn, day, known, now, past)
     d = t.week_day
     conn.execute(sa.delete(d).where(d.c.day == day))
     conn.execute(sa.insert(d).values(day=day, sessions=[s.code for s in known], saved_at=now))
-    body.update_day(conn, day, day_type(known), None, None, False, None, now)
+    if past:
+        body.update_day(
+            conn, day, None, day_type([*known, *_done(conn, day)]), None, False, None, now
+        )
+        return
+    # A type said by hand would hide the one that follows from this change.
+    said = conn.execute(sa.select(t.day.c.actual_type).where(t.day.c.date == day)).scalar()
+    kind = day_type(known)
+    body.update_day(conn, day, kind, kind if said is not None else None, None, False, None, now)

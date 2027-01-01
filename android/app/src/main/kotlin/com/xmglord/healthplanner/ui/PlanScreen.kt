@@ -47,6 +47,7 @@ import com.xmglord.healthplanner.api.DayView
 import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
+import com.xmglord.healthplanner.api.displaced
 import java.time.LocalDate
 import java.time.format.TextStyle
 
@@ -68,6 +69,7 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
     }
     var changing by rememberSaveable { mutableStateOf<Meal?>(null) }
     var away by rememberSaveable { mutableStateOf<Meal?>(null) }
+    var retyping by remember { mutableStateOf<DayTypeName?>(null) }
     var buying by remember { mutableStateOf<ShoppingItem?>(null) }
     val week = snapshot.days.filter { it.day > today }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -86,7 +88,7 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
                 Text(stringResource(R.string.my_rules))
             }
         }
-        if (day != null) item { PlannedDay(day, today, { actions.fillDay(day.day) }, { actions.setDayType(day.day, it) }, { away = it }) { changing = it } }
+        if (day != null) item { PlannedDay(day, today, { actions.fillDay(day.day) }, { if (snapshot.training?.displaced(day.day, today, it).isNullOrEmpty()) actions.setDayType(day.day, it) else retyping = it }, { away = it }) { changing = it } }
     }
     changing?.let { meal ->
         val close = { changing = null }
@@ -95,6 +97,9 @@ fun PlanScreen(snapshot: Snapshot, today: LocalDate, actions: PlannerActions, hi
     }
     away?.let { meal ->
         if (day != null) AwaySheet(meal, day, snapshot.mealOrder(day), actions, { away = null }) { eat.look(day.day, meal) }
+    }
+    retyping?.let { type ->
+        if (day != null) snapshot.training?.let { RetypeSheet(it, day.day, today, type, actions) { retyping = null } }
     }
     buying?.let { item ->
         Sheet(stringResource(R.string.bought_title), { buying = null }) {

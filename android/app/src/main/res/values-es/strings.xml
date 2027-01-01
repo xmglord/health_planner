@@ -549,6 +549,14 @@
     <string name="menu_note">Estimados con porciones normales. Si el menú trae calorías impresas, se usan esas.</string>
     <string name="move_session">Mover</string>
     <string name="remove_session">Quitar</string>
+    <string name="not_done">No la hice</string>
+    <string name="do_it_today">Pasarla a hoy</string>
+    <string name="retype_title">Entreno todavía tiene: %1$s</string>
+    <string name="retype_body">%1$s cambia a %2$s. ¿Qué hacemos con eso?</string>
+    <string name="retype_move">Pasar a otro día</string>
+    <string name="retype_remove">Quitar</string>
+    <string name="retype_leave">Dejar así</string>
+    <string name="retype_where">¿A qué día pasa %1$s?</string>
     <string name="move_where">¿A qué día lo muevo?</string>
     <string name="move_swap">Lo que haya ese día pasa a este.</string>
     <string name="on_your_watch">En tu reloj</string>

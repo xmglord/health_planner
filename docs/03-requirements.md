@@ -1533,6 +1533,10 @@ The rules are R1–R8 of ADR 0007. The sketch of the week was approved by the us
 - **R8.37** *(2026-12-31, from use)* A workout is put on its day and also pushed to the watch that
   synced last: the calendar alone did not always bring it. If the push fails it stays on its day.
   *Checked*, but for the watch itself.
+- **R8.38** *(2027-01-01, from use)* Of yesterday, and no day before it, the user can say that a
+  session was not done, and have it wait today beside what today has. It leaves Garmin as in R8.36,
+  and what was done is never taken out. The type of yesterday becomes that of what was done; a type
+  said by hand for today gives way to the one of its sessions when these change. *Checked.*
 
 ## 9. Increment 3: the Android client (draft)
 
@@ -1847,6 +1851,12 @@ the week of training, with runs (§8.10); and eating out, from a photo. All four
 - **R9.70** *(same)* A meal that will not do can be told why: two of its foods do not go together, or
   one is no longer bought, and that becomes a rule; or it is only for today, and nothing is kept.
   *Checked.*
+
+- **R9.71** *(2027-01-01, from use)* The type of a day and its training no longer part in silence.
+  When the day gets a type that what still waits in training does not go with, the app asks: move it
+  to one of the next seven days, take it out, or leave it. It never moves it by itself, since a rest
+  does not say whether the session is to be made up. A session of yesterday not yet done offers "not
+  done" and "do it today", and is no longer offered to be sent to the watch. *Checked.*
 
 Measured on 2026-12-27 with Claude Haiku 5.5, for R9.61: 0.0002 to 0.001 USD a question. Free to
 choose from the whole program it put presses in the place of pull-ups; with the alternatives listed

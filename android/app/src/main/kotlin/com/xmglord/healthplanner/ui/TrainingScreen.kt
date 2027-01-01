@@ -204,7 +204,7 @@ fun StrengthCard(
             planned != null -> {
                 for (card in planned.exercises.cards()) ExerciseRow(card, touched, false, null)
                 val started = state.notes?.sessionId == planned.id
-                if (!planned.onWatch) {
+                if (!planned.onWatch && day.day >= today) {
                     Small(stringResource(R.string.training_not_on_watch), Modifier.padding(top = 8.dp))
                     BigButton(stringResource(R.string.training_send_again), enabled = !busy) { actions.send(day.day, null) }
                 }

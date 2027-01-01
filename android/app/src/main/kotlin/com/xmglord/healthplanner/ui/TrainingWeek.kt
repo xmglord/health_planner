@@ -63,6 +63,7 @@ import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.WeekSessions
 import com.xmglord.healthplanner.api.dayType
 import com.xmglord.healthplanner.api.sessionOf
+import com.xmglord.healthplanner.api.without
 import java.time.LocalDate
 import java.time.format.TextStyle
 
@@ -169,7 +170,15 @@ fun TrainingWeek(
     }
 
     val foot: @Composable (WeekSession) -> Unit = { session ->
-        if (on >= today) {
+        if (gone) {
+            Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+                TextButton({ save(home.without(listOf(session), on, today)) }) { Text(stringResource(R.string.not_done)) }
+                TextButton({
+                    save(home.without(listOf(session), on, today, to = today))
+                    backToToday()
+                }) { Text(stringResource(R.string.do_it_today)) }
+            }
+        } else {
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
                 TextButton({ moving = session.code }) { Text(stringResource(R.string.move_session)) }
                 TextButton({ save(mapOf(on to sessions - session)) }) { Text(stringResource(R.string.remove_session)) }
@@ -239,7 +248,7 @@ fun TrainingWeek(
                     home.runs?.let { runs -> RunCard(s.run(), on, today, runDay, runs, state, actions) { foot(s) } }
                 } else {
                     val touched = care.touches(home.outlines.find { it.name == s.name }, on).map { it.name }.toSet()
-                    StrengthCard(s, day, today, home, state, actions, touched, onBegin) { if (s !in others) foot(s) }
+                    StrengthCard(s, day, today, home, state, actions, touched, onBegin) { if (gone || s !in others) foot(s) }
                 }
             }
         }

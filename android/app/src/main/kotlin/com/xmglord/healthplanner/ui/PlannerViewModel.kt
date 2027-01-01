@@ -35,6 +35,7 @@ import com.xmglord.healthplanner.api.StockOut
 import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.UpdateDay
 import com.xmglord.healthplanner.api.WeekResult
+import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.auth.SignInException
@@ -174,9 +175,13 @@ class PlannerViewModel(
     override fun chooseWeighIn(day: LocalDate, id: Int) =
         add { key, at -> UpdateDay(key, at, day, countingWeighIn = id) }
 
-    override fun setDayType(day: LocalDate, type: DayTypeName) {
+    override fun setDayType(day: LocalDate, type: DayTypeName, sessions: Map<LocalDate, List<WeekSession>>) {
         val ahead = state.value.today?.let { day > it } == true
-        add { key, at -> if (ahead) UpdateDay(key, at, day, plannedType = type) else UpdateDay(key, at, day, actualType = type) }
+        val retype = { key: String, at: Instant ->
+            if (ahead) UpdateDay(key, at, day, plannedType = type) else UpdateDay(key, at, day, actualType = type)
+        }
+        // After the sessions, which give their day a type of their own.
+        if (sessions.isEmpty()) add(retype) else desk.plan(sessions, retype)
     }
 
     override fun closeDay(day: LocalDate) = add { key, at -> UpdateDay(key, at, day, close = true) }

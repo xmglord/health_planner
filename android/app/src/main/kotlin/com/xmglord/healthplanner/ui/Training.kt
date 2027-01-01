@@ -35,6 +35,7 @@ import com.xmglord.healthplanner.api.TrainingResult
 import com.xmglord.healthplanner.api.WatchReading
 import com.xmglord.healthplanner.api.WatchSet
 import com.xmglord.healthplanner.api.WeekSession
+import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.auth.SignedOutException
 import com.xmglord.healthplanner.data.Notes
 import java.io.IOException
@@ -298,7 +299,10 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
 
     override fun careFor(care: Care) = current.update { it.copy(care = care) }
 
-    override fun plan(days: Map<LocalDate, List<WeekSession>>) {
+    override fun plan(days: Map<LocalDate, List<WeekSession>>) = plan(days, null)
+
+    /** [then] is written after it. */
+    fun plan(days: Map<LocalDate, List<WeekSession>>, then: ((key: String, at: Instant) -> Write)?) {
         val write = SaveTrainingWeek(
             UUID.randomUUID().toString(),
             Instant.now().truncatedTo(ChronoUnit.SECONDS),
@@ -312,7 +316,10 @@ class TrainingDesk(private val container: Container, private val scope: Coroutin
                 adapted = it.adapted?.takeIf { a -> a.day !in days },
             )
         }
-        scope.launch { container.repository.add(write) }
+        scope.launch {
+            container.repository.add(write)
+            then?.let { container.repository.add(it(UUID.randomUUID().toString(), write.occurredAt)) }
+        }
     }
 
     private fun showRun(day: RunDay, asks: List<RunReading> = emptyList()) = current.update {

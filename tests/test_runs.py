@@ -228,7 +228,7 @@ def test_a_saved_week_changes_the_days_and_their_targets(phone: TestClient) -> N
         r = write(phone, "save_training_week", "key-wrong-1",
                   days=[{"day": after.isoformat(), "sessions": wrong}])  # fmt: skip
         assert r.json()["code"] == "invalid_argument", wrong
-    past = [{"day": (w.TODAY - timedelta(1)).isoformat(), "sessions": []}]
+    past = [{"day": (w.TODAY - timedelta(2)).isoformat(), "sessions": []}]
     r = write(phone, "save_training_week", "key-wrong-2", days=past)
     assert r.json()["code"] == "invalid_argument"
 
@@ -257,6 +257,69 @@ def test_a_day_turned_to_rest_leaves_nothing_on_the_watch(
     assert watch.sent == {}
     assert next(d for d in home["days"] if d["day"] == today)["planned"] == []
     assert next(d for d in home["runs"]["days"] if d["day"] == today)["planned"] is None
+
+
+def _types(c: TestClient) -> dict[str, tuple[str | None, str | None]]:
+    days = c.get(SNAPSHOT).json()["days"]
+    return {d["day"]: (d["day_type"]["actual"], d["day_type"]["effective"]) for d in days}
+
+
+def _nothing_run_yesterday(engine: sa.Engine) -> None:
+    """The synthetic world has a run then: it goes one day earlier, still there to build on."""
+    yesterday, r = w.TODAY - timedelta(1), t.run_log
+    with engine.begin() as conn:
+        conn.execute(sa.update(r).where(r.c.day == yesterday).values(day=yesterday - timedelta(1)))
+
+
+def test_what_was_not_done_yesterday_goes_to_today(
+    phone: TestClient, watch: DoneWatch, engine: sa.Engine
+) -> None:
+    _nothing_run_yesterday(engine)
+    yesterday, today = (w.TODAY - timedelta(1)).isoformat(), w.TODAY.isoformat()
+    sent = ask(phone, "save_run", day=yesterday, kind="long", name="Long run").json()
+    assert sent["on_watch"]
+    proposal = ask(phone, "propose", day=yesterday, session_type="Core").json()["proposal_id"]
+    assert ask(phone, "save", day=yesterday, key="key-save-1", proposal_id=proposal).is_success
+
+    # Only the run did not happen: the session still waits, though the week never had it.
+    days = [
+        {"day": yesterday, "sessions": ["strength:Core"]},
+        {"day": today, "sessions": ["strength:Full body", "easy", "long"]},
+    ]
+    r = write(phone, "save_training_week", "key-week-1", days=days)
+    assert r.status_code == 200, r.text
+    home = training(phone)
+    assert (len(watch.sent), len(watch.sent_runs)) == (1, 0)
+    assert next(d for d in home["runs"]["days"] if d["day"] == yesterday)["planned"] is None
+    assert _types(phone)[yesterday] == ("strength", "strength")
+    there = next(d for d in home["week"] if d["day"] == today)["sessions"]
+    assert [s["code"] for s in there] == ["strength:Full body", "easy", "long"]
+
+    days = [{"day": yesterday, "sessions": []}]
+    assert write(phone, "save_training_week", "key-week-2", days=days).status_code == 200
+    training(phone)
+    assert watch.sent == {}
+    assert _types(phone)[yesterday] == ("rest", "rest")
+
+
+def test_yesterday_keeps_what_was_done(phone: TestClient, engine: sa.Engine) -> None:
+    _nothing_run_yesterday(engine)
+    yesterday = (w.TODAY - timedelta(1)).isoformat()
+    ask(phone, "save_run", day=yesterday, kind="easy", name="Easy run")
+    assert len(ask(phone, "read_run", day=yesterday).json()["day"]["done"]) == 1
+    days = [{"day": yesterday, "sessions": []}]
+    assert write(phone, "save_training_week", days=days).status_code == 200
+    ran_on = next(d for d in training(phone)["runs"]["days"] if d["day"] == yesterday)
+    assert len(ran_on["done"]) == 1
+    assert _types(phone)[yesterday] == ("cardio", "cardio")
+
+
+def test_a_type_said_by_hand_follows_the_sessions_again(phone: TestClient) -> None:
+    today = w.TODAY.isoformat()
+    assert write(phone, "update_day", "key-type-1", day=today, actual_type="rest").is_success
+    days = [{"day": today, "sessions": ["easy"]}]
+    assert write(phone, "save_training_week", "key-week-1", days=days).status_code == 200
+    assert _types(phone)[today] == ("cardio", "cardio")
 
 
 def test_what_is_done_leaves_the_watch_and_stays_here(phone: TestClient, watch: DoneWatch) -> None:

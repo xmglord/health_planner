@@ -13,6 +13,7 @@ import com.xmglord.healthplanner.api.Meal
 import com.xmglord.healthplanner.api.NewProduct
 import com.xmglord.healthplanner.api.OutReason
 import com.xmglord.healthplanner.api.ShoppingItem
+import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.data.Adjustment
 import java.time.LocalDate
@@ -53,8 +54,8 @@ interface PlannerActions {
     /** Without figures, the weigh-in is taken back. */
     fun correctWeighIn(day: LocalDate, weighIn: WeighIn, figures: BodyFigures?) {}
     fun chooseWeighIn(day: LocalDate, id: Int) {}
-    /** What the day turned out to be; ahead of today, what it is planned to be. */
-    fun setDayType(day: LocalDate, type: DayTypeName) {}
+    /** What the day turned out to be; ahead of today, what it is planned to be. [sessions] are the days of training that change with it. */
+    fun setDayType(day: LocalDate, type: DayTypeName, sessions: Map<LocalDate, List<WeekSession>> = emptyMap()) {}
     fun closeDay(day: LocalDate) {}
     fun buy(productId: Int, amount: Amount) {}
 

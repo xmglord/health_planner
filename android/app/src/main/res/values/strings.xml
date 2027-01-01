@@ -546,6 +546,14 @@
     <string name="menu_note">Estimates with normal portions. When the menu prints its calories, those are used.</string>
     <string name="move_session">Move</string>
     <string name="remove_session">Remove</string>
+    <string name="not_done">I did not do it</string>
+    <string name="do_it_today">Do it today</string>
+    <string name="retype_title">Training still has: %1$s</string>
+    <string name="retype_body">%1$s changes to %2$s. What happens with it?</string>
+    <string name="retype_move">Move it to another day</string>
+    <string name="retype_remove">Take it out</string>
+    <string name="retype_leave">Leave it</string>
+    <string name="retype_where">Which day for %1$s?</string>
     <string name="move_where">Which day does it go to?</string>
     <string name="move_swap">What is on that day comes to this one.</string>
     <string name="on_your_watch">On your watch</string>

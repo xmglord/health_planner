@@ -1,5 +1,6 @@
 package com.xmglord.healthplanner.api
 
+import java.time.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -129,6 +130,46 @@ fun List<WeekSession>.dayType(): DayTypeName {
         runs -> DayTypeName.CARDIO
         else -> DayTypeName.REST
     }
+}
+
+private fun TrainingHome.didRuns(day: LocalDate): List<RunDone> =
+    runs?.let { r -> (r.days + r.earlier).find { it.day == day } }?.done.orEmpty()
+
+private fun TrainingHome.didSessions(day: LocalDate): List<SessionDone> = (days + earlier).find { it.day == day }?.done.orEmpty()
+
+/** The type of what was done on a day, with what it still has. */
+fun TrainingHome.typeWith(day: LocalDate, sessions: List<WeekSession>): DayTypeName = (
+    sessions + didSessions(day).map { WeekSession("", SessionKind.STRENGTH) } + didRuns(day).map { WeekSession("", SessionKind.RUN) }
+    ).dayType()
+
+/** What is still to be done on a day: of the week, or of yesterday only what was prepared for it. */
+fun TrainingHome.waiting(day: LocalDate, today: LocalDate): List<WeekSession> {
+    val there = week.find { it.day == day }?.sessions.orEmpty()
+    if (day >= today) {
+        return there.filter { s ->
+            if (s.kind == SessionKind.RUN) didRuns(day).none { it.kind?.code == s.code } else didSessions(day).none { it.sessionType == s.name }
+        }
+    }
+    if (day < today.minusDays(1)) return emptyList()
+    val run = runs?.days?.find { it.day == day }?.planned?.let { sessionOf(it.plan.kind.code) }
+    val lifts = days.find { it.day == day }?.planned.orEmpty().filter { it.status == "saved" }
+        .map { p -> there.find { it.name == p.sessionType } ?: sessionOf("strength:${p.sessionType}") }
+    return listOfNotNull(run) + lifts
+}
+
+/** What waits on a day and does not go with the type it is given. */
+fun TrainingHome.displaced(day: LocalDate, today: LocalDate, type: DayTypeName): List<WeekSession> = waiting(day, today).filter { s ->
+    type != DayTypeName.STRENGTH_CARDIO && type != if (s.kind == SessionKind.RUN) DayTypeName.CARDIO else DayTypeName.STRENGTH
+}
+
+/** The days to save so that [gone] leaves [from] and, with [to], waits there beside what it has. */
+fun TrainingHome.without(gone: List<WeekSession>, from: LocalDate, today: LocalDate, to: LocalDate? = null): Map<LocalDate, List<WeekSession>> {
+    val stay = if (from < today) waiting(from, today) else week.find { it.day == from }?.sessions.orEmpty()
+    val left = from to stay.filter { s -> gone.none { it.code == s.code } }
+    if (to == null) return mapOf(left)
+    val there = week.find { it.day == to }?.sessions.orEmpty()
+    // The light one of a session is that session.
+    return mapOf(left, to to there + gone.filter { g -> there.none { it.code == g.code || (it.name != null && it.name == g.name) } })
 }
 
 /** A session from its code: a run, or strength:<name> and light:<name>. */

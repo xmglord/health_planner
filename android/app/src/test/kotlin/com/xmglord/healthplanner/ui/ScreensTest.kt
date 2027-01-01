@@ -60,6 +60,7 @@ import com.xmglord.healthplanner.api.ShoppingItem
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.TrendDay
 import com.xmglord.healthplanner.api.WEIGHED
+import com.xmglord.healthplanner.api.WeekSession
 import com.xmglord.healthplanner.api.WeighIn
 import com.xmglord.healthplanner.api.Write
 import com.xmglord.healthplanner.data.Planner
@@ -115,8 +116,8 @@ class ScreensTest {
         override fun hide(item: ShoppingItem) {
             done.add(item)
         }
-        override fun setDayType(day: LocalDate, type: DayTypeName) {
-            done.add(type)
+        override fun setDayType(day: LocalDate, type: DayTypeName, sessions: Map<LocalDate, List<WeekSession>>) {
+            done.add(if (sessions.isEmpty()) type else type to sessions.mapValues { (_, s) -> s.map { it.code } })
         }
         override fun closeDay(day: LocalDate) {
             done.add(day)
@@ -988,12 +989,48 @@ class ScreensTest {
     }
 
     @Test
-    fun `the day type is changed from its chip`() {
+    fun `a day type that goes with its training is changed from its chip`() {
         show()
+        retype("Fuerza y cardio")
+        assertEquals(DayTypeName.STRENGTH_CARDIO, done.single())
+    }
+
+    private fun retype(to: String) {
         scrollTo("Fuerza")
         compose.onNodeWithText("Fuerza").performClick()
-        compose.onNodeWithText("Descanso").performClick()
+        compose.onNodeWithText(to).performClick()
+    }
+
+    @Test
+    fun `training that does not go with the new type is asked about`() {
+        show()
+        retype("Descanso")
+        assertTrue(done.isEmpty())
+        compose.onNodeWithText("Entreno todavía tiene: Full body + Trote suave").assertExists()
+        photograph("retype")
+        compose.onNodeWithText("Dejar así").performClick()
         assertEquals(DayTypeName.REST, done.single())
+    }
+
+    @Test
+    fun `only what does not go with the new type is taken out`() {
+        show()
+        retype("Cardio")
+        compose.onNodeWithText("Quitar").performClick()
+        assertEquals(DayTypeName.CARDIO to mapOf(Contract.snapshot.currentDay to listOf("easy")), done.single())
+    }
+
+    @Test
+    fun `training moves to another day beside what it has`() {
+        show()
+        retype("Descanso")
+        compose.onNodeWithText("Pasar a otro día").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNode(isDialog()).captureRoboImage("build/screens/retype_where.png")
+        compose.onNodeWithText("Mañana · Intervalos").performClick()
+        val today = Contract.snapshot.currentDay
+        val sessions = mapOf(today to emptyList(), today.plusDays(1) to listOf("intervals", "strength:Full body", "easy"))
+        assertEquals(DayTypeName.REST to sessions, done.single())
     }
 
     @Test

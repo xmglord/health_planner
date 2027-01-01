@@ -54,6 +54,7 @@ import com.xmglord.healthplanner.api.PlanItem
 import com.xmglord.healthplanner.api.PlanStatus
 import com.xmglord.healthplanner.api.Snapshot
 import com.xmglord.healthplanner.api.WeighIn
+import com.xmglord.healthplanner.api.displaced
 import com.xmglord.healthplanner.data.closing
 import com.xmglord.healthplanner.data.expected
 import com.xmglord.healthplanner.data.pending
@@ -74,6 +75,8 @@ sealed interface Open {
     data class Away(val meal: Meal) : Open
     data class FixWeighIn(val old: WeighIn) : Open
     data object Close : Open
+    /** Change the type of the day, asking first about the training that does not go with it. */
+    data class Retype(val type: DayTypeName) : Open
 }
 
 /**
@@ -104,6 +107,7 @@ fun DayScreen(
     val open: (Open) -> Unit = { what ->
         when {
             what is Open.Add -> eat.start(date, what.meal)
+            what is Open.Retype && snapshot.training?.displaced(date, today, what.type).isNullOrEmpty() -> actions.setDayType(date, what.type)
             what is Open.Edit && what.entry.correctable -> eat.correct(date, what.entry)
             else -> opened = what
         }
@@ -127,7 +131,7 @@ fun DayScreen(
             if (date == today) {
                 todayItems(day, snapshot, actions, craving, { craving = it }, open)
             } else {
-                item { Summary(day, future = date > today) { actions.setDayType(date, it) } }
+                item { Summary(day, future = date > today) { open(Open.Retype(it)) } }
                 for (meal in Meal.entries) {
                     item(key = meal) {
                         Section {
@@ -172,6 +176,7 @@ fun DayScreen(
             is Open.FixWeighIn -> CorrectWeighInSheet(now.old, day.previousWeighIn?.weightKg, close) {
                 actions.correctWeighIn(date, now.old, it)
             }
+            is Open.Retype -> snapshot.training?.let { RetypeSheet(it, date, today, now.type, actions, close) }
             Open.Close -> CloseDialog(day, close) { actions.closeDay(date) }
         }
     }

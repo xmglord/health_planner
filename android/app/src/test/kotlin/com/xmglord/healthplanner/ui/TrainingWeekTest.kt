@@ -247,6 +247,50 @@ class TrainingWeekTest {
         assertEquals(mapOf(today to listOf("long")), done.filterIsInstance<Map<*, *>>().last())
     }
 
+    /** Yesterday with a run that was sent and never made. */
+    private fun missed(onWatch: Boolean = true) {
+        val run = home.runs!!.next.first { it.kind == RunKind.LONG }
+        val runs = home.runs.let { r -> r.copy(days = r.days.map { if (it.day == yesterday) it.copy(planned = PlannedRun(1, run, onWatch), done = emptyList()) else it }) }
+        snapshot.value = snapshot.value.copy(training = home.copy(runs = runs))
+    }
+    private val yesterday = today.minusDays(1)
+    private val week = PastWeek(today.minusDays(2), emptyList(), null, complete = true)
+
+    @Test
+    fun `what was not done yesterday can wait today`() {
+        missed()
+        show(TrainingState(past = mapOf(week.monday to week)))
+        day("Martes 12 mar")
+        reach("Pasarla a hoy")
+        photograph("training_missed")
+        tap("Pasarla a hoy")
+        val had = home.week.first { it.day == today }.sessions.map { it.code }
+        assertEquals(mapOf(yesterday to emptyList(), today to had + "long"), done.filterIsInstance<Map<*, *>>().single())
+        compose.onNodeWithText("Volver a hoy").assertDoesNotExist() // it is today that is open
+        assertEquals(DayTypeName.REST, snapshot.value.days.first { it.day == yesterday }.dayType.effective)
+        reach("Trote largo")
+    }
+
+    @Test
+    fun `what was not done yesterday leaves it`() {
+        missed(onWatch = false)
+        show(TrainingState(past = mapOf(week.monday to week)))
+        day("Martes 12 mar")
+        compose.onNodeWithText("Mandar al reloj").assertDoesNotExist()
+        tap("No la hice")
+        assertEquals(mapOf(yesterday to emptyList<String>()), done.filterIsInstance<Map<*, *>>().single())
+        assertEquals(null, snapshot.value.training!!.runs!!.days.first { it.day == yesterday }.planned)
+        compose.onNodeWithText("No la hice").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a type said by hand follows the sessions again`() {
+        val said = snapshot.value.days.map { if (it.day == today) it.copy(dayType = it.dayType.copy(actual = DayTypeName.REST)) else it }
+        val write = SaveTrainingWeek("k", Contract.now, listOf(DaySessions(today, listOf("easy"))))
+        val after = snapshot.value.copy(days = said).withPending(listOf(write))
+        assertEquals(DayTypeName.CARDIO, after.days.first { it.day == today }.dayType.effective)
+    }
+
     @Test
     fun `the diet is told of a week it does not know`() {
         show()
